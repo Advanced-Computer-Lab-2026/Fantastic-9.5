@@ -3,7 +3,7 @@
 **GUC University Scheduling System** — a MERN app (React + Vite in `client/`, Express + Mongoose in `server/`, MongoDB Atlas).
 10 people work on this repo. Match existing patterns over personal style.
 
-**Before building a feature, read its requirement in [`docs/requirements.md`](docs/requirements.md)** (by `#ID`). The notes under each requirement are grading rules, not suggestions. **Only Sprint 1 is in scope** — don't build features that aren't listed there.
+**Before building a feature, read its requirement in [`REQUIREMENTS.md`](REQUIREMENTS.md)** (by `#ID`). The notes under each requirement are grading rules, not suggestions. **Only Sprint 1 is in scope** — don't build features that aren't listed there.
 
 ## Domain
 
@@ -85,7 +85,7 @@ Create these folders as you need them — don't dump logic into `App.jsx` or `ap
 | Run server | `cd server && npm run dev` (port 4000) |
 | Run client | `cd client && npm run dev` (port 5173) |
 | Lint client | `cd client && npm run lint` |
-| Seed DB | `cd server && npm run seed` (must include the evaluation data in `docs/requirements.md`) |
+| Seed DB | `cd server && npm run seed` (must include the evaluation data in `REQUIREMENTS.md`) |
 
 Run `npm run lint` in `client/` before finishing a task — zero errors.
 
