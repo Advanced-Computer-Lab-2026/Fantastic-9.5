@@ -1,52 +1,14 @@
-# Fantastic-9.5
+# Weekly Reports
 
-MERN stack project (MongoDB, Express, React, Node).
+This branch holds the weekly meeting reports for the Fantastic-9.5 project.
 
-## Project structure
+It is separate from `main` and `development` on purpose — it has no shared history with the codebase and contains only report files, not source code.
 
-```
-Fantastic-9.5/
-├── client/          # React + Vite frontend
-│   └── src/
-├── server/          # Express + MongoDB backend
-│   └── src/
-│       ├── config/  # DB connection
-│       ├── app.js
-│       └── server.js
-└── README.md
-```
+## Contents
 
-## Setup
+Each file corresponds to one week's meeting report (e.g. `Report 1.xlsx`).
 
-### 1. Backend
+## Notes
 
-```bash
-cd server
-npm install
-```
-
-Create a `.env` file in `server/` (same level as `package.json`):
-
-```
-PORT=4000
-MONGO_URI=your_mongodb_connection_string
-CLIENT_URL=http://localhost:5173
-```
-
-Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
-
-Start the server:
-
-```bash
-npm run dev
-```
-
-### 2. Frontend
-
-```bash
-cd client
-npm install
-npm run dev
-```
-
-The app will run at `http://localhost:5173`, and the API at `http://localhost:4000`.
+- Do not merge this branch into `main` or `development`.
+- Add a new report file here each week; no need to branch off for each one.
