@@ -31,6 +31,7 @@ Create a `.env` file in `server/` (same level as `package.json`):
 PORT=4000
 MONGO_URI=your_mongodb_connection_string
 CLIENT_URL=http://localhost:5173
+JWT_SECRET=any_long_random_string
 ```
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
@@ -50,3 +51,37 @@ npm run dev
 ```
 
 The app will run at `http://localhost:5173`, and the API at `http://localhost:4000`.
+
+## Test accounts
+
+The shared database is seeded with dummy accounts. Every password is `Password123!`.
+
+| Role | Name | Email | Notes |
+|---|---|---|---|
+| Administrator | Tamer Abdelaziz | `admin@guc.edu.eg` |  |
+| Coordinator | Mona Saleh | `mona.saleh@guc.edu.eg` |  |
+| Advisor | Amr Talaat | `amr.talaat@guc.edu.eg` |  |
+| Advisor | Rana Mansour | `rana.mansour@guc.edu.eg` |  |
+| Advisor | Hossam Gad | `hossam.gad@guc.edu.eg` |  |
+| Advisor | Dina Fouad | `dina.fouad@guc.edu.eg` |  |
+| Advisor | Sherif Nabil | `sherif.nabil@guc.edu.eg` | no current advisees; previous advisor of Mostafa Wael |
+| Normal Student | Ali Hamdy | `ali.hamdy@student.guc.edu.eg` | CS semester 1, group 1 |
+| Normal Student | Farida Nasser | `farida.nasser@student.guc.edu.eg` | CS semester 1, group 2 |
+| Normal Student | Ziad Sherif | `ziad.sherif@student.guc.edu.eg` | DMET semester 1, group 1 |
+| Normal Student | Malak Ashraf | `malak.ashraf@student.guc.edu.eg` | CS semester 3, group 1 |
+| Normal Student | Seif Ramadan | `seif.ramadan@student.guc.edu.eg` | DMET semester 3, group 2 |
+| Normal Student | Jana Wagdy | `jana.wagdy@student.guc.edu.eg` | CS semester 5, group 1 |
+| Normal Student | Hassan Magdy | `hassan.magdy@student.guc.edu.eg` | DMET semester 5, group 1 |
+| Normal Student | Rawan Emad | `rawan.emad@student.guc.edu.eg` | CS semester 7, group 2 |
+| Normal Student | Tarek Samir | `tarek.samir@student.guc.edu.eg` | DMET semester 7, group 1 |
+| Normal Student | Nada Yasser | `nada.yasser@student.guc.edu.eg` | CS semester 9, group 1, deactivated (cannot log in) |
+| Advising Student | Omar Khaled | `omar.khaled@student.guc.edu.eg` | CS semester 5, probation, advisor Amr Talaat, processed schedule |
+| Advising Student | Mariam Hassan | `mariam.hassan@student.guc.edu.eg` | DMET semester 7, advisor Amr Talaat, ready for review |
+| Advising Student | Youssef Adel | `youssef.adel@student.guc.edu.eg` | CS semester 3, probation, advisor Rana Mansour, draft schedule |
+| Advising Student | Nour Samy | `nour.samy@student.guc.edu.eg` | CS semester 3, advisor Rana Mansour, no schedule |
+| Advising Student | Salma Tarek | `salma.tarek@student.guc.edu.eg` | DMET semester 9, probation, advisor Hossam Gad, processed schedule |
+| Advising Student | Karim Mostafa | `karim.mostafa@student.guc.edu.eg` | DMET semester 5, advisor Hossam Gad, draft schedule |
+| Advising Student | Hana Ibrahim | `hana.ibrahim@student.guc.edu.eg` | CS semester 1, advisor Dina Fouad, ready for review |
+| Advising Student | Ahmed Fathy | `ahmed.fathy@student.guc.edu.eg` | CS semester 7, no advisor, no schedule |
+| Advising Student | Laila Mahmoud | `laila.mahmoud@student.guc.edu.eg` | DMET semester 3, probation, no advisor, no schedule, inactive enrollment |
+| Advising Student | Mostafa Wael | `mostafa.wael@student.guc.edu.eg` | CS semester 9, advisor Dina Fouad, previous advisor Sherif Nabil, processed schedule |
