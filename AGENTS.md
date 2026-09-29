@@ -54,7 +54,7 @@ Code quality is graded, so architecture matters. Follow these strictly.
 5. **Validate input** at the route/controller boundary before it reaches a service. Never pass `req.body` straight into a Mongoose query.
 6. **Auth:** JWT in an `httpOnly` cookie, never `localStorage`. Protected routes use the auth middleware and read the user from `req.user` — never trust a user ID or role sent in the request body. Check role/ownership before any write.
 7. **Every page handles loading, error, and empty states**, not just the happy path.
-8. **Styling:** approach not decided yet. Until it is, keep colors and spacing defined in one place (CSS variables in `index.css`) rather than hardcoded in components, and make pages work on mobile and desktop.
+8. **Styling:** follow the [Design System — Template 5](#design-system--template-5-notebook) below. Define its tokens once as CSS variables in `index.css` and use them in components — never hardcode colors, radii, shadows or fonts — and make pages work on mobile and desktop.
 9. **Naming:** files `camelCase.js` on the server (`user.service.js`, `user.controller.js`, `user.routes.js`), models `PascalCase.js` (`User.js`), React components `PascalCase.jsx`, hooks `useX.js`.
 10. **Secrets stay in `server/.env`** (never committed). If you add an env var, add it to the `.env` list in the README.
 11. **Don't add new npm packages without checking with the team.**
@@ -106,6 +106,79 @@ server/src/
 ```
 
 Create these folders as you need them — don't dump logic into `App.jsx` or `app.js`.
+
+## Design System — Template 5 (Notebook)
+
+Visual reference for all UI. A warm paper canvas, one dark navy accent, and handwritten margin notes. It merges two reference systems: Tracky (navy / coral / mint, chunky display type) and Merlin (paper canvas, dawn gradient, pill shapes, floating nav). Define every value below once as a CSS variable in `client/src/index.css` (rule 8) and use the variables in components — never hardcode.
+
+```css
+:root {
+  /* Color */
+  --navy: #151b31;      /* primary text, filled buttons, dark feature cards */
+  --coral: #ff5858;     /* ONE emphasis word/phrase per headline, links in banners */
+  --mint: #86e0c1;      /* status only: success, active timer, "done" badges */
+  --butter: #fedf89;    /* announcement banner, highlight badges */
+  --slate: #6d6f75;     /* secondary text */
+  --graphite: #808080;  /* labels, muted logos */
+  --canvas: #f5f5f4;    /* page background */
+  --snow: #ffffff;      /* card surfaces */
+  --blush: #fdf8f7;     /* warm accent card */
+  --cloud: #eeeeee;     /* 1px borders, neutral badges */
+  --stone: #e8e7e5;     /* dividers on white cards */
+  --dawn: linear-gradient(180deg, rgb(150,223,255) 0%, rgb(237,237,237) 58.17%, rgb(221,221,221) 100%);
+
+  /* Type */
+  --font-display: 'Bagel Fat One', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'Caveat', cursive;
+
+  /* Radius */
+  --radius-input: 12.5px;
+  --radius-badge: 8px;
+  --radius-card: 20px;
+  --radius-feature: 24px;
+  --radius-mockup: 30px;
+  --radius-pill: 100px;
+
+  /* Shadow */
+  --shadow-warm: rgba(138,133,125,.2) 0 1px 4px 0;   /* every card */
+  --shadow-deep: rgba(0,0,0,.25) 0 40px 60px 0;      /* product mockup only */
+  --shadow-nav: rgb(238,238,238) 0 3px 8px 0;        /* floating nav capsule */
+  --shadow-btn: rgba(0,0,0,.1) 0 1px 3px, rgba(0,0,0,.06) 0 1px 2px;
+}
+```
+
+**Fonts:** load Bagel Fat One, Inter and Caveat with a Google Fonts `<link>` in `client/index.html` (not an npm package, see rule 11).
+
+**Type**
+- Headlines and section titles: `--font-display`, weight 400, letter-spacing `.03em`, line-height 1.1–1.16, sizes 68 / 46 / 36px. Never use it for body text, buttons, nav, or form labels.
+- UI and body: Inter, letter-spacing `-.01em`, line-height 1.55, body 16px, small 14px, badges 12px.
+- Uppercase labels: Inter 10px, weight 500, letter-spacing `.042em`, color `--graphite`. Uppercase is for these labels only.
+- Handwritten notes: `--font-hand`, weight 600, 26–28px, navy, slightly rotated (−7° to −2°). Use sparingly for annotations ("start → stop → continue"); a wavy coral underline marks the call to action.
+
+**Layout:** content max-width 1200px with 24px side padding, 80px between sections. The dawn gradient sits only at the very top of the page (absolute, ~560px tall, faded out with a mask), never as a section divider.
+
+**Components**
+- **Primary button:** navy fill, white text, Inter 15px weight 500, padding 12px 24px, fully pill-shaped (`--radius-pill`), `--shadow-btn`. On dark cards use the inverse (white fill, navy text). Ghost button: transparent, 1px navy border, pill.
+- **Announcement banner:** full-width `--butter`, 14px centered, a coral link, × close at the right.
+- **Floating nav capsule:** fixed bottom-center, 24px from the bottom, white, pill, `--shadow-nav`. Contains logo mark, links, login, and an outlined Sign up pill. Use it instead of a top bar.
+- **Hero:** centered display headline with exactly one coral phrase and an inline timer widget (white pill with a mint circular play button). Above it, a social-proof pill with a small mint dot. Below it, one primary button and a handwritten note.
+- **Cards:** white, `--radius-card`, 1px `--cloud` border, `--shadow-warm`, 20px padding. Warm variant uses `--blush`.
+- **Dark feature card:** navy, `--radius-feature`, 48px padding, display heading, white text at 75% opacity, inverse button, with a tilted (−5°) white card overlapping the right edge.
+- **Product mockup:** `--radius-mockup`, soft pastel gradient backdrop, white app window inside, `--shadow-deep`. This is the only place the deep shadow appears.
+- **Badges:** `--radius-badge`, 12px weight 500, navy text. Mint = success/active, butter = highlight, cloud = neutral.
+- **List rows:** 1px `--cloud` border, `--radius-input`, 12px padding, 14px text, tabular numbers for times and amounts.
+
+**Do**
+- Keep color rare: navy carries the UI, coral appears once per visual zone, mint only for state.
+- Use pill radius on all buttons and the nav capsule; never below 12.5px on inputs or 20px on cards.
+- Use `--canvas` page with `--snow` cards, never the reverse.
+
+**Don't**
+- Don't add accent colors (no green CTA, no blue buttons) — Merlin's signal green is intentionally dropped here.
+- Don't use pure black fills or cold black drop shadows on cards.
+- Don't use heavy borders (1px `--cloud` or `--stone` only).
+- Don't apply the display font below 24px.
 
 ## Commands
 
