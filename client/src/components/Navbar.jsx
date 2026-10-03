@@ -1,0 +1,95 @@
+import { useAuth } from '../hooks/useAuth.js';
+
+export function Navbar() {
+  const { user, logout } = useAuth();
+
+  if (!user) return null;
+
+  const roleLabel = {
+    admin: 'Administrator',
+    coordinator: 'Coordinator',
+    advisor: 'Advisor',
+    student: 'Student',
+  }[user.role] || user.role;
+
+  return (
+    <header className="nav-capsule-wrapper">
+      <div className="nav-capsule">
+        <div className="nav-left">
+          <span className="brand-logo">GUC Schedule</span>
+          <span className="badge badge-mint">{roleLabel}</span>
+        </div>
+
+        <div className="nav-center">
+          <span className="user-email">{user.email}</span>
+        </div>
+
+        <div className="nav-right">
+          <button type="button" onClick={logout} className="btn-ghost nav-logout-btn">
+            Log Out
+          </button>
+        </div>
+      </div>
+
+      <style>{`
+        .nav-capsule-wrapper {
+          position: fixed;
+          bottom: 24px;
+          left: 0;
+          right: 0;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 1000;
+          padding: 0 16px;
+        }
+
+        .nav-capsule {
+          background-color: var(--snow);
+          border-radius: var(--radius-pill);
+          box-shadow: var(--shadow-nav);
+          border: 1px solid var(--cloud);
+          padding: 10px 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          width: 100%;
+          max-width: 800px;
+        }
+
+        .nav-left, .nav-right {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .brand-logo {
+          font-family: var(--font-display);
+          font-size: 18px;
+          color: var(--navy);
+        }
+
+        .user-email {
+          font-size: 14px;
+          color: var(--slate);
+          font-weight: 500;
+        }
+
+        .nav-logout-btn {
+          padding: 6px 16px;
+          font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+          .nav-center {
+            display: none;
+          }
+          .nav-capsule {
+            padding: 8px 16px;
+          }
+        }
+      `}</style>
+    </header>
+  );
+}
