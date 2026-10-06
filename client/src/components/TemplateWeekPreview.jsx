@@ -2,7 +2,7 @@ function timeLabel(minute) {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
-export function TemplateWeekPreview({ offerings, entries, weekDays }) {
+export function TemplateWeekPreview({ offerings, entries, weekDays, description = 'Review the selected groups before saving your template.' }) {
   const meetings = entries.flatMap((entry) => {
     const offering = offerings.find((item) => item._id === entry.offering);
     if (!offering) return [];
@@ -19,7 +19,7 @@ export function TemplateWeekPreview({ offerings, entries, weekDays }) {
 
   return <section className="card template-preview" aria-label="Weekly template preview">
     <h2>Week at a glance</h2>
-    <p className="template-muted">Review the selected groups before saving your template.</p>
+    <p className="template-muted">{description}</p>
     {clashes && <p className="alert-error" role="alert">Selected groups overlap. Choose different groups before saving.</p>}
     {meetings.length === 0 ? <p className="template-empty">Choose course groups to preview their weekly meetings.</p>
       : <div className="template-week">{weekDays.map((day) => {

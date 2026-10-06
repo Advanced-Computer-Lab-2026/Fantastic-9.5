@@ -28,7 +28,7 @@ function FilterSelect({ label, value, onChange, children }) {
   );
 }
 
-export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates }) {
+export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAssignGroup }) {
   const { user } = useAuth();
   const {
     filters,
@@ -163,6 +163,7 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates }) {
             updating={updatingUserId === selectedUserId}
             onBack={closeStudent}
             onToggleAccount={toggleAccountStatus}
+            onAssignGroup={() => onAssignGroup(selectedUserId)}
           />
         ) : (
           <>

@@ -209,6 +209,7 @@ If these accounts are missing, the database needs reseeding — ask the data-lay
 ## Git
 
 - Work on a feature branch off `development`; open PRs into `development`.
+- Name feature branches `feature/<short-name>` using lowercase words separated by hyphens. Name commits `<type>(<scope>): <what changed>` (for example, `feat(schedule): assign a standard group`).
 - Never push directly to `main`.
 - Only commit files related to your task — no `.env`, no `node_modules`, no unrelated changes.
 

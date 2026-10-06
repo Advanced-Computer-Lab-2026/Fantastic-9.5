@@ -5,12 +5,14 @@ import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { ScheduleTemplatePage } from './pages/ScheduleTemplatePage.jsx';
 import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectoryPage.jsx';
+import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [page, setPage] = useState('dashboard');
   const [templateId, setTemplateId] = useState('');
   const [returnTo, setReturnTo] = useState('dashboard');
+  const [studentId, setStudentId] = useState('');
 
   if (loading) {
     return (
@@ -31,6 +33,9 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
+  if (user.role === 'coordinator' && page === 'assignGroup') {
+    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={() => setPage('dashboard')} />;
+  }
   if (user.role === 'coordinator' && page === 'templates') {
     return <ScheduleTemplateDirectoryPage onBack={() => setPage('dashboard')}
       onCreate={() => { setReturnTo('templates'); setPage('createTemplate'); }}
@@ -42,7 +47,8 @@ function AppRoutes() {
       backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
   }
   return <DashboardPage onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
-    onManageTemplates={() => setPage('templates')} />;
+    onManageTemplates={() => setPage('templates')}
+    onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }} />;
 }
 
 export default function App() {

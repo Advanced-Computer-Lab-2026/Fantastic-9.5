@@ -52,13 +52,17 @@ npm run dev
 
 The app will run at `http://localhost:5173`, and the API at `http://localhost:4000`.
 
-## Standard schedule templates — user stories 28 and 29
+## Standard schedule templates and assignments — user stories 28, 29 and 30
 
 Log in as a Coordinator and choose **Create schedule template** from the student directory. Select an academic term, major, semester and positive study group number, then choose published eligible courses and their required groups. Review the weekly meetings and create the template. Templates are saved as drafts; creation does not assign students or reserve seats.
 
 The Coordinator-only API uses `GET /api/schedule-templates/options` for terms and academic metadata, the same endpoint with `term`, `major` and `semester` query parameters for eligible offerings, and `POST /api/schedule-templates` for creation. The POST body contains `term`, `major`, `semester`, `groupNumber` and `entries` (offering and required slot IDs). Duplicate study groups, missing or invalid slots, ineligible/unpublished offerings and timetable overlaps are rejected on the server.
 
 Run `npm test` in `server/` for the story's HTTP and service checks using isolated database mocks. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
+
+For **#30**, open a normal student from the Coordinator student directory and choose **Assign / reassign study group**. Select a term, preview a published group for the student's major and current semester, then assign it. Reloading groups shows the saved assignment; returning to the directory updates the student's group and scheduling workflow. Reassignment replaces only that term's schedule, keeps shared seats and releases seats no longer used. Full or invalid templates cannot be assigned. Assignment requires an active student account and enrollment.
+
+The Coordinator-only API is `GET /api/schedules/students/:studentId/group-options` (optional `term`) and `PUT /api/schedules/students/:studentId/group`. PUT accepts `term`, `template`, `expectedTemplateVersion` and `expectedScheduleVersion` (null for an initial assignment). The copied schedule is immediately processed with the Coordinator recorded as its updater. All seat changes, schedule writes and study-group changes run in one MongoDB transaction; use Atlas or a replica set locally. Stale previews and concurrent assignments return a conflict and require reloading. Assignment also advances the template version to protect against concurrent template edits; it does not change template course selections.
 
 For **#29**, choose **Schedule templates** from the student directory. Filter by term, major, semester or study group number, open a template, edit its details and course groups, and choose whether it is published for student assignment. Save changes and return to the list to confirm the saved result. **Reload saved template (discard edits)** restores the latest saved version. Unavailable courses remain visible until explicitly removed. Existing student schedules keep their copied course/slot selections; a group with assigned schedules cannot be moved to a different term/major/semester/group or unpublished.
 
