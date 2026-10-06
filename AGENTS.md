@@ -187,6 +187,7 @@ Visual reference for all UI. A warm paper canvas, one dark navy accent, and hand
 | Run server | `cd server && npm run dev` (port 4000) |
 | Run client | `cd client && npm run dev` (port 5173) |
 | Lint client | `cd client && npm run lint` |
+| Test server | `cd server && npm test` (Node test runner, isolated database mocks; no shared DB writes) |
 | Seed DB | The seed is not in the repo (`server/src/seed/` is gitignored). The data-layer owner runs `cd server && npm run seed`; it asks you to type the database name because it wipes every collection (`-- --force` skips the prompt). It must include the evaluation data in `REQUIREMENTS.md`. |
 
 Run `npm run lint` in `client/` before finishing a task — zero errors.

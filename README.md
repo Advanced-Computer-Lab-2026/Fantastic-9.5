@@ -52,6 +52,14 @@ npm run dev
 
 The app will run at `http://localhost:5173`, and the API at `http://localhost:4000`.
 
+## Standard schedule templates — user story 28
+
+Log in as a Coordinator and choose **Create schedule template** from the student directory. Select an academic term, major, semester and positive study group number, then choose published eligible courses and their required groups. Review the weekly meetings and create the template. Templates are saved as drafts; creation does not assign students or reserve seats.
+
+The Coordinator-only API uses `GET /api/schedule-templates/options` for terms and academic metadata, the same endpoint with `term`, `major` and `semester` query parameters for eligible offerings, and `POST /api/schedule-templates` for creation. The POST body contains `term`, `major`, `semester`, `groupNumber` and `entries` (offering and required slot IDs). Duplicate study groups, missing or invalid slots, ineligible/unpublished offerings and timetable overlaps are rejected on the server.
+
+Run `npm test` in `server/` for the story's HTTP and service checks using isolated database mocks. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
+
 ## Test accounts
 
 The shared database is seeded with dummy accounts. Every password is `Password123!`.

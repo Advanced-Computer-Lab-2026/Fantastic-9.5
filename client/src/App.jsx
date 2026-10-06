@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
+import { ScheduleTemplatePage } from './pages/ScheduleTemplatePage.jsx';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
+  const [page, setPage] = useState('dashboard');
 
   if (loading) {
     return (
@@ -24,7 +27,11 @@ function AppRoutes() {
     );
   }
 
-  return user ? <DashboardPage /> : <LoginPage />;
+  if (!user) return <LoginPage />;
+  if (user.role === 'coordinator' && page === 'createTemplate') {
+    return <ScheduleTemplatePage onBack={() => setPage('dashboard')} />;
+  }
+  return <DashboardPage onCreateTemplate={() => setPage('createTemplate')} />;
 }
 
 export default function App() {
