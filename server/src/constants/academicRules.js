@@ -46,3 +46,5 @@ export const PREFERENCE_KINDS = [
 ];
 
 export const WALLET_TRANSACTION_TYPES = ['refundCredit', 'paymentDebit'];
+export const WALLET_CURRENCY = 'EGP';
+export const WALLET_MINOR_UNIT_FACTOR = 100;

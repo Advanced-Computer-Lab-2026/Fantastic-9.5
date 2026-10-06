@@ -78,6 +78,16 @@ Preferences remain viewable after the term's advising deadline, but the UI disab
 
 Run `npm test` in `server/` for isolated preference, ownership, validation, deadline and login checks alongside the template/assignment regressions. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
 
+## My wallet — user story 89
+
+Log in as an **Advising Student** and choose **My wallet** on the dashboard. The page shows the stored balance in EGP and the newest refund credits and payment debits first. Each entry includes its amount, date, resulting balance, and related request/payment type and reference when recorded. Dates use your local time. Choose **Load older transactions** to continue through the full history, or **Refresh wallet** to reload the latest balance and history. Failed loads can be retried, and a failed older-history load keeps the entries already displayed. Use **Back to dashboard** to return.
+
+This feature is read-only: viewing a wallet does not create it, modify its balance, or change transactions. A missing wallet shows **Wallet not set up yet**; an existing empty wallet displays its actual balance and **No wallet transactions yet**. Normal students and staff cannot access this endpoint, while an advising student with inactive enrollment may still view their own wallet if their account remains active.
+
+`GET /api/wallet/me` returns only the signed-in advising student's wallet and transaction history. An optional opaque `cursor` returned as `nextCursor` loads the next 20 older entries. Sorting uses date and transaction ID to handle equal timestamps without skipping entries. Balance and history are read in one MongoDB snapshot transaction; use Atlas or a replica set locally. Amounts remain integer piastres in the API, with currency and minor-unit metadata supplied from `academicRules.js`. Related Sprint 2 records are displayed as references; those feature pages are not implemented here.
+
+Run `npm test` in `server/` for isolated wallet ownership, read-only, missing/empty-wallet and pagination checks alongside the earlier story regressions. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
+
 ## Test accounts
 
 The shared database is seeded with dummy accounts. Every password is `Password123!`.
