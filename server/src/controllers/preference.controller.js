@@ -1,4 +1,10 @@
-// TODO: preference controller (models: SchedulingPreference)
-// Requirements: #57 submit or update my preferences before the advising deadline, #58 view a student's preferences (advisor, coordinator).
-// Each handler reads the request, calls preference.service.js and sends { ok: true, data }.
-// No business logic or Mongoose calls here; errors go to the central error handler.
+import * as preferenceService from '../services/preference.service.js';
+import { sendSuccess } from '../utils/response.js';
+
+export async function getMine(req, res) {
+  sendSuccess(res, await preferenceService.getMyPreferences(req.termId, req.user));
+}
+
+export async function saveMine(req, res) {
+  sendSuccess(res, await preferenceService.saveMyPreferences(req.validated, req.user));
+}

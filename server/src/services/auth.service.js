@@ -36,12 +36,7 @@ export async function login(email, password) {
 
   return {
     token,
-    user: {
-      id: String(user._id),
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-    },
+    user: await getCurrentUser(user._id),
   };
 }
 

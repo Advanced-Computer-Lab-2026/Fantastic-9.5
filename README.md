@@ -68,6 +68,16 @@ For **#29**, choose **Schedule templates** from the student directory. Filter by
 
 The Coordinator-only update API adds `GET /api/schedule-templates` (optional `term`, `major`, `semester`, `groupNumber` filters), `GET /api/schedule-templates/:templateId` (saved template, editor options and assignment status), and `PUT /api/schedule-templates/:templateId`. PUT uses the creation fields plus optional boolean `isPublished` and required integer `expectedVersion` from the template's `__v`. An atomic version check rejects stale saves with HTTP 409, so the Coordinator must reload before editing again.
 
+## Scheduling preferences — user story 57
+
+Log in as an **Advising Student** and choose **Scheduling preferences** on the dashboard. Select a term, add preferred/avoided days or time ranges, desired days off, or a preferred published course group. Move requests up/down to rank them (priority 1 is highest), remove unwanted requests, and optionally add a note of up to 1000 characters. Time ranges use 24-hour `HH:MM`; an end of `24:00` is supported. A time range can apply to one teaching day or all teaching days. Save, then reload or reopen the page to verify the saved order and note. **Reload saved preferences (discard edits)** restores the latest submission.
+
+Preferences remain viewable after the term's advising deadline, but the UI disables editing and the server rejects submissions at or after that deadline. Preferences are requests, do not reserve seats or alter a schedule, and cannot override academic or scheduling rules. Published groups for the student's major are offered even when they are currently full; requesting one does not guarantee a place. An unavailable saved course/group remains visible so it can be changed or removed before resubmitting. Students can submit a note without ranked requests, or clear their requests before the deadline.
+
+`GET /api/preferences/me` accepts an optional `term` query and returns only the signed-in advising student's preferences, term/deadline metadata and available groups. `PUT /api/preferences/me` accepts `term`, ordered `items`, optional `note`, and `expectedVersion` (null for a first submission, otherwise the saved `__v`). Both routes reject normal students and staff; student ownership comes only from the session. Concurrent/stale submissions require reloading. Login now includes the same student profile as the session endpoint, so the preferences action appears immediately after login.
+
+Run `npm test` in `server/` for isolated preference, ownership, validation, deadline and login checks alongside the template/assignment regressions. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
+
 ## Test accounts
 
 The shared database is seeded with dummy accounts. Every password is `Password123!`.

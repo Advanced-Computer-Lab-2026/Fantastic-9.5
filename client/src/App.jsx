@@ -6,6 +6,7 @@ import { DashboardPage } from './pages/DashboardPage.jsx';
 import { ScheduleTemplatePage } from './pages/ScheduleTemplatePage.jsx';
 import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectoryPage.jsx';
 import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
+import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -33,6 +34,9 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
+    return <SchedulingPreferencesPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
   if (user.role === 'coordinator' && page === 'assignGroup') {
     return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={() => setPage('dashboard')} />;
   }
@@ -48,7 +52,8 @@ function AppRoutes() {
   }
   return <DashboardPage onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
     onManageTemplates={() => setPage('templates')}
-    onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }} />;
+    onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
+    onPreferences={() => setPage('preferences')} />;
 }
 
 export default function App() {

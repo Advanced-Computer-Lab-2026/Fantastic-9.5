@@ -2,7 +2,7 @@ import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onPreferences }) {
   const { user } = useAuth();
 
   if (!user) return null;
@@ -33,6 +33,9 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
           <p className="handwritten">
             Your system dashboard & profile overview &rarr;
           </p>
+          {user.role === 'student' && profile?.studentType === 'advising' && <div style={{ marginTop: '24px' }}>
+            <button type="button" className="btn-primary" onClick={onPreferences}>Scheduling preferences</button>
+          </div>}
         </div>
 
         <div className="card dashboard-card">
