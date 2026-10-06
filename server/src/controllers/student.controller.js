@@ -2,3 +2,88 @@
 // Requirements: #6-#9 list/search/filter/open students (coordinator, admin), #50-#53 list/search/filter/open advising students (advisor), #14 assign or reassign an advisor, #15 view my advisor, #54 academic history, #55-#56 transcript by academic year and PDF, #61 mandatory-course candidates.
 // Each handler reads the request, calls student.service.js and sends { ok: true, data }.
 // No business logic or Mongoose calls here; errors go to the central error handler.
+import mongoose from 'mongoose';
+import * as studentService from '../services/student.service.js';
+import { sendSuccess } from '../utils/response.js';
+import { BadRequestError } from '../utils/errors.js';
+import {
+	ACADEMIC_STANDINGS,
+	MAJORS,
+	MAX_SEMESTER,
+	MIN_SEMESTER,
+	STUDENT_TYPES,
+} from '../constants/academicRules.js';
+
+const workflowStatuses = [
+	'Not Started',
+	'Schedule Assigned',
+	'Draft',
+	'Ready for Student Review',
+	'Processed',
+	'Swap Request Open',
+	'Swap Completed',
+	'Swap Withdrawn',
+	'Swap Expired',
+	'Change Request Pending',
+	'Pending Approval',
+	'Awaiting Payment Choice',
+	'Deferred to Next Installment',
+	'Ready to Process',
+	'Reopened',
+];
+
+const blockingSteps = [
+	'Schedule assignment',
+	'Advisor schedule creation',
+	'Advisor review',
+	'Student review',
+	'Complete',
+	'No blocking step',
+];
+
+function optionalString(value, label) {
+	if (value === undefined || value === '') return undefined;
+	if (typeof value !== 'string') throw new BadRequestError(`${label} must be a single text value.`);
+	const trimmed = value.trim();
+	if (trimmed.length > 120) throw new BadRequestError(`${label} must be 120 characters or fewer.`);
+	return trimmed || undefined;
+}
+
+function optionalEnum(value, label, allowedValues) {
+	const parsed = optionalString(value, label);
+	if (parsed && !allowedValues.includes(parsed)) {
+		throw new BadRequestError(`${label} is not a supported value.`);
+	}
+	return parsed;
+}
+
+export async function listStudents(req, res) {
+	const filters = {
+		search: optionalString(req.query.search, 'Search'),
+		studentType: optionalEnum(req.query.studentType, 'Student type', STUDENT_TYPES),
+		assignedAdvisor: optionalString(req.query.assignedAdvisor, 'Assigned advisor'),
+		major: optionalEnum(req.query.major, 'Major', MAJORS),
+		academicStanding: optionalEnum(req.query.academicStanding, 'Academic standing', ACADEMIC_STANDINGS),
+		workflowStatus: optionalEnum(req.query.workflowStatus, 'Workflow status', workflowStatuses),
+		blockingStep: optionalEnum(req.query.blockingStep, 'Blocking step', blockingSteps),
+		accountStatus: optionalEnum(req.query.accountStatus, 'Account status', ['active', 'inactive']),
+	};
+
+	if (filters.assignedAdvisor && !mongoose.isValidObjectId(filters.assignedAdvisor)) {
+		throw new BadRequestError('Assigned advisor must be a valid advisor ID.');
+	}
+
+	if (req.query.currentSemester !== undefined && req.query.currentSemester !== '') {
+		const semester = Number(req.query.currentSemester);
+		if (!Number.isInteger(semester) || semester < MIN_SEMESTER || semester > MAX_SEMESTER) {
+			throw new BadRequestError(`Current semester must be between ${MIN_SEMESTER} and ${MAX_SEMESTER}.`);
+		}
+		filters.currentSemester = semester;
+	}
+
+	sendSuccess(res, await studentService.listStudents(filters));
+}
+
+export async function getStudentDetails(req, res) {
+	sendSuccess(res, await studentService.getStudentDetails(req.params.userId));
+}

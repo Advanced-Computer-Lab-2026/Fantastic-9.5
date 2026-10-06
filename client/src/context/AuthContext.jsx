@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
-import { AuthContext } from './authContextInstance.js';
-import * as authApi from '../api/authApi.js';
+import { useState, useEffect, useCallback } from "react";
+import { AuthContext } from "./authContextInstance.js";
+import * as authApi from "../api/authApi.js";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -41,15 +41,12 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     try {
       setError(null);
-      setLoading(true);
       const data = await authApi.loginApi({ email, password });
       setUser(data.user);
       return data.user;
     } catch (err) {
       setError(err.message);
       throw err;
-    } finally {
-      setLoading(false);
     }
   };
 
