@@ -6,22 +6,28 @@ export function TemplateCoursePicker({ offerings, entries, onToggle, onSlotChang
   return <div className="template-course-list">
     {offerings.map((offering) => {
       const entry = entries.find((item) => item.offering === offering._id);
-      const usable = offering.requiredSlotTypes.length > 0 && offering.requiredSlotTypes.every((type) =>
+      const usable = offering.isAvailable !== false && offering.requiredSlotTypes.length > 0 && offering.requiredSlotTypes.every((type) =>
         offering.slots.some((slot) => slot.type === type && slot.sessions.length > 0));
       return <article className="template-course" key={offering._id}>
         <label className="template-course-toggle">
-          <input type="checkbox" checked={Boolean(entry)} disabled={!usable}
+          <input type="checkbox" checked={Boolean(entry)} disabled={!usable && !entry}
             onChange={() => onToggle(offering._id)} />
           <span><strong>{offering.course.code}</strong> · {offering.course.name}</span>
           <span className="badge badge-cloud">{offering.course.creditHours} hours</span>
         </label>
-        {!usable && <p className="template-muted">Required groups are missing. Ask an Administrator to complete this offering.</p>}
+        {!usable && <p className="template-muted">{offering.isAvailable === false
+          ? 'This offering is no longer available for this group. Remove it and choose a published eligible course.'
+          : 'Required groups are missing. Remove this course or ask an Administrator to complete its offering.'}</p>}
+        {entry && Object.keys(entry).some((key) => key.endsWith('Slot') && !offering.requiredSlotTypes.includes(key.slice(0, -4)))
+          && <p className="template-muted">The required session types have changed. Remove and reselect this course to choose its current groups.</p>}
         {entry && <div className="template-slot-grid">
           {offering.requiredSlotTypes.map((type) => <label className="form-group" key={type}>
             <span className="form-label">{offering.course.code} {type} group</span>
             <select className="form-input" required value={entry[`${type}Slot`] ?? ''}
               onChange={(event) => onSlotChange(offering._id, type, event.target.value)}>
               <option value="">Choose {type} group</option>
+              {entry[`${type}Slot`] && !offering.slots.some((slot) => slot._id === entry[`${type}Slot`] && slot.type === type && slot.sessions.length)
+                && <option value={entry[`${type}Slot`]} disabled>Previously selected group is unavailable</option>}
               {offering.slots.filter((slot) => slot.type === type && slot.sessions.length > 0).map((slot) =>
                 <option value={slot._id} key={slot._id}>
                   Group {slot.groupNumber} · {slot.sessions.map((session) =>

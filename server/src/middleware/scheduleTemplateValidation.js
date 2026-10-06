@@ -32,12 +32,12 @@ export function validateTemplateOptions(req, res, next) {
   next();
 }
 
-export function validateCreateTemplate(req, res, next) {
-  const input = req.body;
+function validateTemplateBody(input, updating = false) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new BadRequestError('Enter the template details.');
   }
   const allowed = ['term', 'major', 'semester', 'groupNumber', 'entries'];
+  if (updating) allowed.push('isPublished', 'expectedVersion');
   if (Object.keys(input).some((key) => !allowed.includes(key))) {
     throw new BadRequestError('Only term, major, semester, study group and course slots can be submitted.');
   }
@@ -63,6 +63,53 @@ export function validateCreateTemplate(req, res, next) {
   if (new Set(entries.map((entry) => entry.offering)).size !== entries.length) {
     throw new BadRequestError('A course can appear only once in a template.');
   }
-  req.validated = { ...scope, groupNumber: input.groupNumber, entries };
+  const result = { ...scope, groupNumber: input.groupNumber, entries };
+  if (updating) {
+    if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0) {
+      throw new BadRequestError('Reload the template to obtain its current version before saving.');
+    }
+    if (input.isPublished !== undefined && typeof input.isPublished !== 'boolean') {
+      throw new BadRequestError('Publication status must be true or false.');
+    }
+    result.expectedVersion = input.expectedVersion;
+    if (input.isPublished !== undefined) result.isPublished = input.isPublished;
+  }
+  return result;
+}
+
+export function validateCreateTemplate(req, res, next) {
+  req.validated = validateTemplateBody(req.body);
+  next();
+}
+
+export function validateUpdateTemplate(req, res, next) {
+  req.validated = validateTemplateBody(req.body, true);
+  next();
+}
+
+export function validateTemplateId(req, res, next) {
+  req.templateId = objectId(req.params.templateId, 'schedule template');
+  next();
+}
+
+export function validateTemplateFilters(req, res, next) {
+  const allowed = ['term', 'major', 'semester', 'groupNumber'];
+  const filters = {};
+  for (const [key, value] of Object.entries(req.query)) {
+    if (!allowed.includes(key) || typeof value !== 'string') throw new BadRequestError('Use valid template filters.');
+    if (key === 'term') filters.term = objectId(value, 'academic term');
+    else if (key === 'major') {
+      if (!MAJORS.includes(value)) throw new BadRequestError('Choose a valid major.');
+      filters.major = value;
+    } else {
+      const number = Number(value);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < 1
+        || (key === 'semester' && (number < MIN_SEMESTER || number > MAX_SEMESTER))) {
+        throw new BadRequestError(`Choose a valid ${key === 'groupNumber' ? 'study group number' : 'semester'}.`);
+      }
+      filters[key] = number;
+    }
+  }
+  req.validated = filters;
   next();
 }

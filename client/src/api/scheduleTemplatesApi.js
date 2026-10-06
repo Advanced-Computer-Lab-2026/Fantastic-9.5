@@ -24,3 +24,18 @@ export function getTemplateOptionsApi(scope, signal) {
 export function createTemplateApi(template) {
   return request('/api/schedule-templates', { method: 'POST', body: JSON.stringify(template) });
 }
+
+export function listTemplatesApi(filters, signal) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''));
+  return request(`/api/schedule-templates${query.size ? `?${query}` : ''}`, { signal });
+}
+
+export function getTemplateApi(templateId, signal) {
+  return request(`/api/schedule-templates/${encodeURIComponent(templateId)}`, { signal });
+}
+
+export function updateTemplateApi(templateId, template) {
+  return request(`/api/schedule-templates/${encodeURIComponent(templateId)}`, {
+    method: 'PUT', body: JSON.stringify(template),
+  });
+}

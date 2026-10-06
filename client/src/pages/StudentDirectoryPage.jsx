@@ -28,7 +28,7 @@ function FilterSelect({ label, value, onChange, children }) {
   );
 }
 
-export function StudentDirectoryPage({ onCreateTemplate }) {
+export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates }) {
   const { user } = useAuth();
   const {
     filters,
@@ -134,7 +134,10 @@ export function StudentDirectoryPage({ onCreateTemplate }) {
             <div className="directory-header-actions">
               <span className="directory-count">{students.length} students</span>
               {user?.role === 'coordinator' && (
-                <button className="btn-primary" type="button" onClick={onCreateTemplate}>Create schedule template</button>
+                <>
+                  <button className="btn-ghost" type="button" onClick={onManageTemplates}>Schedule templates</button>
+                  <button className="btn-primary" type="button" onClick={onCreateTemplate}>Create schedule template</button>
+                </>
               )}
             </div>
           )}

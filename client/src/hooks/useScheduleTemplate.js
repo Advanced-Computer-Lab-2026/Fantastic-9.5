@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { createTemplateApi, getTemplateOptionsApi } from '../api/scheduleTemplatesApi.js';
+import { createTemplateApi, getTemplateOptionsApi, getTemplateApi, updateTemplateApi } from '../api/scheduleTemplatesApi.js';
 
-export function useScheduleTemplate() {
+export function useScheduleTemplate(templateId = '') {
   const [scope, setScope] = useState({ term: '', major: '', semester: '' });
   const [options, setOptions] = useState({ terms: [], majors: [], semesters: [], offerings: [], weekDays: [] });
   const [entries, setEntries] = useState([]);
@@ -12,20 +12,58 @@ export function useScheduleTemplate() {
   const [saveError, setSaveError] = useState('');
   const [created, setCreated] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [initial, setInitial] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(templateId));
+  const [detailError, setDetailError] = useState('');
+  const [isPublished, setIsPublished] = useState(false);
   const submitting = useRef(false);
 
   useEffect(() => {
+    if (!templateId) return undefined;
+    const controller = new AbortController();
+    getTemplateApi(templateId, controller.signal).then((data) => {
+      if (controller.signal.aborted) return;
+      setInitial(data);
+      setScope({ term: data.template.term, major: data.template.major, semester: String(data.template.semester) });
+      setGroupNumber(String(data.template.groupNumber));
+      setEntries(data.template.entries);
+      setIsPublished(data.template.isPublished);
+      setOptions(data.options);
+      setLoadError('');
+      setDetailError('');
+      setSaveError('');
+    }).catch((error) => {
+      if (!controller.signal.aborted) setDetailError(error.message);
+    }).finally(() => {
+      if (!controller.signal.aborted) { setLoading(false); setDetailLoading(false); }
+    });
+    return () => controller.abort();
+  }, [templateId, reloadKey]);
+
+  useEffect(() => {
+    if (templateId && !initial) return undefined;
     const controller = new AbortController();
     getTemplateOptionsApi(scope, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) { setOptions(data); setLoadError(''); }
+        if (controller.signal.aborted) return;
+        setOptions((current) => {
+          if (!templateId) return data;
+          const sameScope = initial && scope.term === initial.template.term
+            && scope.major === initial.template.major && Number(scope.semester) === initial.template.semester;
+          const previous = [...current.offerings, ...(sameScope ? initial.options.offerings : [])];
+          const byId = new Map(previous.map((offering) => [offering._id, offering]));
+          for (const offering of data.offerings) byId.delete(offering._id);
+          return { ...data, offerings: [...data.offerings, ...[...byId.values()].map((offering) => ({ ...offering, isAvailable: false }))] };
+        });
+        setLoadError('');
       })
       .catch((error) => {
         if (!controller.signal.aborted) setLoadError(error.message);
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [scope, refreshKey]);
+  }, [scope, refreshKey, templateId, initial]);
 
   function changeScope(name, value) {
     setScope((current) => ({ ...current, [name]: value }));
@@ -57,8 +95,16 @@ export function useScheduleTemplate() {
   function refresh() {
     setLoading(true);
     setLoadError('');
-    setEntries([]);
+    if (!templateId) setEntries([]);
     setRefreshKey((key) => key + 1);
+  }
+
+  function reloadSaved() {
+    setLoading(true);
+    setDetailLoading(true);
+    setDetailError('');
+    setLoadError('');
+    setReloadKey((key) => key + 1);
   }
 
   async function submit() {
@@ -67,9 +113,12 @@ export function useScheduleTemplate() {
     setSaving(true);
     setSaveError('');
     try {
-      const result = await createTemplateApi({
+      const input = {
         ...scope, semester: Number(scope.semester), groupNumber: Number(groupNumber), entries,
-      });
+      };
+      const result = templateId
+        ? await updateTemplateApi(templateId, { ...input, isPublished, expectedVersion: initial.template.__v ?? 0 })
+        : await createTemplateApi(input);
       setCreated(result);
     } catch (error) {
       setSaveError(error.message);
@@ -81,11 +130,14 @@ export function useScheduleTemplate() {
 
   function createAnother() {
     setCreated(null);
+    if (templateId) { reloadSaved(); return; }
     setGroupNumber('');
     setSaveError('');
     refresh();
   }
 
-  return { scope, options, entries, groupNumber, loading, saving, loadError, saveError, created,
+  return { scope, options, entries, groupNumber, loading: loading || detailLoading, saving,
+    loadError: detailError || loadError, detailError, saveError, created,
+    initial, isPublished, setIsPublished, reloadSaved,
     changeScope, toggleCourse, changeSlot, setGroupNumber, refresh, submit, createAnother };
 }

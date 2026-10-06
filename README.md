@@ -52,13 +52,17 @@ npm run dev
 
 The app will run at `http://localhost:5173`, and the API at `http://localhost:4000`.
 
-## Standard schedule templates — user story 28
+## Standard schedule templates — user stories 28 and 29
 
 Log in as a Coordinator and choose **Create schedule template** from the student directory. Select an academic term, major, semester and positive study group number, then choose published eligible courses and their required groups. Review the weekly meetings and create the template. Templates are saved as drafts; creation does not assign students or reserve seats.
 
 The Coordinator-only API uses `GET /api/schedule-templates/options` for terms and academic metadata, the same endpoint with `term`, `major` and `semester` query parameters for eligible offerings, and `POST /api/schedule-templates` for creation. The POST body contains `term`, `major`, `semester`, `groupNumber` and `entries` (offering and required slot IDs). Duplicate study groups, missing or invalid slots, ineligible/unpublished offerings and timetable overlaps are rejected on the server.
 
 Run `npm test` in `server/` for the story's HTTP and service checks using isolated database mocks. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
+
+For **#29**, choose **Schedule templates** from the student directory. Filter by term, major, semester or study group number, open a template, edit its details and course groups, and choose whether it is published for student assignment. Save changes and return to the list to confirm the saved result. **Reload saved template (discard edits)** restores the latest saved version. Unavailable courses remain visible until explicitly removed. Existing student schedules keep their copied course/slot selections; a group with assigned schedules cannot be moved to a different term/major/semester/group or unpublished.
+
+The Coordinator-only update API adds `GET /api/schedule-templates` (optional `term`, `major`, `semester`, `groupNumber` filters), `GET /api/schedule-templates/:templateId` (saved template, editor options and assignment status), and `PUT /api/schedule-templates/:templateId`. PUT uses the creation fields plus optional boolean `isPublished` and required integer `expectedVersion` from the template's `__v`. An atomic version check rejects stale saves with HTTP 409, so the Coordinator must reload before editing again.
 
 ## Test accounts
 

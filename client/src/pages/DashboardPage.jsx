@@ -2,13 +2,13 @@ import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates }) {
   const { user } = useAuth();
 
   if (!user) return null;
 
   if (user.role === "admin" || user.role === "coordinator") {
-    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} />;
+    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates} />;
   }
 
   const profile = user.profile;

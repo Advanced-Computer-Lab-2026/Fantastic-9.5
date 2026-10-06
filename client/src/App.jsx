@@ -4,10 +4,13 @@ import { useAuth } from './hooks/useAuth.js';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { ScheduleTemplatePage } from './pages/ScheduleTemplatePage.jsx';
+import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectoryPage.jsx';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
   const [page, setPage] = useState('dashboard');
+  const [templateId, setTemplateId] = useState('');
+  const [returnTo, setReturnTo] = useState('dashboard');
 
   if (loading) {
     return (
@@ -28,10 +31,18 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
-  if (user.role === 'coordinator' && page === 'createTemplate') {
-    return <ScheduleTemplatePage onBack={() => setPage('dashboard')} />;
+  if (user.role === 'coordinator' && page === 'templates') {
+    return <ScheduleTemplateDirectoryPage onBack={() => setPage('dashboard')}
+      onCreate={() => { setReturnTo('templates'); setPage('createTemplate'); }}
+      onEdit={(id) => { setTemplateId(id); setReturnTo('templates'); setPage('editTemplate'); }} />;
   }
-  return <DashboardPage onCreateTemplate={() => setPage('createTemplate')} />;
+  if (user.role === 'coordinator' && (page === 'createTemplate' || page === 'editTemplate')) {
+    return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
+      templateId={page === 'editTemplate' ? templateId : ''}
+      backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+  }
+  return <DashboardPage onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
+    onManageTemplates={() => setPage('templates')} />;
 }
 
 export default function App() {

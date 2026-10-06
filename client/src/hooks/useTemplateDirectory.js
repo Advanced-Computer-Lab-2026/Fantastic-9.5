@@ -1,0 +1,33 @@
+import { useEffect, useState } from 'react';
+import { getTemplateOptionsApi, listTemplatesApi } from '../api/scheduleTemplatesApi.js';
+
+const emptyFilters = { term: '', major: '', semester: '', groupNumber: '' };
+
+export function useTemplateDirectory() {
+  const [filters, setFilters] = useState(emptyFilters);
+  const [options, setOptions] = useState({ terms: [], majors: [], semesters: [] });
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([getTemplateOptionsApi({}, controller.signal), listTemplatesApi(filters, controller.signal)])
+      .then(([metadata, records]) => {
+        if (controller.signal.aborted) return;
+        setOptions(metadata); setTemplates(records); setError('');
+      }).catch((requestError) => {
+        if (!controller.signal.aborted) setError(requestError.message);
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [filters, refreshKey]);
+
+  function setFilter(name, value) {
+    setLoading(true); setError('');
+    setFilters((current) => ({ ...current, [name]: value }));
+  }
+  function clearFilters() { setLoading(true); setError(''); setFilters({ ...emptyFilters }); }
+  function refresh() { setLoading(true); setError(''); setRefreshKey((key) => key + 1); }
+  return { filters, options, templates, loading, error, setFilter, clearFilters, refresh };
+}
