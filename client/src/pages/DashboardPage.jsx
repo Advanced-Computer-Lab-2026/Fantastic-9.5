@@ -1,19 +1,25 @@
-import { useAuth } from '../hooks/useAuth.js';
-import { Navbar } from '../components/Navbar.jsx';
+import { useAuth } from "../hooks/useAuth.js";
+import { Navbar } from "../components/Navbar.jsx";
+import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 
 export function DashboardPage() {
   const { user } = useAuth();
 
   if (!user) return null;
 
+  if (user.role === "admin" || user.role === "coordinator") {
+    return <StudentDirectoryPage />;
+  }
+
   const profile = user.profile;
 
-  const roleLabel = {
-    admin: 'Administrator',
-    coordinator: 'Coordinator',
-    advisor: 'Advisor',
-    student: 'Student',
-  }[user.role] || user.role;
+  const roleLabel =
+    {
+      admin: "Administrator",
+      coordinator: "Coordinator",
+      advisor: "Advisor",
+      student: "Student",
+    }[user.role] || user.role;
 
   return (
     <div className="dashboard-container">
@@ -24,16 +30,23 @@ export function DashboardPage() {
           <h1>
             Welcome back, <span className="coral-text">{user.fullName}</span>
           </h1>
-          <p className="handwritten">Your system dashboard & profile overview &rarr;</p>
+          <p className="handwritten">
+            Your system dashboard & profile overview &rarr;
+          </p>
         </div>
 
         <div className="card dashboard-card">
           <div className="profile-header-row">
             <div>
               <span className="badge badge-mint">{roleLabel}</span>
-              {user.role === 'student' && profile?.studentType && (
-                <span className="badge badge-butter" style={{ marginLeft: '8px' }}>
-                  {profile.studentType === 'normal' ? 'Normal Student' : 'Advising Student'}
+              {user.role === "student" && profile?.studentType && (
+                <span
+                  className="badge badge-butter"
+                  style={{ marginLeft: "8px" }}
+                >
+                  {profile.studentType === "normal"
+                    ? "Normal Student"
+                    : "Advising Student"}
                 </span>
               )}
             </div>
@@ -58,7 +71,7 @@ export function DashboardPage() {
               <p className="profile-value">{roleLabel}</p>
             </div>
 
-            {user.role === 'student' && profile && (
+            {user.role === "student" && profile && (
               <>
                 <div className="profile-item">
                   <span className="form-label">Student ID</span>
@@ -67,29 +80,36 @@ export function DashboardPage() {
 
                 <div className="profile-item">
                   <span className="form-label">Faculty & Major</span>
-                  <p className="profile-value">{profile.faculty} - {profile.major}</p>
+                  <p className="profile-value">
+                    {profile.faculty} - {profile.major}
+                  </p>
                 </div>
 
                 <div className="profile-item">
                   <span className="form-label">Current Semester</span>
-                  <p className="profile-value">Semester {profile.currentSemester}</p>
+                  <p className="profile-value">
+                    Semester {profile.currentSemester}
+                  </p>
                 </div>
 
                 <div className="profile-item">
                   <span className="form-label">Academic Standing</span>
                   <p className="profile-value">
-                    <span className={`badge ${profile.academicStanding === 'good' ? 'badge-mint' : 'badge-butter'}`}>
+                    <span
+                      className={`badge ${profile.academicStanding === "good" ? "badge-mint" : "badge-butter"}`}
+                    >
                       {profile.academicStanding.toUpperCase()}
                     </span>
                   </p>
                 </div>
 
-                {profile.studentType === 'advising' && profile.advisingReason && (
-                  <div className="profile-item">
-                    <span className="form-label">Advising Reason</span>
-                    <p className="profile-value">{profile.advisingReason}</p>
-                  </div>
-                )}
+                {profile.studentType === "advising" &&
+                  profile.advisingReason && (
+                    <div className="profile-item">
+                      <span className="form-label">Advising Reason</span>
+                      <p className="profile-value">{profile.advisingReason}</p>
+                    </div>
+                  )}
               </>
             )}
           </div>
