@@ -21,6 +21,7 @@ export function StudentDetailsPanel({
   updating,
   onBack,
   onToggleAccount,
+  onAssignGroup,
 }) {
   if (loading) {
     return (
@@ -109,6 +110,10 @@ export function StudentDetailsPanel({
 
         <section className="card student-detail-section">
           <h3>Scheduling workflow</h3>
+          {!isAdmin && student.studentType === 'normal' && <button type="button" className="btn-primary"
+            disabled={!student.isActive || student.enrollmentStatus !== 'active'} onClick={onAssignGroup}>
+            Assign / reassign study group
+          </button>}
           <div className="student-detail-items">
             <DetailItem label="Current term">
               {student.currentTerm
@@ -140,7 +145,7 @@ export function StudentDetailsPanel({
             <div className="student-detail-list">
               <h4>Scheduled courses</h4>
               {scheduleEntries.map((entry) => (
-                <div className="student-history-row" key={entry._id}>
+                <div className="student-history-row" key={entry.offering?._id ?? entry.offering}>
                   <strong>{entry.offering?.course?.code ?? "Course"}</strong>
                   <span>
                     {entry.offering?.course?.name ??

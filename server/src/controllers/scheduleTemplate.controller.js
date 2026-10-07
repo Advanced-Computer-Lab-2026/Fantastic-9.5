@@ -1,4 +1,22 @@
-// TODO: scheduleTemplate controller (models: ScheduleTemplate)
-// Requirements: #28 create, #29 update a standard schedule template.
-// Each handler reads the request, calls scheduleTemplate.service.js and sends { ok: true, data }.
-// No business logic or Mongoose calls here; errors go to the central error handler.
+import * as templateService from '../services/scheduleTemplate.service.js';
+import { sendSuccess } from '../utils/response.js';
+
+export async function getTemplateOptions(req, res) {
+  sendSuccess(res, await templateService.getTemplateOptions(req.validated, req.user));
+}
+
+export async function createTemplate(req, res) {
+  sendSuccess(res, await templateService.createTemplate(req.validated, req.user), 201);
+}
+
+export async function listTemplates(req, res) {
+  sendSuccess(res, await templateService.listTemplates(req.validated, req.user));
+}
+
+export async function getTemplate(req, res) {
+  sendSuccess(res, await templateService.getTemplate(req.templateId, req.user));
+}
+
+export async function updateTemplate(req, res) {
+  sendSuccess(res, await templateService.updateTemplate(req.templateId, req.validated, req.user));
+}

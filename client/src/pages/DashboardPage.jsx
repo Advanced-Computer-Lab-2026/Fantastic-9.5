@@ -2,13 +2,13 @@ import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 
-export function DashboardPage() {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onPreferences, onWallet }) {
   const { user } = useAuth();
 
   if (!user) return null;
 
   if (user.role === "admin" || user.role === "coordinator") {
-    return <StudentDirectoryPage />;
+    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates} onAssignGroup={onAssignGroup} />;
   }
 
   const profile = user.profile;
@@ -33,6 +33,10 @@ export function DashboardPage() {
           <p className="handwritten">
             Your system dashboard & profile overview &rarr;
           </p>
+          {user.role === 'student' && profile?.studentType === 'advising' && <div className="student-dashboard-actions">
+            <button type="button" className="btn-primary" onClick={onPreferences}>Scheduling preferences</button>
+            <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
+          </div>}
         </div>
 
         <div className="card dashboard-card">
@@ -139,6 +143,8 @@ export function DashboardPage() {
           font-size: 36px;
           margin-bottom: 4px;
         }
+
+        .student-dashboard-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 
         .dashboard-card {
           margin-top: 16px;

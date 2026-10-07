@@ -28,7 +28,7 @@ function FilterSelect({ label, value, onChange, children }) {
   );
 }
 
-export function StudentDirectoryPage() {
+export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAssignGroup }) {
   const { user } = useAuth();
   const {
     filters,
@@ -131,7 +131,15 @@ export function StudentDirectoryPage() {
             </p>
           </div>
           {!selectedStudent && (
-            <span className="directory-count">{students.length} students</span>
+            <div className="directory-header-actions">
+              <span className="directory-count">{students.length} students</span>
+              {user?.role === 'coordinator' && (
+                <>
+                  <button className="btn-ghost" type="button" onClick={onManageTemplates}>Schedule templates</button>
+                  <button className="btn-primary" type="button" onClick={onCreateTemplate}>Create schedule template</button>
+                </>
+              )}
+            </div>
           )}
         </header>
 
@@ -155,6 +163,7 @@ export function StudentDirectoryPage() {
             updating={updatingUserId === selectedUserId}
             onBack={closeStudent}
             onToggleAccount={toggleAccountStatus}
+            onAssignGroup={() => onAssignGroup(selectedUserId)}
           />
         ) : (
           <>

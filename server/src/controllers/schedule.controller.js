@@ -1,4 +1,10 @@
-// TODO: schedule controller (models: Schedule)
-// Requirements: #30 assign or reassign normal students to a group, #31 view a weekly schedule, #32 registered courses and credit hours, #33 registered course details, #34 eligible swap groups, #49 download/print schedule.
-// Each handler reads the request, calls schedule.service.js and sends { ok: true, data }.
-// No business logic or Mongoose calls here; errors go to the central error handler.
+import * as scheduleService from '../services/schedule.service.js';
+import { sendSuccess } from '../utils/response.js';
+
+export async function getAssignmentOptions(req, res) {
+  sendSuccess(res, await scheduleService.getGroupAssignmentOptions(req.studentId, req.termId, req.user));
+}
+
+export async function assignGroup(req, res) {
+  sendSuccess(res, await scheduleService.assignStandardGroup(req.studentId, req.validated, req.user));
+}

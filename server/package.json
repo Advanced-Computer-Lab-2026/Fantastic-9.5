@@ -5,9 +5,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test": "node --test",
     "test:profile": "node --test test/profile.test.js",
     "test:notifications": "node --test test/notification.test.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seed/index.js"

@@ -191,6 +191,7 @@ Visual reference for all UI. A warm paper canvas, one dark navy accent, and hand
 | Test personal profile (#4) | `cd server && npm run test:profile` (isolated tests; no database writes) |
 | Test notifications (#5) | `cd server && npm run test:notifications` (isolated tests; no database writes) |
 | Lint client | `cd client && npm run lint` |
+| Test server | `cd server && npm test` (Node test runner, isolated database mocks; no shared DB writes) |
 | Seed DB | The seed is not in the repo (`server/src/seed/` is gitignored). The data-layer owner runs `cd server && npm run seed`; it asks you to type the database name because it wipes every collection (`-- --force` skips the prompt). It must include the evaluation data in `REQUIREMENTS.md`. |
 
 Run `npm run lint` in `client/` before finishing a task — zero errors.
@@ -212,6 +213,7 @@ If these accounts are missing, the database needs reseeding — ask the data-lay
 ## Git
 
 - Work on a feature branch off `development`; open PRs into `development`.
+- Name feature branches `feature/<short-name>` using lowercase words separated by hyphens. Name commits `<type>(<scope>): <what changed>` (for example, `feat(schedule): assign a standard group`).
 - Never push directly to `main`.
 - Only commit files related to your task — no `.env`, no `node_modules`, no unrelated changes.
 
