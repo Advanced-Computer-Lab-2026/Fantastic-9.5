@@ -5,7 +5,7 @@ function subscribe(onChange) {
   return () => window.removeEventListener('hashchange', onChange);
 }
 
-// The app has two authenticated views; hash navigation also survives refresh.
+// Hash navigation keeps authenticated views addressable without a new router package.
 export function useAppPage() {
-  return useSyncExternalStore(subscribe, () => window.location.hash === '#profile' ? 'profile' : 'home');
+  return useSyncExternalStore(subscribe, () => window.location.hash.slice(1) || 'home');
 }

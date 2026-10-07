@@ -98,3 +98,19 @@ Run isolated profile API tests without connecting to the database:
 cd server
 npm run test:profile
 ```
+
+## In-app notifications (requirement #5)
+
+Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+
+- `GET /api/notifications?page=1` returns `{ ok: true, data: { notifications, pagination } }`.
+- `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
+- Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
+- Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
+
+Run isolated API tests:
+
+```bash
+cd server
+npm run test:notifications
+```
