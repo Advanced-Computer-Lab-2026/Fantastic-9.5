@@ -121,3 +121,32 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 | Advising Student | Ahmed Fathy | `ahmed.fathy@student.guc.edu.eg` | CS semester 7, no advisor, no schedule |
 | Advising Student | Laila Mahmoud | `laila.mahmoud@student.guc.edu.eg` | DMET semester 3, probation, no advisor, no schedule, inactive enrollment |
 | Advising Student | Mostafa Wael | `mostafa.wael@student.guc.edu.eg` | CS semester 9, advisor Dina Fouad, previous advisor Sherif Nabil, processed schedule |
+
+## Personal profile (requirement #4)
+
+After signing in, choose **My profile** in the floating navigation. Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+
+`GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
+
+Run isolated profile API tests without connecting to the database:
+
+```bash
+cd server
+npm run test:profile
+```
+
+## In-app notifications (requirement #5)
+
+Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+
+- `GET /api/notifications?page=1` returns `{ ok: true, data: { notifications, pagination } }`.
+- `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
+- Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
+- Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
+
+Run isolated API tests:
+
+```bash
+cd server
+npm run test:notifications
+```

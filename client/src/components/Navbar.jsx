@@ -1,7 +1,9 @@
+import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const page = useAppPage();
 
   if (!user) return null;
 
@@ -25,6 +27,15 @@ export function Navbar() {
         </div>
 
         <div className="nav-right">
+          {page !== 'home' && (
+            <a href="#home" className="btn-ghost nav-logout-btn nav-page-link">Dashboard</a>
+          )}
+          {page !== 'profile' && (
+            <a href="#profile" className="btn-ghost nav-logout-btn nav-page-link">My profile</a>
+          )}
+          {page !== 'notifications' && (
+            <a href="#notifications" className="btn-ghost nav-logout-btn nav-page-link">Notifications</a>
+          )}
           <button type="button" onClick={logout} className="btn-ghost nav-logout-btn">
             Log Out
           </button>
@@ -66,7 +77,7 @@ export function Navbar() {
 
         .brand-logo {
           font-family: var(--font-display);
-          font-size: 18px;
+          font-size: 24px;
           color: var(--navy);
         }
 
@@ -75,6 +86,8 @@ export function Navbar() {
           color: var(--slate);
           font-weight: 500;
         }
+
+        .nav-page-link { text-decoration: none; white-space: nowrap; }
 
         .nav-logout-btn {
           padding: 6px 16px;
@@ -87,6 +100,9 @@ export function Navbar() {
           }
           .nav-capsule {
             padding: 8px 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
           }
         }
       `}</style>

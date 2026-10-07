@@ -3,7 +3,7 @@
 // All business logic and database access for this feature lives here. Never touch
 // req/res. Throw errors from utils/errors.js; the central error handler formats them.
 import mongoose from 'mongoose';
-import { AcademicTerm } from '../models/AcademicTerm.js';
+import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
 import { CourseRecord } from '../models/CourseRecord.js';
 import { Schedule } from '../models/Schedule.js';
@@ -13,39 +13,6 @@ import { BadRequestError, NotFoundError } from '../utils/errors.js';
 
 const profileFields = 'studentId studentType faculty major currentSemester studyGroup academicStanding gpa advisingReason currentAdvisor enrollmentStatus createdAt updatedAt';
 const userFields = 'fullName email isActive createdAt updatedAt';
-
-async function findCurrentTerm() {
-	const now = new Date();
-	const current = await AcademicTerm.findOne({ termStartDate: { $lte: now }, termEndDate: { $gte: now } })
-		.sort({ termStartDate: -1 })
-		.lean();
-	if (current) return current;
-
-	const upcoming = await AcademicTerm.findOne({ termStartDate: { $gt: now } })
-		.sort({ termStartDate: 1 })
-		.lean();
-	if (upcoming) return upcoming;
-
-	return AcademicTerm.findOne().sort({ termStartDate: -1 }).lean();
-}
-
-function getWorkflow(profile, schedule) {
-	if (!schedule) {
-		return {
-			workflowStatus: 'Not Started',
-			blockingStep: profile.studentType === 'advising' ? 'Advisor schedule creation' : 'Schedule assignment',
-		};
-	}
-
-	if (profile.studentType === 'normal') {
-		return { workflowStatus: 'Schedule Assigned', blockingStep: 'No blocking step' };
-	}
-	if (schedule.processedAt) return { workflowStatus: 'Processed', blockingStep: 'Complete' };
-	if (schedule.readyForReviewAt) {
-		return { workflowStatus: 'Ready for Student Review', blockingStep: 'Student review' };
-	}
-	return { workflowStatus: 'Draft', blockingStep: 'Advisor review' };
-}
 
 function latestDate(...dates) {
 	return dates.filter(Boolean).reduce((latest, value) => {

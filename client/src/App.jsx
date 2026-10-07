@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
+import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -9,9 +12,16 @@ import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
 
+// Hash routes for authenticated views; anything unknown falls back to the dashboard.
+const pages = { profile: ProfilePage, notifications: NotificationsPage };
+
+function setPage(page) {
+  window.location.hash = page === 'dashboard' ? 'home' : page;
+}
+
 function AppRoutes() {
   const { user, loading } = useAuth();
-  const [page, setPage] = useState('dashboard');
+  const page = useAppPage();
   const [templateId, setTemplateId] = useState('');
   const [returnTo, setReturnTo] = useState('dashboard');
   const [studentId, setStudentId] = useState('');
@@ -35,6 +45,8 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
+  const Page = pages[page];
+  if (Page) return <Page key={user.id} />;
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
     return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
@@ -54,7 +66,7 @@ function AppRoutes() {
       templateId={page === 'editTemplate' ? templateId : ''}
       backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
   }
-  return <DashboardPage onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
+  return <DashboardPage key={user.id} onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
     onManageTemplates={() => setPage('templates')}
     onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
     onPreferences={() => setPage('preferences')} onWallet={() => setPage('wallet')} />;

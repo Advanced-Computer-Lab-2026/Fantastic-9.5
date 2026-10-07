@@ -48,3 +48,12 @@ export const PREFERENCE_KINDS = [
 export const WALLET_TRANSACTION_TYPES = ['refundCredit', 'paymentDebit'];
 export const WALLET_CURRENCY = 'EGP';
 export const WALLET_MINOR_UNIT_FACTOR = 100;
+
+// Labels are derived from schedule actions, never persisted as status fields.
+export const SCHEDULE_STATUSES = {
+  notStarted: 'Not Started',
+  assigned: 'Schedule Assigned',
+  draft: 'Draft',
+  readyForReview: 'Ready for Student Review',
+  processed: 'Processed',
+};
