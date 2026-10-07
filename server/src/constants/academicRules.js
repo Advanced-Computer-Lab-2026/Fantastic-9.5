@@ -46,3 +46,12 @@ export const PREFERENCE_KINDS = [
 ];
 
 export const WALLET_TRANSACTION_TYPES = ['refundCredit', 'paymentDebit'];
+
+// Labels are derived from schedule actions, never persisted as status fields.
+export const SCHEDULE_STATUSES = {
+  notStarted: 'Not Started',
+  assigned: 'Schedule Assigned',
+  draft: 'Draft',
+  readyForReview: 'Ready for Student Review',
+  processed: 'Processed',
+};

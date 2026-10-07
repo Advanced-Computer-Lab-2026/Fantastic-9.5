@@ -27,9 +27,15 @@ export function Navbar() {
         </div>
 
         <div className="nav-right">
-          <a href={page === 'notifications' ? '#home' : '#notifications'} className="btn-ghost nav-logout-btn nav-notifications-link">
-            {page === 'notifications' ? 'Dashboard' : 'Notifications'}
-          </a>
+          {page !== 'home' && (
+            <a href="#home" className="btn-ghost nav-logout-btn nav-page-link">Dashboard</a>
+          )}
+          {page !== 'profile' && (
+            <a href="#profile" className="btn-ghost nav-logout-btn nav-page-link">My profile</a>
+          )}
+          {page !== 'notifications' && (
+            <a href="#notifications" className="btn-ghost nav-logout-btn nav-page-link">Notifications</a>
+          )}
           <button type="button" onClick={logout} className="btn-ghost nav-logout-btn">
             Log Out
           </button>
@@ -81,7 +87,7 @@ export function Navbar() {
           font-weight: 500;
         }
 
-        .nav-notifications-link { text-decoration: none; white-space: nowrap; }
+        .nav-page-link { text-decoration: none; white-space: nowrap; }
 
         .nav-logout-btn {
           padding: 6px 16px;
