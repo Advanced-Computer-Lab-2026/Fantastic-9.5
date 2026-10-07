@@ -12,3 +12,7 @@ export async function updateAccountStatus(req, res) {
 	}
 	sendSuccess(res, await userService.updateStudentAccountStatus(req.params.userId, req.body.isActive));
 }
+
+export async function getOwnProfile(req, res) {
+  sendSuccess(res, await userService.getOwnProfile(req.user.id));
+}

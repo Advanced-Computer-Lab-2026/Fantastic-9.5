@@ -12,14 +12,11 @@ import {
 	MAX_SEMESTER,
 	MIN_SEMESTER,
 	STUDENT_TYPES,
+	SCHEDULE_STATUSES,
 } from '../constants/academicRules.js';
 
 const workflowStatuses = [
-	'Not Started',
-	'Schedule Assigned',
-	'Draft',
-	'Ready for Student Review',
-	'Processed',
+	...Object.values(SCHEDULE_STATUSES),
 	'Swap Request Open',
 	'Swap Completed',
 	'Swap Withdrawn',

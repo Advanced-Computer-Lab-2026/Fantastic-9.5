@@ -42,8 +42,11 @@ export function AuthProvider({ children }) {
     try {
       setError(null);
       const data = await authApi.loginApi({ email, password });
-      setUser(data.user);
-      return data.user;
+      // Fetch the same identity/profile payload used when restoring a session.
+      // A profile request failure should not turn a successful login into a failure.
+      const current = await authApi.getMeApi().catch(() => data);
+      setUser(current.user);
+      return current.user;
     } catch (err) {
       setError(err.message);
       throw err;
