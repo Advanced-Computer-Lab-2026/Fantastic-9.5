@@ -1,3 +1,5 @@
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -5,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage.jsx';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
+  const page = useAppPage();
 
   if (loading) {
     return (
@@ -24,7 +27,8 @@ function AppRoutes() {
     );
   }
 
-  return user ? <DashboardPage /> : <LoginPage />;
+  if (!user) return <LoginPage />;
+  return page === 'notifications' ? <NotificationsPage key={user.id} /> : <DashboardPage />;
 }
 
 export default function App() {
