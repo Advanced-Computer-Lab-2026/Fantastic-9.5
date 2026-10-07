@@ -66,6 +66,7 @@ Already built. Use them instead of writing your own.
 
 - **Stubs:** every Sprint 1 route, controller and service already exists as a stub whose TODO header names its requirements and models, and every route file is mounted in `app.js`. Fill the stubs in; don't create parallel files or new mount points for the same feature.
 - **Errors:** in services, throw `BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError` or `ConflictError` (or `new AppError(message, status)`) from `utils/errors.js`. `middleware/errorHandler.js` formats them, and also turns Mongoose validation, bad-id and duplicate-key errors and JWT errors into clean 400/401/409 responses. The body is `{ ok: false, error: { message, details? } }`, where `details` lists field-level messages. Messages are shown to users, so make them actionable. No try/catch in controllers; Express 5 forwards async errors.
+- **Notifications (#5):** `GET /api/notifications?page=1` lists the session user's inbox (20 per page). `PATCH /api/notifications/:notificationId/read` marks only an owned notification and preserves its first read timestamp. Frontend API calls go through `notificationsApi.js` and `useNotifications`; `useAppPage` handles hash navigation.
 - **Success responses:** `sendSuccess(res, data, status = 200)` from `utils/response.js`.
 - **Auth:** `requireAuth` sets `req.user = { id, role, email, fullName }` from the session cookie and rejects deactivated accounts. `requireRole('admin', 'coordinator')` goes after it. `student` covers both student types, so check `StudentProfile.studentType`, and ownership ("only my own data"), in the service. Login and logout use `signSessionToken` (`services/session.service.js`) and `setSessionCookie` / `clearSessionCookie` (`config/session.js`).
 
@@ -186,6 +187,7 @@ Visual reference for all UI. A warm paper canvas, one dark navy accent, and hand
 |---|---|
 | Run server | `cd server && npm run dev` (port 4000) |
 | Run client | `cd client && npm run dev` (port 5173) |
+| Test notifications (#5) | `cd server && npm run test:notifications` (isolated tests; no database writes) |
 | Lint client | `cd client && npm run lint` |
 | Seed DB | The seed is not in the repo (`server/src/seed/` is gitignored). The data-layer owner runs `cd server && npm run seed`; it asks you to type the database name because it wipes every collection (`-- --force` skips the prompt). It must include the evaluation data in `REQUIREMENTS.md`. |
 
