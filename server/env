@@ -1,3 +1,0 @@
-PORT=4000
-MONGO_URI=mongodb://acl_app:B9AXsXV3280R2AU9@ac-1v1u6a6-shard-00-00.g3ekvsb.mongodb.net:27017,ac-1v1u6a6-shard-00-01.g3ekvsb.mongodb.net:27017,ac-1v1u6a6-shard-00-02.g3ekvsb.mongodb.net:27017/?ssl=true&replicaSet=atlas-d3qkzf-shard-0&authSource=admin&appName=Fantastic-9-5
-CLIENT_URL=http://localhost:5173
