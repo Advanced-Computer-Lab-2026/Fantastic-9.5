@@ -30,3 +30,9 @@ export async function markNotificationReadApi(id, signal) {
 export function getUnreadNotificationCountApi(signal) {
   return request('/api/notifications/unread-count', { signal });
 }
+
+export async function markAllNotificationsReadApi(signal) {
+  const data = await request('/api/notifications/read-all', { method: 'PATCH', signal });
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  return data;
+}

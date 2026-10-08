@@ -24,3 +24,7 @@ export async function markAsRead(req, res) {
 export async function getUnreadCount(req, res) {
   sendSuccess(res, await notificationService.getUnreadCount(req.user.id));
 }
+
+export async function markAllAsRead(req, res) {
+  sendSuccess(res, await notificationService.markAllAsRead(req.user.id));
+}

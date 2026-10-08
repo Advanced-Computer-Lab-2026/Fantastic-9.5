@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
 import { after, afterEach, before, mock, test } from 'node:test';
 import app from '../src/app.js';
 import { User } from '../src/models/User.js';
@@ -43,7 +44,21 @@ function fixtures(role = 'student', active = true) {
     { _id: ownId, recipient: owner, title: 'Your schedule', message: 'Review your schedule.', createdAt: new Date('2026-10-02'), readAt: null },
     { _id: otherId, recipient: other, title: 'Private update', message: 'Another user only.', createdAt: new Date('2026-10-03'), readAt: null },
   ];
-  mock.method(User, 'findById', () => query({ _id: owner, role, isActive: active, email: 'owner@guc.edu.eg', fullName: 'Owner' }));
+  const session = { testTransaction: true };
+  mock.method(mongoose.connection, 'transaction', async (callback) => {
+    const snapshot = structuredClone(records);
+    try { return await callback(session); }
+    catch (error) { records = snapshot; throw error; }
+  });
+  mock.method(Notification, 'updateMany', async (filter, update, options) => {
+    assert.equal(options.session, session);
+    let modifiedCount = 0;
+    for (const record of records) {
+      if (matches(record, filter)) { Object.assign(record, update.$set); modifiedCount++; }
+    }
+    return { modifiedCount };
+  });
+  mock.method(User, 'findById' , () => query({ _id: owner, role, isActive: active, email: 'owner@guc.edu.eg', fullName: 'Owner' }));
   mock.method(Notification, 'find', (filter) => query(records.filter((record) => matches(record, filter))));
   mock.method(Notification, 'countDocuments', async (filter) => records.filter((record) => matches(record, filter)).length);
   mock.method(Notification, 'findOne', (filter) => query(records.find((record) => matches(record, filter)) ?? null));
@@ -160,7 +175,7 @@ for (const value of ['0', '-1', '1.5', 'abc', '1000000', '1&page=2', '%20', ''])
 test('empty inbox returns an empty list and usable pagination', async () => {
   fixtures(); records = [];
   assert.deepEqual((await request()).body.data, {
-    notifications: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 },
+    notifications: [], unreadCount: 0, pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 },
   });
 });
 
@@ -236,4 +251,53 @@ test('unread count requires an active session', async () => {
   fixtures('student', false);
   assert.equal((await request('/api/notifications/unread-count')).status, 401);
   assert.equal(Notification.countDocuments.mock.callCount(), 0);
+});
+
+test('mark all reads owned unread notifications across pages and preserves existing timestamps', async () => {
+  fixtures();
+  records.push(...Array.from({ length: 25 }, (_, i) => ({
+    _id: String(i), recipient: owner, readAt: i === 0 ? originalReadAt : null,
+  })));
+  const { status, body } = await request('/api/notifications/read-all', {
+    method: 'PATCH', body: { recipient: other, readAt: '2000-01-01', status: 'read' },
+  });
+  assert.equal(status, 200);
+  assert.equal(body.data.markedCount, 25);
+  assert.equal(records[1].readAt, null);
+  assert.equal(records[2].readAt, originalReadAt);
+  assert.ok(records.filter((item) => item.recipient === owner).every((item) => item.readAt));
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 0);
+  assert.equal(mongoose.connection.transaction.mock.callCount(), 1);
+});
+test('repeated mark all is harmless and does not rewrite read timestamps', async () => {
+  fixtures();
+  await request('/api/notifications/read-all', { method: 'PATCH' });
+  const first = records[0].readAt;
+  const { body } = await request('/api/notifications/read-all', { method: 'PATCH' });
+  assert.equal(body.data.markedCount, 0);
+  assert.equal(records[0].readAt, first);
+});
+test('mark all requires an active authenticated session', async () => {
+  assert.equal((await request('/api/notifications/read-all', { method: 'PATCH', auth: false })).status, 401);
+  fixtures('student', false);
+  assert.equal((await request('/api/notifications/read-all', { method: 'PATCH' })).status, 401);
+  assert.equal(Notification.updateMany.mock.callCount(), 0);
+});
+test('bulk write errors propagate and roll back the transaction', async () => {
+  fixtures();
+  mock.method(Notification, 'updateMany', async () => {
+    records[0].readAt = new Date();
+    throw new Error('Simulated bulk failure');
+  });
+  mock.method(console, 'error', () => {});
+  assert.equal((await request('/api/notifications/read-all', { method: 'PATCH' })).status, 500);
+  assert.equal(records[0].readAt, null);
+});
+test('bulk read leaves the unread filter empty and resets out-of-range pagination', async () => {
+  fixtures();
+  await request('/api/notifications/read-all', { method: 'PATCH' });
+  const { body } = await request('/api/notifications?status=unread&page=2');
+  assert.equal(body.data.unreadCount, 0);
+  assert.equal(body.data.pagination.page, 1);
+  assert.deepEqual(body.data.notifications, []);
 });

@@ -31,3 +31,8 @@
 }
 
 .notifications-filter { display: flex; flex-direction: column; gap: 6px; max-width: 280px; margin-bottom: 24px; }
+
+.notifications-toolbar { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; }
+.notifications-toolbar .notifications-filter { margin-bottom: 0; }
+.notifications-bulk { max-width: 360px; }
+.notifications-bulk p { margin-top: 8px; color: var(--slate); font-size: 14px; }

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Notification } from '../models/Notification.js';
 import { NotFoundError } from '../utils/errors.js';
 
@@ -26,6 +27,7 @@ export async function listNotifications(userId, page = 1, status = 'all') {
     .skip((currentPage - 1) * pageSize).limit(pageSize).lean();
   return {
     notifications: notifications.map(toNotification),
+    ...await getUnreadCount(userId),
     pagination: { page: currentPage, pageSize, total, totalPages },
   };
 }
@@ -46,4 +48,15 @@ export async function markAsRead(userId, notificationId) {
 export async function getUnreadCount(userId) {
   const unreadCount = await Notification.countDocuments({ recipient: userId, readAt: null });
   return { unreadCount };
+}
+
+export async function markAllAsRead(userId) {
+  return mongoose.connection.transaction(async (session) => {
+    const result = await Notification.updateMany(
+      { recipient: userId, readAt: null },
+      { $set: { readAt: new Date() } },
+      { session, runValidators: true },
+    );
+    return { markedCount: result.modifiedCount };
+  });
 }

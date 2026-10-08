@@ -5,7 +5,7 @@ import './NotificationsPage.css';
 
 export function NotificationsPage() {
   const { notifications, pagination, page, status, loading, error, pendingId, actionError, notice,
-    loadPage, markAsRead } = useNotifications();
+    unreadCount, loadPage, markAsRead, markAllAsRead } = useNotifications();
 
   return (
     <div className="notifications-page">
@@ -20,17 +20,26 @@ export function NotificationsPage() {
           <button type="button" className="btn-ghost" disabled={loading || Boolean(pendingId)}
             onClick={() => loadPage(1)}>Refresh</button>
         </header>
-        <label className="notifications-filter">
-          <span className="form-label">Read status</span>
-          <select className="form-input" value={status} disabled={Boolean(pendingId)}
-            onChange={(event) => loadPage(1, event.target.value)}>
-            <option value="all">All notifications</option>
-            <option value="unread">Unread</option>
-            <option value="read">Read</option>
-          </select>
-        </label>
+        <div className="notifications-toolbar">
+          <label className="notifications-filter">
+            <span className="form-label">Read status</span>
+            <select className="form-input" value={status} disabled={Boolean(pendingId)}
+              onChange={(event) => loadPage(1, event.target.value)}>
+              <option value="all">All notifications</option>
+              <option value="unread">Unread</option>
+              <option value="read">Read</option>
+            </select>
+          </label>
+          <div className="notifications-bulk">
+            <button type="button" className="btn-primary" onClick={markAllAsRead}
+              disabled={loading || Boolean(pendingId) || !(unreadCount > 0)} aria-describedby="mark-all-scope">
+              {pendingId === 'all' ? 'Marking all as read…' : 'Mark all as read'}
+            </button>
+            <p id="mark-all-scope">Applies to all unread notifications, across every page and filter.</p>
+          </div>
+        </div>
         {notice && <p className="card notifications-notice" role="status">{notice}</p>}
-        {actionError && <p className="card notifications-error" role="alert">{actionError} You can try marking it again.</p>}
+        {actionError && <p className="card notifications-error" role="alert">{actionError}</p>}
         {loading && <section className="card" role="status">Loading your notifications…</section>}
         {error && (
           <section className="card">

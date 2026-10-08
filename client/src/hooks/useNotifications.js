@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getNotificationsApi, markNotificationReadApi } from '../api/notificationsApi.js';
+import { getNotificationsApi, markNotificationReadApi, markAllNotificationsReadApi } from '../api/notificationsApi.js';
 
 export function useNotifications() {
   const [request, setRequest] = useState({ page: 1, status: 'all', version: 0 });
@@ -43,9 +43,14 @@ export function useNotifications() {
     setActionError('');
     setNotice('');
     try {
-      await markNotificationReadApi(id, controller.signal);
+      const result = id === 'all'
+        ? await markAllNotificationsReadApi(controller.signal)
+        : await markNotificationReadApi(id, controller.signal);
       if (!controller.signal.aborted) {
-        setNotice('Notification marked as read.');
+        setNotice(id === 'all'
+          ? (result.markedCount === 0 ? 'No unread notifications to mark.'
+            : `${result.markedCount} notification${result.markedCount === 1 ? '' : 's'} marked as read.`)
+          : 'Notification marked as read.');
         setState((current) => ({ ...current, loading: true, error: '' }));
         setRequest((current) => ({ ...current, version: current.version + 1 }));
       }
@@ -60,5 +65,5 @@ export function useNotifications() {
   }
 
   return { ...state, page: state.pagination?.page ?? request.page, status: request.status,
-    pendingId, actionError, notice, loadPage, markAsRead };
+    pendingId, actionError, notice, loadPage, markAsRead, markAllAsRead: () => markAsRead('all') };
 }
