@@ -21,6 +21,7 @@
 .academic-table td strong { font-weight: 600; }
 .academic-table td span:not(.badge) { margin-top: 4px; color: var(--slate); }
 .academic-number { font-variant-numeric: tabular-nums; }
+.academic-course-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .academic-year { display: flex; flex-direction: column; gap: 6px; max-width: 280px; margin: 20px 0; }
 .transcript-sitting { margin-top: 28px; }
 .transcript-sitting h3 { font-size: 26px; }

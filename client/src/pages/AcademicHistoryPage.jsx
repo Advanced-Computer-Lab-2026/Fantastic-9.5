@@ -30,16 +30,16 @@ export function AcademicHistoryPage({ studentId, onBack, backLabel }) {
       </section>
       <section className="card academic-section" aria-labelledby="completed-heading">
         <div className="academic-section-heading"><h2 id="completed-heading">Completed courses</h2><span>{data.completedCourses.length} {data.completedCourses.length === 1 ? 'course' : 'courses'}</span></div>
-        <AcademicCourseTable courses={data.completedCourses} emptyMessage="No passed courses are recorded yet." />
+        <AcademicCourseTable courses={data.completedCourses} label="Completed courses" emptyMessage="No passed courses are recorded yet." />
       </section>
       <section className="card academic-section" aria-labelledby="current-heading">
         <div className="academic-section-heading"><h2 id="current-heading">Current courses</h2><span>{data.currentCourses.length} {data.currentCourses.length === 1 ? 'course' : 'courses'}</span></div>
-        <AcademicCourseTable courses={data.currentCourses} emptyMessage="No current courses are recorded." />
+        <AcademicCourseTable courses={data.currentCourses} label="Current courses" emptyMessage="No current courses are recorded." />
       </section>
       <section className="card academic-section" aria-labelledby="remaining-heading">
         <div className="academic-section-heading"><h2 id="remaining-heading">Remaining courses</h2><span>{data.remainingCourses.length} courses</span></div>
         <p className="academic-muted">Courses in the {data.student.major} catalogue that have not been passed and are not currently attended.</p>
-        <AcademicCourseTable courses={data.remainingCourses} remaining emptyMessage="No remaining courses in this major’s catalogue." />
+        <AcademicCourseTable courses={data.remainingCourses} label="Remaining courses" remaining emptyMessage="No remaining courses in this major’s catalogue." />
       </section>
       <TranscriptPanel studentId={studentId} academicYears={data.academicYears} academicYear={academicYear} onYearChange={setYear} />
     </>}
