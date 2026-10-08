@@ -123,6 +123,11 @@ select:focus, input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgb
 .detail-panel { padding: 29px; }
 .detail-header { align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 23px; }
 .detail-header h2 { font-size: 34px; }
+.detail-actions { align-items: flex-end; display: flex; flex-direction: column; gap: 10px; }
+.text-button, .row-edit, .quiet-button { background: transparent; border: 0; color: var(--teal); font-size: 12px; font-weight: 700; padding: 4px; }
+.text-button:hover, .row-edit:hover, .quiet-button:hover { text-decoration: underline; }
+.danger-button, .row-delete { background: transparent; border: 0; color: var(--red); font-size: 12px; font-weight: 700; padding: 4px; }
+.danger-button:hover, .row-delete:hover { text-decoration: underline; }
 .course-title { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
 .summary-grid { border-bottom: 1px solid var(--line); display: grid; gap: 18px 24px; grid-template-columns: repeat(3, 1fr); padding: 23px 0; }
 .summary-item span, .summary-item strong { display: block; }
@@ -139,6 +144,12 @@ td { border-top: 1px solid var(--line); padding: 13px 9px; white-space: nowrap; 
 .type-mark.tutorial { color: #7960a9; }
 .type-mark.lab { color: var(--amber); }
 .remaining { color: var(--teal); font-weight: 800; }
+.edit-panel { background: #f6faf7; border: 1px solid #cfe2d9; margin: 20px 0; padding: 18px; }
+.edit-panel-heading { align-items: flex-start; display: flex; justify-content: space-between; margin-bottom: 16px; }
+.edit-grid { display: grid; gap: 13px; grid-template-columns: repeat(3, 1fr); }
+.save-button { background: var(--teal); border: 0; border-radius: 3px; color: #fff; font-size: 12px; font-weight: 700; margin-top: 17px; padding: 10px 14px; }
+.save-button:hover { background: #05655e; }
+.success-message { background: var(--teal-soft); color: var(--teal); font-size: 13px; margin-top: 18px; padding: 11px 13px; }
 .warning { margin: 20px 0 0; }
 .detail-loading { color: var(--muted); font-size: 12px; margin: 15px 0 0; }
 .empty-detail { align-items: center; display: flex; flex-direction: column; justify-content: center; min-height: 470px; text-align: center; }
@@ -159,6 +170,7 @@ td { border-top: 1px solid var(--line); padding: 13px 9px; white-space: nowrap; 
   .detail-panel { padding: 20px 16px; }
   .detail-header { gap: 14px; }
   .detail-header h2 { font-size: 28px; }
+  .edit-grid { grid-template-columns: 1fr; }
 }
 
 #next-steps {

@@ -24,3 +24,25 @@ export function fetchCourseOfferings(filters) {
 export function fetchCourseOffering(id) {
   return request(`/course-offerings/${encodeURIComponent(id)}`);
 }
+
+export function updateCourseOffering(id, updates) {
+  return request(`/course-offerings/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export function updateCourseOfferingSlot(id, slotIndex, updates) {
+  return request(`/course-offerings/${encodeURIComponent(id)}/slots/${slotIndex}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export function deleteCourseOffering(id) {
+  return request(`/course-offerings/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function deleteCourseOfferingSlot(id, slotIndex) {
+  return request(`/course-offerings/${encodeURIComponent(id)}/slots/${slotIndex}`, { method: "DELETE" });
+}

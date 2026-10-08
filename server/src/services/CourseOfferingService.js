@@ -15,9 +15,26 @@ function validateSlot(slot) {
   const missing = requiredSlotFields.filter((field) => slot[field] === undefined || slot[field] === null || slot[field] === "");
   if (missing.length) throw new Error(`Slot is missing: ${missing.join(", ")}`);
   if (!["Lecture", "Tutorial", "Lab"].includes(slot.type)) throw new Error("Slot type must be Lecture, Tutorial, or Lab");
+  if (slot.startTime >= slot.endTime) throw new Error("Slot end time must be after start time");
   if (slot.maximumCapacity < 0 || slot.assignedStudentCount < 0 || slot.assignedStudentCount > slot.maximumCapacity) {
     throw new Error("Assigned-student count must be between zero and maximum capacity");
   }
+}
+
+function timeRangesOverlap(firstSlot, secondSlot) {
+  return firstSlot.startTime < secondSlot.endTime && secondSlot.startTime < firstSlot.endTime;
+}
+
+function validateNoTimetableConflict(candidateSlot, offeringId, slotIndex) {
+  if (!candidateSlot.day || !candidateSlot.room || !candidateSlot.startTime || !candidateSlot.endTime) return;
+  courseOfferings.forEach((offering) => {
+    offering.slots.forEach((slot, index) => {
+      if (offering.id === offeringId && index === slotIndex) return;
+      if (slot.day === candidateSlot.day && slot.room === candidateSlot.room && timeRangesOverlap(slot, candidateSlot)) {
+        throw new Error(`Timetable conflict: ${candidateSlot.room} is already booked on ${candidateSlot.day} from ${slot.startTime} to ${slot.endTime}`);
+      }
+    });
+  });
 }
 
 export function listCourseOfferings(query = {}) {
@@ -41,6 +58,7 @@ export function createCourseOffering(input) {
   if (!input.academicYear || !input.term) throw new Error("Academic year and term are required");
   if (!Array.isArray(input.slots) || input.slots.length === 0) throw new Error("At least one slot is required");
   input.slots.forEach(validateSlot);
+  input.slots.forEach((slot, index) => validateNoTimetableConflict(slot, null, index));
 
   const slots = input.slots.map((slot) => ({
     ...slot,
@@ -61,6 +79,62 @@ export function createCourseOffering(input) {
     slots,
   };
   courseOfferings.push(offering);
+  return offering;
+}
+
+export function updateCourseOffering(id, input) {
+  const offering = getCourseOffering(id);
+  const allowedFields = ["academicYear", "term", "assignedInstructors", "eligibleMajors", "eligibleSemesters", "publicationStatus"];
+  const updates = Object.fromEntries(Object.entries(input || {}).filter(([key]) => allowedFields.includes(key)));
+
+  if (updates.academicYear !== undefined && !updates.academicYear) throw new Error("Academic year cannot be empty");
+  if (updates.term !== undefined && !updates.term) throw new Error("Term cannot be empty");
+  if (updates.publicationStatus !== undefined && !["published", "unpublished"].includes(updates.publicationStatus)) {
+    throw new Error("Publication status must be published or unpublished");
+  }
+  ["assignedInstructors", "eligibleMajors", "eligibleSemesters"].forEach((field) => {
+    if (updates[field] !== undefined && !Array.isArray(updates[field])) throw new Error(`${field} must be an array`);
+  });
+
+  const duplicate = courseOfferings.find((item) => item.id !== id && item.academicYear === (updates.academicYear || offering.academicYear) && item.term === (updates.term || offering.term) && item.course.code === offering.course.code);
+  if (duplicate) throw new Error("Course offering already exists for this term");
+  Object.assign(offering, updates);
+  offering.slots = offering.slots.map((slot) => ({ ...slot, remainingCapacity: calculateRemainingCapacity(slot) }));
+  return offering;
+}
+
+export function updateCourseOfferingSlot(id, slotIndex, input) {
+  const offering = getCourseOffering(id);
+  const numericIndex = Number(slotIndex);
+  if (!Number.isInteger(numericIndex) || numericIndex < 0 || numericIndex >= offering.slots.length) throw new Error("Slot not found");
+  const currentSlot = offering.slots[numericIndex];
+  const updatedSlot = { ...currentSlot, ...(input || {}) };
+  validateSlot(updatedSlot);
+  validateNoTimetableConflict(updatedSlot, id, numericIndex);
+  offering.slots[numericIndex] = { ...updatedSlot, remainingCapacity: calculateRemainingCapacity(updatedSlot) };
+  return offering;
+}
+
+function ensureNoAssignedStudents(slot, subject) {
+  if (slot.assignedStudentCount > 0) {
+    throw new Error(`Cannot delete ${subject}: ${slot.assignedStudentCount} student(s) are still assigned`);
+  }
+}
+
+export function deleteCourseOffering(id) {
+  const offering = getCourseOffering(id);
+  offering.slots.forEach((slot) => ensureNoAssignedStudents(slot, `course offering ${offering.course.code}`));
+  courseOfferings.splice(courseOfferings.indexOf(offering), 1);
+  return offering;
+}
+
+export function deleteCourseOfferingSlot(id, slotIndex) {
+  const offering = getCourseOffering(id);
+  const numericIndex = Number(slotIndex);
+  if (!Number.isInteger(numericIndex) || numericIndex < 0 || numericIndex >= offering.slots.length) throw new Error("Slot not found");
+  const slot = offering.slots[numericIndex];
+  ensureNoAssignedStudents(slot, `${slot.type} slot`);
+  offering.slots.splice(numericIndex, 1);
   return offering;
 }
 
