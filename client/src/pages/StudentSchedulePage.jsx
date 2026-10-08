@@ -3,6 +3,8 @@ import { Navbar } from '../components/Navbar.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
 import { RegisteredCoursesList } from '../components/RegisteredCoursesList.jsx';
 import { CourseDetailsCard } from '../components/CourseDetailsCard.jsx';
+import { ScheduleCourseTable } from '../components/ScheduleCourseTable.jsx';
+import { ScheduleExportActions } from '../components/ScheduleExportActions.jsx';
 import { useStudentSchedule } from '../hooks/useStudentSchedule.js';
 import { capitalize, dayList } from '../utils/scheduleFormat.js';
 import './ScheduleTemplatePage.css';
@@ -14,8 +16,8 @@ function SummaryItem({ label, children }) {
   return <div className="schedule-summary-item"><span className="form-label">{label}</span><p>{children}</p></div>;
 }
 
-// #31 weekly calendar, #32 registered courses and #33 course details for one student.
-// Without studentId it shows the signed-in student's own schedule.
+// #31 weekly calendar, #32 registered courses, #33 course details and #49 download/print
+// for one student. Without studentId it shows the signed-in student's own schedule.
 export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', onBack }) {
   const { data, meetings, loading, error, refresh } = useStudentSchedule(studentId);
   const [selectedId, setSelectedId] = useState('');
@@ -24,11 +26,11 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
   const schedule = data?.schedule;
   const selectedCourse = schedule?.courses.find((course) => course.offering === selectedId);
 
-  return <div className="template-page">
+  return <div className="template-page schedule-page">
     <Navbar />
     <main className="template-main">
-      <button className="btn-ghost" type="button" onClick={onBack}>← Back to {backLabel}</button>
-      <header className="template-header">
+      <button className="btn-ghost no-print" type="button" onClick={onBack}>← Back to {backLabel}</button>
+      <header className="template-header no-print">
         <span className="badge badge-mint">{own ? 'My schedule' : 'Student schedule'}</span>
         <h1>{own ? <>My weekly <span className="coral-text">schedule</span></>
           : <>{student ? `${student.fullName}’s` : 'Student’s'} weekly <span className="coral-text">schedule</span></>}</h1>
@@ -40,7 +42,15 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
         <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
 
       {!loading && !error && data && <>
-        <section className="card template-details" aria-label="Schedule summary">
+        {data.canExport && <header className="schedule-print-header print-only">
+          <span className="form-label">GUC Scheduling System · Weekly schedule</span>
+          <h1>{student.fullName} · {student.studentId}</h1>
+          <p>{student.major} · Semester {student.currentSemester}{student.studyGroup ? ` · Group ${student.studyGroup}` : ''}
+            {data.term && ` · ${capitalize(data.term.season)} ${data.term.academicYear}`} · {schedule.totalCreditHours} credit hours
+            · Days off: {dayList(schedule.daysOff)}</p>
+          <p>Printed {new Date().toLocaleDateString()}</p>
+        </header>}
+        <section className="card template-details no-print" aria-label="Schedule summary">
           <div className="schedule-summary">
             {!own && <SummaryItem label="Student">{student.fullName} · {student.studentId}</SummaryItem>}
             <SummaryItem label="Major and semester">{student.major} · Semester {student.currentSemester}</SummaryItem>
@@ -55,10 +65,13 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
           <h2>No schedule to show</h2>
           <p className="template-empty">{data.message}</p>
         </section> : <>
-          <section className="card template-preview" aria-label="Weekly schedule">
+          {data.canExport && <ScheduleExportActions student={student} term={data.term} schedule={schedule} />}
+          {own && !data.canExport && <p className="schedule-note no-print" role="status">
+            You can download or print your schedule once it is processed.</p>}
+          <section className="card template-preview schedule-week" aria-label="Weekly schedule">
             <div className="template-section-heading">
               <h2>Week at a glance</h2>
-              <button type="button" className="btn-ghost" onClick={refresh}>Refresh</button>
+              <button type="button" className="btn-ghost no-print" onClick={refresh}>Refresh</button>
             </div>
             {!own && !schedule.processedAt && !schedule.readyForReviewAt && <p className="schedule-note" role="status">
               Draft: the student cannot see this schedule until it is marked ready for review.</p>}
@@ -67,7 +80,10 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
             {meetings.length === 0 ? <p className="template-empty">This schedule has no class sessions yet.</p>
               : <WeekCalendar meetings={meetings} weekDays={data.weekDays} emptyDayLabel="No classes" markDaysOff />}
           </section>
-          <div className={`schedule-courses${selectedCourse ? ' schedule-courses-open' : ''}`}>
+          {data.canExport && <section className="print-only" aria-hidden="true">
+            <ScheduleCourseTable courses={schedule.courses} totalCreditHours={schedule.totalCreditHours} />
+          </section>}
+          <div className={`schedule-courses no-print${selectedCourse ? ' schedule-courses-open' : ''}`}>
             <RegisteredCoursesList courses={schedule.courses} totalCreditHours={schedule.totalCreditHours}
               selectedId={selectedId} onSelect={setSelectedId} />
             {selectedCourse && <CourseDetailsCard course={selectedCourse} onClose={() => setSelectedId('')} />}

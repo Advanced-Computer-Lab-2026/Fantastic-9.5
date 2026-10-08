@@ -1,5 +1,5 @@
 // #31 view a student's current weekly schedule. The same payload carries the credit
-// hours and per-course groups used by #32, #33 and #49.
+// hours and per-course groups used by #32 and #33, and the #49 export permission.
 import { Course } from '../models/Course.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { Schedule } from '../models/Schedule.js';
@@ -98,6 +98,8 @@ export async function getStudentSchedule(studentUserId, actor) {
     // A hidden draft reports "Not Started" to its student so its existence does not leak.
     workflowStatus: getWorkflow(profile, available ? schedule : null).workflowStatus,
     available,
+    // #49: students may download or print only their own processed schedule.
+    canExport: available && actor.role === 'student' && Boolean(schedule.processedAt),
     message: available ? '' : unavailableMessage(actor, profile, term),
     schedule: available ? { id: String(schedule._id), readyForReviewAt: schedule.readyForReviewAt,
       processedAt: schedule.processedAt, updatedAt: schedule.updatedAt, ...resolved } : null,

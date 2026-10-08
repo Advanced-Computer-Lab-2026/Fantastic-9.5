@@ -68,6 +68,7 @@ Already built. Use them instead of writing your own.
 - **Errors:** in services, throw `BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError` or `ConflictError` (or `new AppError(message, status)`) from `utils/errors.js`. `middleware/errorHandler.js` formats them, and also turns Mongoose validation, bad-id and duplicate-key errors and JWT errors into clean 400/401/409 responses. The body is `{ ok: false, error: { message, details? } }`, where `details` lists field-level messages. Messages are shown to users, so make them actionable. No try/catch in controllers; Express 5 forwards async errors.
 - **Profile and workflow:** `GET /api/users/me` returns only the authenticated user's profile. `scheduleWorkflow.service.js` shares term selection and derived status with the student directory. Frontend `#home` / `#profile` navigation uses `useAppPage`; profile data goes through `usersApi.js` and `useProfile`.
 - **Notifications (#5):** `GET /api/notifications?page=1` lists the session user's inbox (20 per page). `PATCH /api/notifications/:notificationId/read` marks only an owned notification and preserves its first read timestamp. Frontend API calls go through `notificationsApi.js` and `useNotifications`; `useAppPage` handles hash navigation.
+- **Schedule views (#31–#34, #49):** `resolveScheduleEntries(entries)` in `scheduleView.service.js` turns schedule or template entries into courses with their lecture, tutorial and lab groups, credit-hour total and days off; use `loadOfferings` first to resolve several schedules with one query. `GET /api/schedules/me` (students) and `GET /api/schedules/students/:studentId` (advisor, coordinator, admin) apply the #31 visibility rules on the server. On the client, render any week with `WeekCalendar` and shape data with `client/src/utils/scheduleFormat.js`.
 - **Success responses:** `sendSuccess(res, data, status = 200)` from `utils/response.js`.
 - **Auth:** `requireAuth` sets `req.user = { id, role, email, fullName }` from the session cookie and rejects deactivated accounts. `requireRole('admin', 'coordinator')` goes after it. `student` covers both student types, so check `StudentProfile.studentType`, and ownership ("only my own data"), in the service. Login and logout use `signSessionToken` (`services/session.service.js`) and `setSessionCookie` / `clearSessionCookie` (`config/session.js`).
 
@@ -91,6 +92,7 @@ client/src/
 ├── context/      # React Context providers (e.g. AuthContext)
 ├── hooks/        # data + utility hooks
 ├── pages/        # route-level screens
+├── utils/        # pure helpers shared by components (formatting, file export); no fetch, no React
 └── App.jsx       # routing only
 
 server/src/

@@ -130,6 +130,22 @@ test('User story 31 weekly schedule visibility (isolated database mocks)', async
     assert.equal(r.data.schedule, null); assert.equal(JSON.stringify(r.data).includes('CSEN 102'), false);
   });
 
+  await t.test('#49 only a student’s own processed schedule can be downloaded or printed', async (t) => {
+    const normal = scheduleViewFixture(t);
+    assert.equal((await request(normal)).data.canExport, true);
+    const ready = scheduleViewFixture(t); ready.asAdvisingStudent({ readyForReviewAt: '2026-10-05T10:00:00Z' });
+    const readyResult = (await request(ready)).data;
+    assert.equal(readyResult.available, true); assert.equal(readyResult.canExport, false);
+    const processed = scheduleViewFixture(t); processed.asAdvisingStudent({ processedAt: '2026-10-06T10:00:00Z' });
+    assert.equal((await request(processed)).data.canExport, true);
+    const hidden = scheduleViewFixture(t); hidden.schedule = null;
+    assert.equal((await request(hidden)).data.canExport, false);
+    for (const role of ['coordinator', 'admin']) {
+      const staff = scheduleViewFixture(t); staff.asStaff(role);
+      assert.equal((await request(staff, staffPath)).data.canExport, false);
+    }
+  });
+
   await t.test('rejects invalid ids, unknown filters and missing students', async (t) => {
     const s = scheduleViewFixture(t); s.asStaff('coordinator');
     assert.equal((await request(s, '/students/not-an-id')).status, 400);
