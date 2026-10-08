@@ -114,3 +114,15 @@ Run isolated API tests:
 cd server
 npm run test:notifications
 ```
+
+## Advisor membership (requirements #11–#12)
+
+Coordinators can choose **Manage advisors** on the dashboard. Enter an existing advisor’s `@guc.edu.eg` email to display their name, account status and advising membership, then choose **Add advisor** or **Remove advisor**. Removed advisors can be added again. Deactivated accounts must be activated by an administrator before they can be added.
+
+- `GET /api/advisors/lookup?email=…` looks up the advisor.
+- `POST /api/advisors` adds or restores membership with `{ "email": "advisor@guc.edu.eg" }`.
+- `PATCH /api/advisors/remove` removes membership with the same body.
+- All endpoints require an active coordinator session and return `{ ok: true, data: { advisor } }`. Repeated or conflicting membership changes return 409 and require a fresh lookup.
+- Removal preserves the user account, current student assignments, schedules and historical records. It does not deactivate the account or reassign students. Email notifications (#13) and assignment/reassignment (#14) are separate features.
+
+The advisor tests run under `cd server` → `npm test`; they use isolated database mocks and never connect to the shared database.

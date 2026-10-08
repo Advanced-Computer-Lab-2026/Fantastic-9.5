@@ -104,6 +104,11 @@ export function Navbar() {
             justify-content: center;
             gap: 8px;
           }
+          .nav-right {
+            min-width: 0;
+            flex-wrap: wrap;
+            justify-content: center;
+          }
         }
       `}</style>
     </header>
