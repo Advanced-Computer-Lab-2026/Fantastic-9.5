@@ -12,6 +12,7 @@ import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
 import { StudentSchedulePage } from './pages/StudentSchedulePage.jsx';
+import { SwapGroupsPage } from './pages/SwapGroupsPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { profile: ProfilePage, notifications: NotificationsPage };
@@ -57,6 +58,9 @@ function AppRoutes() {
   if (user.role === 'student' && page === 'schedule') {
     return <StudentSchedulePage key={user.id} onBack={() => setPage('dashboard')} />;
   }
+  if (user.role === 'student' && user.profile?.studentType === 'normal' && page === 'swapGroups') {
+    return <SwapGroupsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
   if (user.role !== 'student' && page === 'studentSchedule' && studentId) {
     return <StudentSchedulePage key={studentId} studentId={studentId} backLabel="student directory" onBack={() => setPage('dashboard')} />;
   }
@@ -77,7 +81,7 @@ function AppRoutes() {
     onManageTemplates={() => setPage('templates')}
     onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
     onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }}
-    onSchedule={() => setPage('schedule')}
+    onSchedule={() => setPage('schedule')} onSwapGroups={() => setPage('swapGroups')}
     onPreferences={() => setPage('preferences')} onWallet={() => setPage('wallet')} />;
 }
 

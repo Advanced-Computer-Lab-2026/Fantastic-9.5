@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
+import { RegisteredCoursesList } from '../components/RegisteredCoursesList.jsx';
+import { CourseDetailsCard } from '../components/CourseDetailsCard.jsx';
 import { useStudentSchedule } from '../hooks/useStudentSchedule.js';
+import { capitalize, dayList } from '../utils/scheduleFormat.js';
 import './ScheduleTemplatePage.css';
 import './StudentSchedulePage.css';
 
@@ -10,20 +14,15 @@ function SummaryItem({ label, children }) {
   return <div className="schedule-summary-item"><span className="form-label">{label}</span><p>{children}</p></div>;
 }
 
-function capitalize(word) {
-  return word[0].toUpperCase() + word.slice(1);
-}
-
-function dayList(days) {
-  return days.length ? days.map(capitalize).join(', ') : 'None — classes every day';
-}
-
-// #31: a student's current weekly schedule. Without studentId it shows the signed-in student's own.
+// #31 weekly calendar, #32 registered courses and #33 course details for one student.
+// Without studentId it shows the signed-in student's own schedule.
 export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', onBack }) {
   const { data, meetings, loading, error, refresh } = useStudentSchedule(studentId);
+  const [selectedId, setSelectedId] = useState('');
   const own = !studentId;
   const student = data?.student;
   const schedule = data?.schedule;
+  const selectedCourse = schedule?.courses.find((course) => course.offering === selectedId);
 
   return <div className="template-page">
     <Navbar />
@@ -55,18 +54,25 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
         {!data.available ? <section className="card template-details">
           <h2>No schedule to show</h2>
           <p className="template-empty">{data.message}</p>
-        </section> : <section className="card template-preview" aria-label="Weekly schedule">
-          <div className="template-section-heading">
-            <h2>Week at a glance</h2>
-            <button type="button" className="btn-ghost" onClick={refresh}>Refresh</button>
+        </section> : <>
+          <section className="card template-preview" aria-label="Weekly schedule">
+            <div className="template-section-heading">
+              <h2>Week at a glance</h2>
+              <button type="button" className="btn-ghost" onClick={refresh}>Refresh</button>
+            </div>
+            {!own && !schedule.processedAt && !schedule.readyForReviewAt && <p className="schedule-note" role="status">
+              Draft: the student cannot see this schedule until it is marked ready for review.</p>}
+            {!own && !schedule.complete && <p className="alert-error" role="alert">
+              This schedule is incomplete: a course offering is missing or a required lecture, tutorial or lab group is not assigned.</p>}
+            {meetings.length === 0 ? <p className="template-empty">This schedule has no class sessions yet.</p>
+              : <WeekCalendar meetings={meetings} weekDays={data.weekDays} emptyDayLabel="No classes" markDaysOff />}
+          </section>
+          <div className={`schedule-courses${selectedCourse ? ' schedule-courses-open' : ''}`}>
+            <RegisteredCoursesList courses={schedule.courses} totalCreditHours={schedule.totalCreditHours}
+              selectedId={selectedId} onSelect={setSelectedId} />
+            {selectedCourse && <CourseDetailsCard course={selectedCourse} onClose={() => setSelectedId('')} />}
           </div>
-          {!own && !schedule.processedAt && !schedule.readyForReviewAt && <p className="schedule-note" role="status">
-            Draft: the student cannot see this schedule until it is marked ready for review.</p>}
-          {!own && !schedule.complete && <p className="alert-error" role="alert">
-            This schedule is incomplete: a course offering is missing or a required lecture, tutorial or lab group is not assigned.</p>}
-          {meetings.length === 0 ? <p className="template-empty">This schedule has no class sessions yet.</p>
-            : <WeekCalendar meetings={meetings} weekDays={data.weekDays} emptyDayLabel="No classes" markDaysOff />}
-        </section>}
+        </>}
       </>}
     </main>
   </div>;

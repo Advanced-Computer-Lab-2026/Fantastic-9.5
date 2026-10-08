@@ -20,6 +20,10 @@ export function getMyScheduleApi(signal) {
   return request('/api/schedules/me', { signal });
 }
 
+export function getSwapOptionsApi(signal) {
+  return request('/api/schedules/me/swap-options', { signal });
+}
+
 export function getStudentScheduleApi(studentId, signal) {
   return request(`/api/schedules/students/${encodeURIComponent(studentId)}`, { signal });
 }

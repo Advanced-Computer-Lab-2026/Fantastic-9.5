@@ -110,6 +110,26 @@ test('User story 31 weekly schedule visibility (isolated database mocks)', async
     assert.equal(r.data.term, null); assert.match(r.data.message, /No academic term/);
   });
 
+  await t.test('#32 lists each registered course with its credit hours and the total', async (t) => {
+    const s = scheduleViewFixture(t); s.withMath(); const { schedule } = (await request(s)).data;
+    assert.deepEqual(schedule.courses.map((course) => [course.code, course.creditHours]), [['CSEN 102', 4], ['MATH 103', 8]]);
+    assert.equal(schedule.totalCreditHours, 12); assert.equal(s.offeringQueries, 1);
+  });
+
+  await t.test('#33 each registered course carries its lecture, tutorial and lab details', async (t) => {
+    const s = scheduleViewFixture(t); s.withMath();
+    const math = (await request(s)).data.schedule.courses.find((course) => course.code === 'MATH 103');
+    assert.equal(math.name, 'Maths'); assert.deepEqual(math.instructors, ['Dr. Rimon Elias', 'Dr. Amr Desouky']);
+    assert.deepEqual(math.groups.map((group) => [group.type, group.groupNumber, group.sessions.length]), [['lecture', 2, 2], ['tutorial', 4, 1]]);
+    assert.deepEqual(math.groups[1].sessions[0], { day: 'sunday', startMinute: 615, endMinute: 705, room: 'C3.104' });
+  });
+
+  await t.test('#32 and #33 data stays hidden with an advising student’s draft', async (t) => {
+    const s = scheduleViewFixture(t); s.asAdvisingStudent({});
+    const r = await request(s);
+    assert.equal(r.data.schedule, null); assert.equal(JSON.stringify(r.data).includes('CSEN 102'), false);
+  });
+
   await t.test('rejects invalid ids, unknown filters and missing students', async (t) => {
     const s = scheduleViewFixture(t); s.asStaff('coordinator');
     assert.equal((await request(s, '/students/not-an-id')).status, 400);

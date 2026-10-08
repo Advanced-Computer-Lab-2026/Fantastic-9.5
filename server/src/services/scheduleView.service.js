@@ -10,17 +10,22 @@ import { requiredSlotTypes } from '../utils/scheduleEntries.js';
 import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
-// Turns schedule or template entries into courses with their lecture, tutorial and
-// lab groups. `complete` is false when an offering is gone or a required slot is missing.
-export async function resolveScheduleEntries(entries = []) {
+// Loads offerings with their course in one query, keyed by offering id.
+export async function loadOfferings(entries) {
   const offeringIds = [...new Set(entries.map((entry) => String(entry.offering)))];
   const offerings = offeringIds.length
     ? await CourseOffering.find({ _id: { $in: offeringIds } })
       .populate({ path: 'course', model: Course, select: 'code name creditHours type lectureHours tutorialHours labHours' })
       .lean()
     : [];
-  const byId = new Map(offerings.map((offering) => [String(offering._id), offering]));
+  return new Map(offerings.map((offering) => [String(offering._id), offering]));
+}
 
+// Turns schedule or template entries into courses with their lecture, tutorial and
+// lab groups. `complete` is false when an offering is gone or a required slot is missing.
+// Pass `byId` from loadOfferings to resolve several schedules with one query.
+export async function resolveScheduleEntries(entries = [], byId = null) {
+  byId ??= await loadOfferings(entries);
   let complete = entries.length > 0;
   const courses = [];
   for (const entry of entries) {

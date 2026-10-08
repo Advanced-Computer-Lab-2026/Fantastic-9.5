@@ -4,3 +4,26 @@
 .schedule-note { background: var(--blush); border: 1px solid var(--stone); border-radius: var(--radius-input); padding: 12px 16px; font-size: 14px; margin: 12px 0 0; }
 .week-day-off { background: var(--blush); }
 .week-day-off h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* #32 registered courses beside #33 course details */
+.schedule-courses { display: grid; gap: 20px; align-items: start; }
+.schedule-courses-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.schedule-courses > .card { margin-bottom: 0; }
+.schedule-total { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.schedule-credits { font-size: 13px; color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.course-details h2 { margin: 4px 0; }
+.course-groups { display: grid; gap: 12px; margin-top: 16px; }
+.course-group { border: 1px solid var(--cloud); border-radius: var(--radius-input); padding: 12px; }
+.course-group h3 { font-family: var(--font-ui); font-size: 14px; font-weight: 600; letter-spacing: 0; margin-bottom: 8px; }
+.course-group ul { list-style: none; display: grid; gap: 6px; }
+.course-group li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; color: var(--slate); font-variant-numeric: tabular-nums; }
+
+/* #34 swap groups */
+.swap-codes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 900px) {
+  .schedule-courses-open { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .course-group li { grid-template-columns: 1fr; gap: 0; padding-bottom: 6px; border-bottom: 1px solid var(--stone); }
+}

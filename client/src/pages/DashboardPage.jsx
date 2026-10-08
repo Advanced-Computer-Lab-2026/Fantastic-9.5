@@ -2,7 +2,7 @@ import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSchedule, onPreferences, onWallet }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSchedule, onSwapGroups, onPreferences, onWallet }) {
   const { user } = useAuth();
 
   if (!user) return null;
@@ -36,6 +36,7 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
           </p>
           {user.role === 'student' && <div className="student-dashboard-actions">
             <button type="button" className="btn-primary" onClick={onSchedule}>My weekly schedule</button>
+            {profile?.studentType === 'normal' && <button type="button" className="btn-ghost" onClick={onSwapGroups}>Compare swap groups</button>}
             {profile?.studentType === 'advising' && <>
               <button type="button" className="btn-ghost" onClick={onPreferences}>Scheduling preferences</button>
               <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>

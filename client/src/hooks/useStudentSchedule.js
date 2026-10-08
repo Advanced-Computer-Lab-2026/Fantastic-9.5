@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMyScheduleApi, getStudentScheduleApi } from '../api/schedulesApi.js';
-
-// Flattens resolved courses into one calendar meeting per session.
-function toMeetings(courses) {
-  return courses.flatMap((course) => course.groups.flatMap((group) => group.sessions.map((session, index) => ({
-    ...session, code: course.code, name: course.name, type: group.type, groupNumber: group.groupNumber,
-    key: `${course.offering}-${group.type}-${index}`,
-  }))));
-}
+import { toMeetings } from '../utils/scheduleFormat.js';
 
 // Loads the signed-in student's schedule, or a given student's schedule for staff.
 export function useStudentSchedule(studentId) {

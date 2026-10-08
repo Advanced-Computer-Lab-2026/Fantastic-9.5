@@ -1,6 +1,4 @@
-function timeLabel(minute) {
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-}
+import { timeLabel } from '../utils/scheduleFormat.js';
 
 // Saturday–Thursday grid of meetings ({ key, day, startMinute, endMinute, room, code, name, type, groupNumber }).
 // Days without meetings show `emptyDayLabel`; `markDaysOff` styles them as days off.
