@@ -4,7 +4,9 @@ import * as notificationController from '../controllers/notification.controller.
 
 // #5: Every active role can access only its own notifications.
 const router = Router();
+router.get('/unread-count', requireAuth, notificationController.getUnreadCount);
 router.get('/', requireAuth, notificationController.listNotifications);
+router.patch('/read-all', requireAuth, notificationController.markAllAsRead);
 router.patch('/:notificationId/read', requireAuth, notificationController.markAsRead);
 
 export default router;

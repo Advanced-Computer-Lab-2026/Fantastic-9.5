@@ -1,3 +1,4 @@
+import { NotificationNavLink } from './NotificationNavLink.jsx';
 import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 
@@ -36,9 +37,7 @@ export function Navbar() {
           {page !== 'profile' && (
             <a href="#profile" className="btn-ghost nav-logout-btn nav-page-link">My profile</a>
           )}
-          {page !== 'notifications' && (
-            <a href="#notifications" className="btn-ghost nav-logout-btn nav-page-link">Notifications</a>
-          )}
+          <NotificationNavLink userId={user.id} active={page === 'notifications'} />
           <button type="button" onClick={logout} className="btn-ghost nav-logout-btn">
             Log Out
           </button>
@@ -69,7 +68,8 @@ export function Navbar() {
           justify-content: space-between;
           gap: 24px;
           width: 100%;
-          max-width: 800px;
+          max-width: 1200px;
+          flex-wrap: wrap;
         }
 
         .nav-left, .nav-right {
@@ -77,6 +77,11 @@ export function Navbar() {
           align-items: center;
           gap: 12px;
         }
+
+        .nav-right { flex-wrap: wrap; justify-content: center; }
+        .nav-center { min-width: 0; }
+        .nav-notification-count { margin-left: 8px; padding: 2px 6px; }
+        .nav-page-link[aria-current="page"] { background: var(--cloud); }
 
         .brand-logo {
           font-family: var(--font-display);

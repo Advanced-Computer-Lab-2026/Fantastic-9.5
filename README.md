@@ -103,7 +103,7 @@ npm run test:profile
 
 Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
 
-- `GET /api/notifications?page=1` returns `{ ok: true, data: { notifications, pagination } }`.
+- `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
 - Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
 - Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
@@ -114,3 +114,9 @@ Run isolated API tests:
 cd server
 npm run test:notifications
 ```
+
+Notification read-status filters accept `all` (default), `unread`, or `read`. Filtering happens before pagination; changing the filter starts at page 1. Marking a notification read refreshes the selected view and adjusts an empty final page.
+
+The Notifications navigation link shows the current user's unread count (`GET /api/notifications/unread-count`). It refreshes on navigation/mount, inbox reload, successful read actions and window focus. A zero or unavailable count has no badge; counts above 99 display as `99+` with the exact count available to assistive technology. This is not a real-time push subscription.
+
+**Mark all as read** uses `PATCH /api/notifications/read-all` and returns `{ ok: true, data: { markedCount } }`. It affects all unread notifications in the session user's inbox, regardless of the selected filter or page. A transaction preserves already-read timestamps and leaves other recipients untouched. The inbox and badge refresh after success; an empty inbox disables the action.
