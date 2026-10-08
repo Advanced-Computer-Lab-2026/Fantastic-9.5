@@ -11,6 +11,7 @@ import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+export { getAcademicHistory, getTranscript } from './academicHistory.service.js';
 
 const profileFields = 'studentId studentType faculty major currentSemester studyGroup academicStanding gpa advisingReason currentAdvisor enrollmentStatus createdAt updatedAt';
 const userFields = 'fullName email isActive createdAt updatedAt';
@@ -94,10 +95,10 @@ async function findStudentRow(userId) {
 	return { row: toStudentRow(profile, schedule), term, schedule };
 }
 
-export async function listStudents(filters = {}) {
+export async function listStudents(filters = {}, actor) {
 	const [term, profiles] = await Promise.all([
 		findCurrentTerm(),
-		StudentProfile.find()
+		StudentProfile.find(actor?.role === 'advisor' ? { studentType: 'advising' } : {})
 			.select(profileFields)
 			.populate({ path: 'user', match: { role: 'student' }, select: userFields })
 			.populate({ path: 'currentAdvisor', select: 'fullName email' })
@@ -138,12 +139,15 @@ export async function listStudents(filters = {}) {
 	};
 }
 
-export async function getStudentDetails(userId) {
+export async function getStudentDetails(userId, actor) {
 	if (!mongoose.isValidObjectId(userId)) throw new BadRequestError('Student ID is not valid.');
 	const user = await User.findOne({ _id: userId, role: 'student' }).select(userFields).lean();
 	if (!user) throw new NotFoundError('We could not find that student.');
 
 	const { row, term, schedule } = await findStudentRow(userId);
+	if (actor?.role === 'advisor' && row.studentType !== 'advising') {
+		throw new ForbiddenError('Advisors may view only advising students.');
+	}
 	const [scheduleDetails, advisorHistory, courseRecords] = await Promise.all([
 		schedule
 			? Schedule.findById(schedule._id)

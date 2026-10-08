@@ -34,6 +34,15 @@ export function getStudentDetailsApi(userId, signal) {
   return request(`/api/students/${encodeURIComponent(userId)}`, { signal });
 }
 
+export function getAcademicHistoryApi(userId, signal) {
+  return request(`/api/students/${encodeURIComponent(userId)}/academic-history`, { signal, cache: 'no-store' });
+}
+
+export function getTranscriptApi(userId, academicYear, signal) {
+  const query = new URLSearchParams({ academicYear });
+  return request(`/api/students/${encodeURIComponent(userId)}/transcript?${query}`, { signal, cache: 'no-store' });
+}
+
 export function assignAdvisorApi(userId, advisorId, expectedAdvisorId, signal) {
   return request(`/api/students/${encodeURIComponent(userId)}/advisor`, {
     method: 'PATCH', body: JSON.stringify({ advisorId, expectedAdvisorId }), signal,

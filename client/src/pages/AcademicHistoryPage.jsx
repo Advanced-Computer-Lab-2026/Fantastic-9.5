@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { Navbar } from '../components/Navbar.jsx';
+import { AcademicCourseTable } from '../components/AcademicCourseTable.jsx';
+import { TranscriptPanel } from '../components/TranscriptPanel.jsx';
+import { useAcademicHistory } from '../hooks/useAcademicHistory.js';
+import './AcademicHistoryPage.css';
+
+export function AcademicHistoryPage({ studentId, onBack, backLabel }) {
+  const { data, loading, error, refresh } = useAcademicHistory(studentId);
+  const [year, setYear] = useState('');
+  const academicYear = data?.academicYears.includes(year) ? year : data?.academicYears[0] ?? '';
+  return <div className="academic-page"><Navbar /><main className="academic-main">
+    <button type="button" className="btn-ghost" onClick={onBack}>← Back to {backLabel}</button>
+    <header className="academic-heading"><h1>Academic <span className="coral-text">history</span></h1>
+      <p>Completed courses, current studies and the courses ahead.</p></header>
+    {loading && <p className="academic-empty" role="status">Loading academic history…</p>}
+    {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
+      <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
+    {data && <>
+      <section className="card academic-summary" aria-label="Student academic profile">
+        <h2>{data.student.fullName}</h2><p className="academic-muted">{data.student.studentId} · {data.student.email}</p>
+        <dl className="academic-profile">
+          <div><dt>Advisor</dt><dd>{data.student.assignedAdvisor ? <>{data.student.assignedAdvisor.fullName}
+            <span>{data.student.assignedAdvisor.email}</span></> : 'No advisor assigned yet'}</dd></div>
+          <div><dt>Faculty / major</dt><dd>{data.student.faculty} · {data.student.major}</dd></div>
+          <div><dt>GPA</dt><dd>{data.student.gpa ?? 'Not recorded'}</dd></div>
+          <div><dt>Completed hours</dt><dd>{data.student.completedHours} credit hours</dd></div>
+          <div><dt>Current semester</dt><dd>Semester {data.student.currentSemester}</dd></div>
+        </dl>
+      </section>
+      <section className="card academic-section" aria-labelledby="completed-heading">
+        <div className="academic-section-heading"><h2 id="completed-heading">Completed courses</h2><span>{data.completedCourses.length} {data.completedCourses.length === 1 ? 'course' : 'courses'}</span></div>
+        <AcademicCourseTable courses={data.completedCourses} emptyMessage="No passed courses are recorded yet." />
+      </section>
+      <section className="card academic-section" aria-labelledby="current-heading">
+        <div className="academic-section-heading"><h2 id="current-heading">Current courses</h2><span>{data.currentCourses.length} {data.currentCourses.length === 1 ? 'course' : 'courses'}</span></div>
+        <AcademicCourseTable courses={data.currentCourses} emptyMessage="No current courses are recorded." />
+      </section>
+      <section className="card academic-section" aria-labelledby="remaining-heading">
+        <div className="academic-section-heading"><h2 id="remaining-heading">Remaining courses</h2><span>{data.remainingCourses.length} courses</span></div>
+        <p className="academic-muted">Courses in the {data.student.major} catalogue that have not been passed and are not currently attended.</p>
+        <AcademicCourseTable courses={data.remainingCourses} remaining emptyMessage="No remaining courses in this major’s catalogue." />
+      </section>
+      <TranscriptPanel studentId={studentId} academicYears={data.academicYears} academicYear={academicYear} onYearChange={setYear} />
+    </>}
+  </main></div>;
+}

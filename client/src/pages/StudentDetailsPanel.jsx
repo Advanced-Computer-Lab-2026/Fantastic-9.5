@@ -1,4 +1,5 @@
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 
 function formatDate(value) {
   if (!value) return "Not recorded";
@@ -27,6 +28,7 @@ export function StudentDetailsPanel({
   onAdvisorAssigned,
   onRefresh,
 }) {
+  const { user } = useAuth();
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
@@ -75,7 +77,7 @@ export function StudentDetailsPanel({
         </span>
       </header>
 
-      {!isAdmin && student.studentType === 'advising' && <AdvisorAssignmentForm
+      {user?.role === 'coordinator' && student.studentType === 'advising' && <AdvisorAssignmentForm
         key={student.userId} student={student} onAssigned={onAdvisorAssigned} onRefreshStudent={onRefresh} />}
 
       <div className="student-detail-grid">
@@ -168,6 +170,10 @@ export function StudentDetailsPanel({
 
         <section className="card student-detail-section">
           <h3>Academic history</h3>
+          {['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising' &&
+            <a className="btn-primary directory-page-link student-back-button" href={`#academicHistory/${student.userId}`}>
+              Academic history & transcript
+            </a>}
           {student.courseRecords.length ? (
             student.courseRecords.map((record) => (
               <div className="student-history-row" key={record._id}>

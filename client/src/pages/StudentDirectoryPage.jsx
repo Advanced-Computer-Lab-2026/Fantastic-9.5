@@ -86,7 +86,8 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
   }
 
   const isAdmin = user?.role === "admin";
-  const roleLabel = isAdmin ? "Administrator" : "Coordinator";
+  const isAdvisor = user?.role === 'advisor';
+  const roleLabel = isAdmin ? "Administrator" : isAdvisor ? 'Advisor' : "Coordinator";
 
   return (
     <div className="dashboard-container student-directory-page">
@@ -95,7 +96,7 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
         <header className="directory-header">
           <div>
             <span className="badge badge-mint">{roleLabel}</span>
-            <h1>{selectedStudent ? "Student details" : "Student directory"}</h1>
+            <h1>{selectedStudent ? "Student details" : isAdvisor ? 'Advising students' : "Student directory"}</h1>
             <p>
               {selectedStudent
                 ? "Academic profile, scheduling workflow, and account record."
@@ -162,14 +163,14 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
               </label>
 
               <div className="directory-filter-grid">
-                <FilterSelect
+                {!isAdvisor && <FilterSelect
                   label="Student type"
                   value={filters.studentType}
                   onChange={(value) => setFilter("studentType", value)}
                 >
                   <option value="normal">Normal</option>
                   <option value="advising">Advising</option>
-                </FilterSelect>
+                </FilterSelect>}
                 <FilterSelect
                   label="Assigned advisor"
                   value={filters.assignedAdvisor}

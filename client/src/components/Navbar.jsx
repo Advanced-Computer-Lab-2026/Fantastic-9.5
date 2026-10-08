@@ -66,7 +66,7 @@ export function Navbar() {
           justify-content: space-between;
           gap: 24px;
           width: 100%;
-          max-width: 800px;
+          max-width: 1040px;
         }
 
         .nav-left, .nav-right {
@@ -79,6 +79,7 @@ export function Navbar() {
           font-family: var(--font-display);
           font-size: 24px;
           color: var(--navy);
+          white-space: nowrap;
         }
 
         .user-email {
@@ -92,6 +93,11 @@ export function Navbar() {
         .nav-logout-btn {
           padding: 6px 16px;
           font-size: 13px;
+          white-space: nowrap;
+        }
+
+        @media (max-width: 1000px) {
+          .nav-center { display: none; }
         }
 
         @media (max-width: 600px) {

@@ -7,7 +7,7 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
 
   if (!user) return null;
 
-  if (user.role === "admin" || user.role === "coordinator") {
+  if (['admin', 'coordinator', 'advisor'].includes(user.role)) {
     return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates} onAssignGroup={onAssignGroup} />;
   }
 
@@ -37,6 +37,7 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
             <button type="button" className="btn-primary" onClick={onPreferences}>Scheduling preferences</button>
             <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
             <a href="#profile" className="btn-ghost dashboard-advisor-link">My advisor</a>
+            <a href="#academicHistory" className="btn-ghost dashboard-advisor-link">Academic history & transcript</a>
           </div>}
         </div>
 
