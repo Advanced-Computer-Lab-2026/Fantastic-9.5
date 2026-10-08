@@ -31,6 +31,7 @@ Create a `.env` file in `server/` (same level as `package.json`):
 PORT=4000
 MONGO_URI=your_mongodb_connection_string
 CLIENT_URL=http://localhost:5173
+JWT_SECRET=any_long_random_string
 ```
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
@@ -50,3 +51,72 @@ npm run dev
 ```
 
 The app will run at `http://localhost:5173`, and the API at `http://localhost:4000`.
+
+## Test accounts
+
+The shared database is seeded with dummy accounts. Every password is `Password123!`.
+
+| Role | Name | Email | Notes |
+|---|---|---|---|
+| Administrator | Tamer Abdelaziz | `admin@guc.edu.eg` |  |
+| Coordinator | Mona Saleh | `mona.saleh@guc.edu.eg` |  |
+| Advisor | Amr Talaat | `amr.talaat@guc.edu.eg` |  |
+| Advisor | Rana Mansour | `rana.mansour@guc.edu.eg` |  |
+| Advisor | Hossam Gad | `hossam.gad@guc.edu.eg` |  |
+| Advisor | Dina Fouad | `dina.fouad@guc.edu.eg` |  |
+| Advisor | Sherif Nabil | `sherif.nabil@guc.edu.eg` | no current advisees; previous advisor of Mostafa Wael |
+| Normal Student | Ali Hamdy | `ali.hamdy@student.guc.edu.eg` | CS semester 1, group 1 |
+| Normal Student | Farida Nasser | `farida.nasser@student.guc.edu.eg` | CS semester 1, group 2 |
+| Normal Student | Ziad Sherif | `ziad.sherif@student.guc.edu.eg` | DMET semester 1, group 1 |
+| Normal Student | Malak Ashraf | `malak.ashraf@student.guc.edu.eg` | CS semester 3, group 1 |
+| Normal Student | Seif Ramadan | `seif.ramadan@student.guc.edu.eg` | DMET semester 3, group 2 |
+| Normal Student | Jana Wagdy | `jana.wagdy@student.guc.edu.eg` | CS semester 5, group 1 |
+| Normal Student | Hassan Magdy | `hassan.magdy@student.guc.edu.eg` | DMET semester 5, group 1 |
+| Normal Student | Rawan Emad | `rawan.emad@student.guc.edu.eg` | CS semester 7, group 2 |
+| Normal Student | Tarek Samir | `tarek.samir@student.guc.edu.eg` | DMET semester 7, group 1 |
+| Normal Student | Nada Yasser | `nada.yasser@student.guc.edu.eg` | CS semester 9, group 1, deactivated (cannot log in) |
+| Advising Student | Omar Khaled | `omar.khaled@student.guc.edu.eg` | CS semester 5, probation, advisor Amr Talaat, processed schedule |
+| Advising Student | Mariam Hassan | `mariam.hassan@student.guc.edu.eg` | DMET semester 7, advisor Amr Talaat, ready for review |
+| Advising Student | Youssef Adel | `youssef.adel@student.guc.edu.eg` | CS semester 3, probation, advisor Rana Mansour, draft schedule |
+| Advising Student | Nour Samy | `nour.samy@student.guc.edu.eg` | CS semester 3, advisor Rana Mansour, no schedule |
+| Advising Student | Salma Tarek | `salma.tarek@student.guc.edu.eg` | DMET semester 9, probation, advisor Hossam Gad, processed schedule |
+| Advising Student | Karim Mostafa | `karim.mostafa@student.guc.edu.eg` | DMET semester 5, advisor Hossam Gad, draft schedule |
+| Advising Student | Hana Ibrahim | `hana.ibrahim@student.guc.edu.eg` | CS semester 1, advisor Dina Fouad, ready for review |
+| Advising Student | Ahmed Fathy | `ahmed.fathy@student.guc.edu.eg` | CS semester 7, no advisor, no schedule |
+| Advising Student | Laila Mahmoud | `laila.mahmoud@student.guc.edu.eg` | DMET semester 3, probation, no advisor, no schedule, inactive enrollment |
+| Advising Student | Mostafa Wael | `mostafa.wael@student.guc.edu.eg` | CS semester 9, advisor Dina Fouad, previous advisor Sherif Nabil, processed schedule |
+
+## Personal profile (requirement #4)
+
+After signing in, choose **My profile** in the floating navigation. Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+
+`GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
+
+Run isolated profile API tests without connecting to the database:
+
+```bash
+cd server
+npm run test:profile
+```
+
+## In-app notifications (requirement #5)
+
+Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+
+- `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
+- `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
+- Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
+- Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
+
+Run isolated API tests:
+
+```bash
+cd server
+npm run test:notifications
+```
+
+Notification read-status filters accept `all` (default), `unread`, or `read`. Filtering happens before pagination; changing the filter starts at page 1. Marking a notification read refreshes the selected view and adjusts an empty final page.
+
+The Notifications navigation link shows the current user's unread count (`GET /api/notifications/unread-count`). It refreshes on navigation/mount, inbox reload, successful read actions and window focus. A zero or unavailable count has no badge; counts above 99 display as `99+` with the exact count available to assistive technology. This is not a real-time push subscription.
+
+**Mark all as read** uses `PATCH /api/notifications/read-all` and returns `{ ok: true, data: { markedCount } }`. It affects all unread notifications in the session user's inbox, regardless of the selected filter or page. A transaction preserves already-read timestamps and leaves other recipients untouched. The inbox and badge refresh after success; an empty inbox disables the action.

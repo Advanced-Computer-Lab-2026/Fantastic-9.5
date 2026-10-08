@@ -14,9 +14,9 @@
 - **Coordinator** — approves requests (removals, extra hours, exit exams, graduation plans), manages advisors and templates.
 - **Administrator** — manages terms, course catalogue, course offerings, user accounts.
 
-Staff emails end in `@guc.edu.eg`, students in `@student.guc.edu.eg`. Student IDs are `XX-XXXXX` (e.g. `64-12345`).
+Staff emails end in `@guc.edu.eg`, students in `@student.guc.edu.eg`. Student IDs are 1–2 digits, a dash, then 1–5 digits (e.g. `64-12345`, `61-305`).
 
-**Sprint 1 entities:** User · Student profile · Academic Term (with deadlines) · Course (catalogue) · Course Offering (a course in one term, with lecture/tutorial/lab groups — day, time, room, capacity) · Schedule Template (normal students) · Schedule · Scheduling Preferences · Wallet (view only) · Notification.
+**Sprint 1 models** (`server/src/models/`, one per file; shared sub-schemas in `sharedSchemas.js`): `User`, `StudentProfile`, `AdvisorProfile`, `AdvisorAssignment`, `AcademicTerm`, `Course`, `CourseOffering` (embeds `slots`, each with `sessions`), `ScheduleTemplate`, `Schedule`, `SchedulingPreference`, `CourseRecord`, `Wallet`, `WalletTransaction`, `Notification`, `PasswordResetOtp`. Fields for each are in [`DATA_MODELS.md`](DATA_MODELS.md) — read it before touching a model.
 
 **Coming in Sprint 2 — don't build yet**, but don't design models that block them: swap requests, slot-change requests, mandatory-course removal, extra-hours requests and payments, graduation plans, exit exams, activity history.
 
@@ -26,6 +26,13 @@ Staff emails end in `@guc.edu.eg`, students in `@student.guc.edu.eg`. Student ID
 - **Seat capacity must be atomic.** Assigning, changing, or swapping slots uses a conditional atomic update (e.g. `findOneAndUpdate` with `assignedCount < capacity` + `$inc`) or a Mongoose transaction. Two users must never get the last seat. Swaps and multi-document changes run in one transaction — no partial updates.
 - **Never hard-delete history.** Deactivate users, keep audit/activity records, keep reversal history.
 - **Academic rules live in one file** (`server/src/constants/academicRules.js`): credit-hour allowances, probation reduction, extra-hour limits and prices, status enums. Never hardcode these numbers elsewhere.
+- **Data conventions:**
+  - Students are referenced by their `User` id everywhere; look up the `StudentProfile` by `user`.
+  - Never store derived values: schedule status (from `readyForReviewAt` / `processedAt`), remaining capacity, advisor membership (`AdvisorProfile.removedAt == null`), completed hours and remaining courses (from `CourseRecord`).
+  - Seats live on `CourseOffering.slots[].assignedCount`; change them only with the atomic update above.
+  - Update `AcademicTerm` through `save()`, not `findOneAndUpdate`, or its date checks are skipped.
+  - Money is integer piastres and `WalletTransaction` is append-only. Times are minutes from midnight; days are `saturday`–`thursday`.
+  - GPA uses the German scale (0.7 is best, 5.0 is worst).
 
 **UX rules that are graded:**
 - **Every page needs in-app navigation back** — never rely on the browser back button (marks lost per page).
@@ -47,10 +54,33 @@ Code quality is graded, so architecture matters. Follow these strictly.
 5. **Validate input** at the route/controller boundary before it reaches a service. Never pass `req.body` straight into a Mongoose query.
 6. **Auth:** JWT in an `httpOnly` cookie, never `localStorage`. Protected routes use the auth middleware and read the user from `req.user` — never trust a user ID or role sent in the request body. Check role/ownership before any write.
 7. **Every page handles loading, error, and empty states**, not just the happy path.
-8. **Styling:** approach not decided yet. Until it is, keep colors and spacing defined in one place (CSS variables in `index.css`) rather than hardcoded in components, and make pages work on mobile and desktop.
+8. **Styling:** follow the [Design System — Template 5](#design-system--template-5-notebook) below. Define its tokens once as CSS variables in `index.css` and use them in components — never hardcode colors, radii, shadows or fonts — and make pages work on mobile and desktop.
 9. **Naming:** files `camelCase.js` on the server (`user.service.js`, `user.controller.js`, `user.routes.js`), models `PascalCase.js` (`User.js`), React components `PascalCase.jsx`, hooks `useX.js`.
-10. **Secrets stay in `server/.env`** (never committed). If you add an env var, add it to `server/.env.example` too.
+10. **Secrets stay in `server/.env`** (never committed). If you add an env var, add it to the `.env` list in the README.
 11. **Don't add new npm packages without checking with the team.**
+12. **Models are shared: add, never delete.** Every feature depends on them. You may add a field, but it must be optional or have a default. Never remove, rename or retype an existing field, tighten its validation, or remove an enum value, and don't edit `sharedSchemas.js` without telling the data-layer owner. Ask first if a change needs more than a new field.
+
+## Shared building blocks
+
+Already built. Use them instead of writing your own.
+
+- **Stubs:** every Sprint 1 route, controller and service already exists as a stub whose TODO header names its requirements and models, and every route file is mounted in `app.js`. Fill the stubs in; don't create parallel files or new mount points for the same feature.
+- **Errors:** in services, throw `BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError` or `ConflictError` (or `new AppError(message, status)`) from `utils/errors.js`. `middleware/errorHandler.js` formats them, and also turns Mongoose validation, bad-id and duplicate-key errors and JWT errors into clean 400/401/409 responses. The body is `{ ok: false, error: { message, details? } }`, where `details` lists field-level messages. Messages are shown to users, so make them actionable. No try/catch in controllers; Express 5 forwards async errors.
+- **Profile and workflow:** `GET /api/users/me` returns only the authenticated user's profile. `scheduleWorkflow.service.js` shares term selection and derived status with the student directory. Frontend `#home` / `#profile` navigation uses `useAppPage`; profile data goes through `usersApi.js` and `useProfile`.
+- **Notifications (#5):** `GET /api/notifications?page=1&status=all` (status: all/unread/read) lists the session user's inbox (20 per page). `PATCH /api/notifications/:notificationId/read` marks only an owned notification and preserves its first read timestamp. `PATCH /api/notifications/read-all` marks all owned unread records in one transaction. `GET /api/notifications/unread-count` powers `NotificationNavLink` through `useUnreadNotificationCount`, refreshed by the `notifications-changed` event and window focus. Frontend API calls go through `notificationsApi.js` and `useNotifications`; `useAppPage` handles hash navigation.
+- **Success responses:** `sendSuccess(res, data, status = 200)` from `utils/response.js`.
+- **Auth:** `requireAuth` sets `req.user = { id, role, email, fullName }` from the session cookie and rejects deactivated accounts. `requireRole('admin', 'coordinator')` goes after it. `student` covers both student types, so check `StudentProfile.studentType`, and ownership ("only my own data"), in the service. Login and logout use `signSessionToken` (`services/session.service.js`) and `setSessionCookie` / `clearSessionCookie` (`config/session.js`).
+
+```js
+// routes/term.routes.js
+router.post('/', requireAuth, requireRole('admin'), termController.createTerm);
+// controllers/term.controller.js
+export async function createTerm(req, res) {
+  sendSuccess(res, await termService.createTerm(req.body, req.user), 201);
+}
+// services/term.service.js
+if (exists) throw new ConflictError('A winter 2026/2027 term already exists.');
+```
 
 ## Folder Structure
 
@@ -64,19 +94,93 @@ client/src/
 └── App.jsx       # routing only
 
 server/src/
-├── config/       # db connection
+├── config/       # db connection, session cookie settings
 ├── constants/    # academicRules.js, status enums
 ├── models/       # Mongoose schemas
 ├── controllers/
 ├── services/
 ├── routes/       # mounted in app.js under /api/<resource>
 ├── middleware/   # auth, validation, central error handler
-├── seed/
+├── utils/        # AppError classes, sendSuccess
+├── seed/         # local only, gitignored (not in the repo)
 ├── app.js
 └── server.js
 ```
 
 Create these folders as you need them — don't dump logic into `App.jsx` or `app.js`.
+
+## Design System — Template 5 (Notebook)
+
+Visual reference for all UI. A warm paper canvas, one dark navy accent, and handwritten margin notes. It merges two reference systems: Tracky (navy / coral / mint, chunky display type) and Merlin (paper canvas, dawn gradient, pill shapes, floating nav). Define every value below once as a CSS variable in `client/src/index.css` (rule 8) and use the variables in components — never hardcode.
+
+```css
+:root {
+  /* Color */
+  --navy: #151b31;      /* primary text, filled buttons, dark feature cards */
+  --coral: #ff5858;     /* ONE emphasis word/phrase per headline, links in banners */
+  --mint: #86e0c1;      /* status only: success, active timer, "done" badges */
+  --butter: #fedf89;    /* announcement banner, highlight badges */
+  --slate: #6d6f75;     /* secondary text */
+  --graphite: #808080;  /* labels, muted logos */
+  --canvas: #f5f5f4;    /* page background */
+  --snow: #ffffff;      /* card surfaces */
+  --blush: #fdf8f7;     /* warm accent card */
+  --cloud: #eeeeee;     /* 1px borders, neutral badges */
+  --stone: #e8e7e5;     /* dividers on white cards */
+  --dawn: linear-gradient(180deg, rgb(150,223,255) 0%, rgb(237,237,237) 58.17%, rgb(221,221,221) 100%);
+
+  /* Type */
+  --font-display: 'Bagel Fat One', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'Caveat', cursive;
+
+  /* Radius */
+  --radius-input: 12.5px;
+  --radius-badge: 8px;
+  --radius-card: 20px;
+  --radius-feature: 24px;
+  --radius-mockup: 30px;
+  --radius-pill: 100px;
+
+  /* Shadow */
+  --shadow-warm: rgba(138,133,125,.2) 0 1px 4px 0;   /* every card */
+  --shadow-deep: rgba(0,0,0,.25) 0 40px 60px 0;      /* product mockup only */
+  --shadow-nav: rgb(238,238,238) 0 3px 8px 0;        /* floating nav capsule */
+  --shadow-btn: rgba(0,0,0,.1) 0 1px 3px, rgba(0,0,0,.06) 0 1px 2px;
+}
+```
+
+**Fonts:** load Bagel Fat One, Inter and Caveat with a Google Fonts `<link>` in `client/index.html` (not an npm package, see rule 11).
+
+**Type**
+- Headlines and section titles: `--font-display`, weight 400, letter-spacing `.03em`, line-height 1.1–1.16, sizes 68 / 46 / 36px. Never use it for body text, buttons, nav, or form labels.
+- UI and body: Inter, letter-spacing `-.01em`, line-height 1.55, body 16px, small 14px, badges 12px.
+- Uppercase labels: Inter 10px, weight 500, letter-spacing `.042em`, color `--graphite`. Uppercase is for these labels only.
+- Handwritten notes: `--font-hand`, weight 600, 26–28px, navy, slightly rotated (−7° to −2°). Use sparingly for annotations ("start → stop → continue"); a wavy coral underline marks the call to action.
+
+**Layout:** content max-width 1200px with 24px side padding, 80px between sections. The dawn gradient sits only at the very top of the page (absolute, ~560px tall, faded out with a mask), never as a section divider.
+
+**Components**
+- **Primary button:** navy fill, white text, Inter 15px weight 500, padding 12px 24px, fully pill-shaped (`--radius-pill`), `--shadow-btn`. On dark cards use the inverse (white fill, navy text). Ghost button: transparent, 1px navy border, pill.
+- **Announcement banner:** full-width `--butter`, 14px centered, a coral link, × close at the right.
+- **Floating nav capsule:** fixed bottom-center, 24px from the bottom, white, pill, `--shadow-nav`. Contains logo mark, links, login, and an outlined Sign up pill. Use it instead of a top bar.
+- **Hero:** centered display headline with exactly one coral phrase and an inline timer widget (white pill with a mint circular play button). Above it, a social-proof pill with a small mint dot. Below it, one primary button and a handwritten note.
+- **Cards:** white, `--radius-card`, 1px `--cloud` border, `--shadow-warm`, 20px padding. Warm variant uses `--blush`.
+- **Dark feature card:** navy, `--radius-feature`, 48px padding, display heading, white text at 75% opacity, inverse button, with a tilted (−5°) white card overlapping the right edge.
+- **Product mockup:** `--radius-mockup`, soft pastel gradient backdrop, white app window inside, `--shadow-deep`. This is the only place the deep shadow appears.
+- **Badges:** `--radius-badge`, 12px weight 500, navy text. Mint = success/active, butter = highlight, cloud = neutral.
+- **List rows:** 1px `--cloud` border, `--radius-input`, 12px padding, 14px text, tabular numbers for times and amounts.
+
+**Do**
+- Keep color rare: navy carries the UI, coral appears once per visual zone, mint only for state.
+- Use pill radius on all buttons and the nav capsule; never below 12.5px on inputs or 20px on cards.
+- Use `--canvas` page with `--snow` cards, never the reverse.
+
+**Don't**
+- Don't add accent colors (no green CTA, no blue buttons) — Merlin's signal green is intentionally dropped here.
+- Don't use pure black fills or cold black drop shadows on cards.
+- Don't use heavy borders (1px `--cloud` or `--stone` only).
+- Don't apply the display font below 24px.
 
 ## Commands
 
@@ -84,14 +188,32 @@ Create these folders as you need them — don't dump logic into `App.jsx` or `ap
 |---|---|
 | Run server | `cd server && npm run dev` (port 4000) |
 | Run client | `cd client && npm run dev` (port 5173) |
+| Test personal profile (#4) | `cd server && npm run test:profile` (isolated tests; no database writes) |
+| Test notifications (#5) | `cd server && npm run test:notifications` (isolated tests; no database writes) |
 | Lint client | `cd client && npm run lint` |
-| Seed DB | `cd server && npm run seed` (must include the evaluation data in `REQUIREMENTS.md`) |
+| Test server | `cd server && npm test` (Node test runner, isolated database mocks; no shared DB writes) |
+| Seed DB | The seed is not in the repo (`server/src/seed/` is gitignored). The data-layer owner runs `cd server && npm run seed`; it asks you to type the database name because it wipes every collection (`-- --force` skips the prompt). It must include the evaluation data in `REQUIREMENTS.md`. |
 
 Run `npm run lint` in `client/` before finishing a task — zero errors.
+
+## Test accounts
+
+The shared database is seeded with dummy accounts. Every password is `Password123!`. One per role (full list in the README):
+
+| Role | Email |
+|---|---|
+| Administrator | `admin@guc.edu.eg` |
+| Coordinator | `mona.saleh@guc.edu.eg` |
+| Advisor | `amr.talaat@guc.edu.eg` |
+| Normal Student | `malak.ashraf@student.guc.edu.eg` |
+| Advising Student | `omar.khaled@student.guc.edu.eg` |
+
+If these accounts are missing, the database needs reseeding — ask the data-layer owner.
 
 ## Git
 
 - Work on a feature branch off `development`; open PRs into `development`.
+- Name feature branches `feature/<short-name>` using lowercase words separated by hyphens. Name commits `<type>(<scope>): <what changed>` (for example, `feat(schedule): assign a standard group`).
 - Never push directly to `main`.
 - Only commit files related to your task — no `.env`, no `node_modules`, no unrelated changes.
 
