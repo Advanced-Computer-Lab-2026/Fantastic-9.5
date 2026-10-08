@@ -1,14 +1,19 @@
 import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
+import { AdvisingStudentDirectoryPage } from "./AdvisingStudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onPreferences, onWallet }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onPreferences, onWallet, onSelectAdvisingStudent }) {
   const { user } = useAuth();
 
   if (!user) return null;
 
   if (['admin', 'coordinator', 'advisor'].includes(user.role)) {
     return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates} onAssignGroup={onAssignGroup} />;
+  }
+
+  if (user.role === "advisor") {
+    return <AdvisingStudentDirectoryPage onSelectStudent={onSelectAdvisingStudent} />;
   }
 
   const profile = user.profile;

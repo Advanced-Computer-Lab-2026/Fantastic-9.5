@@ -215,3 +215,101 @@ export async function assignAdvisor(studentId, { advisorId, expectedAdvisorId },
     return { userId: studentId, assignedAdvisor: { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }, assignedAt: now };
   });
 }
+
+export async function listAdvisingStudents(filters = {}) {
+	const [term, profiles] = await Promise.all([
+		findCurrentTerm(),
+		StudentProfile.find({ studentType: 'advising' })
+			.select(profileFields)
+			.populate({ path: 'user', match: { role: 'student' }, select: userFields })
+			.populate({ path: 'currentAdvisor', select: 'fullName email' })
+			.lean(),
+	]);
+
+	const validProfiles = profiles.filter((profile) => profile.user);
+	const schedules = term && validProfiles.length
+		? await Schedule.find({
+			student: { $in: validProfiles.map((profile) => profile.user._id) },
+			term: term._id,
+		}).lean()
+		: [];
+	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
+	const allStudents = validProfiles
+		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id))))
+		.sort((left, right) => left.fullName.localeCompare(right.fullName));
+	const advisors = new Map();
+	for (const student of allStudents) {
+		if (student.assignedAdvisor) advisors.set(student.assignedAdvisor.id, student.assignedAdvisor);
+	}
+	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters)
+		&& (!filters.advisingReason || row.advisingReason === filters.advisingReason));
+
+	return {
+		students,
+		filterOptions: {
+			advisors: [...advisors.values()].sort((left, right) => left.fullName.localeCompare(right.fullName)),
+			workflowStatuses: [...new Set(allStudents.map((student) => student.workflowStatus))].sort(),
+			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
+			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
+			advisingReasons: [...new Set(allStudents.map((student) => student.advisingReason).filter(Boolean))].sort(),
+		},
+		currentTerm: term ? {
+			id: String(term._id),
+			academicYear: term.academicYear,
+			season: term.season,
+		} : null,
+	};
+}
+
+export async function getAdvisingStudentDetails(userId) {
+	const details = await getStudentDetails(userId);
+	if (details.studentType !== 'advising') {
+		throw new NotFoundError('This student is not an advising student.');
+	}
+	return details;
+}
+
+export async function getMandatoryCourses(userId) {
+	if (!mongoose.isValidObjectId(userId)) throw new BadRequestError('Student ID is not valid.');
+	const profile = await StudentProfile.findOne({ user: userId }).select('studentType').lean();
+	if (!profile) throw new NotFoundError('We could not find that student.');
+	if (profile.studentType !== 'advising') throw new NotFoundError('This student is not an advising student.');
+
+	const records = await CourseRecord.find({ student: userId })
+		.populate({ path: 'course', select: 'code name creditHours' })
+		.lean();
+
+	const byCourse = new Map();
+	for (const record of records) {
+		if (!record.course) continue;
+		const key = String(record.course._id);
+		if (!byCourse.has(key)) byCourse.set(key, { course: record.course, records: [] });
+		byCourse.get(key).records.push(record);
+	}
+
+	// A course is mandatory if it has any failed/unattended record and no passed record.
+	// Sprint 2 will add approved-removal filtering; for now all qualify.
+	const mandatoryCourses = [];
+	for (const { course, records: courseRecords } of byCourse.values()) {
+		const hasPassed = courseRecords.some((r) => r.status === 'passed');
+		const hasFailedOrUnattended = courseRecords.some((r) => r.status === 'failed' || r.status === 'unattended');
+		if (hasFailedOrUnattended && !hasPassed) {
+			mandatoryCourses.push({
+				courseId: String(course._id),
+				code: course.code,
+				name: course.name,
+				creditHours: course.creditHours,
+				records: courseRecords
+					.filter((r) => r.status === 'failed' || r.status === 'unattended')
+					.map((r) => ({
+						academicYear: r.academicYear,
+						sitting: r.sitting,
+						status: r.status,
+						grade: r.grade ?? null,
+					})),
+			});
+		}
+	}
+
+	return { mandatoryCourses: mandatoryCourses.sort((a, b) => a.code.localeCompare(b.code)) };
+}

@@ -8,6 +8,7 @@ import { sendSuccess } from '../utils/response.js';
 import { BadRequestError } from '../utils/errors.js';
 import {
 	ACADEMIC_STANDINGS,
+	ADVISING_REASONS,
 	MAJORS,
 	MAX_SEMESTER,
 	MIN_SEMESTER,
@@ -129,4 +130,29 @@ export async function assignAdvisor(req, res) {
 	}
 	sendSuccess(res, await studentService.assignAdvisor(req.params.userId,
 		{ advisorId: input.advisorId.toLowerCase(), expectedAdvisorId: input.expectedAdvisorId?.toLowerCase() ?? null }, req.user));
+}
+
+export async function listAdvisingStudents(req, res) {
+	const filters = {
+		search: optionalString(req.query.search, 'Search'),
+		assignedAdvisor: optionalString(req.query.assignedAdvisor, 'Assigned advisor'),
+		major: optionalEnum(req.query.major, 'Major', MAJORS),
+		advisingReason: optionalEnum(req.query.advisingReason, 'Advising reason', ADVISING_REASONS),
+		workflowStatus: optionalEnum(req.query.workflowStatus, 'Workflow status', workflowStatuses),
+		blockingStep: optionalEnum(req.query.blockingStep, 'Blocking step', blockingSteps),
+	};
+
+	if (filters.assignedAdvisor && !mongoose.isValidObjectId(filters.assignedAdvisor)) {
+		throw new BadRequestError('Assigned advisor must be a valid advisor ID.');
+	}
+
+	sendSuccess(res, await studentService.listAdvisingStudents(filters));
+}
+
+export async function getAdvisingStudentDetails(req, res) {
+	sendSuccess(res, await studentService.getAdvisingStudentDetails(req.params.userId));
+}
+
+export async function getMandatoryCourses(req, res) {
+	sendSuccess(res, await studentService.getMandatoryCourses(req.params.userId));
 }

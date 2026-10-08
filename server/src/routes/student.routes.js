@@ -6,6 +6,10 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 // Requirements: #6-#9 list/search/filter/open students (coordinator, admin), #50-#53 list/search/filter/open advising students (advisor), #14 assign or reassign an advisor, #15 view my advisor, #54 academic history, #55-#56 transcript by academic year and PDF, #61 mandatory-course candidates.
 const router = Router();
 
+router.get('/advising', requireAuth, requireRole('advisor', 'coordinator'), studentController.listAdvisingStudents);
+router.get('/advising/:userId', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingStudentDetails);
+router.get('/advising/:userId/mandatory-courses', requireAuth, requireRole('advisor', 'coordinator'), studentController.getMandatoryCourses);
+
 router.get('/', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.listStudents);
 router.get('/:userId/academic-history', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getAcademicHistory);
 router.get('/:userId/transcript', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getTranscript);
