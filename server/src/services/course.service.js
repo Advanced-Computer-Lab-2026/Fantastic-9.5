@@ -31,7 +31,7 @@ function validatePayload(input, rowNumber) {
   const prefix = rowNumber ? `Row ${rowNumber}: ` : '';
   if (!payload.code) errors.push(`${prefix}Course code is required.`);
   if (!payload.name) errors.push(`${prefix}Course name is required.`);
-  if (!Number.isInteger(payload.creditHours) || payload.creditHours < 1) errors.push(`${prefix}Invalid credit hours value.`);
+  if (!Number.isInteger(payload.creditHours) || payload.creditHours < 1 || payload.creditHours > 8) errors.push(`${prefix}Credit hours must be a whole number from 1 to 8.`);
   if (!COURSE_TYPES.includes(payload.type)) errors.push(`${prefix}Course type must be core, elective or huma.`);
   if (!payload.curriculum.length || payload.curriculum.some((item) => !MAJORS.includes(item.major) || !Number.isInteger(Number(item.semester)) || Number(item.semester) < MIN_SEMESTER || Number(item.semester) > MAX_SEMESTER)) {
     errors.push(`${prefix}Faculty/major and recommended semester are invalid.`);
