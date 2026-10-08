@@ -3,13 +3,14 @@ import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 import { AdvisingStudentDirectoryPage } from "./AdvisingStudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onPreferences, onWallet, onSelectAdvisingStudent }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSchedule, onSwapGroups, onPreferences, onWallet, onSelectAdvisingStudent }) {
   const { user } = useAuth();
 
   if (!user) return null;
 
   if (['admin', 'coordinator', 'advisor'].includes(user.role)) {
-    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates} onAssignGroup={onAssignGroup} />;
+    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates}
+      onAssignGroup={onAssignGroup} onViewSchedule={onViewSchedule} />;
   }
 
   if (user.role === "advisor") {
@@ -38,11 +39,15 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
           <p className="handwritten">
             Your system dashboard & profile overview &rarr;
           </p>
-          {user.role === 'student' && profile?.studentType === 'advising' && <div className="student-dashboard-actions">
-            <button type="button" className="btn-primary" onClick={onPreferences}>Scheduling preferences</button>
-            <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
-            <a href="#profile" className="btn-ghost dashboard-advisor-link">My advisor</a>
-            <a href="#academicHistory" className="btn-ghost dashboard-advisor-link">Academic history & transcript</a>
+          {user.role === 'student' && <div className="student-dashboard-actions">
+            <button type="button" className="btn-primary" onClick={onSchedule}>My weekly schedule</button>
+            {profile?.studentType === 'normal' && <button type="button" className="btn-ghost" onClick={onSwapGroups}>Compare swap groups</button>}
+            {profile?.studentType === 'advising' && <>
+              <button type="button" className="btn-ghost" onClick={onPreferences}>Scheduling preferences</button>
+              <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
+              <a href="#profile" className="btn-ghost dashboard-advisor-link">My advisor</a>
+              <a href="#academicHistory" className="btn-ghost dashboard-advisor-link">Academic history & transcript</a>
+            </>}
           </div>}
         </div>
 

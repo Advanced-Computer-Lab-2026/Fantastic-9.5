@@ -25,6 +25,7 @@ export function StudentDetailsPanel({
   onBack,
   onToggleAccount,
   onAssignGroup,
+  onViewSchedule,
   onAdvisorAssigned,
   onRefresh,
 }) {
@@ -121,10 +122,13 @@ export function StudentDetailsPanel({
 
         <section className="card student-detail-section">
           <h3>Scheduling workflow</h3>
-          {!isAdmin && student.studentType === 'normal' && <button type="button" className="btn-primary"
-            disabled={!student.isActive || student.enrollmentStatus !== 'active'} onClick={onAssignGroup}>
-            Assign / reassign study group
-          </button>}
+          <div className="student-detail-actions">
+            <button type="button" className="btn-ghost" onClick={onViewSchedule}>View weekly schedule</button>
+            {!isAdmin && student.studentType === 'normal' && <button type="button" className="btn-primary"
+              disabled={!student.isActive || student.enrollmentStatus !== 'active'} onClick={onAssignGroup}>
+              Assign / reassign study group
+            </button>}
+          </div>
           <div className="student-detail-items">
             <DetailItem label="Current term">
               {student.currentTerm

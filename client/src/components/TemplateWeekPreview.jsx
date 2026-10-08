@@ -1,6 +1,4 @@
-function timeLabel(minute) {
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-}
+import { WeekCalendar } from './WeekCalendar.jsx';
 
 export function TemplateWeekPreview({ offerings, entries, weekDays, description = 'Review the selected groups before saving your template.' }) {
   const meetings = entries.flatMap((entry) => {
@@ -22,17 +20,6 @@ export function TemplateWeekPreview({ offerings, entries, weekDays, description 
     <p className="template-muted">{description}</p>
     {clashes && <p className="alert-error" role="alert">Selected groups overlap. Choose different groups before saving.</p>}
     {meetings.length === 0 ? <p className="template-empty">Choose course groups to preview their weekly meetings.</p>
-      : <div className="template-week">{weekDays.map((day) => {
-        const daily = meetings.filter((meeting) => meeting.day === day).sort((a, b) => a.startMinute - b.startMinute);
-        return <div className="template-day" key={day}>
-          <h3>{day}</h3>
-          {daily.length === 0 ? <span className="template-muted">No sessions</span> : daily.map((meeting) =>
-            <div className="template-meeting" key={meeting.key}>
-              <strong>{meeting.code}</strong><span>{meeting.name}</span>
-              <span>{meeting.type} · Group {meeting.groupNumber}</span>
-              <span>{timeLabel(meeting.startMinute)}–{timeLabel(meeting.endMinute)} · {meeting.room}</span>
-            </div>)}
-        </div>;
-      })}</div>}
+      : <WeekCalendar meetings={meetings} weekDays={weekDays} />}
   </section>;
 }
