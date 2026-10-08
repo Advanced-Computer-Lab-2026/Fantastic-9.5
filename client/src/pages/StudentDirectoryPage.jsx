@@ -113,6 +113,12 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
                   <button className="btn-primary" type="button" onClick={onCreateTemplate}>Create schedule template</button>
                 </>
               )}
+              {user?.role === 'admin' && (
+                <>
+                  <a className="btn-ghost" href="#terms">Terms</a>
+                  <a className="btn-primary" href="#catalogue">Course catalogue</a>
+                </>
+              )}
             </div>
           )}
         </header>
