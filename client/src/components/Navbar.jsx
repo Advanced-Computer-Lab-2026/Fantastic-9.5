@@ -34,6 +34,9 @@ export function Navbar() {
           {user.role === 'coordinator' && page !== 'advisingStudents' && (
             <a href="#advisingStudents" className="btn-ghost nav-logout-btn nav-page-link">Advising students</a>
           )}
+          {user.role === 'admin' && page !== 'courseOfferings' && (
+            <a href="#courseOfferings" className="btn-ghost nav-logout-btn nav-page-link">Course offerings</a>
+          )}
           {page !== 'profile' && (
             <a href="#profile" className="btn-ghost nav-logout-btn nav-page-link">My profile</a>
           )}
