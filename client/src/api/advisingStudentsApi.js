@@ -35,3 +35,4 @@ export function getAdvisingStudentDetailsApi(userId) {
 export function getMandatoryCoursesApi(userId) {
   return request(`/api/students/advising/${encodeURIComponent(userId)}/mandatory-courses`);
 }
+

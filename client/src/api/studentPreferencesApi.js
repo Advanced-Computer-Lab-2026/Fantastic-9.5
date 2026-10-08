@@ -22,3 +22,4 @@ async function request(endpoint, options = {}) {
 export function getStudentPreferencesApi(studentId, signal) {
   return request(`/api/preferences/${encodeURIComponent(studentId)}`, { signal });
 }
+
