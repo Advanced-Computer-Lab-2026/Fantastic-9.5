@@ -11,6 +11,7 @@ import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectory
 import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
+import { AdvisingStudentDirectoryPage } from './pages/AdvisingStudentDirectoryPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { profile: ProfilePage, notifications: NotificationsPage };
@@ -65,6 +66,9 @@ function AppRoutes() {
     return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
       templateId={page === 'editTemplate' ? templateId : ''}
       backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+  }
+  if ((user.role === 'advisor' || user.role === 'coordinator') && page === 'advisingStudents') {
+    return <AdvisingStudentDirectoryPage onBack={() => setPage('dashboard')} />;
   }
   return <DashboardPage key={user.id} onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
     onManageTemplates={() => setPage('templates')}
