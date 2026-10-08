@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
 import { after, afterEach, before, mock, test } from 'node:test';
 import app from '../src/app.js';
 import { User } from '../src/models/User.js';
@@ -15,7 +16,10 @@ let server;
 let base;
 
 function matches(record, filter) {
-  return Object.entries(filter).every(([key, value]) => record[key] === value);
+  return Object.entries(filter).every(([key, value]) => {
+    if (value && typeof value === 'object' && '$ne' in value) return record[key] !== value.$ne;
+    return record[key] === value;
+  });
 }
 
 function query(value) {
@@ -40,7 +44,21 @@ function fixtures(role = 'student', active = true) {
     { _id: ownId, recipient: owner, title: 'Your schedule', message: 'Review your schedule.', createdAt: new Date('2026-10-02'), readAt: null },
     { _id: otherId, recipient: other, title: 'Private update', message: 'Another user only.', createdAt: new Date('2026-10-03'), readAt: null },
   ];
-  mock.method(User, 'findById', () => query({ _id: owner, role, isActive: active, email: 'owner@guc.edu.eg', fullName: 'Owner' }));
+  const session = { testTransaction: true };
+  mock.method(mongoose.connection, 'transaction', async (callback) => {
+    const snapshot = structuredClone(records);
+    try { return await callback(session); }
+    catch (error) { records = snapshot; throw error; }
+  });
+  mock.method(Notification, 'updateMany', async (filter, update, options) => {
+    assert.equal(options.session, session);
+    let modifiedCount = 0;
+    for (const record of records) {
+      if (matches(record, filter)) { Object.assign(record, update.$set); modifiedCount++; }
+    }
+    return { modifiedCount };
+  });
+  mock.method(User, 'findById' , () => query({ _id: owner, role, isActive: active, email: 'owner@guc.edu.eg', fullName: 'Owner' }));
   mock.method(Notification, 'find', (filter) => query(records.filter((record) => matches(record, filter))));
   mock.method(Notification, 'countDocuments', async (filter) => records.filter((record) => matches(record, filter)).length);
   mock.method(Notification, 'findOne', (filter) => query(records.find((record) => matches(record, filter)) ?? null));
@@ -157,7 +175,7 @@ for (const value of ['0', '-1', '1.5', 'abc', '1000000', '1&page=2', '%20', ''])
 test('empty inbox returns an empty list and usable pagination', async () => {
   fixtures(); records = [];
   assert.deepEqual((await request()).body.data, {
-    notifications: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 },
+    notifications: [], unreadCount: 0, pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 },
   });
 });
 
@@ -178,4 +196,108 @@ test('pagination is newest first with stable ID ordering and excludes other reci
   assert.equal(ids.at(-1), ownId);
   assert.equal(first.notifications[0].title, 'Update 23');
   assert.equal(ids.includes(otherId), false);
+});
+
+for (const status of ['all', 'unread', 'read']) {
+  test(`${status} filter is applied before pagination and remains recipient-scoped`, async () => {
+    fixtures();
+    records.push(...Array.from({ length: 24 }, (_, index) => ({
+      _id: (index + 100).toString(16).padStart(24, '0'), recipient: owner,
+      title: 'Update', message: 'Text', createdAt: new Date('2026-10-05'),
+      readAt: index % 2 ? originalReadAt : null,
+    })));
+    const { body } = await request(`/api/notifications?status=${status}&recipient=${other}`);
+    const expectedTotal = status === 'all' ? 25 : status === 'unread' ? 13 : 12;
+    assert.equal(body.data.pagination.total, expectedTotal);
+    assert.equal(body.data.notifications.length, Math.min(20, expectedTotal));
+    assert.ok(body.data.notifications.every((item) => item.id !== otherId));
+    if (status !== 'all') assert.ok(body.data.notifications.every((item) => status === 'read' ? item.readAt : !item.readAt));
+  });
+}
+for (const status of ['invalid', '', 'read&status=unread', 'READ']) {
+  test(`invalid status ${JSON.stringify(status)} is rejected`, async () => {
+    fixtures();
+    assert.equal((await request(`/api/notifications?status=${status}`)).status, 400);
+    assert.equal(Notification.find.mock.callCount(), 0);
+  });
+}
+test('marking the final unread item returns a valid empty first page', async () => {
+  fixtures();
+  await request(`/api/notifications/${ownId}/read`, { method: 'PATCH' });
+  const { body } = await request('/api/notifications?status=unread&page=2');
+  assert.deepEqual(body.data.notifications, []);
+  assert.equal(body.data.pagination.page, 1);
+  assert.equal(body.data.pagination.total, 0);
+  assert.equal((await request('/api/notifications?status=read')).body.data.notifications[0].id, ownId);
+});
+
+test('unread count includes every owned unread notification, independent of page and filter', async () => {
+  fixtures();
+  records.push(...Array.from({ length: 25 }, (_, i) => ({
+    _id: String(i), recipient: owner, readAt: i === 0 ? originalReadAt : null,
+  })));
+  const { status, body } = await request(`/api/notifications/unread-count?recipient=${other}&status=read&page=2`);
+  assert.equal(status, 200);
+  assert.deepEqual(body.data, { unreadCount: 25 });
+  await request(`/api/notifications/${ownId}/read`, { method: 'PATCH' });
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 24);
+});
+test('unread count is zero for an empty inbox', async () => {
+  fixtures(); records = [];
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 0);
+});
+test('unread count requires an active session', async () => {
+  assert.equal((await request('/api/notifications/unread-count', { auth: false })).status, 401);
+  fixtures('student', false);
+  assert.equal((await request('/api/notifications/unread-count')).status, 401);
+  assert.equal(Notification.countDocuments.mock.callCount(), 0);
+});
+
+test('mark all reads owned unread notifications across pages and preserves existing timestamps', async () => {
+  fixtures();
+  records.push(...Array.from({ length: 25 }, (_, i) => ({
+    _id: String(i), recipient: owner, readAt: i === 0 ? originalReadAt : null,
+  })));
+  const { status, body } = await request('/api/notifications/read-all', {
+    method: 'PATCH', body: { recipient: other, readAt: '2000-01-01', status: 'read' },
+  });
+  assert.equal(status, 200);
+  assert.equal(body.data.markedCount, 25);
+  assert.equal(records[1].readAt, null);
+  assert.equal(records[2].readAt, originalReadAt);
+  assert.ok(records.filter((item) => item.recipient === owner).every((item) => item.readAt));
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 0);
+  assert.equal(mongoose.connection.transaction.mock.callCount(), 1);
+});
+test('repeated mark all is harmless and does not rewrite read timestamps', async () => {
+  fixtures();
+  await request('/api/notifications/read-all', { method: 'PATCH' });
+  const first = records[0].readAt;
+  const { body } = await request('/api/notifications/read-all', { method: 'PATCH' });
+  assert.equal(body.data.markedCount, 0);
+  assert.equal(records[0].readAt, first);
+});
+test('mark all requires an active authenticated session', async () => {
+  assert.equal((await request('/api/notifications/read-all', { method: 'PATCH', auth: false })).status, 401);
+  fixtures('student', false);
+  assert.equal((await request('/api/notifications/read-all', { method: 'PATCH' })).status, 401);
+  assert.equal(Notification.updateMany.mock.callCount(), 0);
+});
+test('bulk write errors propagate and roll back the transaction', async () => {
+  fixtures();
+  mock.method(Notification, 'updateMany', async () => {
+    records[0].readAt = new Date();
+    throw new Error('Simulated bulk failure');
+  });
+  mock.method(console, 'error', () => {});
+  assert.equal((await request('/api/notifications/read-all', { method: 'PATCH' })).status, 500);
+  assert.equal(records[0].readAt, null);
+});
+test('bulk read leaves the unread filter empty and resets out-of-range pagination', async () => {
+  fixtures();
+  await request('/api/notifications/read-all', { method: 'PATCH' });
+  const { body } = await request('/api/notifications?status=unread&page=2');
+  assert.equal(body.data.unreadCount, 0);
+  assert.equal(body.data.pagination.page, 1);
+  assert.deepEqual(body.data.notifications, []);
 });

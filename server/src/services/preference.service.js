@@ -1,4 +1,5 @@
-// #57 own scheduling preferences. Advisor/Coordinator access (#58) remains separate.
+// #57 own scheduling preferences, #58 advisor/coordinator read access.
+import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { SchedulingPreference } from '../models/SchedulingPreference.js';
@@ -79,4 +80,30 @@ export async function saveMyPreferences(input, actor) {
     if (error.code === 11000) throw new ConflictError('Preferences were already submitted in another session. Reload saved preferences before editing again.');
     throw error;
   }
+}
+
+export async function getStudentPreferences(studentId) {
+  const profile = await StudentProfile.findOne({ user: studentId }).select('studentType').lean();
+  if (!profile) throw new NotFoundError('We could not find that student.');
+  if (profile.studentType !== 'advising') throw new NotFoundError('This student is not an advising student.');
+
+  const term = await findCurrentTerm();
+  if (!term) return { preference: null, term: null };
+
+  const preference = await SchedulingPreference.findOne({ student: studentId, term: term._id })
+    .populate({ path: 'items.course', select: 'code name' })
+    .lean();
+
+  return {
+    preference: preference ? {
+      items: preference.items,
+      note: preference.note ?? null,
+      updatedAt: preference.updatedAt,
+    } : null,
+    term: {
+      _id: String(term._id),
+      academicYear: term.academicYear,
+      season: term.season,
+    },
+  };
 }
