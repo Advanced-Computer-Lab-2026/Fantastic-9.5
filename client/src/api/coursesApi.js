@@ -1,0 +1,16 @@
+async function request(endpoint, options = {}) {
+  const response = await fetch(endpoint, { credentials: 'include', ...options });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json?.ok) throw new Error(json?.error?.message || 'Could not complete the catalogue request.');
+  return json.data;
+}
+
+export const getCoursesApi = (params) => request(`/api/courses?${new URLSearchParams(params)}`);
+export const createCourseApi = (body) => request('/api/courses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const updateCourseApi = (id, body) => request(`/api/courses/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const deleteCourseApi = (id) => request(`/api/courses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const importCoursesApi = (file) => {
+  const form = new FormData();
+  form.append('file', file);
+  return request('/api/courses/import', { method: 'POST', body: form });
+};
