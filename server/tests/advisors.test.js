@@ -203,6 +203,7 @@ test('Requirements 11 and 12 advisor membership (isolated database mocks)', asyn
       const results = await Promise.all([request(operation), request(operation)]);
       assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
       assert.equal(state.writes.length, 1);
+      assert.equal(state.emailDelivery.emails.length, 1);
       assert.equal(state.profile.removedAt == null, scenario !== 'removal');
       assert.match(results.find((result) => result.status === 409).body.error.message, /Look up/);
     });
@@ -214,5 +215,96 @@ test('Requirements 11 and 12 advisor membership (isolated database mocks)', asyn
       await assert.rejects(() => action(state.advisor.email, null), { statusCode: 403 });
     }
     assert.equal(state.lookups.length, 0);
+  });
+
+  await t.test('#13 sends the advisor a membership email for addition, removal and restoration', async (t) => {
+    const state = fixture(t);
+    await request();
+    assert.equal(state.emailDelivery.emails.length, 0);
+    const added = await request(operations[1]);
+    assert.equal(added.body.data.emailNotification.status, 'sent');
+    const firstKey = state.emailDelivery.emails[0].headers['Idempotency-Key'];
+    const removed = await request(operations[2]);
+    assert.equal(removed.body.data.emailNotification.event, 'removed');
+    const restored = await request(operations[1]);
+    assert.equal(restored.body.data.emailNotification.event, 'added');
+    assert.equal(state.emailDelivery.emails.length, 3);
+    assert.ok(state.emailDelivery.emails.every((email) => email.body.to[0] === 'amr.talaat@guc.edu.eg'));
+    assert.match(state.emailDelivery.emails[1].body.text, /previous schedule activity and current student assignments have been preserved/);
+    assert.notEqual(state.emailDelivery.emails[1].headers['Idempotency-Key'], firstKey);
+    assert.notEqual(state.emailDelivery.emails[2].headers['Idempotency-Key'], firstKey);
+    assert.match(state.emailDelivery.emails[2].body.subject, /added/);
+    assert.equal((await request(operations[1])).status, 409);
+    assert.equal(state.emailDelivery.emails.length, 3);
+  });
+  await t.test('email failure preserves the successful membership and retry uses the same event key', async (t) => {
+    const state = fixture(t); state.emailDelivery.status = 503;
+    const result = await request(operations[1]);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.advisor.isInAdvisingSystem, true);
+    const notification = result.body.data.emailNotification;
+    assert.equal(notification.status, 'failed');
+    assert.match(notification.message, /membership change is saved/);
+    const original = structuredClone(state.profile);
+    const key = state.emailDelivery.emails[0].headers['Idempotency-Key'];
+    state.emailDelivery.status = 200;
+    const retried = await request({ method: 'POST', path: '/notify', body: {
+      email: ' AMR.TALAAT@GUC.EDU.EG ', event: notification.event, changedAt: notification.changedAt,
+    } });
+    assert.equal(retried.status, 200);
+    assert.equal(retried.body.data.emailNotification.status, 'sent');
+    assert.deepEqual(state.profile, original);
+    assert.equal(state.writes.length, 1);
+    assert.equal(state.emailDelivery.emails[1].headers['Idempotency-Key'], key);
+    assert.deepEqual(state.emailDelivery.emails[1].body, state.emailDelivery.emails[0].body);
+  });
+  await t.test('missing email configuration reports failure without breaking membership management', async (t) => {
+    const state = fixture(t); delete process.env.RESEND_API_KEY;
+    const result = await request(operations[1]);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.emailNotification.status, 'failed');
+    assert.equal(state.emailDelivery.emails.length, 0);
+    assert.equal(state.profile.removedAt, null);
+  });
+  await t.test('retry rejects missing or stale membership events without sending an email', async (t) => {
+    const state = fixture(t);
+    const input = { email: state.advisor.email, event: 'added', changedAt: new Date().toISOString() };
+    assert.equal((await request({ method: 'POST', path: '/notify', body: input })).status, 409);
+    state.profile = membership();
+    assert.equal((await request({ method: 'POST', path: '/notify', body: input })).status, 409);
+    input.changedAt = state.profile.addedAt.toISOString(); input.event = 'removed';
+    assert.equal((await request({ method: 'POST', path: '/notify', body: input })).status, 409);
+    assert.equal(state.emailDelivery.emails.length, 0);
+  });
+  await t.test('removal email can be retried for an inactive advisor without changing history', async (t) => {
+    const state = fixture(t); state.profile = membership(); state.advisor.isActive = false;
+    state.emailDelivery.failure = new Error('Network unavailable');
+    const result = await request(operations[2]);
+    assert.equal(result.body.data.emailNotification.status, 'failed');
+    state.emailDelivery.failure = null;
+    const result2 = await request({ method: 'POST', path: '/notify', body: {
+      email: state.advisor.email, event: 'removed', changedAt: result.body.data.emailNotification.changedAt,
+    } });
+    assert.equal(result2.status, 200);
+    assert.equal(result2.body.data.emailNotification.status, 'sent');
+    assert.equal(state.writes.length, 1);
+  });
+  await t.test('email retry validates input and enforces coordinator access', async (t) => {
+    const state = fixture(t); state.profile = membership();
+    const input = { email: state.advisor.email, event: 'added', changedAt: state.profile.addedAt.toISOString() };
+    const operation = { method: 'POST', path: '/notify', body: input };
+    assert.equal((await request({ ...operation, authenticated: false })).status, 401);
+    for (const role of ['admin', 'advisor', 'student']) {
+      state.role = role; assert.equal((await request(operation)).status, 403);
+    }
+    state.role = 'coordinator'; state.active = false;
+    assert.equal((await request(operation)).status, 401);
+    state.active = true;
+    for (const body of [{ ...input, event: 'unknown' }, { ...input, changedAt: null },
+      { ...input, changedAt: 'invalid' }, { ...input, changedAt: {} }, { ...input, role: 'coordinator' },
+      { email: input.email }, { ...input, email: [] }]) {
+      assert.equal((await request({ ...operation, body })).status, 400);
+    }
+    assert.equal(state.emailDelivery.emails.length, 0);
   });
 });

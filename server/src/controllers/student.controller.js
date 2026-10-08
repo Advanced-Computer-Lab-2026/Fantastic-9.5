@@ -84,3 +84,23 @@ export async function listStudents(req, res) {
 export async function getStudentDetails(req, res) {
 	sendSuccess(res, await studentService.getStudentDetails(req.params.userId));
 }
+
+export async function assignAdvisor(req, res) {
+	if (typeof req.params.userId !== 'string' || !mongoose.isValidObjectId(req.params.userId)) {
+		throw new BadRequestError('Choose a valid student from the directory.');
+	}
+	const input = req.body;
+	if (!input || typeof input !== 'object' || Array.isArray(input)
+		|| Object.keys(input).some((key) => !['advisorId', 'expectedAdvisorId'].includes(key))) {
+		throw new BadRequestError('Submit only the selected advisor and the student’s current advisor.');
+	}
+	if (typeof input.advisorId !== 'string' || !mongoose.isValidObjectId(input.advisorId)) {
+		throw new BadRequestError('Choose a valid advisor.');
+	}
+	if (input.expectedAdvisorId !== null && (typeof input.expectedAdvisorId !== 'string'
+		|| !mongoose.isValidObjectId(input.expectedAdvisorId))) {
+		throw new BadRequestError('Refresh the student details to confirm their current advisor.');
+	}
+	sendSuccess(res, await studentService.assignAdvisor(req.params.userId,
+		{ advisorId: input.advisorId.toLowerCase(), expectedAdvisorId: input.expectedAdvisorId?.toLowerCase() ?? null }, req.user));
+}

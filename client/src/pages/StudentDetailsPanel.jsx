@@ -1,3 +1,5 @@
+import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
+
 function formatDate(value) {
   if (!value) return "Not recorded";
   const date = new Date(value);
@@ -22,10 +24,13 @@ export function StudentDetailsPanel({
   onBack,
   onToggleAccount,
   onAssignGroup,
+  onAdvisorAssigned,
+  onRefresh,
 }) {
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
+        <button type="button" className="btn-ghost student-back-button" onClick={onBack}>Back to students</button>
         Loading student details...
       </section>
     );
@@ -39,6 +44,7 @@ export function StudentDetailsPanel({
         <p className="alert-error" role="alert">
           {error}
         </p>
+        <button type="button" className="btn-primary" onClick={onRefresh}>Try again</button>
       </section>
     );
   }
@@ -68,6 +74,9 @@ export function StudentDetailsPanel({
           {student.isActive ? "Active account" : "Inactive account"}
         </span>
       </header>
+
+      {!isAdmin && student.studentType === 'advising' && <AdvisorAssignmentForm
+        key={student.userId} student={student} onAssigned={onAdvisorAssigned} onRefreshStudent={onRefresh} />}
 
       <div className="student-detail-grid">
         <section className="card student-detail-section">

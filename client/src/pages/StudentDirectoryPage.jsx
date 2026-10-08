@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { useStudentDirectory } from "../hooks/useStudentDirectory.js";
-import { getStudentDetailsApi } from "../api/studentsApi.js";
+import { useStudentDetails } from "../hooks/useStudentDetails.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDetailsPanel } from "./StudentDetailsPanel.jsx";
 import "./StudentDirectoryPage.css";
@@ -43,45 +43,17 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
     refresh,
     updateAccountStatus,
   } = useStudentDirectory();
-  const [selectedUserId, setSelectedUserId] = useState("");
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState("");
+  const { selectedUserId, student: selectedStudent, loading: detailLoading, error: detailError,
+    open, close, refresh: refreshDetails, setStudent: setSelectedStudent } = useStudentDetails();
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    if (!selectedUserId) return undefined;
-    let cancelled = false;
-    getStudentDetailsApi(selectedUserId)
-      .then((student) => {
-        if (!cancelled) {
-          setSelectedStudent(student);
-          setDetailError("");
-        }
-      })
-      .catch((requestError) => {
-        if (!cancelled) setDetailError(requestError.message);
-      })
-      .finally(() => {
-        if (!cancelled) setDetailLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedUserId]);
-
   function openStudent(userId) {
-    setSelectedUserId(userId);
-    setSelectedStudent(null);
-    setDetailLoading(true);
-    setDetailError("");
+    open(userId);
     setNotice("");
   }
 
   function closeStudent() {
-    setSelectedUserId("");
-    setSelectedStudent(null);
-    setDetailError("");
+    close();
     setNotice("");
   }
 
@@ -165,6 +137,12 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
             onBack={closeStudent}
             onToggleAccount={toggleAccountStatus}
             onAssignGroup={() => onAssignGroup(selectedUserId)}
+            onRefresh={refreshDetails}
+            onAdvisorAssigned={(result) => {
+              setNotice(`${result.assignedAdvisor.fullName} is now assigned to ${selectedStudent.fullName}. The student’s records and advisor history have been kept.`);
+              refreshDetails();
+              refresh();
+            }}
           />
         ) : (
           <>

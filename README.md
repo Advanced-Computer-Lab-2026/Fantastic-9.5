@@ -32,6 +32,8 @@ PORT=4000
 MONGO_URI=your_mongodb_connection_string
 CLIENT_URL=http://localhost:5173
 JWT_SECRET=any_long_random_string
+RESEND_API_KEY=your_resend_api_key
+EMAIL_FROM=GUC Advising <advising@your-verified-domain.com>
 ```
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
@@ -123,6 +125,15 @@ Coordinators can choose **Manage advisors** on the dashboard. Enter an existing 
 - `POST /api/advisors` adds or restores membership with `{ "email": "advisor@guc.edu.eg" }`.
 - `PATCH /api/advisors/remove` removes membership with the same body.
 - All endpoints require an active coordinator session and return `{ ok: true, data: { advisor } }`. Repeated or conflicting membership changes return 409 and require a fresh lookup.
-- Removal preserves the user account, current student assignments, schedules and historical records. It does not deactivate the account or reassign students. Email notifications (#13) and assignment/reassignment (#14) are separate features.
+- Removal preserves the user account, current student assignments, schedules and historical records. It does not deactivate the account or reassign students. Membership emails and student reassignment are described below.
 
 The advisor tests run under `cd server` → `npm test`; they use isolated database mocks and never connect to the shared database.
+
+## Advisor emails and assignments (requirements #13–#15)
+
+- **#13:** Adding, restoring or removing an advisor sends a plain-text membership email to their stored GUC email. Set `RESEND_API_KEY` and `EMAIL_FROM` in `server/.env` and restart the server. The sender must use a [Resend-verified domain](https://resend.com/docs/dashboard/domains/introduction) controlled by the team; it does not have to be `guc.edu.eg`. No new npm package is required.
+- Membership responses also include `data.emailNotification` (`status`, `event`, `changedAt`, and a helpful message if sending failed). A delivery failure leaves the successful membership change intact and offers **Retry email** on the result. `POST /api/advisors/notify` accepts `{ email, event, changedAt }` for that current event; stale events return 409. Requests use a per-event [idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) to prevent duplicate submission during the provider’s 24-hour deduplication window. Retry is manual; there is no background mail queue. A sent status means the provider accepted the email, not that it reached the inbox.
+- **#14:** In the coordinator’s student directory, open an **Advising** student and use **Assign an advisor**. `GET /api/advisors` lists only active advisor accounts with current advising membership. `PATCH /api/students/:userId/advisor` accepts `{ advisorId, expectedAdvisorId }`, using `null` for an unassigned student. The precondition detects stale edits. Reassignment updates the current advisor, closes the old open history record and creates a new record in one MongoDB transaction. Schedules and other student records are not changed. The shared Atlas deployment supports these transactions.
+- **#15:** An advising student can choose **My advisor** on their dashboard or **My profile** in the navigation to see their assigned advisor’s full name and GUC email. This reuses `GET /api/users/me`, which always reads the session owner. An unassigned student sees **No advisor assigned yet**. Removing advising membership keeps current student assignments visible until the coordinator reassigns them.
+
+`npm test` in `server/` covers email delivery with a mocked provider, assignment concurrency and rollback, and the student’s own-advisor view. Tests never send real emails or write to the shared database.

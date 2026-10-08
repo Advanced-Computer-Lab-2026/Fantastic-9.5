@@ -8,5 +8,6 @@ const router = Router();
 
 router.get('/', requireAuth, requireRole('coordinator', 'admin'), studentController.listStudents);
 router.get('/:userId', requireAuth, requireRole('coordinator', 'admin'), studentController.getStudentDetails);
+router.patch('/:userId/advisor', requireAuth, requireRole('coordinator'), studentController.assignAdvisor);
 
 export default router;

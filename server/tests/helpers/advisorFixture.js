@@ -6,6 +6,7 @@ import { AdvisorAssignment } from '../../src/models/AdvisorAssignment.js';
 import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { Schedule } from '../../src/models/Schedule.js';
 import { CourseRecord } from '../../src/models/CourseRecord.js';
+import { emailFixture } from './emailFixture.js';
 
 export const ids = {
   coordinator: '100000000000000000000001',
@@ -23,6 +24,7 @@ function query(read) {
 
 export function fixture(t) {
   const state = {
+    emailDelivery: emailFixture(t),
     role: 'coordinator', active: true, profile: null, writes: [], lookups: [],
     beforeCreate: null, beforeUpdate: null,
     advisor: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg',

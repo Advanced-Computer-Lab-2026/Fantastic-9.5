@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { lookupAdvisorApi, addAdvisorApi, removeAdvisorApi } from '../api/advisorsApi.js';
+import { lookupAdvisorApi, addAdvisorApi, removeAdvisorApi, retryAdvisorEmailApi } from '../api/advisorsApi.js';
 
 function isAdvisorEmail(value) {
   return /^[^\s@]+@guc\.edu\.eg$/i.test(value.trim());
 }
 
 function lookupState(loading = false) {
-  return { advisor: null, loading, error: '', saveError: '', notice: '' };
+  return { advisor: null, loading, error: '', saveError: '', notice: '', emailNotification: null };
 }
 
 export function useAdvisorManagement() {
   const [email, setEmail] = useState('');
   const [state, setState] = useState(lookupState);
   const [requestKey, setRequestKey] = useState(0);
-  const [saving, setSaving] = useState(false);
+  const [savingAction, setSavingAction] = useState('');
   const lookupController = useRef(null);
   const mutationController = useRef(null);
 
@@ -50,33 +50,45 @@ export function useAdvisorManagement() {
     setRequestKey((key) => key + 1);
   }
 
-  async function changeMembership() {
+  async function save(request, action) {
     const advisor = state.advisor;
-    if (!advisor || state.loading || mutationController.current
-      || (!advisor.isInAdvisingSystem && !advisor.isActive)) return;
+    if (!advisor || state.loading || mutationController.current) return;
     const controller = new AbortController();
     mutationController.current = controller;
-    setSaving(true);
-    setState((current) => ({ ...current, saveError: '', notice: '' }));
+    setSavingAction(action);
+    setState((current) => ({ ...current, saveError: '', notice: action === 'email' ? current.notice : '' }));
     try {
-      const action = advisor.isInAdvisingSystem ? removeAdvisorApi : addAdvisorApi;
-      const result = await action(advisor.email, controller.signal);
+      const result = await request(controller.signal);
       if (!controller.signal.aborted) {
-        setState({ ...lookupState(), advisor: result.advisor,
-          notice: result.advisor.isInAdvisingSystem
+        setState({ ...lookupState(), advisor: result.advisor, emailNotification: result.emailNotification,
+          notice: action === 'email' ? state.notice : result.advisor.isInAdvisingSystem
             ? `${advisor.fullName} has been added to the advising system.`
             : `${advisor.fullName} has been removed. Their student assignments and history have been kept.` });
       }
     } catch (error) {
       if (!controller.signal.aborted) {
         setState((current) => ({ ...current, advisor: error.status === 409 ? null : current.advisor,
+          emailNotification: error.status === 409 ? null : current.emailNotification,
           saveError: error.message, notice: '' }));
       }
     } finally {
       mutationController.current = null;
-      if (!controller.signal.aborted) setSaving(false);
+      if (!controller.signal.aborted) setSavingAction('');
     }
   }
 
-  return { ...state, email, validEmail: isAdvisorEmail(email), saving, changeEmail, refresh, changeMembership };
+  function changeMembership() {
+    const advisor = state.advisor;
+    if (!advisor || (!advisor.isInAdvisingSystem && !advisor.isActive)) return;
+    const action = advisor.isInAdvisingSystem ? removeAdvisorApi : addAdvisorApi;
+    return save((signal) => action(advisor.email, signal), 'membership');
+  }
+
+  function retryEmail() {
+    if (state.emailNotification?.status !== 'failed' || !state.advisor) return;
+    return save((signal) => retryAdvisorEmailApi(state.advisor.email, state.emailNotification, signal), 'email');
+  }
+
+  return { ...state, email, validEmail: isAdvisorEmail(email), saving: Boolean(savingAction), retryingEmail: savingAction === 'email',
+    changeEmail, refresh, changeMembership, retryEmail };
 }
