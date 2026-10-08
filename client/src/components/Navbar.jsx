@@ -87,6 +87,7 @@ export function Navbar() {
           font-family: var(--font-display);
           font-size: 24px;
           color: var(--navy);
+          white-space: nowrap;
         }
 
         .user-email {
@@ -100,6 +101,11 @@ export function Navbar() {
         .nav-logout-btn {
           padding: 6px 16px;
           font-size: 13px;
+          white-space: nowrap;
+        }
+
+        @media (max-width: 1000px) {
+          .nav-center { display: none; }
         }
 
         @media (max-width: 600px) {
@@ -111,6 +117,11 @@ export function Navbar() {
             flex-wrap: wrap;
             justify-content: center;
             gap: 8px;
+          }
+          .nav-right {
+            min-width: 0;
+            flex-wrap: wrap;
+            justify-content: center;
           }
         }
       `}</style>

@@ -10,7 +10,10 @@ router.get('/advising', requireAuth, requireRole('advisor', 'coordinator'), stud
 router.get('/advising/:userId', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingStudentDetails);
 router.get('/advising/:userId/mandatory-courses', requireAuth, requireRole('advisor', 'coordinator'), studentController.getMandatoryCourses);
 
-router.get('/', requireAuth, requireRole('coordinator', 'admin'), studentController.listStudents);
-router.get('/:userId', requireAuth, requireRole('coordinator', 'admin'), studentController.getStudentDetails);
+router.get('/', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.listStudents);
+router.get('/:userId/academic-history', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getAcademicHistory);
+router.get('/:userId/transcript', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getTranscript);
+router.get('/:userId', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.getStudentDetails);
+router.patch('/:userId/advisor', requireAuth, requireRole('coordinator'), studentController.assignAdvisor);
 
 export default router;

@@ -13,6 +13,8 @@ import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx
 import { WalletPage } from './pages/WalletPage.jsx';
 import { TermsPage } from './pages/TermsPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
+import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
+import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
 import { AdvisingStudentDirectoryPage } from './pages/AdvisingStudentDirectoryPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -52,6 +54,15 @@ function AppRoutes() {
   if (Page) return <Page key={user.id} />;
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} />;
   if (user.role === 'admin' && page === 'catalogue') return <CataloguePage key={user.id} />;
+  if ((user.role === 'student' && user.profile?.studentType === 'advising' && page === 'academicHistory')
+    || (['advisor', 'coordinator'].includes(user.role) && page.startsWith('academicHistory/'))) {
+    const historyStudentId = user.role === 'student' ? user.id : page.slice('academicHistory/'.length);
+    return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
+      backLabel={user.role === 'student' ? 'dashboard' : 'students'} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'coordinator' && page === 'advisors') {
+    return <AdvisorManagementPage key={user.id} />;
+  }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
     return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
   }

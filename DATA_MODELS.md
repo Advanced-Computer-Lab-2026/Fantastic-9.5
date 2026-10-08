@@ -96,4 +96,4 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 
 ## Not models
 
-Workflow status and blocking step (#6), remaining capacity, transcripts and their PDF (#55, #56), and the CSV import (#128) are computed in services.
+Workflow status and blocking step (#6), remaining capacity, academic history and transcripts (#54, #55), and the CSV import (#128) are computed in services. Transcript PDF files (#56) are rendered in the browser from authenticated transcript responses, without persisting a document.
