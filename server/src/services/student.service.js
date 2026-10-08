@@ -5,11 +5,13 @@
 import mongoose from 'mongoose';
 import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
+import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { CourseRecord } from '../models/CourseRecord.js';
 import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
-import { BadRequestError, NotFoundError } from '../utils/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+export { getAcademicHistory, getTranscript } from './academicHistory.service.js';
 
 const profileFields = 'studentId studentType faculty major currentSemester studyGroup academicStanding gpa advisingReason currentAdvisor enrollmentStatus createdAt updatedAt';
 const userFields = 'fullName email isActive createdAt updatedAt';
@@ -93,10 +95,10 @@ async function findStudentRow(userId) {
 	return { row: toStudentRow(profile, schedule), term, schedule };
 }
 
-export async function listStudents(filters = {}) {
+export async function listStudents(filters = {}, actor) {
 	const [term, profiles] = await Promise.all([
 		findCurrentTerm(),
-		StudentProfile.find()
+		StudentProfile.find(actor?.role === 'advisor' ? { studentType: 'advising' } : {})
 			.select(profileFields)
 			.populate({ path: 'user', match: { role: 'student' }, select: userFields })
 			.populate({ path: 'currentAdvisor', select: 'fullName email' })
@@ -137,12 +139,15 @@ export async function listStudents(filters = {}) {
 	};
 }
 
-export async function getStudentDetails(userId) {
+export async function getStudentDetails(userId, actor) {
 	if (!mongoose.isValidObjectId(userId)) throw new BadRequestError('Student ID is not valid.');
 	const user = await User.findOne({ _id: userId, role: 'student' }).select(userFields).lean();
 	if (!user) throw new NotFoundError('We could not find that student.');
 
 	const { row, term, schedule } = await findStudentRow(userId);
+	if (actor?.role === 'advisor' && row.studentType !== 'advising') {
+		throw new ForbiddenError('Advisors may view only advising students.');
+	}
 	const [scheduleDetails, advisorHistory, courseRecords] = await Promise.all([
 		schedule
 			? Schedule.findById(schedule._id)
@@ -174,6 +179,41 @@ export async function getStudentDetails(userId) {
 		advisorHistory,
 		courseRecords,
 	};
+}
+
+// #14: Only the current advisor pointer and retained assignment history change.
+export async function assignAdvisor(studentId, { advisorId, expectedAdvisorId }, actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can assign advisors.');
+  return mongoose.connection.transaction(async (session) => {
+    const student = await User.findOne({ _id: studentId, role: 'student' }).session(session).select('_id').lean();
+    const profile = await StudentProfile.findOne({ user: studentId }).session(session).lean();
+    if (!student || !profile) throw new NotFoundError('This student no longer exists. Return to the student directory.');
+    if (profile.studentType !== 'advising') throw new BadRequestError('Advisors can only be assigned to advising students.');
+    const currentAdvisorId = profile.currentAdvisor ? String(profile.currentAdvisor) : null;
+    if (currentAdvisorId !== expectedAdvisorId) {
+      throw new ConflictError('This student’s advisor changed. Refresh the student details before saving again.');
+    }
+    if (currentAdvisorId === advisorId) throw new ConflictError('This advisor is already assigned to the student. Choose another advisor.');
+
+    const advisor = await User.findOne({ _id: advisorId, role: 'advisor' }).session(session)
+      .select('fullName email isActive').lean();
+    if (!advisor) throw new NotFoundError('This advisor account no longer exists. Refresh the available advisors.');
+    if (!advisor.isActive) throw new ConflictError('This advisor account is deactivated. Choose an active advisor.');
+    // The write also serializes assignment against concurrent membership removal.
+    const membership = await AdvisorProfile.findOneAndUpdate({ user: advisorId, removedAt: null },
+      { $inc: { __v: 1 } }, { session, new: true });
+    if (!membership) throw new ConflictError('This advisor is no longer in the advising system. Refresh the available advisors.');
+
+    const updated = await StudentProfile.updateOne({ _id: profile._id, studentType: 'advising', currentAdvisor: expectedAdvisorId },
+      { $set: { currentAdvisor: advisorId }, $inc: { __v: 1 } }, { session, runValidators: true });
+    if (updated.modifiedCount !== 1) {
+      throw new ConflictError('This student’s advisor changed. Refresh the student details before saving again.');
+    }
+    const now = new Date();
+    await AdvisorAssignment.updateMany({ student: studentId, endedAt: null }, { $set: { endedAt: now } }, { session });
+    await AdvisorAssignment.create([{ student: studentId, advisor: advisorId, assignedBy: actor.id, assignedAt: now }], { session });
+    return { userId: studentId, assignedAdvisor: { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }, assignedAt: now };
+  });
 }
 
 export async function listAdvisingStudents(filters = {}) {

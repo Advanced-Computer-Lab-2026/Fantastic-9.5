@@ -14,7 +14,9 @@ async function request(endpoint, options = {}) {
   }
 
   if (!response.ok || json.ok === false) {
-    throw new Error(json?.error?.message || `Request failed with status ${response.status}.`);
+    const error = new Error(json?.error?.message || `Request failed with status ${response.status}.`);
+    error.status = response.status;
+    throw error;
   }
   return json.data;
 }
@@ -28,8 +30,23 @@ export function getStudentsApi(filters, signal) {
   return request(`/api/students${suffix}`, { signal });
 }
 
-export function getStudentDetailsApi(userId) {
-  return request(`/api/students/${encodeURIComponent(userId)}`);
+export function getStudentDetailsApi(userId, signal) {
+  return request(`/api/students/${encodeURIComponent(userId)}`, { signal });
+}
+
+export function getAcademicHistoryApi(userId, signal) {
+  return request(`/api/students/${encodeURIComponent(userId)}/academic-history`, { signal, cache: 'no-store' });
+}
+
+export function getTranscriptApi(userId, academicYear, signal) {
+  const query = new URLSearchParams({ academicYear });
+  return request(`/api/students/${encodeURIComponent(userId)}/transcript?${query}`, { signal, cache: 'no-store' });
+}
+
+export function assignAdvisorApi(userId, advisorId, expectedAdvisorId, signal) {
+  return request(`/api/students/${encodeURIComponent(userId)}/advisor`, {
+    method: 'PATCH', body: JSON.stringify({ advisorId, expectedAdvisorId }), signal,
+  });
 }
 
 export function setStudentAccountStatusApi(userId, isActive) {

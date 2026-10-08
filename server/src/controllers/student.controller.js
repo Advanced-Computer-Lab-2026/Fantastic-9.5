@@ -79,11 +79,57 @@ export async function listStudents(req, res) {
 		filters.currentSemester = semester;
 	}
 
-	sendSuccess(res, await studentService.listStudents(filters));
+	sendSuccess(res, await studentService.listStudents(filters, req.user));
 }
 
 export async function getStudentDetails(req, res) {
-	sendSuccess(res, await studentService.getStudentDetails(req.params.userId));
+	sendSuccess(res, await studentService.getStudentDetails(req.params.userId, req.user));
+}
+
+function academicStudentId(value) {
+	if (typeof value !== 'string' || !mongoose.isObjectIdOrHexString(value)) {
+		throw new BadRequestError('Choose a valid student to view their academic records.');
+	}
+	return value.toLowerCase();
+}
+
+export async function getAcademicHistory(req, res) {
+	const studentId = academicStudentId(req.params.userId);
+	if (Object.keys(req.query).length) throw new BadRequestError('Academic history does not accept query parameters.');
+	res.set('Cache-Control', 'no-store');
+	sendSuccess(res, await studentService.getAcademicHistory(studentId, req.user));
+}
+
+export async function getTranscript(req, res) {
+	const studentId = academicStudentId(req.params.userId);
+	const year = req.query.academicYear;
+	if (Object.keys(req.query).some((key) => key !== 'academicYear')
+		|| typeof year !== 'string' || !/^\d{4}\/\d{4}$/.test(year)
+		|| Number(year.slice(5)) !== Number(year.slice(0, 4)) + 1) {
+		throw new BadRequestError('Choose an attended academic year in the form 2026/2027.');
+	}
+	res.set('Cache-Control', 'no-store');
+	sendSuccess(res, await studentService.getTranscript(studentId, year, req.user));
+}
+
+export async function assignAdvisor(req, res) {
+	if (typeof req.params.userId !== 'string' || !mongoose.isValidObjectId(req.params.userId)) {
+		throw new BadRequestError('Choose a valid student from the directory.');
+	}
+	const input = req.body;
+	if (!input || typeof input !== 'object' || Array.isArray(input)
+		|| Object.keys(input).some((key) => !['advisorId', 'expectedAdvisorId'].includes(key))) {
+		throw new BadRequestError('Submit only the selected advisor and the student’s current advisor.');
+	}
+	if (typeof input.advisorId !== 'string' || !mongoose.isValidObjectId(input.advisorId)) {
+		throw new BadRequestError('Choose a valid advisor.');
+	}
+	if (input.expectedAdvisorId !== null && (typeof input.expectedAdvisorId !== 'string'
+		|| !mongoose.isValidObjectId(input.expectedAdvisorId))) {
+		throw new BadRequestError('Refresh the student details to confirm their current advisor.');
+	}
+	sendSuccess(res, await studentService.assignAdvisor(req.params.userId,
+		{ advisorId: input.advisorId.toLowerCase(), expectedAdvisorId: input.expectedAdvisorId?.toLowerCase() ?? null }, req.user));
 }
 
 export async function listAdvisingStudents(req, res) {
