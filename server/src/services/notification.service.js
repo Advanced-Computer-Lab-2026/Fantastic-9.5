@@ -42,3 +42,8 @@ export async function markAsRead(userId, notificationId) {
   if (!notification) throw new NotFoundError('This notification is not available in your inbox.');
   return { notification: toNotification(notification) };
 }
+
+export async function getUnreadCount(userId) {
+  const unreadCount = await Notification.countDocuments({ recipient: userId, readAt: null });
+  return { unreadCount };
+}

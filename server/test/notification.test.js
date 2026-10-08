@@ -215,3 +215,25 @@ test('marking the final unread item returns a valid empty first page', async () 
   assert.equal(body.data.pagination.total, 0);
   assert.equal((await request('/api/notifications?status=read')).body.data.notifications[0].id, ownId);
 });
+
+test('unread count includes every owned unread notification, independent of page and filter', async () => {
+  fixtures();
+  records.push(...Array.from({ length: 25 }, (_, i) => ({
+    _id: String(i), recipient: owner, readAt: i === 0 ? originalReadAt : null,
+  })));
+  const { status, body } = await request(`/api/notifications/unread-count?recipient=${other}&status=read&page=2`);
+  assert.equal(status, 200);
+  assert.deepEqual(body.data, { unreadCount: 25 });
+  await request(`/api/notifications/${ownId}/read`, { method: 'PATCH' });
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 24);
+});
+test('unread count is zero for an empty inbox', async () => {
+  fixtures(); records = [];
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 0);
+});
+test('unread count requires an active session', async () => {
+  assert.equal((await request('/api/notifications/unread-count', { auth: false })).status, 401);
+  fixtures('student', false);
+  assert.equal((await request('/api/notifications/unread-count')).status, 401);
+  assert.equal(Notification.countDocuments.mock.callCount(), 0);
+});

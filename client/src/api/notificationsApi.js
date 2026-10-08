@@ -1,3 +1,5 @@
+export const NOTIFICATIONS_CHANGED = 'notifications-changed';
+
 async function request(path, options = {}) {
   const response = await fetch(path, { credentials: 'include', ...options });
   let result;
@@ -12,11 +14,19 @@ async function request(path, options = {}) {
   return result.data;
 }
 
-export function getNotificationsApi(page, status, signal) {
+export async function getNotificationsApi(page, status, signal) {
   const query = new URLSearchParams({ page, status });
-  return request(`/api/notifications?${query}`, { signal });
+  const data = await request(`/api/notifications?${query}`, { signal });
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  return data;
 }
 
-export function markNotificationReadApi(id, signal) {
-  return request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', signal });
+export async function markNotificationReadApi(id, signal) {
+  const data = await request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', signal });
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  return data;
+}
+
+export function getUnreadNotificationCountApi(signal) {
+  return request('/api/notifications/unread-count', { signal });
 }

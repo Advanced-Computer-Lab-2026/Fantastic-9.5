@@ -116,3 +116,5 @@ npm run test:notifications
 ```
 
 Notification read-status filters accept `all` (default), `unread`, or `read`. Filtering happens before pagination; changing the filter starts at page 1. Marking a notification read refreshes the selected view and adjusts an empty final page.
+
+The Notifications navigation link shows the current user's unread count (`GET /api/notifications/unread-count`). It refreshes on navigation/mount, inbox reload, successful read actions and window focus. A zero or unavailable count has no badge; counts above 99 display as `99+` with the exact count available to assistive technology. This is not a real-time push subscription.
