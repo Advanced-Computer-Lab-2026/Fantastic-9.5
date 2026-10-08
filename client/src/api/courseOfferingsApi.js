@@ -32,6 +32,13 @@ export function updateCourseOffering(id, updates) {
   });
 }
 
+export function updateCourseOfferingPublication(id, publicationStatus) {
+  return request(`/course-offerings/${encodeURIComponent(id)}/publication`, {
+    method: "PATCH",
+    body: JSON.stringify({ publicationStatus }),
+  });
+}
+
 export function updateCourseOfferingSlot(id, slotIndex, updates) {
   return request(`/course-offerings/${encodeURIComponent(id)}/slots/${slotIndex}`, {
     method: "PATCH",

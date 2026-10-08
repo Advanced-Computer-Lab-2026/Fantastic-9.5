@@ -47,6 +47,10 @@ export function listCourseOfferings(query = {}) {
   });
 }
 
+export function listPublishedCourseOfferings(query = {}) {
+  return listCourseOfferings({ ...query, publicationStatus: "published" });
+}
+
 export function getCourseOffering(id) {
   const offering = courseOfferings.find((item) => item.id === id);
   if (!offering) throw new Error("Course offering not found");
@@ -92,6 +96,9 @@ export function updateCourseOffering(id, input) {
   if (updates.publicationStatus !== undefined && !["published", "unpublished"].includes(updates.publicationStatus)) {
     throw new Error("Publication status must be published or unpublished");
   }
+  if (updates.publicationStatus === "unpublished" && offering.publicationStatus === "published") {
+    ensureNoActiveDependencies(offering);
+  }
   ["assignedInstructors", "eligibleMajors", "eligibleSemesters"].forEach((field) => {
     if (updates[field] !== undefined && !Array.isArray(updates[field])) throw new Error(`${field} must be an array`);
   });
@@ -100,6 +107,25 @@ export function updateCourseOffering(id, input) {
   if (duplicate) throw new Error("Course offering already exists for this term");
   Object.assign(offering, updates);
   offering.slots = offering.slots.map((slot) => ({ ...slot, remainingCapacity: calculateRemainingCapacity(slot) }));
+  return offering;
+}
+
+function ensureNoActiveDependencies(offering) {
+  const assignedStudents = offering.slots.reduce((total, slot) => total + slot.assignedStudentCount, 0);
+  if (assignedStudents > 0) {
+    throw new Error(`Cannot unpublish ${offering.course.code}: ${assignedStudents} active student assignment(s) depend on this offering`);
+  }
+}
+
+export function updateCourseOfferingPublication(id, publicationStatus) {
+  if (!["published", "unpublished"].includes(publicationStatus)) {
+    throw new Error("Publication status must be published or unpublished");
+  }
+  const offering = getCourseOffering(id);
+  if (publicationStatus === "unpublished" && offering.publicationStatus === "published") {
+    ensureNoActiveDependencies(offering);
+  }
+  offering.publicationStatus = publicationStatus;
   return offering;
 }
 

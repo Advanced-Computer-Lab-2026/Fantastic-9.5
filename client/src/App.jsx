@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { deleteCourseOffering, deleteCourseOfferingSlot, fetchCourseOffering, fetchCourseOfferings, updateCourseOffering, updateCourseOfferingSlot } from './api/courseOfferingsApi'
+import { deleteCourseOffering, deleteCourseOfferingSlot, fetchCourseOffering, fetchCourseOfferings, updateCourseOffering, updateCourseOfferingPublication, updateCourseOfferingSlot } from './api/courseOfferingsApi'
 import './App.css'
 
 function App() {
@@ -126,6 +126,20 @@ function App() {
     }
   }
 
+  const togglePublication = async () => {
+    const nextStatus = selectedOffering.publicationStatus === 'published' ? 'unpublished' : 'published'
+    if (nextStatus === 'unpublished' && !window.confirm('Unpublish this offering? Dependent schedules or assignments will block the action.')) return
+    try {
+      const updated = await updateCourseOfferingPublication(selectedOffering.id, nextStatus)
+      setOfferings((current) => current.map((item) => item.id === updated.id ? updated : item))
+      setSelectedOffering(updated)
+      setActionMessage(`Offering ${nextStatus}.`)
+      setError('')
+    } catch (requestError) {
+      setError(requestError.message)
+    }
+  }
+
   return (
     <main className="admin-shell">
       <header className="topbar">
@@ -153,7 +167,7 @@ function App() {
 
         <section className="detail-panel" aria-labelledby="offering-detail-title">
           {!selectedOffering ? <div className="empty-detail"><span className="empty-mark">--</span><h2>Select an offering</h2><p>Choose a course from the list to inspect its schedule and capacity.</p></div> : <>
-            <div className="detail-header"><div><p className="eyebrow">Offering details</p><h2 id="offering-detail-title">{selectedOffering.course.code}</h2><p className="course-title">{selectedOffering.course.name}</p></div><div className="detail-actions"><span className={`publication large ${selectedOffering.publicationStatus}`}>{selectedOffering.publicationStatus}</span><button className="text-button" type="button" onClick={beginOfferingEdit}>Edit offering</button><button className="danger-button" type="button" onClick={removeOffering}>Delete offering</button></div></div>
+            <div className="detail-header"><div><p className="eyebrow">Offering details</p><h2 id="offering-detail-title">{selectedOffering.course.code}</h2><p className="course-title">{selectedOffering.course.name}</p></div><div className="detail-actions"><span className={`publication large ${selectedOffering.publicationStatus}`}>{selectedOffering.publicationStatus}</span><button className="text-button" type="button" onClick={togglePublication}>{selectedOffering.publicationStatus === 'published' ? 'Unpublish offering' : 'Publish offering'}</button><button className="text-button" type="button" onClick={beginOfferingEdit}>Edit offering</button><button className="danger-button" type="button" onClick={removeOffering}>Delete offering</button></div></div>
             <div className="summary-grid"><SummaryItem label="Academic year" value={selectedOffering.academicYear} /><SummaryItem label="Term" value={selectedOffering.term} /><SummaryItem label="Major groups" value={selectedOffering.eligibleMajors.join(', ') || 'None'} /><SummaryItem label="Semester groups" value={selectedOffering.eligibleSemesters.join(', ') || 'None'} /><SummaryItem label="Instructor(s)" value={selectedOffering.assignedInstructors.join(', ') || 'Unassigned'} /><SummaryItem label="Prerequisites" value={selectedOffering.course.prerequisites.join(', ') || 'None'} /></div>
             {editingOffering && <form className="edit-panel" onSubmit={saveOffering}><div className="edit-panel-heading"><div><p className="eyebrow">Offering metadata</p><h3>Update details</h3></div><button className="quiet-button" type="button" onClick={() => setEditingOffering(false)}>Cancel</button></div><div className="edit-grid"><label>Academic year<input value={offeringForm.academicYear} onChange={(event) => setOfferingForm({ ...offeringForm, academicYear: event.target.value })} /></label><label>Term<input value={offeringForm.term} onChange={(event) => setOfferingForm({ ...offeringForm, term: event.target.value })} /></label><label>Publication<select value={offeringForm.publicationStatus} onChange={(event) => setOfferingForm({ ...offeringForm, publicationStatus: event.target.value })}><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label><label>Instructor(s)<input value={offeringForm.assignedInstructors} onChange={(event) => setOfferingForm({ ...offeringForm, assignedInstructors: event.target.value })} /></label><label>Major groups<input value={offeringForm.eligibleMajors} onChange={(event) => setOfferingForm({ ...offeringForm, eligibleMajors: event.target.value })} /></label><label>Semester groups<input value={offeringForm.eligibleSemesters} onChange={(event) => setOfferingForm({ ...offeringForm, eligibleSemesters: event.target.value })} /></label></div><button className="save-button" type="submit">Save offering</button></form>}
             <div className="slot-heading"><div><p className="eyebrow">Weekly timetable</p><h3>Assigned groups</h3></div><span>{selectedOffering.slots.length} slots</span></div>
