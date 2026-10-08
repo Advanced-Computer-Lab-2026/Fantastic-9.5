@@ -32,6 +32,8 @@ PORT=4000
 MONGO_URI=your_mongodb_connection_string
 CLIENT_URL=http://localhost:5173
 JWT_SECRET=any_long_random_string
+RESEND_API_KEY=your_resend_api_key
+EMAIL_FROM=GUC Advising <advising@your-verified-domain.com>
 ```
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
@@ -103,7 +105,7 @@ npm run test:profile
 
 Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
 
-- `GET /api/notifications?page=1` returns `{ ok: true, data: { notifications, pagination } }`.
+- `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
 - Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
 - Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
@@ -114,3 +116,43 @@ Run isolated API tests:
 cd server
 npm run test:notifications
 ```
+
+Notification read-status filters accept `all` (default), `unread`, or `read`. Filtering happens before pagination; changing the filter starts at page 1. Marking a notification read refreshes the selected view and adjusts an empty final page.
+
+The Notifications navigation link shows the current user's unread count (`GET /api/notifications/unread-count`). It refreshes on navigation/mount, inbox reload, successful read actions and window focus. A zero or unavailable count has no badge; counts above 99 display as `99+` with the exact count available to assistive technology. This is not a real-time push subscription.
+
+**Mark all as read** uses `PATCH /api/notifications/read-all` and returns `{ ok: true, data: { markedCount } }`. It affects all unread notifications in the session user's inbox, regardless of the selected filter or page. A transaction preserves already-read timestamps and leaves other recipients untouched. The inbox and badge refresh after success; an empty inbox disables the action.
+
+## Advisor membership (requirements #11–#12)
+
+Coordinators can choose **Manage advisors** on the dashboard. Enter an existing advisor’s `@guc.edu.eg` email to display their name, account status and advising membership, then choose **Add advisor** or **Remove advisor**. Removed advisors can be added again. Deactivated accounts must be activated by an administrator before they can be added.
+
+- `GET /api/advisors/lookup?email=…` looks up the advisor.
+- `POST /api/advisors` adds or restores membership with `{ "email": "advisor@guc.edu.eg" }`.
+- `PATCH /api/advisors/remove` removes membership with the same body.
+- All endpoints require an active coordinator session and return `{ ok: true, data: { advisor } }`. Repeated or conflicting membership changes return 409 and require a fresh lookup.
+- Removal preserves the user account, current student assignments, schedules and historical records. It does not deactivate the account or reassign students. Membership emails and student reassignment are described below.
+
+The advisor tests run under `cd server` → `npm test`; they use isolated database mocks and never connect to the shared database.
+
+## Advisor emails and assignments (requirements #13–#15)
+
+- **#13:** Adding, restoring or removing an advisor sends a plain-text membership email to their stored GUC email. Set `RESEND_API_KEY` and `EMAIL_FROM` in `server/.env` and restart the server. The sender must use a [Resend-verified domain](https://resend.com/docs/dashboard/domains/introduction) controlled by the team; it does not have to be `guc.edu.eg`. No new npm package is required.
+- Membership responses also include `data.emailNotification` (`status`, `event`, `changedAt`, and a helpful message if sending failed). A delivery failure leaves the successful membership change intact and offers **Retry email** on the result. `POST /api/advisors/notify` accepts `{ email, event, changedAt }` for that current event; stale events return 409. Requests use a per-event [idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) to prevent duplicate submission during the provider’s 24-hour deduplication window. Retry is manual; there is no background mail queue. A sent status means the provider accepted the email, not that it reached the inbox.
+- **#14:** In the coordinator’s student directory, open an **Advising** student and use **Assign an advisor**. `GET /api/advisors` lists only active advisor accounts with current advising membership. `PATCH /api/students/:userId/advisor` accepts `{ advisorId, expectedAdvisorId }`, using `null` for an unassigned student. The precondition detects stale edits. Reassignment updates the current advisor, closes the old open history record and creates a new record in one MongoDB transaction. Schedules and other student records are not changed. The shared Atlas deployment supports these transactions.
+- **#15:** An advising student can choose **My advisor** on their dashboard or **My profile** in the navigation to see their assigned advisor’s full name and GUC email. This reuses `GET /api/users/me`, which always reads the session owner. An unassigned student sees **No advisor assigned yet**. Removing advising membership keeps current student assignments visible until the coordinator reassigns them.
+
+`npm test` in `server/` covers email delivery with a mocked provider, assignment concurrency and rollback, and the student’s own-advisor view. Tests never send real emails or write to the shared database.
+
+## Academic history and transcripts (requirements #54–#56)
+
+Advising students can choose **Academic history & transcript** on their dashboard. Advisors and Coordinators open an advising student in the existing student directory and choose the same action. Advisors can search and select any advising student, including students assigned to other advisors. **Back to dashboard** or **Back to students** returns within the app. The history URL retains the selected student when refreshed.
+
+Completed, current and remaining course groups initially show up to five courses each. **Show all N courses** expands that group, and **Show fewer** restores its preview. Each group expands independently; yearly transcripts and PDF downloads retain all results.
+
+- `GET /api/students/:userId/academic-history` returns the student’s advisor, major, stored GPA and current semester, plus derived completed hours, completed courses with grades, current courses, remaining courses and attended academic years. Passed courses earn credit once even after repeated attempts. Current courses are excluded from remaining courses; failed, unattended and never-attended courses in the student’s major catalogue remain listed with credit hours, prerequisites and offering seasons. The whole major catalogue, including its electives, is used; this is not a graduation-plan elective selection.
+- `GET /api/students/:userId/transcript?academicYear=2025%2F2026` returns every recorded attempt for the selected attended year, grouped in Winter, Spring, Summer, First makeup and Second makeup order where applicable. Current results show a pending grade; unattended results without grades show **Not recorded**. Unattended academic years return 404. Both academic endpoints send `Cache-Control: no-store` and validate their inputs.
+- Both endpoints require an active session. Advising students may read/export only their own transcript, Advisors and Coordinators may read/export any advising student, and Normal Students and Administrators cannot use these academic endpoints. No records, schedules, seats or shared models are changed.
+- **Download PDF** checks the session and ownership again, refreshes the displayed transcript with that response and exports exactly that student/year. The file is named `transcript-<studentId>-<startYear>-<endYear>.pdf`. Browser canvas fonts preserve Unicode names and grades, and long course lists paginate with repeated headings. PDF pages are high-resolution images, so their text is not selectable/searchable. No npm package or server environment variable is added.
+
+Run `npm test` in `server/` for isolated tests of access controls, repeat attempts, completed hours, curriculum filtering, yearly sittings, missing data and export authorization revalidation. These tests do not connect to Atlas. Run `npm run lint` and `npm run build` in `client/` to check the frontend.

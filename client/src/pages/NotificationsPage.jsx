@@ -4,8 +4,8 @@ import { useNotifications } from '../hooks/useNotifications.js';
 import './NotificationsPage.css';
 
 export function NotificationsPage() {
-  const { notifications, pagination, page, loading, error, pendingId, actionError, notice,
-    loadPage, markAsRead } = useNotifications();
+  const { notifications, pagination, page, status, loading, error, pendingId, actionError, notice,
+    unreadCount, loadPage, markAsRead, markAllAsRead } = useNotifications();
 
   return (
     <div className="notifications-page">
@@ -20,8 +20,26 @@ export function NotificationsPage() {
           <button type="button" className="btn-ghost" disabled={loading || Boolean(pendingId)}
             onClick={() => loadPage(1)}>Refresh</button>
         </header>
+        <div className="notifications-toolbar">
+          <label className="notifications-filter">
+            <span className="form-label">Read status</span>
+            <select className="form-input" value={status} disabled={Boolean(pendingId)}
+              onChange={(event) => loadPage(1, event.target.value)}>
+              <option value="all">All notifications</option>
+              <option value="unread">Unread</option>
+              <option value="read">Read</option>
+            </select>
+          </label>
+          <div className="notifications-bulk">
+            <button type="button" className="btn-primary" onClick={markAllAsRead}
+              disabled={loading || Boolean(pendingId) || !(unreadCount > 0)} aria-describedby="mark-all-scope">
+              {pendingId === 'all' ? 'Marking all as read…' : 'Mark all as read'}
+            </button>
+            <p id="mark-all-scope">Applies to all unread notifications, across every page and filter.</p>
+          </div>
+        </div>
         {notice && <p className="card notifications-notice" role="status">{notice}</p>}
-        {actionError && <p className="card notifications-error" role="alert">{actionError} You can try marking it again.</p>}
+        {actionError && <p className="card notifications-error" role="alert">{actionError}</p>}
         {loading && <section className="card" role="status">Loading your notifications…</section>}
         {error && (
           <section className="card">
@@ -35,8 +53,8 @@ export function NotificationsPage() {
               <NotificationList notifications={notifications} pendingId={pendingId} onMarkAsRead={markAsRead} />
             ) : (
               <section className="card notifications-empty">
-                <h2>{page === 1 ? 'No notifications yet' : 'No notifications on this page'}</h2>
-                <p>{page === 1 ? 'New updates will appear here when they arrive.' : 'Go back to the previous page or refresh your inbox.'}</p>
+                <h2>{status === 'all' ? 'No notifications yet' : `No ${status} notifications`}</h2>
+                <p>{status === 'all' ? 'New updates will appear here when they arrive.' : 'Choose All notifications to see your full inbox.'}</p>
               </section>
             )}
             {(pagination?.totalPages > 1 || page > 1) && (

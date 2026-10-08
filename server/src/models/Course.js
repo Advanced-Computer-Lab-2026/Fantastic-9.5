@@ -6,7 +6,7 @@ const courseSchema = new mongoose.Schema(
   {
     code: { type: String, required: true, unique: true, trim: true },
     name: { type: String, required: true, trim: true },
-    creditHours: { type: Number, required: true, min: 1 },
+    creditHours: { type: Number, required: true, min: 1, max: 8, validate: Number.isInteger },
     type: { type: String, enum: COURSE_TYPES, required: true },
     // Where the course sits in each major's curriculum. One course can appear in
     // several majors at different semesters (DMET 502: DMET sem 5, CS sem 7), so

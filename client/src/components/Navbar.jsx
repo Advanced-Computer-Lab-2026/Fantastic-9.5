@@ -1,3 +1,4 @@
+import { NotificationNavLink } from './NotificationNavLink.jsx';
 import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 
@@ -30,12 +31,16 @@ export function Navbar() {
           {page !== 'home' && (
             <a href="#home" className="btn-ghost nav-logout-btn nav-page-link">Dashboard</a>
           )}
+          {user.role === 'coordinator' && page !== 'advisingStudents' && (
+            <a href="#advisingStudents" className="btn-ghost nav-logout-btn nav-page-link">Advising students</a>
+          )}
+          {user.role === 'admin' && page !== 'courseOfferings' && (
+            <a href="#courseOfferings" className="btn-ghost nav-logout-btn nav-page-link">Course offerings</a>
+          )}
           {page !== 'profile' && (
             <a href="#profile" className="btn-ghost nav-logout-btn nav-page-link">My profile</a>
           )}
-          {page !== 'notifications' && (
-            <a href="#notifications" className="btn-ghost nav-logout-btn nav-page-link">Notifications</a>
-          )}
+          <NotificationNavLink userId={user.id} active={page === 'notifications'} />
           <button type="button" onClick={logout} className="btn-ghost nav-logout-btn">
             Log Out
           </button>
@@ -66,7 +71,8 @@ export function Navbar() {
           justify-content: space-between;
           gap: 24px;
           width: 100%;
-          max-width: 800px;
+          max-width: 1200px;
+          flex-wrap: wrap;
         }
 
         .nav-left, .nav-right {
@@ -75,10 +81,16 @@ export function Navbar() {
           gap: 12px;
         }
 
+        .nav-right { flex-wrap: wrap; justify-content: center; }
+        .nav-center { min-width: 0; }
+        .nav-notification-count { margin-left: 8px; padding: 2px 6px; }
+        .nav-page-link[aria-current="page"] { background: var(--cloud); }
+
         .brand-logo {
           font-family: var(--font-display);
           font-size: 24px;
           color: var(--navy);
+          white-space: nowrap;
         }
 
         .user-email {
@@ -92,6 +104,11 @@ export function Navbar() {
         .nav-logout-btn {
           padding: 6px 16px;
           font-size: 13px;
+          white-space: nowrap;
+        }
+
+        @media (max-width: 1000px) {
+          .nav-center { display: none; }
         }
 
         @media (max-width: 600px) {
@@ -103,6 +120,11 @@ export function Navbar() {
             flex-wrap: wrap;
             justify-content: center;
             gap: 8px;
+          }
+          .nav-right {
+            min-width: 0;
+            flex-wrap: wrap;
+            justify-content: center;
           }
         }
       `}</style>

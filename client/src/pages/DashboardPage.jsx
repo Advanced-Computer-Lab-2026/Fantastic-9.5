@@ -1,15 +1,20 @@
 import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
+import { AdvisingStudentDirectoryPage } from "./AdvisingStudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSchedule, onSwapGroups, onPreferences, onWallet }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSchedule, onSwapGroups, onPreferences, onWallet, onSelectAdvisingStudent }) {
   const { user } = useAuth();
 
   if (!user) return null;
 
-  if (user.role === "admin" || user.role === "coordinator") {
+  if (['admin', 'coordinator', 'advisor'].includes(user.role)) {
     return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates}
       onAssignGroup={onAssignGroup} onViewSchedule={onViewSchedule} />;
+  }
+
+  if (user.role === "advisor") {
+    return <AdvisingStudentDirectoryPage onSelectStudent={onSelectAdvisingStudent} />;
   }
 
   const profile = user.profile;
@@ -40,6 +45,8 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
             {profile?.studentType === 'advising' && <>
               <button type="button" className="btn-ghost" onClick={onPreferences}>Scheduling preferences</button>
               <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
+              <a href="#profile" className="btn-ghost dashboard-advisor-link">My advisor</a>
+              <a href="#academicHistory" className="btn-ghost dashboard-advisor-link">Academic history & transcript</a>
             </>}
           </div>}
         </div>
@@ -150,6 +157,7 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
         }
 
         .student-dashboard-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+        .dashboard-advisor-link { text-decoration: none; }
 
         .dashboard-card {
           margin-top: 16px;
