@@ -103,7 +103,7 @@ npm run test:profile
 
 Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
 
-- `GET /api/notifications?page=1` returns `{ ok: true, data: { notifications, pagination } }`.
+- `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination } }`.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
 - Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
 - Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
@@ -114,3 +114,5 @@ Run isolated API tests:
 cd server
 npm run test:notifications
 ```
+
+Notification read-status filters accept `all` (default), `unread`, or `read`. Filtering happens before pagination; changing the filter starts at page 1. Marking a notification read refreshes the selected view and adjusts an empty final page.

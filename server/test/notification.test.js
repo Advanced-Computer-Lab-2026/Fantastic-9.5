@@ -15,7 +15,10 @@ let server;
 let base;
 
 function matches(record, filter) {
-  return Object.entries(filter).every(([key, value]) => record[key] === value);
+  return Object.entries(filter).every(([key, value]) => {
+    if (value && typeof value === 'object' && '$ne' in value) return record[key] !== value.$ne;
+    return record[key] === value;
+  });
 }
 
 function query(value) {
@@ -178,4 +181,37 @@ test('pagination is newest first with stable ID ordering and excludes other reci
   assert.equal(ids.at(-1), ownId);
   assert.equal(first.notifications[0].title, 'Update 23');
   assert.equal(ids.includes(otherId), false);
+});
+
+for (const status of ['all', 'unread', 'read']) {
+  test(`${status} filter is applied before pagination and remains recipient-scoped`, async () => {
+    fixtures();
+    records.push(...Array.from({ length: 24 }, (_, index) => ({
+      _id: (index + 100).toString(16).padStart(24, '0'), recipient: owner,
+      title: 'Update', message: 'Text', createdAt: new Date('2026-10-05'),
+      readAt: index % 2 ? originalReadAt : null,
+    })));
+    const { body } = await request(`/api/notifications?status=${status}&recipient=${other}`);
+    const expectedTotal = status === 'all' ? 25 : status === 'unread' ? 13 : 12;
+    assert.equal(body.data.pagination.total, expectedTotal);
+    assert.equal(body.data.notifications.length, Math.min(20, expectedTotal));
+    assert.ok(body.data.notifications.every((item) => item.id !== otherId));
+    if (status !== 'all') assert.ok(body.data.notifications.every((item) => status === 'read' ? item.readAt : !item.readAt));
+  });
+}
+for (const status of ['invalid', '', 'read&status=unread', 'READ']) {
+  test(`invalid status ${JSON.stringify(status)} is rejected`, async () => {
+    fixtures();
+    assert.equal((await request(`/api/notifications?status=${status}`)).status, 400);
+    assert.equal(Notification.find.mock.callCount(), 0);
+  });
+}
+test('marking the final unread item returns a valid empty first page', async () => {
+  fixtures();
+  await request(`/api/notifications/${ownId}/read`, { method: 'PATCH' });
+  const { body } = await request('/api/notifications?status=unread&page=2');
+  assert.deepEqual(body.data.notifications, []);
+  assert.equal(body.data.pagination.page, 1);
+  assert.equal(body.data.pagination.total, 0);
+  assert.equal((await request('/api/notifications?status=read')).body.data.notifications[0].id, ownId);
 });

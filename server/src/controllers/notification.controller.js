@@ -7,7 +7,11 @@ export async function listNotifications(req, res) {
   if (rawPage !== undefined && (typeof rawPage !== 'string' || !/^[1-9]\d{0,5}$/.test(rawPage))) {
     throw new BadRequestError('Page must be a positive whole number of at most six digits.');
   }
-  sendSuccess(res, await notificationService.listNotifications(req.user.id, Number(rawPage ?? 1)));
+  const status = req.query.status ?? 'all';
+  if (typeof status !== 'string' || !['all', 'unread', 'read'].includes(status)) {
+    throw new BadRequestError('Notification status must be all, unread or read.');
+  }
+  sendSuccess(res, await notificationService.listNotifications(req.user.id, Number(rawPage ?? 1), status));
 }
 
 export async function markAsRead(req, res) {

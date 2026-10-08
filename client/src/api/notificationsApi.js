@@ -12,8 +12,9 @@ async function request(path, options = {}) {
   return result.data;
 }
 
-export function getNotificationsApi(page, signal) {
-  return request(`/api/notifications?page=${page}`, { signal });
+export function getNotificationsApi(page, status, signal) {
+  const query = new URLSearchParams({ page, status });
+  return request(`/api/notifications?${query}`, { signal });
 }
 
 export function markNotificationReadApi(id, signal) {

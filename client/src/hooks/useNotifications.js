@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getNotificationsApi, markNotificationReadApi } from '../api/notificationsApi.js';
 
 export function useNotifications() {
-  const [request, setRequest] = useState({ page: 1, version: 0 });
+  const [request, setRequest] = useState({ page: 1, status: 'all', version: 0 });
   const [state, setState] = useState({ notifications: [], pagination: null, loading: true, error: '' });
   const [pendingId, setPendingId] = useState('');
   const [actionError, setActionError] = useState('');
@@ -11,7 +11,7 @@ export function useNotifications() {
 
   useEffect(() => {
     const controller = new AbortController();
-    getNotificationsApi(request.page, controller.signal)
+    getNotificationsApi(request.page, request.status, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setState({ ...data, loading: false, error: '' });
       })
@@ -25,14 +25,14 @@ export function useNotifications() {
 
   useEffect(() => () => actionController.current?.abort(), []);
 
-  function loadPage(page) {
+  function loadPage(page, status = request.status) {
     actionController.current?.abort();
     actionController.current = null;
     setPendingId('');
     setActionError('');
     setNotice('');
     setState({ notifications: [], pagination: null, loading: true, error: '' });
-    setRequest((current) => ({ page, version: current.version + 1 }));
+    setRequest((current) => ({ page, status, version: current.version + 1 }));
   }
 
   async function markAsRead(id) {
@@ -43,12 +43,11 @@ export function useNotifications() {
     setActionError('');
     setNotice('');
     try {
-      const { notification } = await markNotificationReadApi(id, controller.signal);
+      await markNotificationReadApi(id, controller.signal);
       if (!controller.signal.aborted) {
-        setState((current) => ({ ...current, notifications: current.notifications.map((item) => (
-          item.id === notification.id ? notification : item
-        )) }));
         setNotice('Notification marked as read.');
+        setState((current) => ({ ...current, loading: true, error: '' }));
+        setRequest((current) => ({ ...current, version: current.version + 1 }));
       }
     } catch (error) {
       if (!controller.signal.aborted) setActionError(error.message);
@@ -60,5 +59,6 @@ export function useNotifications() {
     }
   }
 
-  return { ...state, page: request.page, pendingId, actionError, notice, loadPage, markAsRead };
+  return { ...state, page: state.pagination?.page ?? request.page, status: request.status,
+    pendingId, actionError, notice, loadPage, markAsRead };
 }

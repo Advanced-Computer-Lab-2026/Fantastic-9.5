@@ -14,16 +14,19 @@ function toNotification(notification) {
   };
 }
 
-export async function listNotifications(userId, page = 1) {
+export async function listNotifications(userId, page = 1, status = 'all') {
   const filter = { recipient: userId };
-  const [notifications, total] = await Promise.all([
-    Notification.find(filter).select(fields).sort({ createdAt: -1, _id: -1 })
-      .skip((page - 1) * pageSize).limit(pageSize).lean(),
-    Notification.countDocuments(filter),
-  ]);
+  if (status === 'unread') filter.readAt = null;
+  if (status === 'read') filter.readAt = { $ne: null };
+  const total = await Notification.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  // A read action may remove the final row on an unread page; return the nearest valid page.
+  const currentPage = Math.min(page, totalPages);
+  const notifications = await Notification.find(filter).select(fields).sort({ createdAt: -1, _id: -1 })
+    .skip((currentPage - 1) * pageSize).limit(pageSize).lean();
   return {
     notifications: notifications.map(toNotification),
-    pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
+    pagination: { page: currentPage, pageSize, total, totalPages },
   };
 }
 

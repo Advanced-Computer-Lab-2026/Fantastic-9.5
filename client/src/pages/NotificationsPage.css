@@ -29,3 +29,5 @@
   .notifications-empty h2 { font-size: 26px; }
   .notifications-pagination { flex-wrap: wrap; }
 }
+
+.notifications-filter { display: flex; flex-direction: column; gap: 6px; max-width: 280px; margin-bottom: 24px; }
