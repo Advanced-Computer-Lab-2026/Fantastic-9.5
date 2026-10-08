@@ -16,6 +16,12 @@ export function validateAssignmentOptions(req, res, next) {
   next();
 }
 
+// #31 always shows the current term's schedule, so no query filters are accepted.
+export function validateScheduleView(req, res, next) {
+  if (Object.keys(req.query).length) throw new BadRequestError('The schedule view does not accept filters.');
+  next();
+}
+
 export function validateGroupAssignment(req, res, next) {
   const body = req.body;
   const allowed = ['term', 'template', 'expectedScheduleVersion', 'expectedTemplateVersion'];

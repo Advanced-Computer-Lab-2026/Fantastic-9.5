@@ -198,6 +198,13 @@
   margin-bottom: 16px;
 }
 
+.student-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .student-detail-items {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

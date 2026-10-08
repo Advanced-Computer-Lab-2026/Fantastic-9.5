@@ -1,0 +1,6 @@
+.schedule-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.schedule-summary-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.schedule-summary-item p { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.schedule-note { background: var(--blush); border: 1px solid var(--stone); border-radius: var(--radius-input); padding: 12px 16px; font-size: 14px; margin: 12px 0 0; }
+.week-day-off { background: var(--blush); }
+.week-day-off h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

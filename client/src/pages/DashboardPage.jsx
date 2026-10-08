@@ -2,13 +2,14 @@ import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onPreferences, onWallet }) {
+export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSchedule, onPreferences, onWallet }) {
   const { user } = useAuth();
 
   if (!user) return null;
 
   if (user.role === "admin" || user.role === "coordinator") {
-    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates} onAssignGroup={onAssignGroup} />;
+    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates}
+      onAssignGroup={onAssignGroup} onViewSchedule={onViewSchedule} />;
   }
 
   const profile = user.profile;
@@ -33,9 +34,12 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
           <p className="handwritten">
             Your system dashboard & profile overview &rarr;
           </p>
-          {user.role === 'student' && profile?.studentType === 'advising' && <div className="student-dashboard-actions">
-            <button type="button" className="btn-primary" onClick={onPreferences}>Scheduling preferences</button>
-            <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
+          {user.role === 'student' && <div className="student-dashboard-actions">
+            <button type="button" className="btn-primary" onClick={onSchedule}>My weekly schedule</button>
+            {profile?.studentType === 'advising' && <>
+              <button type="button" className="btn-ghost" onClick={onPreferences}>Scheduling preferences</button>
+              <button type="button" className="btn-ghost" onClick={onWallet}>My wallet</button>
+            </>}
           </div>}
         </div>
 
