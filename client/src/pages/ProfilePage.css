@@ -1,6 +1,6 @@
 .profile-page {
   min-height: 100vh;
-  padding: 40px 24px 160px;
+  padding: 40px 24px var(--space-8);
 }
 
 .profile-main {

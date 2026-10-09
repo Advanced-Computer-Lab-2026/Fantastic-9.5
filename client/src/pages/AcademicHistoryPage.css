@@ -1,4 +1,4 @@
-.academic-page { min-height: 100vh; padding: 40px 24px 180px; }
+.academic-page { min-height: 100vh; padding: 40px 24px var(--space-8); }
 .academic-main { max-width: 1200px; margin: 0 auto; }
 .academic-heading { margin: 28px 0; }
 .academic-heading h1 { font-size: 46px; }
@@ -27,7 +27,7 @@
 .transcript-sitting h3 { font-size: 26px; }
 .academic-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
 @media (max-width: 640px) {
-  .academic-page { padding: 24px 24px 180px; }
+  .academic-page { padding: 24px 24px var(--space-8); }
   .academic-heading h1 { font-size: 36px; }
   .academic-summary h2, .academic-section h2 { font-size: 26px; }
   .academic-profile { grid-template-columns: minmax(0, 1fr); }

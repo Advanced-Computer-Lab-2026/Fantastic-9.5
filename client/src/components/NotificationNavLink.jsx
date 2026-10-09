@@ -3,7 +3,7 @@ import { useUnreadNotificationCount } from '../hooks/useUnreadNotificationCount.
 export function NotificationNavLink({ userId, active }) {
   const unreadCount = useUnreadNotificationCount(userId);
   return (
-    <a href="#notifications" className="btn-ghost nav-logout-btn nav-page-link"
+    <a href="#notifications" className="site-nav-link"
       aria-current={active ? 'page' : undefined}
       aria-label={unreadCount === null ? 'Notifications' : `Notifications, ${unreadCount} unread`}>
       Notifications

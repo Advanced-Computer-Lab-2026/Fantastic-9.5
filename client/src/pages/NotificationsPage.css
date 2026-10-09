@@ -1,4 +1,4 @@
-.notifications-page { min-height: 100vh; padding: 40px 24px 160px; }
+.notifications-page { min-height: 100vh; padding: 40px 24px var(--space-8); }
 .notifications-main { max-width: 1200px; margin: 0 auto; }
 .notifications-back { display: inline-flex; text-decoration: none; margin-bottom: 24px; }
 .notifications-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 32px; }

@@ -1,4 +1,4 @@
-.admin-page { min-height: 100vh; padding: 40px 0 120px; }
+.admin-page { min-height: 100vh; padding: 40px 0 var(--space-8); }
 .admin-main { width: min(100%, 1200px); margin: 0 auto; padding: 0 24px; }
 .admin-heading, .admin-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 24px; }
 .admin-heading h1 { font-size: 42px; margin: 8px 0; }

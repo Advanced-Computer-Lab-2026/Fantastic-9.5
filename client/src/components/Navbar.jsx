@@ -1,133 +1,107 @@
+import { useEffect, useId, useRef, useState } from 'react';
 import { NotificationNavLink } from './NotificationNavLink.jsx';
 import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
+import './Navbar.css';
 
+const ROLE_LABELS = {
+  admin: 'Administrator',
+  coordinator: 'Coordinator',
+  advisor: 'Advisor',
+  student: 'Student',
+};
+
+// Top navigation bar. On narrow screens the links collapse behind a menu button; the menu
+// closes on Escape, on an outside click and whenever the page (hash route) changes.
 export function Navbar() {
   const { user, logout } = useAuth();
   const page = useAppPage();
+  // The menu is open for one page only, so navigating closes it without an effect.
+  const [openPage, setOpenPage] = useState(null);
+  const open = openPage === page;
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      setOpenPage(null);
+      toggleRef.current?.focus();
+    };
+    const onPointerDown = (event) => {
+      if (!navRef.current?.contains(event.target)) setOpenPage(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open]);
 
   if (!user) return null;
 
-  const roleLabel = {
-    admin: 'Administrator',
-    coordinator: 'Coordinator',
-    advisor: 'Advisor',
-    student: 'Student',
-  }[user.role] || user.role;
+  const roleLabel = ROLE_LABELS[user.role] || user.role;
+  // Following a link to the page already open does not change the hash, so close explicitly.
+  const closeOnLinkClick = (event) => {
+    if (event.target.closest('a')) setOpenPage(null);
+  };
 
   return (
-    <header className="nav-capsule-wrapper">
-      <div className="nav-capsule">
-        <div className="nav-left">
-          <span className="brand-logo">GUC Schedule</span>
-          <span className="badge badge-mint">{roleLabel}</span>
+    <header className="site-nav" ref={navRef}>
+      <div className="site-nav-inner">
+        <div className="site-nav-brand">
+          <svg className="site-nav-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="2" y="2" width="9" height="12" rx="1.5" />
+            <rect x="13" y="2" width="9" height="7" rx="1.5" />
+            <rect x="2" y="16" width="9" height="6" rx="1.5" />
+            <rect x="13" y="11" width="9" height="11" rx="1.5" />
+          </svg>
+          <span className="site-nav-name">GUC Schedule</span>
+          <span className="badge badge-mint site-nav-role">{roleLabel}</span>
         </div>
 
-        <div className="nav-center">
-          <span className="user-email">{user.email}</span>
-        </div>
+        <button
+          ref={toggleRef}
+          type="button"
+          className="site-nav-toggle"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpenPage(open ? null : page)}
+        >
+          <span className="site-nav-toggle-bars" aria-hidden="true" />
+        </button>
 
-        <div className="nav-right">
-          {page !== 'home' && (
-            <a href="#home" className="btn-ghost nav-logout-btn nav-page-link">Dashboard</a>
-          )}
-          {user.role === 'coordinator' && page !== 'advisingStudents' && (
-            <a href="#advisingStudents" className="btn-ghost nav-logout-btn nav-page-link">Advising students</a>
-          )}
-          {user.role === 'admin' && page !== 'courseOfferings' && (
-            <a href="#courseOfferings" className="btn-ghost nav-logout-btn nav-page-link">Course offerings</a>
-          )}
-          {page !== 'profile' && (
-            <a href="#profile" className="btn-ghost nav-logout-btn nav-page-link">My profile</a>
-          )}
-          <NotificationNavLink userId={user.id} active={page === 'notifications'} />
-          <button type="button" onClick={logout} className="btn-ghost nav-logout-btn">
-            Log Out
-          </button>
+        <div id={menuId} className={`site-nav-menu${open ? ' is-open' : ''}`} onClick={closeOnLinkClick}>
+          <nav aria-label="Main">
+            <ul className="site-nav-links">
+              {page !== 'home' && (
+                <li><a href="#home" className="site-nav-link">Dashboard</a></li>
+              )}
+              {user.role === 'coordinator' && page !== 'advisingStudents' && (
+                <li><a href="#advisingStudents" className="site-nav-link">Advising students</a></li>
+              )}
+              {user.role === 'admin' && page !== 'courseOfferings' && (
+                <li><a href="#courseOfferings" className="site-nav-link">Course offerings</a></li>
+              )}
+              {page !== 'profile' && (
+                <li><a href="#profile" className="site-nav-link">My profile</a></li>
+              )}
+              <li><NotificationNavLink userId={user.id} active={page === 'notifications'} /></li>
+            </ul>
+          </nav>
+
+          <div className="site-nav-account">
+            <span className="site-nav-email">{user.email}</span>
+            <button type="button" onClick={logout} className="btn-primary site-nav-logout">
+              Log Out
+            </button>
+          </div>
         </div>
       </div>
-
-      <style>{`
-        .nav-capsule-wrapper {
-          position: fixed;
-          bottom: 24px;
-          left: 0;
-          right: 0;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          z-index: 1000;
-          padding: 0 16px;
-        }
-
-        .nav-capsule {
-          background-color: var(--snow);
-          border-radius: var(--radius-pill);
-          box-shadow: var(--shadow-nav);
-          border: 1px solid var(--cloud);
-          padding: 10px 24px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 24px;
-          width: 100%;
-          max-width: 1200px;
-          flex-wrap: wrap;
-        }
-
-        .nav-left, .nav-right {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .nav-right { flex-wrap: wrap; justify-content: center; }
-        .nav-center { min-width: 0; }
-        .nav-notification-count { margin-left: 8px; padding: 2px 6px; }
-        .nav-page-link[aria-current="page"] { background: var(--cloud); }
-
-        .brand-logo {
-          font-family: var(--font-display);
-          font-size: 24px;
-          color: var(--navy);
-          white-space: nowrap;
-        }
-
-        .user-email {
-          font-size: 14px;
-          color: var(--slate);
-          font-weight: 500;
-        }
-
-        .nav-page-link { text-decoration: none; white-space: nowrap; }
-
-        .nav-logout-btn {
-          padding: 6px 16px;
-          font-size: 13px;
-          white-space: nowrap;
-        }
-
-        @media (max-width: 1000px) {
-          .nav-center { display: none; }
-        }
-
-        @media (max-width: 600px) {
-          .nav-center {
-            display: none;
-          }
-          .nav-capsule {
-            padding: 8px 16px;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 8px;
-          }
-          .nav-right {
-            min-width: 0;
-            flex-wrap: wrap;
-            justify-content: center;
-          }
-        }
-      `}</style>
     </header>
   );
 }

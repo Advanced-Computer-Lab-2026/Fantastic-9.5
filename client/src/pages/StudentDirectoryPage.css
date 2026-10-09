@@ -1,6 +1,6 @@
 .student-directory-page {
   min-height: 100vh;
-  padding: 40px 0 180px;
+  padding: 40px 0 var(--space-8);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -273,7 +273,7 @@
 
 @media (max-width: 640px) {
   .student-directory-page {
-    padding: 24px 0 120px;
+    padding: 24px 0 var(--space-8);
   }
 
   .directory-main {

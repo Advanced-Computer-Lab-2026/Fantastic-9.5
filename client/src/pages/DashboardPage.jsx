@@ -135,7 +135,7 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
       <style>{`
         .dashboard-container {
           min-height: 100vh;
-          padding: 40px 20px 100px 20px;
+          padding: 40px 20px var(--space-8) 20px;
           display: flex;
           flex-direction: column;
           align-items: center;

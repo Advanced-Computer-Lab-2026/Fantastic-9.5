@@ -48,7 +48,7 @@
 @media print {
   body:has(.schedule-page) { background: var(--snow); }
   .schedule-page { page: schedule-sheet; padding: 0; min-height: 0; }
-  .schedule-page .nav-capsule-wrapper, .schedule-page .no-print { display: none !important; }
+  .schedule-page .site-nav, .schedule-page .no-print { display: none !important; }
   .schedule-page .print-only { display: block; }
   .schedule-page .template-main { max-width: none; }
   .schedule-page .card { box-shadow: none; border: 0; padding: 0; margin: 12px 0; }

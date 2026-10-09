@@ -1,4 +1,4 @@
-.template-page { min-height: 100vh; padding: 40px 24px 140px; }
+.template-page { min-height: 100vh; padding: 40px 24px var(--space-8); }
 .template-main { max-width: 1200px; margin: 0 auto; }
 .template-header { margin: 28px 0; }
 .template-header h1 { font-size: 46px; margin: 12px 0; }
@@ -43,7 +43,7 @@
   .template-details-grid, .template-week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
-  .template-page { padding: 24px 16px 140px; }
+  .template-page { padding: 24px 16px var(--space-8); }
   .template-header h1 { font-size: 36px; }
   .template-details-grid, .template-week { grid-template-columns: minmax(0, 1fr); }
   .template-course-toggle { flex-wrap: wrap; }

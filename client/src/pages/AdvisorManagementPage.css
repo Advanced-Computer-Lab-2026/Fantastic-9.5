@@ -1,6 +1,6 @@
 .advisor-page {
   min-height: 100vh;
-  padding: 40px 24px 180px;
+  padding: 40px 24px var(--space-8);
 }
 
 .advisor-main {
