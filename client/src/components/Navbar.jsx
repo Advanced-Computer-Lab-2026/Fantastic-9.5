@@ -95,7 +95,7 @@ export function Navbar() {
           </nav>
 
           <div className="site-nav-account">
-            <span className="site-nav-email">{user.email}</span>
+            <span className="site-nav-email" title={user.email}>{user.email}</span>
             <button type="button" onClick={logout} className="btn-primary site-nav-logout">
               Log Out
             </button>
