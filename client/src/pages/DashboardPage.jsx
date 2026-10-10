@@ -189,17 +189,19 @@ export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGro
 
         .profile-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
           gap: 20px;
         }
 
         .profile-item {
           display: flex;
           flex-direction: column;
+          min-width: 0;
           gap: 4px;
         }
 
         .profile-value {
+          overflow-wrap: anywhere;
           font-size: 16px;
           font-weight: 500;
           color: var(--navy);
