@@ -1,0 +1,7 @@
+code,name,credit hours,course type,faculty/major,recommended semester,offering season,prerequisites,lecture hours,tutorial hours,lab hours
+CSEN 920,Secure Software Engineering,4,elective,CS,9,winter,CSEN 501,2,2,0
+CSEN 921,Network Security,4,elective,CS,9,spring,CSEN 503,2,2,0
+CSEN 922,Applied Cryptography,4,elective,CS,10,spring,CSEN 920; MATH 501,2,2,0
+DMET 920,Game Development,6,elective,DMET,9,winter;spring,DMET 502,2,2,2
+HUMA 201,"Critical Thinking, Ethics and Society",2,huma,MET,3,winter;spring,none,2,0,0
+CSEN 501,Databases I,6,core,MET,5,winter,,2,2,2
