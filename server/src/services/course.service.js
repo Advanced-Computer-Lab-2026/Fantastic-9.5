@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import { Course } from '../models/Course.js';
+import { CourseOffering } from '../models/CourseOffering.js';
+import { CourseRecord } from '../models/CourseRecord.js';
 import { COURSE_TYPES, FACULTIES, MAJORS, MAX_SEMESTER, MIN_SEMESTER, TERM_SEASONS } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 
@@ -207,6 +209,30 @@ async function resolvePrerequisites(prerequisites) {
   return [...new Set(ids.map(String))];
 }
 
+// A prerequisite must sit in an earlier semester than the course it unlocks, in every major both appear in.
+function prerequisiteOrderErrors(course, prerequisite, prefix = '') {
+  const errors = [];
+  for (const placement of course.curriculum || []) {
+    const earlier = (prerequisite.curriculum || []).find((item) => item.major === placement.major);
+    if (earlier && Number(earlier.semester) >= Number(placement.semester)) {
+      errors.push(`${prefix}${prerequisite.code} (${placement.major} semester ${earlier.semester}) cannot be a prerequisite of ${course.code} (${placement.major} semester ${placement.semester}). A prerequisite must be in an earlier semester.`);
+    }
+  }
+  return errors;
+}
+
+async function assertPrerequisiteOrder(course, prerequisiteIds, courseId) {
+  const [prerequisites, dependents] = await Promise.all([
+    Course.find({ _id: { $in: prerequisiteIds } }).select('code curriculum').lean(),
+    courseId ? Course.find({ prerequisites: courseId }).select('code curriculum').lean() : [],
+  ]);
+  const errors = [
+    ...prerequisites.flatMap((prerequisite) => prerequisiteOrderErrors(course, prerequisite)),
+    ...dependents.flatMap((dependent) => prerequisiteOrderErrors(dependent, course)),
+  ];
+  if (errors.length) throw new BadRequestError('Course prerequisites are not valid.', errors);
+}
+
 function present(course) {
   return course;
 }
@@ -237,6 +263,7 @@ export async function createCourse(input) {
   if (errors.length) throw new BadRequestError('Course details are not valid.', errors);
   payload.prerequisites = await resolvePrerequisites(payload.prerequisites);
   if (await Course.exists({ code: payload.code })) throw new ConflictError('A course with this code already exists.');
+  await assertPrerequisiteOrder(payload, payload.prerequisites);
   return (await Course.create(payload)).populate('prerequisites', 'code name');
 }
 
@@ -250,11 +277,20 @@ export async function updateCourse(id, input) {
   }
   payload.prerequisites = await resolvePrerequisites(payload.prerequisites);
   if (payload.prerequisites.some((idValue) => String(idValue) === String(id))) throw new BadRequestError('A course cannot be its own prerequisite.');
+  await assertPrerequisiteOrder(payload, payload.prerequisites, id);
   Object.assign(course, payload);
   return (await course.save()).populate('prerequisites', 'code name');
 }
 
 export async function deleteCourse(id) {
+  const [offering, dependent, record] = await Promise.all([
+    CourseOffering.exists({ course: id }),
+    Course.exists({ prerequisites: id }),
+    CourseRecord.exists({ course: id }),
+  ]);
+  if (offering) throw new ConflictError('This course has course offerings. Delete its offerings first.');
+  if (dependent) throw new ConflictError('This course is a prerequisite of another course. Remove it from those courses first.');
+  if (record) throw new ConflictError('Students have academic records for this course, so it cannot be deleted.');
   const deleted = await Course.findByIdAndDelete(id);
   if (!deleted) throw new NotFoundError('The course was not found.');
   return { id };
@@ -352,6 +388,22 @@ export async function importCourses(buffer) {
       }
     }
     payload.prerequisites = [...new Set(resolvedIds.map(String))];
+  }
+
+  const curriculumByCode = new Map(existingCourses.map((c) => [c.code, c.curriculum || []]));
+  for (const { payload } of rawPayloads) {
+    const kept = (curriculumByCode.get(payload.code) || []).filter((c) => !payload.curriculum.some((n) => n.major === c.major));
+    curriculumByCode.set(payload.code, [...kept, ...payload.curriculum]);
+  }
+  for (const { payload, rowNumber, rawPrereqs } of rawPayloads) {
+    for (const prereqCode of rawPrereqs) {
+      if (prereqCode === payload.code || !curriculumByCode.has(prereqCode)) continue;
+      errors.push(...prerequisiteOrderErrors(
+        { code: payload.code, curriculum: curriculumByCode.get(payload.code) },
+        { code: prereqCode, curriculum: curriculumByCode.get(prereqCode) },
+        `Row ${rowNumber}: `,
+      ));
+    }
   }
 
   const adjacency = new Map();
