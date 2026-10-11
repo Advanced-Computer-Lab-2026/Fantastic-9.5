@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { useEffect, useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
@@ -46,7 +47,8 @@ export function CataloguePage() {
     try { const data = await importCoursesApi(file); setNotice(`${data.rows} course rows imported successfully.`); setFile(null); await load(); } catch (requestError) { setError(requestError.message); } finally { setImporting(false); }
   }
   return <div className="admin-page"><Navbar /><main className="admin-main">
-    <div className="admin-heading"><div><span className="badge badge-mint">Administrator</span><h1>Course <span className="coral-text">catalogue</span></h1><p>Manage the catalogue used by course offerings and schedules.</p></div><a href="#home" className="btn-ghost">Back to dashboard</a></div>
+    <BackLink href="#home" />
+    <div className="admin-heading"><div><span className="badge badge-mint">Administrator</span><h1>Course <span className="coral-text">catalogue</span></h1><p>Manage the catalogue used by course offerings and schedules.</p></div></div>
     {error && <p className="alert-error" role="alert">{error}</p>}{notice && <p className="alert-success" role="status">{notice}</p>}
     <section className="card admin-form-card"><h2>{editingId ? 'Edit course' : 'Add course'}</h2><form onSubmit={submit} className="admin-form">
       {[['code', 'Course code'], ['name', 'Course name'], ['creditHours', 'Credit hours'], ['recommendedSemester', 'Recommended semester'], ['prerequisites', 'Prerequisites (course codes, comma separated)']].map(([key, label]) => <label className="form-group" key={key}><span className="form-label">{label}</span><input className="form-input" required={key !== 'prerequisites'} type={['creditHours', 'recommendedSemester'].includes(key) ? 'number' : 'text'} min={key === 'creditHours' || key === 'recommendedSemester' ? 1 : undefined} max={key === 'creditHours' ? 8 : key === 'recommendedSemester' ? 10 : undefined} step={key === 'creditHours' || key === 'recommendedSemester' ? 1 : undefined} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></label>)}

@@ -163,10 +163,6 @@
   color: var(--slate);
 }
 
-.student-back-button {
-  margin-bottom: 18px;
-}
-
 .student-detail-heading {
   display: flex;
   align-items: center;

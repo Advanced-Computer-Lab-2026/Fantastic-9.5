@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { SelectableList } from '../components/SelectableList.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
@@ -23,7 +24,7 @@ export function SwapGroupsPage({ onBack }) {
   return <div className="template-page">
     <Navbar />
     <main className="template-main">
-      <button className="btn-ghost" type="button" onClick={onBack}>← Back to dashboard</button>
+      <BackLink onClick={onBack} />
       <header className="template-header">
         <span className="badge badge-mint">Whole-schedule swap</span>
         <h1>Compare swap <span className="coral-text">groups</span></h1>

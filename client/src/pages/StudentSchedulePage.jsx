@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
@@ -29,7 +30,7 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
   return <div className="template-page schedule-page">
     <Navbar />
     <main className="template-main">
-      <button className="btn-ghost no-print" type="button" onClick={onBack}>← Back to {backLabel}</button>
+      <BackLink label={backLabel} onClick={onBack} />
       <header className="template-header no-print">
         <span className="badge badge-mint">{own ? 'My schedule' : 'Student schedule'}</span>
         <h1>{own ? <>My weekly <span className="coral-text">schedule</span></>

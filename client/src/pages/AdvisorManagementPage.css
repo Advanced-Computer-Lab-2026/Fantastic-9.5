@@ -8,12 +8,6 @@
   margin: 0 auto;
 }
 
-.advisor-back {
-  display: inline-flex;
-  margin-bottom: 16px;
-  text-decoration: none;
-}
-
 .advisor-heading { margin-bottom: 24px; }
 .advisor-heading h1 { font-size: 46px; }
 .advisor-heading p { color: var(--slate); margin-top: 12px; max-width: 65ch; }

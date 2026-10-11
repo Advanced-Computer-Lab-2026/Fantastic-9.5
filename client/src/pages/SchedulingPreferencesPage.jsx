@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PreferenceItemEditor } from '../components/PreferenceItemEditor.jsx';
 import { useSchedulingPreferences } from '../hooks/useSchedulingPreferences.js';
@@ -12,7 +13,7 @@ export function SchedulingPreferencesPage({ onBack }) {
   const { data, items, note, loading, error, saving, saveError, notice, canEdit } = preferences;
   const locked = saving || !canEdit;
   return <div className="preferences-page"><Navbar /><main className="preferences-main">
-    <button type="button" className="btn-ghost" disabled={saving} onClick={onBack}>← Back to dashboard</button>
+    <BackLink disabled={saving} onClick={onBack} />
     <header className="preferences-header"><span className="badge badge-butter">Advising student</span>
       <h1>Your scheduling <span className="coral-text">preferences</span></h1>
       <p>Share what works for you. Rank your requests with the most important first.</p>

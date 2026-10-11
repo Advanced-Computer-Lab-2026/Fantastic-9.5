@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { useWallet } from '../hooks/useWallet.js';
 import './WalletPage.css';
@@ -16,7 +17,7 @@ export function WalletPage({ onBack }) {
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
     .format(amount / data.minorUnitFactor);
   return <div className="wallet-page"><Navbar /><main className="wallet-main">
-    <button type="button" className="btn-ghost" onClick={onBack}>← Back to dashboard</button>
+    <BackLink onClick={onBack} />
     <header className="wallet-header"><div><span className="badge badge-butter">Advising student</span>
       <h1>Your <span className="coral-text">wallet</span></h1><p>View your balance, refund credits and payment debits.</p></div>
       <button type="button" className="btn-ghost" disabled={loading || loadingMore} onClick={refresh}>Refresh wallet</button>

@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 const ADVISING_REASON_LABELS = {
   probation: 'Probation',
   failedOrUnattended: 'Failed / Unattended',
@@ -70,9 +71,7 @@ export function AdvisingStudentDetailsPanel({
   if (error) {
     return (
       <section className="card student-detail-state">
-        <button type="button" className="btn-ghost" onClick={onBack}>
-          ← Back to advising students
-        </button>
+        <BackLink label="advising students" onClick={onBack} />
         <p className="alert-error" role="alert" style={{ marginTop: '16px' }}>
           {error}
         </p>
@@ -89,13 +88,7 @@ export function AdvisingStudentDetailsPanel({
 
   return (
     <section className="student-detail-view">
-      <button
-        type="button"
-        className="btn-ghost student-back-button"
-        onClick={onBack}
-      >
-        <span aria-hidden="true">←</span> Back to advising students
-      </button>
+      <BackLink label="advising students" onClick={onBack} />
 
       <header className="student-detail-heading">
         <div>

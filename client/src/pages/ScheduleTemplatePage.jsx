@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { TemplateCoursePicker } from '../components/TemplateCoursePicker.jsx';
 import { TemplateWeekPreview } from '../components/TemplateWeekPreview.jsx';
@@ -28,7 +29,7 @@ export function ScheduleTemplatePage({ onBack, templateId = '', backLabel = 'stu
   return <div className="template-page">
     <Navbar />
     <main className="template-main">
-      <button className="btn-ghost" type="button" onClick={onBack} disabled={saving}>← Back to {backLabel}</button>
+      <BackLink label={backLabel} disabled={saving} onClick={onBack} />
       <header className="template-header">
         <span className="badge badge-cloud">Normal students · Coordinator</span>
         <h1>{editing ? 'Update a' : 'Create a'} <span className="coral-text">schedule template</span></h1>

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { deleteCourseOffering, deleteCourseOfferingSlot, fetchCourseOffering, fetchCourseOfferings, updateCourseOffering, updateCourseOfferingPublication, updateCourseOfferingSlot } from '../api/courseOfferingsApi'
+import { BackLink } from '../components/BackLink.jsx'
+import { Navbar } from '../components/Navbar.jsx'
 import './CourseOfferingsPage.css'
 
 export function CourseOfferingsPage({ onBack }) {
@@ -141,14 +143,16 @@ export function CourseOfferingsPage({ onBack }) {
   }
 
   return (
+    <>
+    <Navbar />
     <main className="admin-shell">
+      {onBack && <BackLink onClick={onBack} />}
       <header className="topbar">
         <div>
           <p className="eyebrow">University Management System</p>
           <h1>Course offerings</h1>
         </div>
         <div className="detail-actions">
-          {onBack && <button className="text-button" type="button" onClick={onBack}>Back to dashboard</button>}
           <div className="admin-badge"><span className="status-dot" /> Administrator</div>
         </div>
       </header>
@@ -182,6 +186,7 @@ export function CourseOfferingsPage({ onBack }) {
         </section>
       </div>
     </main>
+    </>
   )
 }
 

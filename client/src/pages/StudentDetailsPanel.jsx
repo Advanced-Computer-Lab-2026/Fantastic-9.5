@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
@@ -33,7 +34,7 @@ export function StudentDetailsPanel({
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
-        <button type="button" className="btn-ghost student-back-button" onClick={onBack}>Back to students</button>
+        <BackLink label="students" onClick={onBack} />
         Loading student details...
       </section>
     );
@@ -41,9 +42,7 @@ export function StudentDetailsPanel({
   if (error) {
     return (
       <section className="card student-detail-state">
-        <button type="button" className="btn-ghost" onClick={onBack}>
-          Back to students
-        </button>
+        <BackLink label="students" onClick={onBack} />
         <p className="alert-error" role="alert">
           {error}
         </p>
@@ -57,13 +56,7 @@ export function StudentDetailsPanel({
 
   return (
     <section className="student-detail-view">
-      <button
-        type="button"
-        className="btn-ghost student-back-button"
-        onClick={onBack}
-      >
-        <span aria-hidden="true">←</span> Back to students
-      </button>
+      <BackLink label="students" onClick={onBack} />
 
       <header className="student-detail-heading">
         <div>
@@ -175,7 +168,7 @@ export function StudentDetailsPanel({
         <section className="card student-detail-section">
           <h3>Academic history</h3>
           {['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising' &&
-            <a className="btn-primary directory-page-link student-back-button" href={`#academicHistory/${student.userId}`}>
+            <a className="btn-primary directory-page-link" href={`#academicHistory/${student.userId}`}>
               Academic history & transcript
             </a>}
           {student.courseRecords.length ? (

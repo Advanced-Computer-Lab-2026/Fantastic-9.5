@@ -8,12 +8,6 @@
   margin: 0 auto;
 }
 
-.profile-back {
-  display: inline-flex;
-  text-decoration: none;
-  margin-bottom: 24px;
-}
-
 .profile-heading { margin-bottom: 32px; }
 .profile-heading h1 { font-size: 46px; }
 .profile-heading p { color: var(--slate); margin-top: 12px; }
@@ -30,7 +24,6 @@
 .profile-empty { color: var(--slate); margin: 20px 0; }
 .profile-error { color: var(--navy); margin-bottom: 20px; }
 
-.profile-back:focus-visible,
 .profile-page button:focus-visible {
   outline: 2px solid var(--navy);
   outline-offset: 4px;

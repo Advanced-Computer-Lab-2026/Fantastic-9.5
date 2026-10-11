@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { useEffect, useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { createTermApi, getTermsApi, updateTermApi } from '../api/termsApi.js';
@@ -44,7 +45,8 @@ export function TermsPage() {
   }
 
   return <div className="admin-page"><Navbar /><main className="admin-main">
-    <div className="admin-heading"><div><span className="badge badge-mint">Administrator</span><h1>Terms <span className="coral-text">&amp; seasons</span></h1><p>Define the dates that control registration, advising and schedule swaps.</p></div><a href="#home" className="btn-ghost">Back to dashboard</a></div>
+    <BackLink href="#home" />
+    <div className="admin-heading"><div><span className="badge badge-mint">Administrator</span><h1>Terms <span className="coral-text">&amp; seasons</span></h1><p>Define the dates that control registration, advising and schedule swaps.</p></div></div>
     {error && <p className="alert-error" role="alert">{error}</p>}{notice && <p className="alert-success" role="status">{notice}</p>}
     <section className="card admin-form-card"><h2>{editingId ? 'Edit academic term' : 'Create academic term'}</h2>
       <form onSubmit={submit} className="admin-form">

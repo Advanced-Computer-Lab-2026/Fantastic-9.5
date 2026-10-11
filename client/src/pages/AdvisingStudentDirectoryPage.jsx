@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth.js';
 import { useAdvisingStudentDirectory } from '../hooks/useAdvisingStudentDirectory.js';
 import { getAdvisingStudentDetailsApi, getMandatoryCoursesApi } from '../api/advisingStudentsApi.js';
 import { getStudentPreferencesApi } from '../api/studentPreferencesApi.js';
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { AdvisingStudentDetailsPanel } from './AdvisingStudentDetailsPanel.jsx';
 import './StudentDirectoryPage.css';
@@ -110,9 +111,7 @@ export function AdvisingStudentDirectoryPage({ onBack }) {
       <Navbar />
       <main className="directory-main">
         {onBack && !selectedUserId && (
-          <button type="button" className="btn-ghost student-back-button" onClick={onBack}>
-            <span aria-hidden="true">←</span> Back to dashboard
-          </button>
+          <BackLink onClick={onBack} />
         )}
 
         {!selectedUserId && (

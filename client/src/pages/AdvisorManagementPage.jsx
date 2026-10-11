@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { useAdvisorManagement } from '../hooks/useAdvisorManagement.js';
 import './AdvisorManagementPage.css';
@@ -17,7 +18,7 @@ export function AdvisorManagementPage() {
     <div className="advisor-page">
       <Navbar />
       <main className="advisor-main">
-        <a href="#home" className="btn-ghost advisor-back">← Back to dashboard</a>
+        <BackLink href="#home" />
         <header className="advisor-heading">
           <h1>Manage <span className="coral-text">advisors</span></h1>
           <p>Add or remove advising membership using an existing advisor’s GUC email.</p>

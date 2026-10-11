@@ -4,6 +4,33 @@ import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 import './Navbar.css';
 
+// The same links are shown on every page (the current one is highlighted), so the bar never
+// shifts while moving around. Each role sees only the pages it may open.
+const COMMON_LINKS = [{ page: 'home', label: 'Dashboard' }];
+const ACCOUNT_LINKS = [{ page: 'profile', label: 'My profile' }];
+const ROLE_LINKS = {
+  admin: [
+    { page: 'terms', label: 'Terms' },
+    { page: 'catalogue', label: 'Catalogue' },
+    { page: 'courseOfferings', label: 'Course offerings' },
+  ],
+  coordinator: [
+    { page: 'advisingStudents', label: 'Advising students' },
+    { page: 'templates', label: 'Templates' },
+    { page: 'advisors', label: 'Advisors' },
+  ],
+  advisor: [{ page: 'advisingStudents', label: 'Advising students' }],
+};
+const STUDENT_LINKS = {
+  normal: [{ page: 'schedule', label: 'My schedule' }, { page: 'swapGroups', label: 'Swap groups' }],
+  advising: [
+    { page: 'schedule', label: 'My schedule' },
+    { page: 'preferences', label: 'Preferences' },
+    { page: 'wallet', label: 'Wallet' },
+    { page: 'academicHistory', label: 'Academic history' },
+  ],
+};
+
 const ROLE_LABELS = {
   admin: 'Administrator',
   coordinator: 'Coordinator',
@@ -44,6 +71,14 @@ export function Navbar() {
   if (!user) return null;
 
   const roleLabel = ROLE_LABELS[user.role] || user.role;
+  const roleLinks = user.role === 'student'
+    ? STUDENT_LINKS[user.profile?.studentType] || []
+    : ROLE_LINKS[user.role] || [];
+  const links = [...COMMON_LINKS, ...roleLinks, ...ACCOUNT_LINKS];
+  // Sub-pages (e.g. academicHistory/<id>, editTemplate) keep their parent link highlighted.
+  const isCurrent = (target) => page === target || page.startsWith(`${target}/`)
+    || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(page))
+    || (target === 'home' && ['assignGroup', 'studentSchedule'].includes(page));
   // Following a link to the page already open does not change the hash, so close explicitly.
   const closeOnLinkClick = (event) => {
     if (event.target.closest('a')) setOpenPage(null);
@@ -78,18 +113,12 @@ export function Navbar() {
         <div id={menuId} className={`site-nav-menu${open ? ' is-open' : ''}`} onClick={closeOnLinkClick}>
           <nav aria-label="Main">
             <ul className="site-nav-links">
-              {page !== 'home' && (
-                <li><a href="#home" className="site-nav-link">Dashboard</a></li>
-              )}
-              {user.role === 'coordinator' && page !== 'advisingStudents' && (
-                <li><a href="#advisingStudents" className="site-nav-link">Advising students</a></li>
-              )}
-              {user.role === 'admin' && page !== 'courseOfferings' && (
-                <li><a href="#courseOfferings" className="site-nav-link">Course offerings</a></li>
-              )}
-              {page !== 'profile' && (
-                <li><a href="#profile" className="site-nav-link">My profile</a></li>
-              )}
+              {links.map((link) => (
+                <li key={link.page}>
+                  <a href={`#${link.page}`} className="site-nav-link"
+                    aria-current={isCurrent(link.page) ? 'page' : undefined}>{link.label}</a>
+                </li>
+              ))}
               <li><NotificationNavLink userId={user.id} active={page === 'notifications'} /></li>
             </ul>
           </nav>

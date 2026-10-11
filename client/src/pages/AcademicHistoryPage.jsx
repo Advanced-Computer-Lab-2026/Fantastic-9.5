@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { AcademicCourseTable } from '../components/AcademicCourseTable.jsx';
@@ -10,7 +11,7 @@ export function AcademicHistoryPage({ studentId, onBack, backLabel }) {
   const [year, setYear] = useState('');
   const academicYear = data?.academicYears.includes(year) ? year : data?.academicYears[0] ?? '';
   return <div className="academic-page"><Navbar /><main className="academic-main">
-    <button type="button" className="btn-ghost" onClick={onBack}>← Back to {backLabel}</button>
+    <BackLink label={backLabel} onClick={onBack} />
     <header className="academic-heading"><h1>Academic <span className="coral-text">history</span></h1>
       <p>Completed courses, current studies and the courses ahead.</p></header>
     {loading && <p className="academic-empty" role="status">Loading academic history…</p>}

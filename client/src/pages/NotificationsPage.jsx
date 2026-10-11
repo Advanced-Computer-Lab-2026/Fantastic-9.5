@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { NotificationList } from '../components/NotificationList.jsx';
 import { useNotifications } from '../hooks/useNotifications.js';
@@ -11,7 +12,7 @@ export function NotificationsPage() {
     <div className="notifications-page">
       <Navbar />
       <main className="notifications-main">
-        <a href="#home" className="btn-ghost notifications-back">← Back to dashboard</a>
+        <BackLink href="#home" />
         <header className="notifications-header">
           <div>
             <h1>My <span className="coral-text">notifications</span></h1>

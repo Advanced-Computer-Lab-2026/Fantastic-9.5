@@ -1,3 +1,4 @@
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { SelectableList } from '../components/SelectableList.jsx';
 import { TemplateWeekPreview } from '../components/TemplateWeekPreview.jsx';
@@ -10,7 +11,7 @@ export function GroupAssignmentPage({ studentId, onBack }) {
   return <div className="template-page">
     <Navbar />
     <main className="template-main">
-      <button className="btn-ghost" type="button" disabled={saving} onClick={onBack}>← Back to student directory</button>
+      <BackLink disabled={saving} onClick={onBack} />
       <header className="template-header">
         <span className="badge badge-mint">Coordinator</span>
         <h1>Assign a <span className="coral-text">study group</span></h1>
