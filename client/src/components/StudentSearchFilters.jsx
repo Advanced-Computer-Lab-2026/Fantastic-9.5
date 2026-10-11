@@ -56,9 +56,22 @@ export function StudentSearchFilters({
           {(filterOptions.advisors ?? []).map((advisor) => (
             <option key={advisor.id} value={advisor.id}>
               {advisor.fullName}
+              {isAdvisor && advisor.id === user?.id ? " (My assigned students)" : ""}
             </option>
           ))}
         </FilterSelect>
+        {(isAdvisor || filters.studentType === "advising") && (
+          <FilterSelect
+            label="Advising reason"
+            value={filters.advisingReason}
+            onChange={(value) => setFilter("advisingReason", value)}
+          >
+            <option value="probation">Probation</option>
+            <option value="failedOrUnattended">Failed / Unattended</option>
+            <option value="transfer">Transfer</option>
+            <option value="undeclaredMajor">Undeclared Major</option>
+          </FilterSelect>
+        )}
         <FilterSelect
           label="Major"
           value={filters.major}

@@ -11,6 +11,7 @@ const emptyFilters = {
   workflowStatus: '',
   blockingStep: '',
   accountStatus: '',
+  advisingReason: '',
 };
 
 export function useStudentDirectory() {

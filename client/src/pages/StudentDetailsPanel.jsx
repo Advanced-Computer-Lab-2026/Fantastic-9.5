@@ -1,11 +1,45 @@
+import { useEffect, useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { getStudentPreferencesApi } from '../api/studentPreferencesApi.js';
+import { getMandatoryCoursesApi } from '../api/advisingStudentsApi.js';
 
 function formatDate(value) {
   if (!value) return "Not recorded";
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? "Not recorded" : date.toLocaleString();
+}
+
+function capitalize(str) {
+  if (!str) return '';
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function formatMinutes(minutes) {
+  if (minutes === undefined || minutes === null) return '';
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+}
+
+function formatPreferenceItem(item) {
+  switch (item.kind) {
+    case 'preferredDay':
+      return `Preferred day: ${capitalize(item.day)}`;
+    case 'avoidedDay':
+      return `Avoided day: ${capitalize(item.day)}`;
+    case 'dayOff':
+      return `Requested day off: ${capitalize(item.day)}`;
+    case 'preferredTimeRange':
+      return `Preferred time: ${formatMinutes(item.startMinute)} – ${formatMinutes(item.endMinute)}`;
+    case 'avoidedTimeRange':
+      return `Avoided time: ${item.day ? `${capitalize(item.day)} ` : ''}${formatMinutes(item.startMinute)} – ${formatMinutes(item.endMinute)}`;
+    case 'preferredGroup':
+      return `Preferred group: ${item.course?.code ? `${item.course.code} — ${item.course.name}` : 'Course'} (Group ${item.groupNumber})`;
+    default:
+      return item.kind;
+  }
 }
 
 function DetailItem({ label, children }) {
@@ -32,6 +66,37 @@ export function StudentDetailsPanel({
   onRefresh,
 }) {
   const { user } = useAuth();
+  const [preferences, setPreferences] = useState(null);
+  const [mandatoryCourses, setMandatoryCourses] = useState([]);
+  const [advisingLoading, setAdvisingLoading] = useState(false);
+
+  const canViewAdvisingExtras = Boolean(
+    student && student.studentType === 'advising' && ['advisor', 'coordinator'].includes(user?.role),
+  );
+
+  useEffect(() => {
+    if (!canViewAdvisingExtras) return;
+    const controller = new AbortController();
+    Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      setAdvisingLoading(true);
+      return Promise.all([
+        getStudentPreferencesApi(student.userId, controller.signal).catch(() => null),
+        getMandatoryCoursesApi(student.userId).catch(() => ({ mandatoryCourses: [] })),
+      ]);
+    })
+      .then((results) => {
+        if (!results || controller.signal.aborted) return;
+        const [prefData, mandData] = results;
+        setPreferences(prefData);
+        setMandatoryCourses(mandData?.mandatoryCourses ?? []);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAdvisingLoading(false);
+      });
+    return () => controller.abort();
+  }, [student, canViewAdvisingExtras]);
+
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
@@ -54,6 +119,8 @@ export function StudentDetailsPanel({
   if (!student) return null;
 
   const scheduleEntries = student.scheduleDetails?.entries ?? [];
+  const preferenceItems = preferences?.preference?.items ?? [];
+  const preferenceNote = preferences?.preference?.note;
 
   return (
     <section className="student-detail-view">
@@ -216,6 +283,91 @@ export function StudentDetailsPanel({
             </p>
           )}
         </section>
+
+        {student.studentType === 'advising' && ['advisor', 'coordinator'].includes(user?.role) && (
+          <>
+            <section className="card student-detail-section student-detail-span-full">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <h3>Scheduling preferences</h3>
+                {preferences?.preference?.updatedAt && (
+                  <span className="student-muted">
+                    Last updated: {formatDate(preferences.preference.updatedAt)}
+                  </span>
+                )}
+              </div>
+              {advisingLoading ? (
+                <p className="student-muted">Loading preferences...</p>
+              ) : preferenceItems.length > 0 ? (
+                <div>
+                  <p className="student-muted" style={{ marginBottom: '14px' }}>
+                    Submitted preferences in student priority order:
+                  </p>
+                  <ol style={{ paddingLeft: '20px', margin: 0 }}>
+                    {preferenceItems.map((item, index) => (
+                      <li key={index} style={{ marginBottom: '8px', color: 'var(--navy)', fontSize: '14px' }}>
+                        <strong>Priority {index + 1}:</strong> {formatPreferenceItem(item)}
+                      </li>
+                    ))}
+                  </ol>
+                  {preferenceNote && (
+                    <div style={{ marginTop: '16px', padding: '12px', background: 'var(--blush)', borderRadius: 'var(--radius-input)', border: '1px solid var(--cloud)' }}>
+                      <span className="form-label">Student note:</span>
+                      <p style={{ margin: '4px 0 0', color: 'var(--navy)', fontSize: '14px' }}>{preferenceNote}</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="student-muted">This student has not submitted any scheduling preferences for this term.</p>
+              )}
+            </section>
+
+            <section className="card student-detail-section student-detail-span-full">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <h3>Mandatory-course candidates</h3>
+                <span className="badge badge-butter">{mandatoryCourses.length} candidate{mandatoryCourses.length === 1 ? '' : 's'}</span>
+              </div>
+              {advisingLoading ? (
+                <p className="student-muted">Loading mandatory courses...</p>
+              ) : mandatoryCourses.length > 0 ? (
+                <div>
+                  <p className="student-muted" style={{ marginBottom: '14px' }}>
+                    Courses with failed or unattended attempts without a subsequent passing grade:
+                  </p>
+                  <div className="directory-table-scroll">
+                    <table className="directory-table" style={{ minWidth: '600px' }}>
+                      <thead>
+                        <tr>
+                          <th>Course Code</th>
+                          <th>Course Name</th>
+                          <th>Credit Hours</th>
+                          <th>Attempt History</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mandatoryCourses.map((course) => (
+                          <tr key={course.courseId}>
+                            <td><strong>{course.code}</strong></td>
+                            <td>{course.name}</td>
+                            <td>{course.creditHours} hrs</td>
+                            <td>
+                              {course.records.map((r, i) => (
+                                <span key={i} className="badge badge-cloud" style={{ marginRight: '6px', marginBottom: '2px', display: 'inline-block' }}>
+                                  {r.academicYear} ({r.sitting}) · {r.status} {r.grade ? `(${r.grade})` : ''}
+                                </span>
+                              ))}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <p className="student-muted">No failed or unattended courses. All attempted courses are passed or clear.</p>
+              )}
+            </section>
+          </>
+        )}
       </div>
 
       {isAdmin && (
