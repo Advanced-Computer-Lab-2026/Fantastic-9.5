@@ -102,3 +102,53 @@
   .admin-shell .detail-header h2 { font-size: 28px; }
   .admin-shell .edit-grid { grid-template-columns: 1fr; }
 }
+
+/* Create-offering form and shared session editor */
+.admin-shell .offering-form { display: grid; gap: 16px; margin-top: 20px; }
+.admin-shell .offering-form .edit-panel { margin: 0; }
+.admin-shell .form-hint { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+.admin-shell .group-fieldset { border: 1px solid var(--line); border-radius: var(--radius-input); margin: 16px 0 0; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.admin-shell .group-fieldset legend { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.08em; padding: 0 6px; text-transform: uppercase; }
+.admin-shell .check-option { align-items: center; color: var(--ink); display: flex; flex-direction: row; font-size: 14px; font-weight: 500; gap: 8px; letter-spacing: 0; text-transform: none; }
+.admin-shell .check-option input { min-height: 0; }
+.admin-shell .slot-group { border-top: 1px solid var(--line); padding: 16px 0 4px; }
+.admin-shell .slot-group h4 { font-size: 14px; margin: 0 0 12px; }
+.admin-shell .slot-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-input); display: grid; gap: 12px; margin-bottom: 12px; padding: 14px; }
+.admin-shell .sessions-editor { display: grid; gap: 10px; margin-top: 12px; }
+.admin-shell .session-row { align-items: end; display: grid; gap: 10px; grid-template-columns: 1.2fr 1fr 1fr 1fr auto; }
+.admin-shell .save-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.admin-shell .success-message { margin: 0 0 18px; }
+@media (max-width: 540px) {
+  .admin-shell .session-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* Course picker: a search field plus a list to click, then a confirmed "selected" card */
+.admin-shell .course-picker { display: grid; gap: 10px; }
+.admin-shell .picker-label { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-shell .picker-search { width: 100%; }
+.admin-shell .picker-results { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-input); max-height: 260px; overflow-y: auto; }
+.admin-shell .picker-option { align-items: center; background: transparent; border: 0; border-top: 1px solid var(--line); color: var(--ink); display: flex; gap: 12px; justify-content: space-between; padding: 12px 14px; text-align: left; width: 100%; }
+.admin-shell .picker-option:first-child { border-top: 0; }
+.admin-shell .picker-option:hover, .admin-shell .picker-option:focus-visible { background: var(--butter); }
+.admin-shell .picker-option strong, .admin-shell .picker-option small { display: block; }
+.admin-shell .picker-option small { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.admin-shell .picker-meta { color: var(--muted); font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
+.admin-shell .picker-empty { color: var(--muted); font-size: 14px; margin: 0; padding: 16px 14px; }
+.admin-shell .selected-course { align-items: center; background: var(--sage); border-radius: var(--radius-input); display: flex; gap: 12px; justify-content: space-between; padding: 14px 16px; }
+.admin-shell .selected-course strong, .admin-shell .selected-course small { display: block; }
+.admin-shell .selected-course small { color: var(--ink); font-size: 12px; margin-top: 3px; }
+.admin-shell .term-field { margin-top: 18px; max-width: 360px; }
+.admin-shell .edit-panel > .alert { margin: 12px 0 0; }
+.admin-shell .picker-option:disabled { cursor: not-allowed; opacity: 0.55; }
+.admin-shell .picker-option:disabled:hover { background: transparent; }
+.admin-shell .picker-results { max-height: 320px; }
+
+/* Step 1 spacing: term, then a clearly separated course picker */
+.admin-shell .term-field { margin-top: 0; }
+.admin-shell .course-picker { gap: 12px; margin-top: 28px; }
+.admin-shell .picker-label { margin: 0; }
+.admin-shell .picker-search { margin: 0; }
+.admin-shell .picker-results + .form-hint { margin-top: 4px; }
+.admin-shell .term-field + .course-picker + .alert { margin-top: 16px; }
+.admin-shell .offering-edit { display: grid; gap: 4px; }
+.admin-shell .slot-card-heading { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; }

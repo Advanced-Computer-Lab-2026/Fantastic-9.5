@@ -32,6 +32,8 @@ export const COURSE_TYPES = ['core', 'elective', 'huma'];
 export const COURSE_RECORD_STATUSES = ['passed', 'failed', 'unattended', 'current'];
 
 export const SLOT_TYPES = ['lecture', 'tutorial', 'lab'];
+// Curriculum sheet: every 2 contact hours is one weekly session of a group
+export const CONTACT_HOURS_PER_SESSION = 2;
 // GUC teaching week runs Saturday to Thursday
 export const WEEK_DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
 export const MINUTES_PER_DAY = 24 * 60;
