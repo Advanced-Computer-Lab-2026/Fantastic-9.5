@@ -173,7 +173,8 @@ export function StudentDetailsPanel({
               Academic history & transcript
             </a>}
           {student.courseRecords.length ? (
-            student.courseRecords.map((record) => (
+            <div className="student-history-scroll" tabIndex={0} role="region" aria-label="Academic history records">
+            {student.courseRecords.map((record) => (
               <div className="student-history-row" key={record._id}>
                 <strong>{record.course?.code ?? "Course"}</strong>
                 <span>
@@ -185,7 +186,8 @@ export function StudentDetailsPanel({
                   {record.grade ? ` · ${record.grade}` : ""}
                 </span>
               </div>
-            ))
+            ))}
+            </div>
           ) : (
             <p className="student-muted">No academic records are available.</p>
           )}
