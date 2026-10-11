@@ -1,0 +1,365 @@
+.student-directory-page {
+  min-height: 100vh;
+  padding: 40px 0 var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.directory-main {
+  width: min(100%, 1440px);
+  padding: 0 24px;
+}
+
+.directory-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.directory-header h1 {
+  margin-top: 12px;
+  font-size: 36px;
+}
+
+.directory-header p,
+.student-muted {
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.directory-count {
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.directory-page-link { text-decoration: none; }
+
+.directory-filters {
+  margin-bottom: 20px;
+  padding: 20px;
+}
+
+.directory-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.directory-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.directory-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.directory-filter .form-input {
+  width: 100%;
+  min-width: 0;
+  padding-right: 32px;
+}
+
+.directory-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.directory-results {
+  padding: 0;
+  overflow: hidden;
+}
+
+.directory-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--cloud);
+}
+
+.directory-results-heading h2,
+.student-detail-section h3,
+.student-account-control h3 {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.directory-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.directory-table {
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.directory-table th {
+  padding: 12px 14px;
+  color: var(--graphite);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.042em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.directory-table td {
+  padding: 13px 14px;
+  border-top: 1px solid var(--cloud);
+  color: var(--navy);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.directory-table tbody tr:hover {
+  background: var(--blush);
+}
+
+.directory-student-link {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.directory-student-link:hover {
+  color: var(--coral);
+  text-decoration: underline;
+}
+
+.directory-email {
+  display: block;
+  margin-top: 2px;
+  color: var(--slate);
+  font-size: 12px;
+}
+
+.directory-empty,
+.student-detail-state {
+  padding: 28px 20px;
+  color: var(--slate);
+}
+
+.student-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.student-detail-heading h2 {
+  margin-top: 4px;
+  font-size: 30px;
+}
+
+.student-detail-heading p,
+.student-account-control p {
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.student-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.student-detail-grid-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.student-detail-section {
+  min-width: 0;
+}
+
+.student-detail-section h3 {
+  margin-bottom: 16px;
+}
+
+.student-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.student-detail-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+
+.student-detail-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.student-detail-item p {
+  margin-top: 3px;
+  color: var(--navy);
+  font-size: 14px;
+}
+
+.student-detail-list {
+  margin-top: 18px;
+  border-top: 1px solid var(--cloud);
+  padding-top: 14px;
+}
+
+.student-detail-list h4 {
+  margin-bottom: 8px;
+  color: var(--graphite);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.student-history-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--cloud);
+  color: var(--slate);
+  font-size: 13px;
+}
+
+.student-history-row strong {
+  color: var(--navy);
+}
+
+/* Course rows: code | name · year · sitting | status, so codes and badges never wrap or drift. */
+.student-history-course {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
+  padding: 14px 0;
+}
+
+.student-history-course strong,
+.student-history-course .badge {
+  white-space: nowrap;
+}
+
+.student-history-course .badge {
+  justify-self: end;
+}
+
+/* Page-level action under the detail cards. */
+.student-detail-footer {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 24px;
+}
+
+/* Long record lists scroll inside the card instead of stretching the page. */
+.student-history-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.student-account-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.student-account-control p {
+  margin-top: 4px;
+}
+
+@media (max-width: 900px) {
+  .directory-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .student-directory-page {
+    padding: 24px 0 var(--space-8);
+  }
+
+  .directory-main {
+    padding: 0 14px;
+  }
+
+  .directory-header,
+  .student-detail-heading,
+  .student-account-control {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .directory-header h1 {
+    font-size: 30px;
+  }
+
+  .directory-filter-grid,
+  .student-detail-grid,
+  .student-detail-items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-detail-section {
+    padding: 18px;
+  }
+
+  .student-history-row {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .student-history-course {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  .student-history-course span:not(.badge) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.directory-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.student-preference-list {
+  margin: var(--space-3) 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  font-size: 14px;
+}

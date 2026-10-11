@@ -1,0 +1,57 @@
+.advisor-page {
+  min-height: 100vh;
+  padding: 40px 24px var(--space-8);
+}
+
+.advisor-main {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.advisor-heading { margin-bottom: 24px; }
+.advisor-heading h1 { font-size: 46px; }
+.advisor-heading p { color: var(--slate); margin-top: 12px; max-width: 65ch; }
+.advisor-management { max-width: 760px; padding: 20px; }
+.advisor-email { display: block; width: 100%; margin-top: 8px; caret-color: var(--navy); }
+.advisor-email::placeholder { color: var(--slate); opacity: 1; }
+.advisor-email:disabled { background: var(--canvas); color: var(--slate); }
+.advisor-hint { margin-top: 8px; font-size: 14px; color: var(--slate); }
+.advisor-empty { margin-top: 24px; color: var(--slate); }
+.advisor-result { border-top: 1px solid var(--cloud); margin-top: 20px; padding-top: 20px; }
+.advisor-result h2 { font-size: 36px; overflow-wrap: anywhere; }
+
+.advisor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.advisor-fields dd { margin-top: 6px; overflow-wrap: anywhere; }
+.advisor-explanation { color: var(--slate); max-width: 65ch; font-size: 14px; }
+.advisor-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+
+.advisor-feedback,
+.advisor-notice {
+  padding: 16px;
+  margin-top: 24px;
+  border-radius: var(--radius-input);
+  color: var(--navy);
+  font-size: 14px;
+}
+
+.advisor-feedback { background: var(--blush); border: 1px solid var(--cloud); }
+.advisor-feedback button { margin-top: 12px; }
+.advisor-notice { background: var(--mint); }
+.advisor-page button { min-height: 44px; }
+.advisor-page button:disabled { opacity: .6; cursor: not-allowed; }
+.advisor-page ::selection { background: var(--butter); color: var(--navy); }
+.advisor-page :is(a, button, input):focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
+
+@media (max-width: 640px) {
+  .advisor-page { padding-top: 24px; }
+  .advisor-heading h1 { font-size: 36px; }
+  .advisor-result h2 { font-size: 28px; }
+  .advisor-fields { grid-template-columns: minmax(0, 1fr); }
+  .advisor-actions { flex-direction: column; align-items: stretch; }
+}

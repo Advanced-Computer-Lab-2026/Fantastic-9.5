@@ -1,0 +1,28 @@
+.section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.section-tab {
+  padding: 10px 16px;
+  margin-bottom: -1px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-btn) var(--radius-btn) 0 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.section-tab:hover { background: var(--cream-deep); }
+
+.section-tab[aria-current="page"] {
+  background: var(--paper);
+  border-color: var(--line);
+}

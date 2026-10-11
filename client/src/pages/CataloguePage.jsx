@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { BackLink } from '../components/BackLink.jsx';
+import { CatalogueCourseDetails } from '../components/CatalogueCourseDetails.jsx';
+import { CourseForm } from '../components/CourseForm.jsx';
+import { CourseImportPanel } from '../components/CourseImportPanel.jsx';
+import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
+import { CourseTable } from '../components/CourseTable.jsx';
+import { Navbar } from '../components/Navbar.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
+import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
+import './AdminPages.css';
+
+const TABS = [
+  { id: 'search', label: 'Search courses' },
+  { id: 'all', label: 'All courses' },
+  { id: 'form', label: 'Add / edit course' },
+  { id: 'import', label: 'Bulk import' },
+];
+const blank = { code: '', name: '', creditHours: '', type: 'core', major: 'CS', recommendedSemester: '1', offeringSeason: 'winter', prerequisites: '' };
+const noFilters = { search: '', type: '', faculty: '', season: '' };
+const PAGE_SIZE = 20;
+
+// Catalogue sections: "search" (filters) -> "results" (table), "all" (unfiltered table),
+// "form" (add / edit one course) and "import" (CSV). The filters survive switching sections.
+export function CataloguePage() {
+  const [view, setView] = useState('search');
+  const [filters, setFilters] = useState(noFilters);
+  const [page, setPage] = useState(1);
+  const [reload, setReload] = useState(0);
+  const [loaded, setLoaded] = useState({ key: '', data: { items: [], total: 0, pages: 0 }, error: '' });
+  const [form, setForm] = useState(blank);
+  const [editingId, setEditingId] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [detailsOrigin, setDetailsOrigin] = useState('all');
+  const [file, setFile] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const showsTable = view === 'results' || view === 'all';
+  const query = { ...(view === 'all' ? noFilters : filters), page, limit: PAGE_SIZE };
+  const queryKey = JSON.stringify({ query, reload });
+  const loading = showsTable && loaded.key !== queryKey;
+
+  useEffect(() => {
+    if (!showsTable) return undefined;
+    const controller = { cancelled: false };
+    getCoursesApi(JSON.parse(queryKey).query)
+      .then((data) => { if (!controller.cancelled) setLoaded({ key: queryKey, data, error: '' }); })
+      .catch((requestError) => {
+        if (!controller.cancelled) setLoaded({ key: queryKey, data: { items: [], total: 0, pages: 0 }, error: requestError.message });
+      });
+    return () => { controller.cancelled = true; };
+  }, [showsTable, queryKey]);
+
+  function goTo(next, preserveNotice = false) {
+    setView(next);
+    setPage(1);
+    setError('');
+    if (!preserveNotice) setNotice('');
+  }
+  function updateFilter(key, value) {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setPage(1);
+  }
+  function edit(course) {
+    const curriculum = course.curriculum?.[0] || {};
+    setEditingId(course._id);
+    setForm({
+      code: course.code, name: course.name, creditHours: course.creditHours, type: course.type,
+      major: curriculum.major || 'CS', recommendedSemester: curriculum.semester || 1,
+      offeringSeason: course.offeringSeasons?.[0] || 'winter',
+      prerequisites: course.prerequisites?.map((item) => item.code).join(', ') || '',
+    });
+    goTo('form');
+  }
+  function open(course) {
+    setSelected(course);
+    setDetailsOrigin(view);
+    goTo('details');
+  }
+  function reset() { setEditingId(''); setForm(blank); }
+  function cancelEdit() { reset(); goTo('all'); }
+
+  async function submit(event) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    const body = {
+      ...form,
+      creditHours: Number(form.creditHours),
+      recommendedSemester: Number(form.recommendedSemester),
+      prerequisites: form.prerequisites.split(',').map((item) => item.trim()).filter(Boolean),
+    };
+    try {
+      if (editingId) await updateCourseApi(editingId, body); else await createCourseApi(body);
+      setNotice(editingId ? 'Course updated.' : 'Course created.');
+      reset();
+      setReload((key) => key + 1);
+      goTo('all', true);
+    } catch (requestError) { setError(requestError.message); }
+  }
+  async function remove(course) {
+    if (!window.confirm(`Delete ${course.code}? This cannot be undone.`)) return;
+    try {
+      await deleteCourseApi(course._id);
+      setNotice('Course deleted.');
+      setReload((key) => key + 1);
+    } catch (requestError) { setError(requestError.message); }
+  }
+  async function importFile() {
+    if (!file) return;
+    setImporting(true);
+    setError('');
+    setNotice('');
+    try {
+      const data = await importCoursesApi(file);
+      setNotice(`${data.rows} course rows imported successfully.`);
+      setFile(null);
+      setReload((key) => key + 1);
+      goTo('all', true);
+    } catch (requestError) { setError(requestError.message); } finally { setImporting(false); }
+  }
+
+  const shownError = error || (showsTable && !loading ? loaded.error : '');
+
+  return (
+    <div className="admin-page"><Navbar /><main className="admin-main">
+      <BackLink href="#home" />
+      <div className="admin-heading"><div>
+        <span className="badge badge-mint">Administrator</span>
+        <h1>Course <span className="coral-text">catalogue</span></h1>
+        <p>Manage the catalogue used by course offerings and schedules.</p>
+      </div></div>
+      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'results' ? 'search' : view === 'details' ? detailsOrigin === 'results' ? 'search' : detailsOrigin : view} onChange={goTo} />
+      {shownError && <p className="alert-error" role="alert">{shownError}</p>}
+      {notice && <p className="alert-success" role="status">{notice}</p>}
+
+      {view === 'search' && (
+        <CourseSearchFilters filters={filters} onChange={updateFilter}
+          onClear={() => { setFilters(noFilters); setPage(1); }} onShow={() => goTo('results')} />
+      )}
+      {view === 'results' && (
+        <>
+          <BackLink label="search" onClick={() => goTo('search')} />
+          <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
+            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+        </>
+      )}
+      {view === 'all' && (
+        <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
+          onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+      )}
+      {view === 'details' && selected && (
+        <CatalogueCourseDetails course={selected} backLabel={detailsOrigin === 'results' ? 'results' : 'all courses'}
+          onBack={() => goTo(detailsOrigin)} onEdit={edit} />
+      )}
+      {view === 'form' && (
+        <CourseForm form={form} editing={Boolean(editingId)} onChange={setForm} onSubmit={submit} onCancel={cancelEdit} />
+      )}
+      {view === 'import' && <CourseImportPanel file={file} importing={importing} onFile={setFile} onImport={importFile} />}
+    </main></div>
+  );
+}

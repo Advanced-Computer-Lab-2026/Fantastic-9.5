@@ -1,122 +1,119 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { useAppPage } from './hooks/useAppPage.js';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { useAuth } from './hooks/useAuth.js';
+import { MailboxPage } from './pages/MailboxPage.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
+import { DashboardPage } from './pages/DashboardPage.jsx';
+import { StudentDirectoryPage } from './pages/StudentDirectoryPage.jsx';
+import { ScheduleTemplatePage } from './pages/ScheduleTemplatePage.jsx';
+import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectoryPage.jsx';
+import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
+import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
+import { WalletPage } from './pages/WalletPage.jsx';
+import { StudentSchedulePage } from './pages/StudentSchedulePage.jsx';
+import { SwapGroupsPage } from './pages/SwapGroupsPage.jsx';
+import { TermsPage } from './pages/TermsPage.jsx';
+import { CataloguePage } from './pages/CataloguePage.jsx';
+import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
+import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
+import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
 
-function App() {
-  const [count, setCount] = useState(0)
+// Hash routes for authenticated views; anything unknown falls back to the dashboard.
+const pages = { notifications: NotificationsPage };
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function setPage(page) {
+  window.location.hash = page === 'dashboard' ? 'home' : page;
 }
 
-export default App
+function AppRoutes() {
+  const { user, loading } = useAuth();
+  const page = useAppPage();
+  const [templateId, setTemplateId] = useState('');
+  const [returnTo, setReturnTo] = useState('dashboard');
+  const [studentId, setStudentId] = useState('');
+
+  if (loading) {
+    return (
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '100vh',
+        fontFamily: 'var(--font-ui)',
+        color: 'var(--navy)',
+      }}>
+        <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
+          <span className="badge badge-mint" style={{ marginBottom: '12px' }}>Loading</span>
+          <p>Connecting to GUC Scheduling System...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Public dev mailbox: reachable without a session, e.g. #mailbox/name@student.guc.edu.eg
+  if (page === 'mailbox' || page.startsWith('mailbox/')) {
+    return <MailboxPage initialEmail={decodeURIComponent(page.slice('mailbox/'.length))} />;
+  }
+
+  if (!user) return <LoginPage />;
+  const Page = pages[page];
+  if (Page) return <Page key={user.id} />;
+  if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} />;
+  if (user.role === 'admin' && page === 'catalogue') return <CataloguePage key={user.id} />;
+  if ((user.role === 'student' && user.profile?.studentType === 'advising' && page === 'academicHistory')
+    || (['advisor', 'coordinator'].includes(user.role) && page.startsWith('academicHistory/'))) {
+    const historyStudentId = user.role === 'student' ? user.id : page.slice('academicHistory/'.length);
+    return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
+      backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
+      onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
+  }
+  if (user.role === 'coordinator' && page === 'advisors') {
+    return <AdvisorManagementPage key={user.id} />;
+  }
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
+    return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
+    return <SchedulingPreferencesPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && page === 'schedule') {
+    return <StudentSchedulePage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && user.profile?.studentType === 'normal' && page === 'swapGroups') {
+    return <SwapGroupsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role !== 'student' && page === 'studentSchedule' && studentId) {
+    return <StudentSchedulePage key={studentId} studentId={studentId} backLabel="student directory" onBack={() => setPage('students')} />;
+  }
+  if (user.role === 'coordinator' && page === 'assignGroup') {
+    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={() => setPage('students')} />;
+  }
+  if (user.role === 'coordinator' && page === 'templates') {
+    return <ScheduleTemplateDirectoryPage onBack={() => setPage('students')}
+      onEdit={(id) => { setTemplateId(id); setReturnTo('templates'); setPage('editTemplate'); }} />;
+  }
+  if (user.role === 'coordinator' && (page === 'createTemplate' || page === 'editTemplate')) {
+    return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
+      templateId={page === 'editTemplate' ? templateId : ''}
+      backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+  }
+  if (user.role === 'admin' && page === 'courseOfferings') {
+    return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (['admin', 'coordinator', 'advisor'].includes(user.role) && page === 'students') {
+    return <StudentDirectoryPage key={user.id}
+      onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
+      onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;
+  }
+  return <DashboardPage key={user.id} />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  );
+}

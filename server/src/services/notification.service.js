@@ -1,0 +1,67 @@
+import mongoose from 'mongoose';
+import { Notification } from '../models/Notification.js';
+import { NotFoundError } from '../utils/errors.js';
+
+const pageSize = 20;
+const fields = '_id title message createdAt readAt';
+
+function toNotification(notification) {
+  return {
+    id: String(notification._id),
+    title: notification.title,
+    message: notification.message,
+    createdAt: notification.createdAt,
+    readAt: notification.readAt ?? null,
+  };
+}
+
+// Creates an in-app notification (#5) for one recipient; callers decide when it matters.
+export async function createNotification({ recipient, title, message }) {
+  return Notification.create({ recipient, title, message });
+}
+
+export async function listNotifications(userId, page = 1, status = 'all') {
+  const filter = { recipient: userId };
+  if (status === 'unread') filter.readAt = null;
+  if (status === 'read') filter.readAt = { $ne: null };
+  const total = await Notification.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  // A read action may remove the final row on an unread page; return the nearest valid page.
+  const currentPage = Math.min(page, totalPages);
+  const notifications = await Notification.find(filter).select(fields).sort({ createdAt: -1, _id: -1 })
+    .skip((currentPage - 1) * pageSize).limit(pageSize).lean();
+  return {
+    notifications: notifications.map(toNotification),
+    ...await getUnreadCount(userId),
+    pagination: { page: currentPage, pageSize, total, totalPages },
+  };
+}
+
+export async function markAsRead(userId, notificationId) {
+  const owned = { _id: notificationId, recipient: userId };
+  // The ownership condition is part of the atomic write. Preserve the first read time.
+  const updated = await Notification.findOneAndUpdate(
+    { ...owned, readAt: null },
+    { $set: { readAt: new Date() } },
+    { new: true, runValidators: true },
+  ).select(fields).lean();
+  const notification = updated ?? await Notification.findOne(owned).select(fields).lean();
+  if (!notification) throw new NotFoundError('This notification is not available in your inbox.');
+  return { notification: toNotification(notification) };
+}
+
+export async function getUnreadCount(userId) {
+  const unreadCount = await Notification.countDocuments({ recipient: userId, readAt: null });
+  return { unreadCount };
+}
+
+export async function markAllAsRead(userId) {
+  return mongoose.connection.transaction(async (session) => {
+    const result = await Notification.updateMany(
+      { recipient: userId, readAt: null },
+      { $set: { readAt: new Date() } },
+      { session, runValidators: true },
+    );
+    return { markedCount: result.modifiedCount };
+  });
+}
