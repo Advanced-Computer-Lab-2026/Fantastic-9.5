@@ -21,21 +21,6 @@ export function LoginPage() {
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
 
-  const quickFillAccounts = [
-    { label: 'Admin', email: 'admin@guc.edu.eg' },
-    { label: 'Coordinator', email: 'mona.saleh@guc.edu.eg' },
-    { label: 'Advisor', email: 'amr.talaat@guc.edu.eg' },
-    { label: 'Normal Student', email: 'malak.ashraf@student.guc.edu.eg' },
-    { label: 'Advising Student', email: 'omar.khaled@student.guc.edu.eg' },
-  ];
-
-  const handleQuickFill = (email) => {
-    setLoginEmail(email);
-    setLoginPassword('Password123!');
-    setResetEmail(email);
-    setLoginError('');
-  };
-
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError('');
@@ -114,23 +99,6 @@ export function LoginPage() {
       </div>
 
       <div className="card login-card">
-        {/* Quick Fill Dev Buttons */}
-        <div className="quick-fill-section">
-          <span className="quick-fill-title">Quick Test Accounts:</span>
-          <div className="quick-fill-buttons">
-            {quickFillAccounts.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                className="btn-quick"
-                onClick={() => handleQuickFill(acc.email)}
-              >
-                {acc.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Tab Switcher */}
         <div className="tab-switcher">
           <button
@@ -318,29 +286,6 @@ export function LoginPage() {
         .login-card {
           width: 100%;
           max-width: 480px;
-        }
-
-        .quick-fill-section {
-          background-color: var(--blush);
-          border: 1px solid var(--stone);
-          border-radius: var(--radius-input);
-          padding: 12px;
-          margin-bottom: 20px;
-        }
-
-        .quick-fill-title {
-          font-size: 10px;
-          text-transform: uppercase;
-          letter-spacing: 0.042em;
-          color: var(--graphite);
-          display: block;
-          margin-bottom: 8px;
-        }
-
-        .quick-fill-buttons {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
         }
 
         .tab-switcher {
