@@ -10,6 +10,7 @@ import { CourseRecord } from '../models/CourseRecord.js';
 import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
+import { PENDING_REQUEST_TYPES } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 export { getAcademicHistory, getTranscript } from './academicHistory.service.js';
 
@@ -23,7 +24,13 @@ function latestDate(...dates) {
 	}, null);
 }
 
-function toStudentRow(profile, schedule) {
+// Sprint 2 attaches its request collections here: return, per student user id, the types of the
+// requests still waiting for approval. Until those exist nobody has a pending request.
+async function getPendingRequestTypes() {
+	return new Map();
+}
+
+function toStudentRow(profile, schedule, pendingRequestTypes = []) {
 	const user = profile.user;
 	const advisor = profile.currentAdvisor;
 	const workflow = getWorkflow(profile, schedule);
@@ -52,6 +59,7 @@ function toStudentRow(profile, schedule) {
 		} : null,
 		workflowStatus: workflow.workflowStatus,
 		blockingStep: workflow.blockingStep,
+		pendingRequestTypes,
 		lastUpdatedAt: latestDate(schedule?.updatedAt, profile.updatedAt, user.updatedAt),
 		schedule: schedule ? {
 			id: String(schedule._id),
@@ -74,6 +82,8 @@ function matchesFilters(row, filters) {
 		&& (!filters.major || row.major === filters.major)
 		&& (!filters.currentSemester || row.currentSemester === filters.currentSemester)
 		&& (!filters.academicStanding || row.academicStanding === filters.academicStanding)
+		&& (!filters.advisingReason || row.advisingReason === filters.advisingReason)
+		&& (!filters.pendingRequestType || row.pendingRequestTypes.includes(filters.pendingRequestType))
 		&& (!filters.workflowStatus || row.workflowStatus === filters.workflowStatus)
 		&& (!filters.blockingStep || row.blockingStep === filters.blockingStep)
 		&& (!filters.accountStatus || (row.isActive ? 'active' : 'inactive') === filters.accountStatus);
@@ -113,8 +123,10 @@ export async function listStudents(filters = {}, actor) {
 		}).lean()
 		: [];
 	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
+	const pendingByStudent = await getPendingRequestTypes(validProfiles.map((profile) => profile.user._id));
 	const allStudents = validProfiles
-		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id))))
+		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
+			pendingByStudent.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
 	const advisors = new Map();
 	for (const student of allStudents) {
@@ -130,6 +142,8 @@ export async function listStudents(filters = {}, actor) {
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
 			semesters: [...new Set(allStudents.map((student) => student.currentSemester))].sort((a, b) => a - b),
+			advisingReasons: [...new Set(allStudents.map((student) => student.advisingReason).filter(Boolean))].sort(),
+			pendingRequestTypes: PENDING_REQUEST_TYPES,
 		},
 		currentTerm: term ? {
 			id: String(term._id),
@@ -234,15 +248,16 @@ export async function listAdvisingStudents(filters = {}) {
 		}).lean()
 		: [];
 	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
+	const pendingByStudent = await getPendingRequestTypes(validProfiles.map((profile) => profile.user._id));
 	const allStudents = validProfiles
-		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id))))
+		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
+			pendingByStudent.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
 	const advisors = new Map();
 	for (const student of allStudents) {
 		if (student.assignedAdvisor) advisors.set(student.assignedAdvisor.id, student.assignedAdvisor);
 	}
-	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters)
-		&& (!filters.advisingReason || row.advisingReason === filters.advisingReason));
+	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));
 
 	return {
 		students,
@@ -252,6 +267,7 @@ export async function listAdvisingStudents(filters = {}) {
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
 			advisingReasons: [...new Set(allStudents.map((student) => student.advisingReason).filter(Boolean))].sort(),
+			pendingRequestTypes: PENDING_REQUEST_TYPES,
 		},
 		currentTerm: term ? {
 			id: String(term._id),

@@ -22,6 +22,9 @@ export const MAX_GPA = 5.0;
 
 export const STUDENT_TYPES = ['normal', 'advising'];
 export const ACADEMIC_STANDINGS = ['good', 'probation'];
+// Request kinds an advising student can have waiting for approval. The request records themselves
+// arrive in Sprint 2; the directory filter is wired to them through getPendingRequestTypes (student.service.js).
+export const PENDING_REQUEST_TYPES = ['slotChange', 'mandatoryCourseRemoval', 'extraHours', 'exitExam', 'graduationPlan'];
 export const ADVISING_REASONS = ['probation', 'failedOrUnattended', 'transfer', 'undeclaredMajor'];
 export const ENROLLMENT_STATUSES = ['active', 'inactive'];
 

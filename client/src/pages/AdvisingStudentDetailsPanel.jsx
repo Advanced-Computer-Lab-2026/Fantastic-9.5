@@ -1,10 +1,5 @@
 import { BackLink } from '../components/BackLink.jsx';
-const ADVISING_REASON_LABELS = {
-  probation: 'Probation',
-  failedOrUnattended: 'Failed / Unattended',
-  transfer: 'Transfer',
-  undeclaredMajor: 'Undeclared Major',
-};
+import { ADVISING_REASON_LABELS } from '../utils/advisingReasons.js';
 
 function capitalize(str) {
   if (!str) return '';
@@ -177,7 +172,7 @@ export function AdvisingStudentDetailsPanel({
             <div className="student-detail-list">
               <h4>Scheduled courses ({scheduleEntries.length})</h4>
               {scheduleEntries.map((entry) => (
-                <div className="student-history-row" key={entry.offering?._id ?? entry.offering}>
+                <div className="student-history-row student-history-course" key={entry.offering?._id ?? entry.offering}>
                   <strong>{entry.offering?.course?.code ?? 'Course'}</strong>
                   <span>
                     {entry.offering?.course?.name ?? 'Course details unavailable'}
@@ -274,7 +269,7 @@ export function AdvisingStudentDetailsPanel({
           <h3>Full academic history</h3>
           {student.courseRecords?.length ? (
             student.courseRecords.map((record) => (
-              <div className="student-history-row" key={record._id}>
+              <div className="student-history-row student-history-course" key={record._id}>
                 <strong>{record.course?.code ?? 'Course'}</strong>
                 <span>
                   {record.course?.name ?? 'Course details unavailable'} · {record.academicYear} · {record.sitting}

@@ -1,4 +1,6 @@
 import { useAuth } from "../hooks/useAuth.js";
+import { ADVISING_REASON_LABELS } from "../utils/advisingReasons.js";
+import { PENDING_REQUEST_TYPE_LABELS } from "../utils/pendingRequestTypes.js";
 
 function FilterSelect({ label, value, onChange, children }) {
   return (
@@ -70,7 +72,7 @@ export function StudentSearchFilters({
             </option>
           ))}
         </FilterSelect>
-        <FilterSelect
+        {!isAdvisor && <FilterSelect
           label="Current semester"
           value={filters.currentSemester}
           onChange={(value) => setFilter("currentSemester", value)}
@@ -80,15 +82,37 @@ export function StudentSearchFilters({
               Semester {semester}
             </option>
           ))}
-        </FilterSelect>
-        <FilterSelect
+        </FilterSelect>}
+        {!isAdvisor && <FilterSelect
           label="Academic standing"
           value={filters.academicStanding}
           onChange={(value) => setFilter("academicStanding", value)}
         >
           <option value="good">Good</option>
           <option value="probation">Probation</option>
-        </FilterSelect>
+        </FilterSelect>}
+        {isAdvisor && <FilterSelect
+          label="Advising reason"
+          value={filters.advisingReason}
+          onChange={(value) => setFilter("advisingReason", value)}
+        >
+          {Object.entries(ADVISING_REASON_LABELS).map(([reason, label]) => (
+            <option key={reason} value={reason}>
+              {label}
+            </option>
+          ))}
+        </FilterSelect>}
+        {isAdvisor && <FilterSelect
+          label="Pending request type"
+          value={filters.pendingRequestType}
+          onChange={(value) => setFilter("pendingRequestType", value)}
+        >
+          {Object.entries(PENDING_REQUEST_TYPE_LABELS).map(([type, label]) => (
+            <option key={type} value={type}>
+              {label}
+            </option>
+          ))}
+        </FilterSelect>}
         <FilterSelect
           label="Workflow status"
           value={filters.workflowStatus}
@@ -100,7 +124,7 @@ export function StudentSearchFilters({
             </option>
           ))}
         </FilterSelect>
-        <FilterSelect
+        {!isAdvisor && <FilterSelect
           label="Blocking step"
           value={filters.blockingStep}
           onChange={(value) => setFilter("blockingStep", value)}
@@ -110,15 +134,15 @@ export function StudentSearchFilters({
               {step}
             </option>
           ))}
-        </FilterSelect>
-        <FilterSelect
+        </FilterSelect>}
+        {!isAdvisor && <FilterSelect
           label="Account status"
           value={filters.accountStatus}
           onChange={(value) => setFilter("accountStatus", value)}
         >
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
-        </FilterSelect>
+        </FilterSelect>}
       </div>
 
       <div className="directory-filter-actions">

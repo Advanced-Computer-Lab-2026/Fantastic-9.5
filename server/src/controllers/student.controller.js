@@ -12,6 +12,7 @@ import {
 	MAJORS,
 	MAX_SEMESTER,
 	MIN_SEMESTER,
+	PENDING_REQUEST_TYPES,
 	STUDENT_TYPES,
 	SCHEDULE_STATUSES,
 } from '../constants/academicRules.js';
@@ -62,6 +63,8 @@ export async function listStudents(req, res) {
 		assignedAdvisor: optionalString(req.query.assignedAdvisor, 'Assigned advisor'),
 		major: optionalEnum(req.query.major, 'Major', MAJORS),
 		academicStanding: optionalEnum(req.query.academicStanding, 'Academic standing', ACADEMIC_STANDINGS),
+		advisingReason: optionalEnum(req.query.advisingReason, 'Advising reason', ADVISING_REASONS),
+		pendingRequestType: optionalEnum(req.query.pendingRequestType, 'Pending request type', PENDING_REQUEST_TYPES),
 		workflowStatus: optionalEnum(req.query.workflowStatus, 'Workflow status', workflowStatuses),
 		blockingStep: optionalEnum(req.query.blockingStep, 'Blocking step', blockingSteps),
 		accountStatus: optionalEnum(req.query.accountStatus, 'Account status', ['active', 'inactive']),
@@ -138,6 +141,7 @@ export async function listAdvisingStudents(req, res) {
 		assignedAdvisor: optionalString(req.query.assignedAdvisor, 'Assigned advisor'),
 		major: optionalEnum(req.query.major, 'Major', MAJORS),
 		advisingReason: optionalEnum(req.query.advisingReason, 'Advising reason', ADVISING_REASONS),
+		pendingRequestType: optionalEnum(req.query.pendingRequestType, 'Pending request type', PENDING_REQUEST_TYPES),
 		workflowStatus: optionalEnum(req.query.workflowStatus, 'Workflow status', workflowStatuses),
 		blockingStep: optionalEnum(req.query.blockingStep, 'Blocking step', blockingSteps),
 	};
