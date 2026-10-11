@@ -1,5 +1,5 @@
 // Catalogue results table with paging; used by both the search results and the "All courses" tab.
-export function CourseTable({ title, result, loading, page, onPage, onEdit, onDelete }) {
+export function CourseTable({ title, result, loading, page, onPage, onOpen, onEdit, onDelete }) {
   return (
     <section className="card admin-table-card">
       <div className="admin-section-heading">
@@ -17,7 +17,9 @@ export function CourseTable({ title, result, loading, page, onPage, onEdit, onDe
                 <tbody>
                   {result.items.map((course) => (
                     <tr key={course._id}>
-                      <td><strong>{course.code}</strong></td>
+                      <td>
+                        <button type="button" className="course-code-link" onClick={() => onOpen(course)}>{course.code}</button>
+                      </td>
                       <td>{course.name}<br /><small>{course.creditHours} credit hours</small></td>
                       <td><span className="badge badge-cloud">{course.type}</span></td>
                       <td>{course.curriculum?.map((item) => `${item.major} · ${item.semester}`).join(', ')}</td>

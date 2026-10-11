@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
+import { CatalogueCourseDetails } from '../components/CatalogueCourseDetails.jsx';
 import { CourseForm } from '../components/CourseForm.jsx';
 import { CourseImportPanel } from '../components/CourseImportPanel.jsx';
 import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
@@ -29,6 +30,8 @@ export function CataloguePage() {
   const [loaded, setLoaded] = useState({ key: '', data: { items: [], total: 0, pages: 0 }, error: '' });
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [detailsOrigin, setDetailsOrigin] = useState('all');
   const [file, setFile] = useState(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
@@ -70,6 +73,11 @@ export function CataloguePage() {
       prerequisites: course.prerequisites?.map((item) => item.code).join(', ') || '',
     });
     goTo('form');
+  }
+  function open(course) {
+    setSelected(course);
+    setDetailsOrigin(view);
+    goTo('details');
   }
   function reset() { setEditingId(''); setForm(blank); }
   function cancelEdit() { reset(); goTo('all'); }
@@ -124,7 +132,7 @@ export function CataloguePage() {
         <h1>Course <span className="coral-text">catalogue</span></h1>
         <p>Manage the catalogue used by course offerings and schedules.</p>
       </div></div>
-      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'results' ? 'search' : view} onChange={goTo} />
+      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'results' ? 'search' : view === 'details' ? detailsOrigin === 'results' ? 'search' : detailsOrigin : view} onChange={goTo} />
       {shownError && <p className="alert-error" role="alert">{shownError}</p>}
       {notice && <p className="alert-success" role="status">{notice}</p>}
 
@@ -136,12 +144,16 @@ export function CataloguePage() {
         <>
           <BackLink label="search" onClick={() => goTo('search')} />
           <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
-            onPage={setPage} onEdit={edit} onDelete={remove} />
+            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
         </>
       )}
       {view === 'all' && (
         <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
-          onPage={setPage} onEdit={edit} onDelete={remove} />
+          onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+      )}
+      {view === 'details' && selected && (
+        <CatalogueCourseDetails course={selected} backLabel={detailsOrigin === 'results' ? 'results' : 'all courses'}
+          onBack={() => goTo(detailsOrigin)} onEdit={edit} />
       )}
       {view === 'form' && (
         <CourseForm form={form} editing={Boolean(editingId)} onChange={setForm} onSubmit={submit} onCancel={cancelEdit} />
