@@ -57,6 +57,8 @@ export function AuthProvider({ children }) {
     try {
       setLoading(true);
       await authApi.logoutApi();
+      // Drop the page hash so the next login starts at the default page.
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
       setUser(null);
     } catch (err) {
       setError(err.message);
