@@ -16,7 +16,7 @@ const DIRECTORY_TABS = [
   { id: "all", label: "All students" },
 ];
 
-export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule }) {
+export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const { user } = useAuth();
   const {
     filters,
@@ -106,13 +106,6 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
           {!selectedStudent && (
             <div className="directory-header-actions">
               {view === "search" || view === "results" ? <span className="directory-count">{students.length} students</span> : null}
-              {view === "search" && user?.role === 'coordinator' && (
-                <>
-                  <a href="#advisors" className="btn-ghost directory-page-link">Manage advisors</a>
-                  <button className="btn-ghost" type="button" onClick={onManageTemplates}>Schedule templates</button>
-                  <button className="btn-primary" type="button" onClick={onCreateTemplate}>Create schedule template</button>
-                </>
-              )}
             </div>
           )}
         </header>
