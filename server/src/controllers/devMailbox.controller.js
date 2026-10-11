@@ -14,6 +14,13 @@ export async function unlock(req, res) {
   sendSuccess(res, { email });
 }
 
+// Signed-in users unlock their own mailbox without the security question.
+export async function openOwn(req, res) {
+  const { email, token } = mailboxAuthService.openOwnMailbox(req.user);
+  setMailboxCookie(res, token);
+  sendSuccess(res, { email });
+}
+
 export async function lock(req, res) {
   clearMailboxCookie(res);
   sendSuccess(res, { message: 'Mailbox signed out.' });

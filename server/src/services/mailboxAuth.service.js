@@ -22,3 +22,10 @@ export async function unlockMailbox({ email }) {
   await assertActiveUser(email);
   return { email, token: signMailboxToken(email) };
 }
+
+// A signed-in user opening their own mailbox needs no question: the app session
+// already proves who they are. The caller passes req.user, never a body email.
+export function openOwnMailbox(user) {
+  const email = user.email.trim().toLowerCase();
+  return { email, token: signMailboxToken(email) };
+}

@@ -26,7 +26,7 @@ function preview(text) {
 
 // Unlocked mailbox for `email`, laid out like a desktop mail client: folders, message
 // list, reading pane. `onLocked` returns to the security-question sign-in.
-export function MailboxInbox({ email, onLocked }) {
+export function MailboxInbox({ email, backLabel = 'sign in', showSignOut = true, onLocked }) {
   const [selectedId, setSelectedId] = useState('');
   const { messages, loading, error, locked, refresh } = useMailbox();
   const selected = messages.find((message) => message.id === selectedId) ?? messages[0] ?? null;
@@ -38,21 +38,21 @@ export function MailboxInbox({ email, onLocked }) {
   return (
     <div className="mailbox-page">
       <main className="mailbox-main">
-        <BackLink label="sign in" href="#home" />
+        <BackLink label={backLabel} href="#home" />
         <header className="mailbox-header">
           <h1>Dev <span className="coral-text">mailbox</span></h1>
-          <p>OTP messages sent to <strong>{email}</strong>. This page only exists outside production.</p>
+          <p>Emails and notifications for <strong>{email}</strong>. This page only exists outside production.</p>
         </header>
 
         <div className="mailbox-form">
           <button type="button" className="btn-primary" disabled={loading} onClick={refresh}>Refresh</button>
-          <button type="button" className="btn-ghost" onClick={signOut}>Sign out of mailbox</button>
+          {showSignOut && <button type="button" className="btn-ghost" onClick={signOut}>Sign out of mailbox</button>}
         </div>
 
         {locked && (
           <div className="alert-error" role="alert">
             Your mailbox session expired.{' '}
-            <button type="button" className="btn-ghost" onClick={onLocked}>Answer your security question</button>
+            <button type="button" className="btn-ghost" onClick={onLocked}>{showSignOut ? 'Answer your security question' : 'Reopen mailbox'}</button>
           </div>
         )}
         {error && !locked && <div className="alert-error" role="alert">{error}</div>}
@@ -74,7 +74,7 @@ export function MailboxInbox({ email, onLocked }) {
             <h2 className="mail-pane-title">Inbox</h2>
             {loading && <p className="mail-placeholder" role="status">Loading messages…</p>}
                         {!loading && !error && messages.length === 0 && (
-              <p className="mail-placeholder">No messages yet. Request an OTP for {email}, then press Refresh.</p>
+              <p className="mail-placeholder">No messages yet. Notifications and OTP emails for {email} will appear here — press Refresh to check.</p>
             )}
             <ul>
               {messages.map((message) => (

@@ -6,7 +6,7 @@ import { AdvisorAssignment } from '../../src/models/AdvisorAssignment.js';
 import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { Schedule } from '../../src/models/Schedule.js';
 import { CourseRecord } from '../../src/models/CourseRecord.js';
-import { emailFixture } from './emailFixture.js';
+import { Notification } from '../../src/models/Notification.js';
 
 export const ids = {
   coordinator: '100000000000000000000001',
@@ -24,9 +24,8 @@ function query(read) {
 
 export function fixture(t) {
   const state = {
-    emailDelivery: emailFixture(t),
     role: 'coordinator', active: true, profile: null, writes: [], lookups: [],
-    beforeCreate: null, beforeUpdate: null,
+    beforeCreate: null, beforeUpdate: null, notifications: [],
     advisor: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg',
       role: 'advisor', isActive: true, passwordHash: 'must-not-leak' },
     history: { student: { currentAdvisor: ids.advisor }, assignment: { advisor: ids.advisor, endedAt: null },
@@ -67,6 +66,9 @@ export function fixture(t) {
     state.writes.push({ operation: 'update', filter: structuredClone(filter), update: structuredClone(update) });
     return structuredClone(state.profile);
   });
+
+  // The advisor's in-app notification for the membership change.
+  t.mock.method(Notification, 'create', async (input) => { state.notifications.push(input); return input; });
 
   // History and identity must survive membership changes; any write here fails the test.
   for (const model of [User, StudentProfile, AdvisorAssignment, Schedule, CourseRecord]) {

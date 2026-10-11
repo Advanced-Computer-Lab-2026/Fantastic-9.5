@@ -9,6 +9,5 @@ router.get('/', advisorController.listEligibleAdvisors);
 router.get('/lookup', advisorController.lookupAdvisor);
 router.post('/', advisorController.addAdvisor);
 router.patch('/remove', advisorController.removeAdvisor);
-router.post('/notify', advisorController.retryMembershipEmail);
 
 export default router;

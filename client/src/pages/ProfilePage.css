@@ -8,7 +8,9 @@
   margin: 0 auto;
 }
 
-.profile-heading { margin-bottom: 32px; }
+.profile-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: 32px; }
+.profile-mailbox-link { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; text-decoration: none; }
+@media (max-width: 640px) { .profile-heading { flex-direction: column; } }
 .profile-heading h1 { font-size: 46px; }
 .profile-heading p { color: var(--slate); margin-top: 12px; }
 .profile-card { margin-bottom: 24px; padding: 20px; }

@@ -5,7 +5,7 @@ import './MailboxLoginPage.css';
 
 // Sign-in for the dev mailbox: no password — the address is unlocked by answering a
 // random security question (development only: any answer is accepted).
-export function MailboxLoginPage({ initialEmail = '', notice = '', onUnlocked }) {
+export function MailboxLoginPage({ initialEmail = '', notice = '', backLabel = 'sign in', onUnlocked }) {
   const { step, email, question, loading, error, checkEmail, unlock, changeEmail } =
     useMailboxAccess(initialEmail, onUnlocked);
   const [draftEmail, setDraftEmail] = useState(initialEmail);
@@ -30,7 +30,7 @@ export function MailboxLoginPage({ initialEmail = '', notice = '', onUnlocked })
   return (
     <div className="mailbox-login-page">
       <main className="mailbox-login-main">
-        <BackLink label="sign in" href="#home" />
+        <BackLink label={backLabel} href="#home" />
         <form className="card mailbox-login-card" onSubmit={submit}>
           <span className="mailbox-login-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"

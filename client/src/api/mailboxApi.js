@@ -24,3 +24,4 @@ export const unlockMailboxApi = ({ email, answer }) =>
   request('/api/dev-mailbox/login', { method: 'POST', body: { email, answer } });
 export const lockMailboxApi = () => request('/api/dev-mailbox/logout', { method: 'POST' });
 export const getMailboxApi = (signal) => request('/api/dev-mailbox', { signal });
+export const openOwnMailboxApi = () => request('/api/dev-mailbox/open', { method: 'POST' });

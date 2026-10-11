@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { lookupAdvisorApi, addAdvisorApi, removeAdvisorApi, retryAdvisorEmailApi } from '../api/advisorsApi.js';
+import { lookupAdvisorApi, addAdvisorApi, removeAdvisorApi } from '../api/advisorsApi.js';
 
 function isAdvisorEmail(value) {
   return /^[^\s@]+@guc\.edu\.eg$/i.test(value.trim());
 }
 
 function lookupState(loading = false) {
-  return { advisor: null, loading, error: '', saveError: '', notice: '', emailNotification: null };
+  return { advisor: null, loading, error: '', saveError: '', notice: '', notification: null };
 }
 
 export function useAdvisorManagement() {
@@ -56,19 +56,19 @@ export function useAdvisorManagement() {
     const controller = new AbortController();
     mutationController.current = controller;
     setSavingAction(action);
-    setState((current) => ({ ...current, saveError: '', notice: action === 'email' ? current.notice : '' }));
+    setState((current) => ({ ...current, saveError: '', notice: '' }));
     try {
       const result = await request(controller.signal);
       if (!controller.signal.aborted) {
-        setState({ ...lookupState(), advisor: result.advisor, emailNotification: result.emailNotification,
-          notice: action === 'email' ? state.notice : result.advisor.isInAdvisingSystem
+        setState({ ...lookupState(), advisor: result.advisor, notification: result.notification,
+          notice: result.advisor.isInAdvisingSystem
             ? `${advisor.fullName} has been added to the advising system.`
             : `${advisor.fullName} has been removed. Their student assignments and history have been kept.` });
       }
     } catch (error) {
       if (!controller.signal.aborted) {
         setState((current) => ({ ...current, advisor: error.status === 409 ? null : current.advisor,
-          emailNotification: error.status === 409 ? null : current.emailNotification,
+          notification: error.status === 409 ? null : current.notification,
           saveError: error.message, notice: '' }));
       }
     } finally {
@@ -84,11 +84,6 @@ export function useAdvisorManagement() {
     return save((signal) => action(advisor.email, signal), 'membership');
   }
 
-  function retryEmail() {
-    if (state.emailNotification?.status !== 'failed' || !state.advisor) return;
-    return save((signal) => retryAdvisorEmailApi(state.advisor.email, state.emailNotification, signal), 'email');
-  }
-
-  return { ...state, email, validEmail: isAdvisorEmail(email), saving: Boolean(savingAction), retryingEmail: savingAction === 'email',
-    changeEmail, refresh, changeMembership, retryEmail };
+  return { ...state, email, validEmail: isAdvisorEmail(email), saving: Boolean(savingAction),
+    changeEmail, refresh, changeMembership };
 }

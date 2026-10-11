@@ -9,7 +9,6 @@ import { Schedule } from '../../src/models/Schedule.js';
 import { CourseRecord } from '../../src/models/CourseRecord.js';
 import { SchedulingPreference } from '../../src/models/SchedulingPreference.js';
 import { Wallet } from '../../src/models/Wallet.js';
-import { emailFixture } from './emailFixture.js';
 
 export const ids = { coordinator: '100000000000000000000001', student: '100000000000000000000002',
   advisor: '200000000000000000000001', nextAdvisor: '200000000000000000000002', profile: '300000000000000000000001',
@@ -30,7 +29,6 @@ function query(read) {
 export function assignmentFixture(t) {
   const state = { actorRole: 'coordinator', actorActive: true, transactions: 0, writes: [],
     profileRace: false, membershipRace: false, historyFailure: false, profileFailure: false,
-    emailDelivery: emailFixture(t),
     users: [
       { _id: ids.coordinator, role: 'coordinator', isActive: true, fullName: 'Mona Saleh', email: 'mona.saleh@guc.edu.eg' },
       { _id: ids.student, role: 'student', isActive: true, fullName: 'Omar Khaled', email: 'omar.khaled@student.guc.edu.eg' },
