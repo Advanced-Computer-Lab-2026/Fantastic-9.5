@@ -3,7 +3,8 @@ import { getTemplateOptionsApi, listTemplatesApi } from '../api/scheduleTemplate
 
 const emptyFilters = { term: '', major: '', semester: '', groupNumber: '' };
 
-export function useTemplateDirectory() {
+// `ignoreFilters` lists every template while keeping the chosen filters for when the user goes back to them.
+export function useTemplateDirectory(ignoreFilters = false) {
   const [filters, setFilters] = useState(emptyFilters);
   const [options, setOptions] = useState({ terms: [], majors: [], semesters: [] });
   const [templates, setTemplates] = useState([]);
@@ -13,7 +14,7 @@ export function useTemplateDirectory() {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([getTemplateOptionsApi({}, controller.signal), listTemplatesApi(filters, controller.signal)])
+    Promise.all([getTemplateOptionsApi({}, controller.signal), listTemplatesApi(ignoreFilters ? emptyFilters : filters, controller.signal)])
       .then(([metadata, records]) => {
         if (controller.signal.aborted) return;
         setOptions(metadata); setTemplates(records); setError('');
@@ -21,7 +22,7 @@ export function useTemplateDirectory() {
         if (!controller.signal.aborted) setError(requestError.message);
       }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filters, refreshKey]);
+  }, [filters, ignoreFilters, refreshKey]);
 
   function setFilter(name, value) {
     setLoading(true); setError('');

@@ -92,7 +92,6 @@ function AppRoutes() {
   }
   if (user.role === 'coordinator' && page === 'templates') {
     return <ScheduleTemplateDirectoryPage onBack={() => setPage('students')}
-      onCreate={() => { setReturnTo('templates'); setPage('createTemplate'); }}
       onEdit={(id) => { setTemplateId(id); setReturnTo('templates'); setPage('editTemplate'); }} />;
   }
   if (user.role === 'coordinator' && (page === 'createTemplate' || page === 'editTemplate')) {
@@ -104,8 +103,7 @@ function AppRoutes() {
     return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (['admin', 'coordinator', 'advisor'].includes(user.role) && page === 'students') {
-    return <StudentDirectoryPage key={user.id} onCreateTemplate={() => { setReturnTo('students'); setPage('createTemplate'); }}
-      onManageTemplates={() => setPage('templates')}
+    return <StudentDirectoryPage key={user.id}
       onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
       onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;
   }
