@@ -50,10 +50,11 @@ export function CataloguePage() {
     return () => { controller.cancelled = true; };
   }, [showsTable, queryKey]);
 
-  function goTo(next) {
+  function goTo(next, preserveNotice = false) {
     setView(next);
     setPage(1);
     setError('');
+    if (!preserveNotice) setNotice('');
   }
   function updateFilter(key, value) {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -68,7 +69,6 @@ export function CataloguePage() {
       offeringSeason: course.offeringSeasons?.[0] || 'winter',
       prerequisites: course.prerequisites?.map((item) => item.code).join(', ') || '',
     });
-    setNotice('');
     goTo('form');
   }
   function reset() { setEditingId(''); setForm(blank); }
@@ -89,7 +89,7 @@ export function CataloguePage() {
       setNotice(editingId ? 'Course updated.' : 'Course created.');
       reset();
       setReload((key) => key + 1);
-      goTo('all');
+      goTo('all', true);
     } catch (requestError) { setError(requestError.message); }
   }
   async function remove(course) {
@@ -110,7 +110,7 @@ export function CataloguePage() {
       setNotice(`${data.rows} course rows imported successfully.`);
       setFile(null);
       setReload((key) => key + 1);
-      goTo('all');
+      goTo('all', true);
     } catch (requestError) { setError(requestError.message); } finally { setImporting(false); }
   }
 
