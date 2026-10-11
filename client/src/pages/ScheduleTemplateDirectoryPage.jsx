@@ -7,7 +7,7 @@ import './ScheduleTemplatePage.css';
 export function ScheduleTemplateDirectoryPage({ onBack, onCreate, onEdit }) {
   const { filters, options, templates, loading, error, setFilter, clearFilters, refresh } = useTemplateDirectory();
   return <div className="template-page"><Navbar /><main className="template-main">
-    <BackLink onClick={onBack} />
+    <BackLink label="student directory" onClick={onBack} />
     <header className="template-header">
       <span className="badge badge-cloud">Normal students · Coordinator</span>
       <h1>Schedule <span className="coral-text">templates</span></h1>

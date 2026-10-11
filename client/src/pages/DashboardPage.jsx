@@ -1,23 +1,14 @@
 import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
 import { ProfileContent } from "../components/ProfileContent.jsx";
-import { StudentDirectoryPage } from "./StudentDirectoryPage.jsx";
-import { AdvisingStudentDirectoryPage } from "./AdvisingStudentDirectoryPage.jsx";
 import "./ProfilePage.css";
 
-export function DashboardPage({ onCreateTemplate, onManageTemplates, onAssignGroup, onViewSchedule, onSelectAdvisingStudent }) {
+// Home page for every role: the signed-in user's profile. Staff reach the student
+// directory from its own page (#students) in the nav bar.
+export function DashboardPage() {
   const { user } = useAuth();
 
   if (!user) return null;
-
-  if (['admin', 'coordinator', 'advisor'].includes(user.role)) {
-    return <StudentDirectoryPage onCreateTemplate={onCreateTemplate} onManageTemplates={onManageTemplates}
-      onAssignGroup={onAssignGroup} onViewSchedule={onViewSchedule} />;
-  }
-
-  if (user.role === "advisor") {
-    return <AdvisingStudentDirectoryPage onSelectStudent={onSelectAdvisingStudent} />;
-  }
 
   return (
     <div className="profile-page">

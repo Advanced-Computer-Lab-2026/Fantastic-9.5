@@ -11,7 +11,7 @@ export function GroupAssignmentPage({ studentId, onBack }) {
   return <div className="template-page">
     <Navbar />
     <main className="template-main">
-      <BackLink disabled={saving} onClick={onBack} />
+      <BackLink label="student directory" disabled={saving} onClick={onBack} />
       <header className="template-header">
         <span className="badge badge-mint">Coordinator</span>
         <h1>Assign a <span className="coral-text">study group</span></h1>

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
-import { ProfilePage } from './pages/ProfilePage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
+import { StudentDirectoryPage } from './pages/StudentDirectoryPage.jsx';
 import { ScheduleTemplatePage } from './pages/ScheduleTemplatePage.jsx';
 import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectoryPage.jsx';
 import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
@@ -17,11 +17,10 @@ import { TermsPage } from './pages/TermsPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
 import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
 import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
-import { AdvisingStudentDirectoryPage } from './pages/AdvisingStudentDirectoryPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
-const pages = { profile: ProfilePage, notifications: NotificationsPage };
+const pages = { notifications: NotificationsPage };
 
 function setPage(page) {
   window.location.hash = page === 'dashboard' ? 'home' : page;
@@ -53,8 +52,7 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
-  // Students' profile is the dashboard itself, so #profile only exists for staff.
-  const Page = page === 'profile' && user.role === 'student' ? null : pages[page];
+  const Page = pages[page];
   if (Page) return <Page key={user.id} />;
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} />;
   if (user.role === 'admin' && page === 'catalogue') return <CataloguePage key={user.id} />;
@@ -62,7 +60,8 @@ function AppRoutes() {
     || (['advisor', 'coordinator'].includes(user.role) && page.startsWith('academicHistory/'))) {
     const historyStudentId = user.role === 'student' ? user.id : page.slice('academicHistory/'.length);
     return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
-      backLabel={user.role === 'student' ? 'dashboard' : 'students'} onBack={() => setPage('dashboard')} />;
+      backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
+      onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
   }
   if (user.role === 'coordinator' && page === 'advisors') {
     return <AdvisorManagementPage key={user.id} />;
@@ -80,13 +79,13 @@ function AppRoutes() {
     return <SwapGroupsPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role !== 'student' && page === 'studentSchedule' && studentId) {
-    return <StudentSchedulePage key={studentId} studentId={studentId} backLabel="student directory" onBack={() => setPage('dashboard')} />;
+    return <StudentSchedulePage key={studentId} studentId={studentId} backLabel="student directory" onBack={() => setPage('students')} />;
   }
   if (user.role === 'coordinator' && page === 'assignGroup') {
-    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={() => setPage('dashboard')} />;
+    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={() => setPage('students')} />;
   }
   if (user.role === 'coordinator' && page === 'templates') {
-    return <ScheduleTemplateDirectoryPage onBack={() => setPage('dashboard')}
+    return <ScheduleTemplateDirectoryPage onBack={() => setPage('students')}
       onCreate={() => { setReturnTo('templates'); setPage('createTemplate'); }}
       onEdit={(id) => { setTemplateId(id); setReturnTo('templates'); setPage('editTemplate'); }} />;
   }
@@ -98,13 +97,13 @@ function AppRoutes() {
   if (user.role === 'admin' && page === 'courseOfferings') {
     return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
-  if ((user.role === 'advisor' || user.role === 'coordinator') && page === 'advisingStudents') {
-    return <AdvisingStudentDirectoryPage onBack={() => setPage('dashboard')} />;
+  if (['admin', 'coordinator', 'advisor'].includes(user.role) && page === 'students') {
+    return <StudentDirectoryPage key={user.id} onCreateTemplate={() => { setReturnTo('students'); setPage('createTemplate'); }}
+      onManageTemplates={() => setPage('templates')}
+      onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
+      onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;
   }
-  return <DashboardPage key={user.id} onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
-    onManageTemplates={() => setPage('templates')}
-    onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
-    onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;
+  return <DashboardPage key={user.id} />;
 }
 
 export default function App() {

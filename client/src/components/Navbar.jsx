@@ -7,19 +7,20 @@ import './Navbar.css';
 // The same links are shown on every page (the current one is highlighted), so the bar never
 // shifts while moving around. Each role sees only the pages it may open.
 const COMMON_LINKS = [{ page: 'home', label: 'Dashboard' }];
-const ACCOUNT_LINKS = [{ page: 'profile', label: 'My profile' }];
+const STUDENT_DIRECTORY_LINK = { page: 'students', label: 'Student directory' };
 const ROLE_LINKS = {
   admin: [
+    STUDENT_DIRECTORY_LINK,
     { page: 'terms', label: 'Terms' },
     { page: 'catalogue', label: 'Catalogue' },
     { page: 'courseOfferings', label: 'Course offerings' },
   ],
   coordinator: [
-    { page: 'advisingStudents', label: 'Advising students' },
+    STUDENT_DIRECTORY_LINK,
     { page: 'templates', label: 'Templates' },
     { page: 'advisors', label: 'Advisors' },
   ],
-  advisor: [{ page: 'advisingStudents', label: 'Advising students' }],
+  advisor: [STUDENT_DIRECTORY_LINK],
 };
 const STUDENT_LINKS = {
   normal: [{ page: 'schedule', label: 'My schedule' }, { page: 'swapGroups', label: 'Swap groups' }],
@@ -74,12 +75,12 @@ export function Navbar() {
   const roleLinks = user.role === 'student'
     ? STUDENT_LINKS[user.profile?.studentType] || []
     : ROLE_LINKS[user.role] || [];
-  // Students see their profile on the dashboard, so only staff get a separate profile link.
-  const links = [...COMMON_LINKS, ...roleLinks, ...(user.role === 'student' ? [] : ACCOUNT_LINKS)];
+  // The profile is part of the dashboard for every role, so it has no link of its own.
+  const links = [...COMMON_LINKS, ...roleLinks];
   // Sub-pages (e.g. academicHistory/<id>, editTemplate) keep their parent link highlighted.
   const isCurrent = (target) => page === target || page.startsWith(`${target}/`)
     || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(page))
-    || (target === 'home' && ['assignGroup', 'studentSchedule'].includes(page));
+    || (target === 'students' && ['assignGroup', 'studentSchedule'].includes(page));
   // Following a link to the page already open does not change the hash, so close explicitly.
   const closeOnLinkClick = (event) => {
     if (event.target.closest('a')) setOpenPage(null);

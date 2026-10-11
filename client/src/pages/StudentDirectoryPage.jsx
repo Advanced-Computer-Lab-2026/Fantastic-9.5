@@ -96,6 +96,7 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
     <div className="dashboard-container student-directory-page">
       <Navbar />
       <main className="directory-main">
+        {!selectedUserId && view !== "results" && <BackLink href="#home" />}
         <header className="directory-header">
           <div>
             <span className="badge badge-mint">{roleLabel}</span>
@@ -104,7 +105,7 @@ export function StudentDirectoryPage({ onCreateTemplate, onManageTemplates, onAs
           </div>
           {!selectedStudent && (
             <div className="directory-header-actions">
-              {view !== "all" && <span className="directory-count">{students.length} students</span>}
+              {view === "search" || view === "results" ? <span className="directory-count">{students.length} students</span> : null}
               {view === "search" && user?.role === 'coordinator' && (
                 <>
                   <a href="#advisors" className="btn-ghost directory-page-link">Manage advisors</a>
