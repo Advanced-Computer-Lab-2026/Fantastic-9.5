@@ -76,7 +76,8 @@ function matchesFilters(row, filters) {
 		&& (!filters.academicStanding || row.academicStanding === filters.academicStanding)
 		&& (!filters.workflowStatus || row.workflowStatus === filters.workflowStatus)
 		&& (!filters.blockingStep || row.blockingStep === filters.blockingStep)
-		&& (!filters.accountStatus || (row.isActive ? 'active' : 'inactive') === filters.accountStatus);
+		&& (!filters.accountStatus || (row.isActive ? 'active' : 'inactive') === filters.accountStatus)
+		&& (!filters.advisingReason || row.advisingReason === filters.advisingReason);
 }
 
 async function findStudentRow(userId) {
@@ -130,6 +131,7 @@ export async function listStudents(filters = {}, actor) {
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
 			semesters: [...new Set(allStudents.map((student) => student.currentSemester))].sort((a, b) => a - b),
+			advisingReasons: [...new Set(allStudents.map((student) => student.advisingReason).filter(Boolean))].sort(),
 		},
 		currentTerm: term ? {
 			id: String(term._id),

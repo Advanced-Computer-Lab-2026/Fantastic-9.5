@@ -65,6 +65,7 @@ export async function listStudents(req, res) {
 		workflowStatus: optionalEnum(req.query.workflowStatus, 'Workflow status', workflowStatuses),
 		blockingStep: optionalEnum(req.query.blockingStep, 'Blocking step', blockingSteps),
 		accountStatus: optionalEnum(req.query.accountStatus, 'Account status', ['active', 'inactive']),
+		advisingReason: optionalEnum(req.query.advisingReason, 'Advising reason', ADVISING_REASONS),
 	};
 
 	if (filters.assignedAdvisor && !mongoose.isValidObjectId(filters.assignedAdvisor)) {
