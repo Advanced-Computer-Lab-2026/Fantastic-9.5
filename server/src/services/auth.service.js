@@ -3,6 +3,7 @@ import { User } from '../models/User.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { PasswordResetOtp } from '../models/PasswordResetOtp.js';
+import { deliverToDevMailbox } from './devMailbox.service.js';
 import { signSessionToken, findActiveUser } from './session.service.js';
 import {
   UnauthorizedError,
@@ -67,10 +68,16 @@ export async function requestPasswordReset(email) {
     expiresAt,
   });
 
-  // Return message and OTP (for dev/local testing feedback)
+  await deliverToDevMailbox({
+    to: user.email,
+    userId: user._id,
+    kind: 'password_reset_otp',
+    subject: 'Your GUC password reset code',
+    text: `Your one-time password is ${otpCode}. It expires in 10 minutes. If you did not request it, ignore this message.`,
+  });
+
   return {
     message: `OTP code sent to ${user.email}.`,
-    otp: otpCode,
   };
 }
 

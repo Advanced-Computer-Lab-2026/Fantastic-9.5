@@ -1,0 +1,16 @@
+.mailbox-login-page { min-height: 100vh; padding: 40px 24px var(--space-8); }
+.mailbox-login-main { max-width: 480px; margin: 0 auto; }
+.mailbox-login-card { margin-top: var(--space-5); display: grid; gap: var(--space-4); }
+.mailbox-login-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--radius-btn);
+  background: var(--butter); color: var(--ink); }
+.mailbox-login-card h1 { font-size: 30px; overflow-wrap: anywhere; }
+.mailbox-login-account { font-family: var(--font-mono); font-size: 13px; letter-spacing: .04em; color: var(--muted);
+  overflow-wrap: anywhere; margin-top: calc(var(--space-2) * -1); }
+.mailbox-login-hint { color: var(--muted); font-size: 14px; }
+.mailbox-login-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.mailbox-login-field .form-input { width: 100%; }
+.mailbox-login-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); }
+@media (max-width: 640px) {
+  .mailbox-login-page { padding-top: 24px; }
+  .mailbox-login-actions > * { flex: 1 1 100%; }
+}

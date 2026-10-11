@@ -14,6 +14,7 @@ import scheduleRoutes from "./routes/schedule.routes.js";
 import preferenceRoutes from "./routes/preference.routes.js";
 import walletRoutes from "./routes/wallet.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import devMailboxRoutes from "./routes/devMailbox.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -36,6 +37,7 @@ app.use("/api/schedules", scheduleRoutes);
 app.use("/api/preferences", preferenceRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/dev-mailbox", devMailboxRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
