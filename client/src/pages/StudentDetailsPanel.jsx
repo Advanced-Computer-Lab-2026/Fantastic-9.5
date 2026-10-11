@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
+import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
+import { StudentPreferencesSection } from '../components/StudentPreferencesSection.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
 function formatDate(value) {
@@ -7,6 +11,14 @@ function formatDate(value) {
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? "Not recorded" : date.toLocaleString();
 }
+
+const DETAIL_TABS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'schedule', label: 'Schedule' },
+  { id: 'planning', label: 'Planning' },
+  { id: 'history', label: 'Academic history' },
+  { id: 'advisors', label: 'Advisors' },
+];
 
 function DetailItem({ label, children }) {
   return (
@@ -32,6 +44,8 @@ export function StudentDetailsPanel({
   onRefresh,
 }) {
   const { user } = useAuth();
+  // In-page section; resets to Profile when a different student is opened (the panel remounts).
+  const [tab, setTab] = useState('profile');
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
@@ -54,6 +68,11 @@ export function StudentDetailsPanel({
   if (!student) return null;
 
   const scheduleEntries = student.scheduleDetails?.entries ?? [];
+  // Advisors and coordinators open advising students' history and transcript on its own page.
+  const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising';
+
+  // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
+  const visibleTabs = DETAIL_TABS.filter((item) => item.id !== 'planning' || canOpenAcademicHistory);
 
   return (
     <section className="student-detail-view">
@@ -72,11 +91,13 @@ export function StudentDetailsPanel({
         </span>
       </header>
 
-      {user?.role === 'coordinator' && student.studentType === 'advising' && <AdvisorAssignmentForm
+      <SectionTabs label="Student detail sections" tabs={visibleTabs} active={tab} onChange={setTab} />
+
+      {tab === 'advisors' && user?.role === 'coordinator' && student.studentType === 'advising' && <AdvisorAssignmentForm
         key={student.userId} student={student} onAssigned={onAdvisorAssigned} onRefreshStudent={onRefresh} />}
 
-      <div className="student-detail-grid">
-        <section className="card student-detail-section">
+      <div className="student-detail-grid student-detail-grid-single">
+        {tab === 'profile' && <section className="card student-detail-section">
           <h3>Academic profile</h3>
           <div className="student-detail-items">
             <DetailItem label="Student ID">{student.studentId}</DetailItem>
@@ -112,9 +133,9 @@ export function StudentDetailsPanel({
               {formatDate(student.profileCreatedAt)}
             </DetailItem>
           </div>
-        </section>
+        </section>}
 
-        <section className="card student-detail-section">
+        {tab === 'schedule' && <section className="card student-detail-section">
           <h3>Scheduling workflow</h3>
           <div className="student-detail-actions">
             <button type="button" className="btn-ghost" onClick={onViewSchedule}>View weekly schedule</button>
@@ -154,7 +175,7 @@ export function StudentDetailsPanel({
             <div className="student-detail-list">
               <h4>Scheduled courses</h4>
               {scheduleEntries.map((entry) => (
-                <div className="student-history-row" key={entry.offering?._id ?? entry.offering}>
+                <div className="student-history-row student-history-course" key={entry.offering?._id ?? entry.offering}>
                   <strong>{entry.offering?.course?.code ?? "Course"}</strong>
                   <span>
                     {entry.offering?.course?.name ??
@@ -164,18 +185,17 @@ export function StudentDetailsPanel({
               ))}
             </div>
           )}
-        </section>
+        </section>}
 
-        <section className="card student-detail-section">
+        {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
+        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
+
+        {tab === 'history' && <section className="card student-detail-section">
           <h3>Academic history</h3>
-          {['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising' &&
-            <a className="btn-primary directory-page-link" href={`#academicHistory/${student.userId}`}>
-              Academic history & transcript
-            </a>}
           {student.courseRecords.length ? (
             <div className="student-history-scroll" tabIndex={0} role="region" aria-label="Academic history records">
             {student.courseRecords.map((record) => (
-              <div className="student-history-row" key={record._id}>
+              <div className="student-history-row student-history-course" key={record._id}>
                 <strong>{record.course?.code ?? "Course"}</strong>
                 <span>
                   {record.course?.name ?? "Course details unavailable"} ·{" "}
@@ -191,9 +211,16 @@ export function StudentDetailsPanel({
           ) : (
             <p className="student-muted">No academic records are available.</p>
           )}
-        </section>
+          {canOpenAcademicHistory && (
+            <div className="student-detail-footer">
+              <a className="btn-primary directory-page-link" href={`#academicHistory/${student.userId}`}>
+                Academic history & transcript
+              </a>
+            </div>
+          )}
+        </section>}
 
-        <section className="card student-detail-section">
+        {tab === 'advisors' && <section className="card student-detail-section">
           <h3>Advisor history</h3>
           {student.advisorHistory.length ? (
             student.advisorHistory.map((assignment) => (
@@ -215,10 +242,10 @@ export function StudentDetailsPanel({
               No advisor assignments are recorded.
             </p>
           )}
-        </section>
+        </section>}
       </div>
 
-      {isAdmin && (
+      {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">
           <div>
             <h3>Account access</h3>
