@@ -20,11 +20,6 @@
 .template-slot-grid { display: grid; gap: 12px; margin-top: 16px; }
 .template-slot-grid .form-group { margin: 0; }
 .template-preview > .alert-error { margin-top: 16px; }
-.template-week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
-.template-day { border: 1px solid var(--cloud); border-radius: var(--radius-input); padding: 14px; min-width: 0; }
-.template-day h3 { font-family: var(--font-ui); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: capitalize; margin-bottom: 10px; }
-.template-meeting { display: flex; flex-direction: column; border-top: 1px solid var(--stone); padding: 10px 0; font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.template-meeting span { color: var(--slate); }
 .template-actions { margin: 24px 0; }
 .template-actions p { color: var(--slate); font-size: 14px; }
 .template-confirmation { display: grid; gap: 14px; justify-items: start; }
@@ -40,12 +35,12 @@
 .template-list-summary { display: flex; flex-direction: column; gap: 4px; margin-right: auto; }
 .template-list-summary > span { color: var(--slate); font-size: 13px; }
 @media (max-width: 900px) {
-  .template-details-grid, .template-week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .template-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .template-page { padding: 24px 16px var(--space-8); }
   .template-header h1 { font-size: 36px; }
-  .template-details-grid, .template-week { grid-template-columns: minmax(0, 1fr); }
+  .template-details-grid { grid-template-columns: minmax(0, 1fr); }
   .template-course-toggle { flex-wrap: wrap; }
   .template-course-toggle .badge { margin-left: 30px; }
   .template-actions { flex-direction: column; align-items: stretch; }

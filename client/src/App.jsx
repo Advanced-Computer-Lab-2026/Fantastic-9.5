@@ -53,7 +53,8 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
-  const Page = pages[page];
+  // Students' profile is the dashboard itself, so #profile only exists for staff.
+  const Page = page === 'profile' && user.role === 'student' ? null : pages[page];
   if (Page) return <Page key={user.id} />;
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} />;
   if (user.role === 'admin' && page === 'catalogue') return <CataloguePage key={user.id} />;
@@ -103,9 +104,7 @@ function AppRoutes() {
   return <DashboardPage key={user.id} onCreateTemplate={() => { setReturnTo('dashboard'); setPage('createTemplate'); }}
     onManageTemplates={() => setPage('templates')}
     onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
-    onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }}
-    onSchedule={() => setPage('schedule')} onSwapGroups={() => setPage('swapGroups')}
-    onPreferences={() => setPage('preferences')} onWallet={() => setPage('wallet')} />;
+    onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;
 }
 
 export default function App() {

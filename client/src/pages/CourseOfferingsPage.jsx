@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { deleteCourseOffering, deleteCourseOfferingSlot, fetchCourseOffering, fetchCourseOfferings, updateCourseOffering, updateCourseOfferingPublication, updateCourseOfferingSlot } from '../api/courseOfferingsApi'
 import { BackLink } from '../components/BackLink.jsx'
 import { Navbar } from '../components/Navbar.jsx'
+import { SectionTabs } from '../components/SectionTabs.jsx'
 import './CourseOfferingsPage.css'
+
+const TABS = [
+  { id: 'search', label: 'Search offerings' },
+  { id: 'all', label: 'All offerings' },
+]
 
 export function CourseOfferingsPage({ onBack }) {
   const [offerings, setOfferings] = useState([])
@@ -11,7 +17,9 @@ export function CourseOfferingsPage({ onBack }) {
   const [term, setTerm] = useState('Fall')
   const [status, setStatus] = useState('published')
   const [search, setSearch] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
+  // Sections: 'search' (filters) -> 'results' (list + details), and 'all' (unfiltered list + details).
+  const [view, setView] = useState('search')
+  const [loadedKey, setLoadedKey] = useState('')
   const [error, setError] = useState('')
   const [editingOffering, setEditingOffering] = useState(false)
   const [offeringForm, setOfferingForm] = useState(null)
@@ -19,22 +27,38 @@ export function CourseOfferingsPage({ onBack }) {
   const [actionMessage, setActionMessage] = useState('')
   const selectedOfferingId = selectedOffering?.id
 
+  const showsList = view !== 'search'
+  const listKey = view === 'all' ? 'all' : JSON.stringify({ academicYear, term, status })
+  const isLoading = showsList && loadedKey !== listKey
+
   useEffect(() => {
+    if (!showsList) return undefined
     let isCurrent = true
-    const filters = { academicYear, term }
-    if (status !== 'all') filters.publicationStatus = status
+    const filters = {}
+    if (listKey !== 'all') {
+      const active = JSON.parse(listKey)
+      filters.academicYear = active.academicYear
+      filters.term = active.term
+      if (active.status !== 'all') filters.publicationStatus = active.status
+    }
 
     fetchCourseOfferings(filters)
       .then((data) => {
         if (!isCurrent) return
         setOfferings(data)
+        setError('')
         setSelectedOffering((current) => current && data.some((item) => item.id === current.id) ? current : data[0] || null)
+        setLoadedKey(listKey)
       })
-      .catch((requestError) => isCurrent && setError(requestError.message))
-      .finally(() => isCurrent && setIsLoading(false))
+      .catch((requestError) => {
+        if (!isCurrent) return
+        setError(requestError.message)
+        setOfferings([])
+        setLoadedKey(listKey)
+      })
 
     return () => { isCurrent = false }
-  }, [academicYear, term, status])
+  }, [showsList, listKey])
 
   useEffect(() => {
     if (!selectedOfferingId) return undefined
@@ -46,10 +70,10 @@ export function CourseOfferingsPage({ onBack }) {
   }, [selectedOfferingId])
 
   const visibleOfferings = useMemo(() => {
-    const query = search.trim().toLowerCase()
+    const query = view === 'results' ? search.trim().toLowerCase() : ''
     if (!query) return offerings
     return offerings.filter(({ course }) => `${course.code} ${course.name}`.toLowerCase().includes(query))
-  }, [offerings, search])
+  }, [offerings, search, view])
 
   const beginOfferingEdit = () => {
     setActionMessage('')
@@ -157,18 +181,24 @@ export function CourseOfferingsPage({ onBack }) {
         </div>
       </header>
 
-      <section className="toolbar" aria-label="Course offering filters">
+      <SectionTabs label="Course offering sections" tabs={TABS} active={view === 'results' ? 'search' : view}
+        onChange={(next) => { setView(next); setActionMessage(''); setError('') }} />
+
+      {view === 'search' && <section className="toolbar" aria-label="Course offering filters">
         <label>Academic year<select value={academicYear} onChange={(event) => setAcademicYear(event.target.value)}><option value="2026/2027">2026/2027</option><option value="2027/2028">2027/2028</option></select></label>
         <label>Term<select value={term} onChange={(event) => setTerm(event.target.value)}><option value="Fall">Fall</option><option value="Spring">Spring</option><option value="Winter">Winter</option></select></label>
         <label>Publication<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="published">Published only</option><option value="unpublished">Unpublished only</option><option value="all">All statuses</option></select></label>
         <label className="search-field">Search course<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Code or title" /></label>
-      </section>
+        <div className="toolbar-actions"><button className="btn-primary" type="button" onClick={() => setView('results')}>Show</button></div>
+      </section>}
 
       {error && <div className="alert" role="alert">{error}</div>}
 
-      <div className="workspace-grid">
+      {view === 'results' && <BackLink label="search" onClick={() => setView('search')} />}
+
+      {showsList && <div className="workspace-grid">
         <section className="list-panel" aria-labelledby="offering-list-title">
-          <div className="panel-heading"><div><p className="eyebrow">{academicYear} / {term}</p><h2 id="offering-list-title">Available offerings</h2></div><span className="count-pill">{visibleOfferings.length}</span></div>
+          <div className="panel-heading"><div>{view !== 'all' && <p className="eyebrow">{academicYear} / {term}</p>}<h2 id="offering-list-title">{view === 'all' ? 'All offerings' : 'Available offerings'}</h2></div><span className="count-pill">{visibleOfferings.length}</span></div>
           {isLoading ? <p className="state-message">Loading offerings...</p> : visibleOfferings.length === 0 ? <p className="state-message">No offerings match these filters.</p> : <div className="offering-list">{visibleOfferings.map((offering) => <button className={`offering-row ${selectedOffering?.id === offering.id ? 'selected' : ''}`} key={offering.id} onClick={() => setSelectedOffering(offering)} type="button"><span><strong>{offering.course.code}</strong><small>{offering.course.name}</small></span><span className={`publication ${offering.publicationStatus}`}>{offering.publicationStatus}</span></button>)}</div>}
         </section>
 
@@ -184,7 +214,7 @@ export function CourseOfferingsPage({ onBack }) {
             {selectedOffering.publicationStatus !== 'published' && <div className="warning">This offering is unpublished and cannot be used for scheduling.</div>}
           </>}
         </section>
-      </div>
+      </div>}
     </main>
     </>
   )

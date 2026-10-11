@@ -1,6 +1,7 @@
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
 import { RegisteredCoursesList } from '../components/RegisteredCoursesList.jsx';
 import { CourseDetailsCard } from '../components/CourseDetailsCard.jsx';
@@ -13,6 +14,8 @@ import './StudentSchedulePage.css';
 
 const statusBadge = { 'Schedule Assigned': 'badge-mint', Processed: 'badge-mint', 'Ready for Student Review': 'badge-butter' };
 
+const TABS = [{ id: 'week', label: 'Weekly schedule' }, { id: 'courses', label: 'Registered courses' }];
+
 function SummaryItem({ label, children }) {
   return <div className="schedule-summary-item"><span className="form-label">{label}</span><p>{children}</p></div>;
 }
@@ -22,6 +25,7 @@ function SummaryItem({ label, children }) {
 export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', onBack }) {
   const { data, meetings, loading, error, refresh } = useStudentSchedule(studentId);
   const [selectedId, setSelectedId] = useState('');
+  const [tab, setTab] = useState('week');
   const own = !studentId;
   const student = data?.student;
   const schedule = data?.schedule;
@@ -66,10 +70,12 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
           <h2>No schedule to show</h2>
           <p className="template-empty">{data.message}</p>
         </section> : <>
+          <SectionTabs label="Schedule sections" tabs={TABS} active={tab} onChange={setTab} />
           {data.canExport && <ScheduleExportActions student={student} term={data.term} schedule={schedule} />}
           {own && !data.canExport && <p className="schedule-note no-print" role="status">
             You can download or print your schedule once it is processed.</p>}
-          <section className="card template-preview schedule-week" aria-label="Weekly schedule">
+          {/* Hidden, not unmounted, so the calendar still prints from the other tab. */}
+          <section className="card template-preview schedule-week schedule-print-keep" aria-label="Weekly schedule" hidden={tab !== 'week'}>
             <div className="template-section-heading">
               <h2>Week at a glance</h2>
               <button type="button" className="btn-ghost no-print" onClick={refresh}>Refresh</button>
@@ -84,11 +90,11 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
           {data.canExport && <section className="print-only" aria-hidden="true">
             <ScheduleCourseTable courses={schedule.courses} totalCreditHours={schedule.totalCreditHours} />
           </section>}
-          <div className={`schedule-courses no-print${selectedCourse ? ' schedule-courses-open' : ''}`}>
+          {tab === 'courses' && <div className={`schedule-courses no-print${selectedCourse ? ' schedule-courses-open' : ''}`}>
             <RegisteredCoursesList courses={schedule.courses} totalCreditHours={schedule.totalCreditHours}
               selectedId={selectedId} onSelect={setSelectedId} />
             {selectedCourse && <CourseDetailsCard course={selectedCourse} onClose={() => setSelectedId('')} />}
-          </div>
+          </div>}
         </>}
       </>}
     </main>

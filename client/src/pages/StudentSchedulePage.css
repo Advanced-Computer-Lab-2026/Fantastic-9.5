@@ -2,8 +2,6 @@
 .schedule-summary-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .schedule-summary-item p { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .schedule-note { background: var(--blush); border: 1px solid var(--stone); border-radius: var(--radius-input); padding: 12px 16px; font-size: 14px; margin: 12px 0 0; }
-.week-day-off { background: var(--blush); }
-.week-day-off h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 /* #32 registered courses beside #33 course details */
 .schedule-courses { display: grid; gap: 20px; align-items: start; }
@@ -53,8 +51,11 @@
   .schedule-page .template-main { max-width: none; }
   .schedule-page .card { box-shadow: none; border: 0; padding: 0; margin: 12px 0; }
   .schedule-page .schedule-week h2 { font-size: 16px; margin-bottom: 0; }
-  .schedule-page .template-week { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-  .schedule-page .template-day { padding: 8px; break-inside: avoid; }
-  .schedule-page .template-meeting { font-size: 10px; padding: 6px 0; }
+  .schedule-page .timetable { break-inside: avoid; }
   .schedule-page .print-only, .schedule-print-table tr { break-inside: avoid; }
+}
+
+/* The calendar stays in the page (hidden) on the other tab, but must still be printed. */
+@media print {
+  .schedule-print-keep[hidden] { display: block; }
 }

@@ -74,7 +74,8 @@ export function Navbar() {
   const roleLinks = user.role === 'student'
     ? STUDENT_LINKS[user.profile?.studentType] || []
     : ROLE_LINKS[user.role] || [];
-  const links = [...COMMON_LINKS, ...roleLinks, ...ACCOUNT_LINKS];
+  // Students see their profile on the dashboard, so only staff get a separate profile link.
+  const links = [...COMMON_LINKS, ...roleLinks, ...(user.role === 'student' ? [] : ACCOUNT_LINKS)];
   // Sub-pages (e.g. academicHistory/<id>, editTemplate) keep their parent link highlighted.
   const isCurrent = (target) => page === target || page.startsWith(`${target}/`)
     || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(page))

@@ -24,6 +24,7 @@ export function StudentDetailsPanel({
   isAdmin,
   updating,
   onBack,
+  backLabel = "results",
   onToggleAccount,
   onAssignGroup,
   onViewSchedule,
@@ -34,7 +35,7 @@ export function StudentDetailsPanel({
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
-        <BackLink label="students" onClick={onBack} />
+        <BackLink label={backLabel} onClick={onBack} />
         Loading student details...
       </section>
     );
@@ -42,7 +43,7 @@ export function StudentDetailsPanel({
   if (error) {
     return (
       <section className="card student-detail-state">
-        <BackLink label="students" onClick={onBack} />
+        <BackLink label={backLabel} onClick={onBack} />
         <p className="alert-error" role="alert">
           {error}
         </p>
@@ -56,7 +57,7 @@ export function StudentDetailsPanel({
 
   return (
     <section className="student-detail-view">
-      <BackLink label="students" onClick={onBack} />
+      <BackLink label={backLabel} onClick={onBack} />
 
       <header className="student-detail-heading">
         <div>

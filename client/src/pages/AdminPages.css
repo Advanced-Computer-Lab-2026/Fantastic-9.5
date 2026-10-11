@@ -22,3 +22,4 @@
 .btn-danger { border: 1px solid var(--coral); border-radius: var(--radius-pill); color: var(--coral); background: transparent; cursor: pointer; }
 .pagination { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 20px; }
 @media (max-width: 760px) { .admin-heading { align-items: start; flex-direction: column; } .admin-form, .catalogue-filters { grid-template-columns: 1fr; } .admin-form .form-group:last-of-type { grid-column: auto; } }
+.catalogue-filters-card { padding: 0 0 20px; }
