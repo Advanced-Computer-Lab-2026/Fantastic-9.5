@@ -249,6 +249,13 @@
   color: var(--navy);
 }
 
+/* Long record lists scroll inside the card instead of stretching the page. */
+.student-history-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
 .student-account-control {
   display: flex;
   align-items: center;

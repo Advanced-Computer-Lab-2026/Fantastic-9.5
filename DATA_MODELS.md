@@ -94,6 +94,10 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 `user`, `otpHash` (`select: false`), `expiresAt`, `attempts`, `usedAt`, `createdAt`.
 - Store only a bcrypt hash. A TTL index deletes the document after `expiresAt`. Delete a user's older OTPs before issuing a new one (#2).
 
+### `ReceivedEmail`
+`toEmail` (lowercase), `user` (optional `User` ref), `kind` (`password_reset_otp` | `other`), `subject`, `body`, `expiresAt`, `createdAt`.
+- Readable copy of an email sent to an address, shown on the public dev `#mailbox` page; written only when `NODE_ENV` is not `production`. A TTL index deletes it after `expiresAt` (24 h). Indexed on `(toEmail, createdAt)`.
+
 ## Not models
 
 Workflow status and blocking step (#6), remaining capacity, academic history and transcripts (#54, #55), and the CSV import (#128) are computed in services. Transcript PDF files (#56) are rendered in the browser from authenticated transcript responses, without persisting a document.

@@ -5,7 +5,7 @@ import './AdvisorManagementPage.css';
 
 export function AdvisorManagementPage() {
   const { email, validEmail, advisor, loading, error, saveError, notice, saving,
-    emailNotification, retryingEmail, changeEmail, refresh, changeMembership, retryEmail } = useAdvisorManagement();
+    notification, changeEmail, refresh, changeMembership } = useAdvisorManagement();
 
   function handleMembershipChange() {
     if (advisor.isInAdvisingSystem && !window.confirm(
@@ -46,13 +46,8 @@ export function AdvisorManagementPage() {
             <button type="button" className="btn-ghost" onClick={refresh} disabled={loading || saving}>Look up again</button>
           </div>}
           {notice && <p className="advisor-notice" role="status">{notice}</p>}
-          {emailNotification?.status === 'sent' && <p className="advisor-hint" role="status">Email notification sent to {advisor.email}.</p>}
-          {emailNotification?.status === 'failed' && <div className="advisor-feedback" role="alert">
-            <p>{emailNotification.message}</p>
-            <button type="button" className="btn-ghost" onClick={retryEmail} disabled={saving || loading}>
-              {retryingEmail ? 'Sending email…' : 'Retry email'}
-            </button>
-          </div>}
+          {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app and in their mailbox.</p>}
+          {notification?.status === 'failed' && <p className="advisor-hint" role="status">The membership change is saved, but {advisor.fullName} could not be notified.</p>}
 
           {advisor && <section className="advisor-result" aria-labelledby="advisor-name">
             <h2 id="advisor-name">{advisor.fullName}</h2>
@@ -84,7 +79,7 @@ export function AdvisorManagementPage() {
             <div className="advisor-actions">
               <button type="button" className={advisor.isInAdvisingSystem ? 'btn-ghost' : 'btn-primary'}
                 disabled={saving || loading || (!advisor.isInAdvisingSystem && !advisor.isActive)} onClick={handleMembershipChange}>
-                {saving && !retryingEmail ? (advisor.isInAdvisingSystem ? 'Removing advisor…' : 'Adding advisor…')
+                {saving ? (advisor.isInAdvisingSystem ? 'Removing advisor…' : 'Adding advisor…')
                   : advisor.isInAdvisingSystem ? 'Remove advisor' : 'Add advisor'}
               </button>
               <button type="button" className="btn-ghost" onClick={refresh} disabled={saving || loading}>Look up again</button>

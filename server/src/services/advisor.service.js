@@ -1,8 +1,8 @@
-// #11–#13 manage membership for existing advisor accounts and email each change.
+// #11–#13 manage membership for existing advisor accounts and notify them of each change.
 import { User } from '../models/User.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
-import { sendEmail } from './email.service.js';
+import { createNotification } from './notification.service.js';
 
 async function findAdvisor(email, actor) {
   if (actor?.role !== 'coordinator') {
@@ -30,36 +30,21 @@ function advisorDetails(user, profile) {
   };
 }
 
+// #13: the advisor is told in the app. The notification also appears in the dev mailbox
+// as an email, so no real email is sent. Best effort — it must never undo or fail the
+// membership change.
 async function notifyMembership(user, profile) {
   const event = profile.removedAt == null ? 'added' : 'removed';
   const changedAt = new Date(event === 'added' ? profile.addedAt : profile.removedAt).toISOString();
-  const notification = { event, changedAt, status: 'sent' };
-  try {
-    await sendEmail({ to: user.email,
-      subject: `GUC advising system: you have been ${event}`,
-      text: `You have been ${event} ${event === 'added' ? 'to' : 'from'} the GUC advising system.\n\n`
-        + (event === 'removed' ? 'Your previous schedule activity and current student assignments have been preserved.\n\n' : '')
-        + 'If you have questions, contact your Coordinator.',
-      idempotencyKey: `advisor-membership/${profile._id}/${event}/${changedAt}`,
-    });
-  } catch {
-    // Email is an external side effect: never undo a successful membership change.
-    notification.status = 'failed';
-    notification.message = 'The membership change is saved, but the email could not be sent. Retry the email or contact an administrator.';
-  }
-  return { ...advisorDetails(user, profile), emailNotification: notification };
-}
-
-export async function retryMembershipEmail(email, input, actor) {
-  const user = await findAdvisor(email, actor);
-  const { event, changedAt } = input;
-  const profile = await AdvisorProfile.findOne({ user: user._id }).lean();
-  const currentEvent = profile?.removedAt == null ? 'added' : 'removed';
-  const currentDate = profile && (currentEvent === 'added' ? profile.addedAt : profile.removedAt);
-  if (!currentDate || currentEvent !== event || new Date(currentDate).toISOString() !== changedAt) {
-    throw new ConflictError('This advisor’s membership changed. Look up their email again before retrying the email.');
-  }
-  return notifyMembership(user, profile);
+  const title = `GUC advising system: you have been ${event}`;
+  const message = `You have been ${event} ${event === 'added' ? 'to' : 'from'} the GUC advising system.\n\n`
+    + (event === 'removed' ? 'Your previous schedule activity and current student assignments have been preserved.\n\n' : '')
+    + 'If you have questions, contact your Coordinator.';
+  const [result] = await Promise.allSettled([createNotification({ recipient: user._id, title, message })]);
+  return {
+    ...advisorDetails(user, profile),
+    notification: { event, changedAt, status: result.status === 'fulfilled' ? 'sent' : 'failed' },
+  };
 }
 
 export async function lookupAdvisor(email, actor) {
