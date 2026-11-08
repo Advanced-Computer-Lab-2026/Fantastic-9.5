@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createSwapRequestApi, getSwapRequestApi } from '../api/schedulesApi.js';
+import { createSwapRequestApi, getSwapRequestApi, withdrawSwapRequestApi } from '../api/schedulesApi.js';
 
 // #35: whole-schedule swap request state for the signed-in normal student — the
 // read-only current group and schedule, the eligible destination groups and the
@@ -13,6 +13,7 @@ export function useSwapRequest() {
   const [formError, setFormError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -55,6 +56,21 @@ export function useSwapRequest() {
     }
   }
 
+  // #39 withdraws the student's own open request; the list refreshes so
+  // submission becomes possible again and closed requests disappear.
+  async function withdraw() {
+    setWithdrawing(true); setFormError(''); setSuccess('');
+    try {
+      const result = await withdrawSwapRequestApi();
+      setSuccess(result.message || 'Your whole-schedule swap request was withdrawn.');
+      refresh(false);
+    } catch (withdrawError) {
+      setFormError(withdrawError.message);
+    } finally {
+      setWithdrawing(false);
+    }
+  }
+
   const groups = (data?.groups ?? []).map((group) => ({ ...group, _id: group.templateId }));
   const eligibleNumbers = new Set(groups.map((group) => group.groupNumber));
   return {
@@ -62,7 +78,7 @@ export function useSwapRequest() {
     eligibleNumbers,
     preview: groups.find((group) => group._id === previewId) ?? null,
     weekDays: data?.weekDays ?? [],
-    loading, error, formError, success, submitting,
-    refresh, toggle, selectPreview: setPreviewId, submit,
+    loading, error, formError, success, submitting, withdrawing,
+    refresh, toggle, selectPreview: setPreviewId, submit, withdraw,
   };
 }

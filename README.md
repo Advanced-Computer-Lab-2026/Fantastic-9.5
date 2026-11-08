@@ -160,7 +160,8 @@ Normal students choose **Swap groups** in the floating navigation. The page show
 
 - `GET /api/schedules/me/swap-request` returns the current group, the current schedule, the eligible groups and the active request.
 - `POST /api/schedules/me/swap-request` with `{ "groupNumbers": [1, 2] }` submits the request. The server revalidates eligibility, rejects empty, duplicate or repeated selections, enforces only one open request per student (one transaction) and blocks submissions after the swap deadline.
-- An active request is shown read-only on the page until it is no longer open.
+- `DELETE /api/schedules/me/swap-request` withdraws the student's own open request (requirement #39). No client-supplied identifier is accepted; the server checks ownership and the deadline, and the status-conditioned update keeps exactly one valid transition among concurrent withdrawals. Completed, withdrawn or expired requests are explicitly refused. Connected groups, schedules and subjects are never modified.
+- An active request is shown read-only on the page until it is no longer open, with a **Withdraw request** action that asks for confirmation first.
 
 ## Open whole-schedule swap requests (requirement #36)
 
@@ -172,3 +173,12 @@ On the swap page, the **Open swap requests** tab lists every open request from o
 - When nothing is eligible the tab shows an empty state with guidance message instead of an error.
 
 Run `npm test` in `server/` — `tests/swapCandidates.test.js` covers eligible listings, anonymity, group/term/status/code-set filtering and access rules with isolated mocks that never touch the database.
+
+## Completing a whole-schedule swap (requirement #37)
+
+On the **Open swap requests** tab, a normal student completes an eligible request with **Complete swap** after confirming. The swap moves the student into the requester's current group and the requester into the student's group inside one atomic transaction.
+
+- `POST /api/schedules/me/swap-requests/:requestId/complete` revalidates every rule server-side immediately before mutating: the deadline, the request still open, the viewer's group among the desired groups, both schedules processed, same term and exactly the same subject set.
+- The exchange reuses the #30 seat pattern: both students first release the slots they are leaving, then claim the slots they are taking with `assignedCount < capacity` guards, so even fully booked slots can be exchanged. Both `Schedule` documents swap their entries with version-filtered updates and both `StudentProfile.studyGroup` values are exchanged; registered subjects never change.
+- The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
+- The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).

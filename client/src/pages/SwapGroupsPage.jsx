@@ -27,8 +27,8 @@ export function SwapGroupsPage({ onBack }) {
   const [tab, setTab] = useState('request');
   const {
     data, groups, selected, canSubmit, preview, weekDays,
-    loading, error, formError, success, submitting,
-    refresh, toggle, selectPreview, submit,
+    loading, error, formError, success, submitting, withdrawing,
+    refresh, toggle, selectPreview, submit, withdraw,
   } = useSwapRequest();
 
   const deadlinePassed = Boolean(data?.term?.swapDeadline && new Date(data.term.swapDeadline) < new Date());
@@ -53,18 +53,19 @@ export function SwapGroupsPage({ onBack }) {
 
       {tab === 'request' && <SwapRequestSection data={data} groups={groups} selected={selected}
         canSubmit={canSubmit} preview={preview} weekDays={weekDays} loading={loading} error={error}
-        formError={formError} success={success} submitting={submitting} deadlinePassed={deadlinePassed}
-        activeRequest={activeRequest} refresh={refresh} toggle={toggle}
-        selectPreview={selectPreview} submit={submit} />}
+        formError={formError} success={success} submitting={submitting} withdrawing={withdrawing}
+        deadlinePassed={deadlinePassed} activeRequest={activeRequest} refresh={refresh} toggle={toggle}
+        selectPreview={selectPreview} submit={submit} withdraw={withdraw} />}
       {tab === 'open' && <SwapCandidatesSection />}
     </main>
   </div>;
 }
 
 // #35: read-only current group and schedule, multi-select desired groups, submit.
+// #39 adds the withdraw action on the student's own active request.
 function SwapRequestSection({
   data, groups, selected, canSubmit, preview, weekDays, loading, error, formError,
-  success, submitting, deadlinePassed, activeRequest, refresh, toggle, selectPreview, submit,
+  success, submitting, withdrawing, deadlinePassed, activeRequest, refresh, toggle, selectPreview, submit, withdraw,
 }) {
   return <>
     {loading && <p className="template-empty" role="status">Loading your swap information…</p>}
@@ -110,7 +111,16 @@ function SwapRequestSection({
         </div>
         <p className="template-muted">Submitted {new Date(activeRequest.submittedAt).toLocaleString()}.
           Desired groups: {activeRequest.desiredGroupNumbers.map((number) => number).join(', ')}.
-          It stays open until another student completes it or you cancel it; you can submit again once it is no longer active.</p>
+          It stays open until another student completes it; you can submit again once it is no longer active.</p>
+        <div className="swap-submit-row">
+          <button type="button" className="btn-ghost" disabled={Boolean(withdrawing || submitting)}
+            onClick={() => {
+              if (!window.confirm('Withdraw this swap request? It will close and can be submitted again before the deadline.')) return;
+              withdraw();
+            }}>
+            {withdrawing ? 'Withdrawing…' : 'Withdraw request'}
+          </button>
+        </div>
       </section>}
 
       <section className="card template-details" aria-label="Eligible groups">
@@ -158,10 +168,18 @@ function SwapRequestSection({
 
 // #36: open requests this student can complete — anonymous, one card per request
 // with the requester's current group, desired groups and full weekly schedule.
+// #37 adds the completion action with confirmation and clear error states.
 function SwapCandidatesSection() {
   const {
-    requests, message, weekDays, loading, error, expandedId, refresh, toggleExpanded,
+    requests, message, weekDays, loading, error, formError, success, completingId,
+    expandedId, refresh, toggleExpanded, complete,
   } = useSwapCandidates();
+
+  // #37 asks for confirmation before completing an irreversible exchange.
+  function confirmComplete(candidate) {
+    if (!window.confirm(`Complete this swap? You would move into group ${candidate.currentGroupNumber} and the other student into yours. This cannot be undone.`)) return;
+    complete(candidate);
+  }
 
   if (loading) return <p className="template-empty" role="status">Loading open swap requests…</p>;
   if (error) return <section className="card"><p className="alert-error" role="alert">{error}</p>
@@ -172,8 +190,10 @@ function SwapCandidatesSection() {
       <h2>Open swap requests</h2>
       <button type="button" className="btn-ghost" onClick={() => refresh()}>Reload requests</button>
     </div>
-    <p className="template-muted">These students share your exact subjects and want your group. Ask around in your
-      year to arrange the exchange — identities stay hidden here.</p>
+    <p className="template-muted">These students share your exact subjects and want your group. Completing a swap
+      moves you into their group and them into yours; identities stay hidden here.</p>
+    {success && <div className="alert-success" role="status">{success}</div>}
+    {formError && <div className="alert-error" role="alert">{formError}</div>}
     {requests.length ? <ul className="selectable-list" aria-label="Open swap requests">
       {requests.map((candidate) => <li key={candidate.id}>
         <div className="swap-candidate">
@@ -189,11 +209,17 @@ function SwapCandidatesSection() {
                 {candidate.schedule.totalCreditHours} credit hours ·
                 Days off: {dayList(candidate.schedule.daysOff)}</span>
             </div>
-            <button type="button" className={`badge ${expandedId === candidate.id ? 'badge-mint' : 'badge-cloud'}`}
-              onClick={() => toggleExpanded(candidate.id)}
-              aria-expanded={expandedId === candidate.id}>
-              {expandedId === candidate.id ? 'Hide schedule' : 'View schedule'}
-            </button>
+            <div className="swap-candidate-actions">
+              <button type="button" className={`badge ${expandedId === candidate.id ? 'badge-mint' : 'badge-cloud'}`}
+                onClick={() => toggleExpanded(candidate.id)}
+                aria-expanded={expandedId === candidate.id}>
+                {expandedId === candidate.id ? 'Hide schedule' : 'View schedule'}
+              </button>
+              <button type="button" className="btn-primary" disabled={Boolean(completingId)}
+                onClick={() => confirmComplete(candidate)}>
+                {completingId === candidate.id ? 'Completing…' : 'Complete swap'}
+              </button>
+            </div>
           </div>
           {expandedId === candidate.id && <div className="swap-candidate-calendar">
             <p className="template-muted">Group {candidate.currentGroupNumber} · every lecture, tutorial and lab
@@ -203,6 +229,6 @@ function SwapCandidatesSection() {
           </div>}
         </div>
       </li>)}
-    </ul> : <p className="template-empty">{message || 'No open swap requests right now.'}</p>}
+    </ul> : <p className="template-empty">{formError ? 'Reload to see the current open requests.' : message || 'No open swap requests right now.'}</p>}
   </section>;
 }

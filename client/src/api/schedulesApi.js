@@ -33,9 +33,19 @@ export function createSwapRequestApi(groupNumbers) {
   return request('/api/schedules/me/swap-request', { method: 'POST', body: JSON.stringify({ groupNumbers }) });
 }
 
+// #39 withdraws the student's own open request; no identifier, only the session.
+export function withdrawSwapRequestApi() {
+  return request('/api/schedules/me/swap-request', { method: 'DELETE' });
+}
+
 // #36: open whole-schedule swap requests the student can complete, fully anonymous.
 export function getSwapCandidatesApi(signal) {
   return request('/api/schedules/me/swap-requests', { signal });
+}
+
+// #37: completes an eligible open request; the session user is the only identity.
+export function completeSwapRequestApi(requestId) {
+  return request(`/api/schedules/me/swap-requests/${encodeURIComponent(requestId)}/complete`, { method: 'POST' });
 }
 
 export function getStudentScheduleApi(studentId, signal) {
