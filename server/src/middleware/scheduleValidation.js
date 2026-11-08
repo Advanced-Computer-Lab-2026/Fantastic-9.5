@@ -37,3 +37,22 @@ export function validateGroupAssignment(req, res, next) {
     expectedScheduleVersion, expectedTemplateVersion };
   next();
 }
+
+// #35 submits one or more desired destination group numbers; duplicates are rejected,
+// not merged, and every number must be a positive integer.
+export function validateSwapRequest(req, res, next) {
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some((key) => key !== 'groupNumbers')) {
+    throw new BadRequestError('Submit only the desired destination group numbers.');
+  }
+  const { groupNumbers } = body;
+  const valid = Array.isArray(groupNumbers) && groupNumbers.length >= 1
+    && groupNumbers.every((groupNumber) => Number.isSafeInteger(groupNumber) && groupNumber >= 1);
+  if (!valid) throw new BadRequestError('Select at least one eligible group number (whole numbers of 1 or more).');
+  if (new Set(groupNumbers).size !== groupNumbers.length) {
+    throw new BadRequestError('Each desired group can be selected only once. Remove repeated groups.');
+  }
+  req.validated = { groupNumbers: [...groupNumbers].sort((left, right) => left - right) };
+  next();
+}

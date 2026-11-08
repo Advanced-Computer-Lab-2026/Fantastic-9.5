@@ -28,6 +28,10 @@ export const PENDING_REQUEST_TYPES = ['slotChange', 'mandatoryCourseRemoval', 'e
 export const ADVISING_REASONS = ['probation', 'failedOrUnattended', 'transfer', 'undeclaredMajor'];
 export const ENROLLMENT_STATUSES = ['active', 'inactive'];
 
+// Whole-schedule swap request lifecycle (#35). Only 'open' requests are active; the other
+// statuses keep history for the workflow status (#6).
+export const SWAP_REQUEST_STATUSES = ['open', 'completed', 'withdrawn', 'expired'];
+
 export const TERM_SEASONS = ['winter', 'spring', 'summer'];
 export const TRANSCRIPT_SITTINGS = ['winter', 'spring', 'summer', 'makeup1', 'makeup2'];
 
