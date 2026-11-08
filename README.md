@@ -153,3 +153,22 @@ Completed, current and remaining course groups initially show up to five courses
 - **Download PDF** checks the session and ownership again, refreshes the displayed transcript with that response and exports exactly that student/year. The file is named `transcript-<studentId>-<startYear>-<endYear>.pdf`. Browser canvas fonts preserve Unicode names and grades, and long course lists paginate with repeated headings. PDF pages are high-resolution images, so their text is not selectable/searchable. No npm package or server environment variable is added.
 
 Run `npm test` in `server/` for isolated tests of access controls, repeat attempts, completed hours, curriculum filtering, yearly sittings, missing data and export authorization revalidation. These tests do not connect to Atlas. Run `npm run lint` and `npm run build` in `client/` to check the frontend.
+
+## Whole-schedule swap request (requirement #35)
+
+Normal students choose **Swap groups** in the floating navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
+
+- `GET /api/schedules/me/swap-request` returns the current group, the current schedule, the eligible groups and the active request.
+- `POST /api/schedules/me/swap-request` with `{ "groupNumbers": [1, 2] }` submits the request. The server revalidates eligibility, rejects empty, duplicate or repeated selections, enforces only one open request per student (one transaction) and blocks submissions after the swap deadline.
+- An active request is shown read-only on the page until it is no longer open.
+
+## Open whole-schedule swap requests (requirement #36)
+
+On the swap page, the **Open swap requests** tab lists every open request from other students that the signed-in normal student can complete. A request appears only when the other student still desires this student's current group and their schedule covers exactly the same subjects in the same term.
+
+- `GET /api/schedules/me/swap-requests` returns the eligible requests fully anonymized: the requester's current group number (freshly derived from their live profile), desired groups and the complete processed weekly schedule. No name, email, user id or student id is ever sent.
+- Requests that were withdrawn, completed or submitted in another term are excluded, and the student's own request never appears. Requesters whose schedule was not processed are dropped because no comparison is possible.
+- The comparison only uses the course-code sets of the two processed schedules, so order and duplicates never change the match.
+- When nothing is eligible the tab shows an empty state with guidance message instead of an error.
+
+Run `npm test` in `server/` — `tests/swapCandidates.test.js` covers eligible listings, anonymity, group/term/status/code-set filtering and access rules with isolated mocks that never touch the database.

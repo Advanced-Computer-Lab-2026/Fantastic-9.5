@@ -18,7 +18,8 @@ Staff emails end in `@guc.edu.eg`, students in `@student.guc.edu.eg`. Student ID
 
 **Sprint 1 models** (`server/src/models/`, one per file; shared sub-schemas in `sharedSchemas.js`): `User`, `StudentProfile`, `AdvisorProfile`, `AdvisorAssignment`, `AcademicTerm`, `Course`, `CourseOffering` (embeds `slots`, each with `sessions`), `ScheduleTemplate`, `Schedule`, `SchedulingPreference`, `CourseRecord`, `Wallet`, `WalletTransaction`, `Notification`, `PasswordResetOtp`, `ReceivedEmail`. Fields for each are in [`DATA_MODELS.md`](DATA_MODELS.md) — read it before touching a model.
 
-**Coming in Sprint 2 — don't build yet**, but don't design models that block them: swap requests, slot-change requests, mandatory-course removal, extra-hours requests and payments, graduation plans, exit exams, activity history.
+**Coming in Sprint 2 — don't build yet**, but don't design models that block them: slot-change requests, mandatory-course removal, extra-hours requests and payments, graduation plans, exit exams, activity history.
+**Sprint 2 started — whole-schedule swap requests (#35)** are built: `SwapRequest` model, student-only `GET/POST /api/schedules/me/swap-request` (`swapRequest.service.js`), multi-select submission on `#swapGroups` through `useSwapRequest`. Eligibility reuses the #34 exact course-code-set match (`findEligibleGroups` in `scheduleSwap.service.js`); the `swapDeadline` and the one-open-request rule are enforced in the service, within a transaction. The matching view (**#36**) lists the open requests a student can complete through `GET /api/schedules/me/swap-requests` (`swapCandidates.service.js`, anonymous DTO, `useSwapCandidates`) on the second tab of the same page.
 
 **Rules that apply everywhere:**
 - **Workflow status is derived**, never set manually. Compute it from completed actions (see #6).
