@@ -143,4 +143,81 @@ test('User story 35 whole-schedule swap requests (isolated transactional databas
     const filtered = swapRequestFixture(t);
     assert.equal((await requestFactory(filtered, { query: `?student=${ids.other}` })()).status, 400);
   });
+
+  await t.test('withdraws the student’s own open request without touching groups or schedules', async (t) => {
+    const s = swapRequestFixture(t); const remove = requestFactory(s, { method: 'DELETE' });
+    s.request = { _id: ids.other, student: ids.user, term: ids.term, status: 'open',
+      desiredGroupNumbers: [1], currentGroupNumber: 3, __v: 0 };
+    const entriesBefore = structuredClone(s.schedule.entries);
+    const r = await remove();
+    assert.equal(r.status, 200);
+    assert.equal(r.data.request.status, 'withdrawn');
+    assert.equal(s.request.status, 'withdrawn');
+    assert.equal(s.request.statusChangedBy, ids.user);
+    assert.ok(s.request.statusChangedAt);
+    assert.equal(s.transactions, 1);
+    assert.deepEqual(s.schedule.entries, entriesBefore, 'schedules stay untouched');
+    assert.equal(s.profile.studyGroup, 3, 'groups stay untouched');
+    assert.equal(s.requests.length, 0, 'no new rows are created');
+  });
+
+  await t.test('withdrawal is refused without an owned open request', async (t) => {
+    const s = swapRequestFixture(t); const remove = requestFactory(s, { method: 'DELETE' });
+    assert.match((await remove()).error.message, /do not have an open/);
+    assert.equal((await remove()).status, 404);
+
+    const someone = swapRequestFixture(t); const theirRemove = requestFactory(someone, { method: 'DELETE' });
+    someone.request = { _id: ids.other, student: '600000000000000000000031', term: ids.term, status: 'open',
+      desiredGroupNumbers: [1], currentGroupNumber: 3 };
+    assert.equal((await theirRemove()).status, 404, 'another student’s request is invisible');
+    assert.equal(someone.request.status, 'open');
+
+    for (const status of ['completed', 'withdrawn', 'expired']) {
+      const closed = swapRequestFixture(t); const closedRemove = requestFactory(closed, { method: 'DELETE' });
+      closed.request = { _id: ids.other, student: ids.user, term: ids.term, status,
+        desiredGroupNumbers: [1], currentGroupNumber: 3 };
+      const r = await closedRemove();
+      assert.equal(r.status, 409); assert.match(r.error.message, new RegExp(`already ${status}`));
+      assert.equal(closed.request.status, status, 'a closed request never flips');
+    }
+  });
+
+  await t.test('withdrawal after the deadline is refused and repeated or lost races stay safe', async (t) => {
+    const s = swapRequestFixture(t); const remove = requestFactory(s, { method: 'DELETE' });
+    s.request = { _id: ids.other, student: ids.user, term: ids.term, status: 'open',
+      desiredGroupNumbers: [1], currentGroupNumber: 3, __v: 0 };
+    s.term.swapDeadline = new Date(Date.now() - 60_000).toISOString();
+    const r = await remove();
+    assert.equal(r.status, 409); assert.match(r.error.message, /deadline for this term has passed/);
+    assert.equal(s.request.status, 'open'); assert.equal(s.transactions, 0);
+
+    s.term.swapDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    assert.equal((await remove()).status, 200);
+    const again = await remove();
+    assert.equal(again.status, 409); assert.match(again.error.message, /already withdrawn/);
+    assert.equal(s.request.status, 'withdrawn', 'the second attempt changes nothing');
+
+    const race = swapRequestFixture(t); const raceRemove = requestFactory(race, { method: 'DELETE' });
+    race.request = { _id: ids.other, student: ids.user, term: ids.term, status: 'open',
+      desiredGroupNumbers: [1], currentGroupNumber: 3, __v: 0 };
+    race.withdrawSomeoneElseFirst = true; // a concurrent transition wins the conditional update
+    const loser = await raceRemove();
+    assert.equal(loser.status, 409); assert.match(loser.error.message, /changed while it was being withdrawn/);
+    assert.equal(race.request.status, 'open', 'the lost race rolls back to fully open');
+    assert.equal(race.transactions, 1);
+  });
+
+  await t.test('withdraw endpoint follows the existing auth rules', async (t) => {
+    const anonymous = swapRequestFixture(t);
+    assert.equal((await requestFactory(anonymous, { method: 'DELETE', authenticated: false })()).status, 401);
+    for (const role of ['advisor', 'coordinator', 'admin']) {
+      const staff = swapRequestFixture(t); staff.actor = { _id: ids.other, role };
+      assert.equal((await requestFactory(staff, { method: 'DELETE' })()).status, 403);
+    }
+    const advising = swapRequestFixture(t);
+    advising.profile.studentType = 'advising'; advising.profile.advisingReason = 'probation';
+    assert.equal((await requestFactory(advising, { method: 'DELETE' })()).status, 403);
+    const filtered = swapRequestFixture(t);
+    assert.equal((await requestFactory(filtered, { method: 'DELETE', query: '?id=1' })()).status, 400);
+  });
 });

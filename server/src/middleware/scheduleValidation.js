@@ -56,3 +56,10 @@ export function validateSwapRequest(req, res, next) {
   req.validated = { groupNumbers: [...groupNumbers].sort((left, right) => left - right) };
   next();
 }
+
+// #37 completes an open swap request identified by its anonymous id; no body or
+// query is accepted so the session user is the only source of identity.
+export function validateSwapCompletion(req, res, next) {
+  req.validated = { requestId: id(req.params.requestId, 'swap request') };
+  next();
+}

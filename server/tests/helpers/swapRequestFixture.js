@@ -27,7 +27,7 @@ export function swapRequestFixture(t) {
       swapDeadline: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() },
     schedule: { _id: ids.other, student: ids.user, term: ids.term, template: ids.template, entries: payload().entries,
       readyForReviewAt: null, processedAt: '2026-10-01T10:00:00Z', updatedAt: '2026-10-01T10:00:00Z', __v: 0 },
-    requests: [], request: null, transactions: 0, createFailure: null,
+    requests: [], request: null, transactions: 0, createFailure: null, withdrawSomeoneElseFirst: false,
     offerings: [{
       _id: ids.offering, term: ids.term, isPublished: true, instructors: ['Dr. Slim Abdennadher'],
       course: { _id: ids.course, code: 'CSEN 102', name: 'Introduction to Computer Science', creditHours: 4,
@@ -60,7 +60,20 @@ export function swapRequestFixture(t) {
     return state.templates.filter((template) => String(template.term) === String(filter.term)
       && template.isPublished === filter.isPublished && String(template._id) !== String(filter._id.$ne));
   }));
-  t.mock.method(SwapRequest, 'findOne', () => query(() => state.request));
+  t.mock.method(SwapRequest, 'findOne', (filter) => query(() => state.request
+    && (filter.student === undefined || String(state.request.student) === String(filter.student))
+    && (filter.status === undefined || state.request.status === filter.status) ? state.request : null));
+  // #39 conditional withdraw write; only an open request can ever flip.
+  t.mock.method(SwapRequest, 'updateOne', async (filter, update, options) => {
+    if (!options?.session) throw new Error('Request write outside transaction');
+    if (state.withdrawSomeoneElseFirst) return { modifiedCount: 0 };
+    if (!state.request || String(state.request._id) !== String(filter._id)
+      || String(state.request.student) !== String(filter.student)
+      || state.request.status !== filter.status) return { modifiedCount: 0 };
+    Object.assign(state.request, update.$set);
+    state.request.__v = (state.request.__v ?? 0) + (update.$inc?.__v ?? 0);
+    return { modifiedCount: 1 };
+  });
   t.mock.method(SwapRequest, 'create', async ([input], options) => {
     if (!options?.session) throw new Error('Swap request write outside transaction');
     if (state.createFailure) throw state.createFailure;
