@@ -15,5 +15,7 @@ router.get('/:userId/academic-history', requireAuth, requireRole('student', 'adv
 router.get('/:userId/transcript', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getTranscript);
 router.get('/:userId', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.getStudentDetails);
 router.patch('/:userId/advisor', requireAuth, requireRole('coordinator'), studentController.assignAdvisor);
+// #118: runs the probation warning evaluation for the current term (coordinator/admin).
+router.post('/probation-warnings', requireAuth, requireRole('coordinator', 'admin'), studentController.runProbationWarnings);
 
 export default router;
