@@ -197,6 +197,13 @@ export function StudentDetailsPanel({
         </section>}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
+        {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
+          <h3>Graduation plan</h3>
+          <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
+          <div className="student-detail-footer">
+            <a className="btn-primary directory-page-link" href={`#graduationPlan/${student.userId}`}>Open graduation plan</a>
+          </div>
+        </section>}
 
         {tab === 'history' && <section className="card student-detail-section">
           <h3>Academic history</h3>

@@ -150,6 +150,22 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 `npm test` in `server/` covers email delivery with a mocked provider, assignment concurrency and rollback, and the student’s own-advisor view. Tests never send real emails or write to the shared database.
 
+## Graduation plans (requirements #103–#107)
+
+Advisors open an advising student in the student directory, choose the **Planning** tab and then **Open graduation plan**. Pick an upcoming Winter, Spring or Summer term for every remaining course and choose the required number of electives; the summary shows each term's credit hours against the student's limit. **Save draft** stores it as the Advisor's private draft, even if it is unfinished: the saved plan lists what is still missing (unassigned courses, electives, prerequisites not planned yet). Wrong placements such as an unoffered season, a prerequisite in the same or a later term, or a term over its credit limit are never saved. Drafts are visible only to the Advisor who created them, not to the Coordinator, the student or other Advisors. When the draft lists nothing left to do, choose **Submit plan** and confirm: the plan becomes read-only while it awaits the Coordinator's decision. A failed course with an approved exit exam is the only course that may stay unassigned. Reopen the page and choose **Edit plan** to change the draft, then **Save changes** (or **Cancel editing**), or choose **Delete draft** and confirm to remove it and start over. Submitted plans cannot be edited or deleted. **Back to student directory** returns.
+
+- `GET /api/graduation-plans/students/:studentId/options`, `POST /api/graduation-plans` with `{ student, terms: [{ academicYear, season, courses }] }` `PUT /api/graduation-plans/:planId` with `{ terms, expectedVersion }` `DELETE /api/graduation-plans/:planId?expectedVersion=N` and `POST /api/graduation-plans/:planId/submit` with `{ expectedVersion }`. Updates re-check every rule; updates and deletes are allowed only for the Advisor who created the plan while it is a draft, and reject a stale `expectedVersion` with 409. All require an active Advisor who is still in the advising system.
+- The server checks offering seasons, prerequisite order (passed, in progress or planned in an earlier term), per-term credit-hour limits, that every remaining core/huma course is placed and that exactly the missing electives are planned. All broken rules are returned together in `error.details`. A failed course with an approved exit exam may be left out.
+- Limits and counts live in `server/src/constants/academicRules.js` (`STANDARD_TERM_CREDIT_HOURS`, `PROBATION_CREDIT_HOUR_REDUCTION`, `GRADUATION_ELECTIVES_REQUIRED`, `GRADUATION_PLAN_MAX_TERMS`). The current values are placeholders until the course staff confirm them.
+
+`npm test` in `server/` covers these rules with isolated database mocks.
+
+## Exit-exam requests (requirement #108)
+
+On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.
+
+- `GET /api/exit-exam-requests/students/:studentId` and `POST /api/exit-exam-requests` with `{ student, course, reasonType, reason }`. Both require an active Advisor in the advising system.
+
 ## Probation warning emails (requirements #118)
 
 An advising student who remains on probation for two consecutive semesters receives a warning email at their login address (sent over SMTP, see the `SMTP_*` settings) and a `Notification` in their in-app inbox. The two are independent and best effort: if either fails the student’s `emailStatus` is reported as `failed`, and the evaluation carries on.

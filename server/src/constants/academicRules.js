@@ -114,3 +114,19 @@ export const BACHELOR_PROJECT_SEASONS = ['winter', 'spring'];
 export const CALENDAR_PROVIDERS = ['google', 'microsoft'];
 export const CALENDAR_CONNECTION_STATUSES = ['connected', 'revoked', 'error'];
 export const UNIVERSITY_TIMEZONE = 'Africa/Cairo';
+
+// Graduation plans (#103–#107). Credit-hour limits apply to each planned term; they are the
+// student's standard allowance unless a separately approved limit exists for that term.
+// TEAM: confirm these numbers with the course staff; every check reads them from here.
+export const STANDARD_TERM_CREDIT_HOURS = { winter: 34, spring: 34, summer: 12 };
+export const PROBATION_CREDIT_HOUR_REDUCTION = 6;
+// Elective I and II in semesters 9 and 10 of the MET/DMET curriculum.
+export const GRADUATION_ELECTIVES_REQUIRED = 4;
+// How many upcoming Winter/Spring/Summer terms a plan may use (four academic years).
+export const GRADUATION_PLAN_MAX_TERMS = 12;
+
+// Exit-exam requests (#108). No decision means the request is still pending.
+export const EXIT_EXAM_DECISIONS = ['approved', 'rejected'];
+
+// Why a failed course cannot be repeated before graduation (#108).
+export const EXIT_EXAM_REASONS = ['notOffered', 'noValidPlacement', 'other'];

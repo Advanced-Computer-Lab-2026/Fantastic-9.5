@@ -129,8 +129,19 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 ### `Notification` (Sprint 2 extension, #117, #119–#121)
 New optional `dedupeKey`: a partial unique index on `(recipient, dedupeKey)` (only when set) makes reminders and event notifications idempotent. `related.kind` values used by Sprint 2: `swapRequest`, `slotChangeRequest`, `mandatoryCourseRemovalRequest`, `extraHoursRequest`, `extraHoursPayment`, `deferredCharge`, `extraHoursReversal`, `graduationPlan`, `exitExamRequest`, `schedule`.
 
-### Models owned by other Sprint 2 branches
-`GraduationPlan` and `ExitExamRequest` (#103–#115) are defined on `feature/graduation-plans` and are not duplicated here. Once merged they need: `ExitExamRequest.responseNote` (#109), and on `GraduationPlan` a Coordinator `decision` (`accepted | rejected`), `decisionNote`, `decidedBy`, `decidedAt` plus a way to keep decision history when a rejection returns the plan to a draft (#113). That branch's `STANDARD_TERM_CREDIT_HOURS` (flat 34) and `PROBATION_CREDIT_HOUR_REDUCTION` (6) disagree with #59; use `CREDIT_HOUR_ALLOWANCES` and `PROBATION_ALLOWANCE_REDUCTION_RATE` instead.
+### `GraduationPlan` (Sprint 2, #103–#107)
+`student`, `createdBy`, `terms[{ academicYear, season, courses[] }]`, `exitExamRequest`, `submittedAt`.
+- Terms are year + season (future terms usually have no `AcademicTerm` yet); each has at least one course and appears once.
+- Status is derived: `submittedAt` null = private draft visible only to `createdBy`. A draft may be unfinished (#106); what it still lacks is derived on read, never stored.
+- Unique on `(student, createdBy)` while `submittedAt` is null, so an Advisor has one draft per student.
+- Submitting (#107) sets `submittedAt` once the plan is complete; it is then read-only and awaits the Coordinator's decision. Only one plan per student awaits a decision at a time.
+- Updates (#104) and deletes (#105) are allowed only for `createdBy` while `submittedAt` is null; `__v` is the version a client must send back. Deleting removes the draft document; submitted plans are never deleted.
+- `exitExamRequest` is set when an approved exit exam replaces the one failed course left out of the plan (#103).
+
+### `ExitExamRequest` (Sprint 2, #108)
+`student`, `course`, `reasonType` (`notOffered | noValidPlacement | other`), `reason`, `requestedBy`, `decision` (`approved | rejected`, null while pending), `decidedAt`, `decidedBy`.
+- Created by #108 only for the student's single remaining failed course. Unique on `(student, course)` while `decision` is null. Only `decision: 'approved'` lets a graduation plan omit its failed course.
+- Still needed by later stories: `ExitExamRequest.responseNote` (#109), and on `GraduationPlan` a Coordinator `decision` (`accepted | rejected`), `decisionNote`, `decidedBy`, `decidedAt` plus a way to keep decision history when a rejection returns the plan to a draft (#113).
 
 ## Academic history
 
