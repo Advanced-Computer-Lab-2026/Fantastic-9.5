@@ -9,6 +9,15 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ROLES, required: true },
     // Deactivation blocks login but keeps all history (#10)
     isActive: { type: Boolean, default: true },
+    // Optional personal inbox that receives the password-reset OTP (#2) instead of the GUC
+    // address, which seeded accounts do not really have. Never used to log in.
+    contactEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Contact email must be a valid email address'],
+    },
   },
   { timestamps: true }
 );
