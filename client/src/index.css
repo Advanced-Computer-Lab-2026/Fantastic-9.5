@@ -194,7 +194,6 @@ h3, h4 {
 }
 .btn-danger-solid:hover:not(:disabled) { background-color: var(--danger-ink); }
 .btn-danger-solid:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-sm { padding: 6px 12px; font-size: 13px; }
 
 .coral-text {
   color: var(--coral);
@@ -366,3 +365,90 @@ h3, h4 {
   font-size: 14px;
   margin-bottom: 16px;
 }
+
+/* Data tables: one pattern for every list with row actions. Row actions are always visible
+   (a .row-actions cell) and below 720px each row becomes a labelled stack, so nothing scrolls
+   sideways. Give each <td> a data-label; the first cell may omit it (it is the row's title). */
+.data-table-wrap { overflow-x: auto; }
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th {
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.data-table small { color: var(--muted); }
+.data-table .row-actions { display: flex; gap: var(--space-2); justify-content: flex-end; white-space: nowrap; }
+.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.data-table .link-button:hover { color: var(--coral); text-decoration: underline; }
+
+@media (max-width: 720px) {
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
+  .data-table tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+  .data-table td { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
+  .data-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+    text-align: left;
+  }
+  .data-table td:not([data-label]):not(.row-actions) { display: block; text-align: left; font-size: 16px; }
+  .data-table td.row-actions { justify-content: flex-start; padding-top: var(--space-3); }
+}
+
+/* Selectable rows (master lists): flat rows, sage when selected, butter on hover. */
+.pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-row:hover { background: var(--butter); }
+.pick-row[aria-pressed="true"] { background: var(--sage); border-color: var(--ink); }
+.pick-row small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: 13px; }
+.pick-row:disabled { cursor: not-allowed; opacity: 0.55; }
+.pick-row:disabled:hover { background: var(--paper); }
+
+/* Compact buttons for row actions; declared last so they win over the base button padding. */
+.btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { padding: 6px 12px; font-size: 13px; }

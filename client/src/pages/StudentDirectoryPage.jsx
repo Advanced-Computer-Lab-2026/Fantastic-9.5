@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { useStudentDirectory } from "../hooks/useStudentDirectory.js";
 import { useStudentDetails } from "../hooks/useStudentDetails.js";
+import { useConfirm } from "../hooks/useConfirm.js";
 import { AllStudentsList } from "../components/AllStudentsList.jsx";
 import { BackLink } from "../components/BackLink.jsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.jsx";
 import { Navbar } from "../components/Navbar.jsx";
 import { SectionTabs } from "../components/SectionTabs.jsx";
 import { StudentResultsTable } from "../components/StudentResultsTable.jsx";
@@ -18,6 +20,7 @@ const DIRECTORY_TABS = [
 
 export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const { user } = useAuth();
+  const { confirm, dialogProps } = useConfirm();
   const {
     filters,
     students,
@@ -50,13 +53,13 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
 
   async function toggleAccountStatus() {
     const nextStatus = !selectedStudent.isActive;
-    const action = nextStatus ? "activate" : "deactivate";
-    if (
-      !window.confirm(
-        `Are you sure you want to ${action} ${selectedStudent.fullName}'s account?`,
-      )
-    )
-      return;
+    if (!(await confirm({
+      title: `${nextStatus ? "Activate" : "Deactivate"} this account?`,
+      message: nextStatus
+        ? `${selectedStudent.fullName} will be able to sign in again.`
+        : `${selectedStudent.fullName} will no longer be able to sign in. Academic records are retained.`,
+      confirmLabel: `${nextStatus ? "Activate" : "Deactivate"} account`, cancelLabel: "Cancel", destructive: !nextStatus,
+    }))) return;
 
     try {
       const result = await updateAccountStatus(
@@ -160,6 +163,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
             </>
           )
         )}
+        <ConfirmDialog {...dialogProps} />
       </main>
     </div>
   );

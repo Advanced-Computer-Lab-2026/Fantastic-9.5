@@ -1,17 +1,22 @@
 import { BackLink } from '../components/BackLink.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { useAdvisorManagement } from '../hooks/useAdvisorManagement.js';
+import { useConfirm } from '../hooks/useConfirm.js';
 import './AdvisorManagementPage.css';
 
 export function AdvisorManagementPage() {
+  const { confirm, dialogProps } = useConfirm();
   const { email, validEmail, advisor, loading, error, saveError, notice, saving,
     notification, changeEmail, refresh, changeMembership } = useAdvisorManagement();
 
-  function handleMembershipChange() {
-    if (advisor.isInAdvisingSystem && !window.confirm(
-      `Remove ${advisor.fullName} from the advising system? Their current student assignments and previous schedule activity will be kept.`,
-    )) return;
+  async function handleMembershipChange() {
+    if (advisor.isInAdvisingSystem && !(await confirm({
+      title: `Remove ${advisor.fullName}?`,
+      message: 'They leave the advising system. Their current student assignments and previous schedule activity will be kept.',
+      confirmLabel: 'Remove advisor', cancelLabel: 'Keep advisor', destructive: true,
+    }))) return;
     changeMembership();
   }
 
@@ -85,6 +90,7 @@ export function AdvisorManagementPage() {
             </div>
           </section>}
         </section>
+        <ConfirmDialog {...dialogProps} />
       </main>
     </div>
   );
