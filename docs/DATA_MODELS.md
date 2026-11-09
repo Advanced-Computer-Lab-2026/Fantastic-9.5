@@ -1,4 +1,4 @@
-# Data Models — Sprint 1
+# Data Models — Sprints 1 and 2
 
 Field reference for the Mongoose models in `server/src/models/`, written from the implemented code. Enums and limits live in `server/src/constants/academicRules.js`. Shared sub-schemas (`majorSemesterSchema`, `scheduleEntrySchema`, `relatedRefSchema`) live in `models/sharedSchemas.js`.
 
@@ -69,6 +69,22 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 - An item has `kind` (`preferredDay | avoidedDay | dayOff | preferredTimeRange | avoidedTimeRange | preferredGroup`) plus the fields that kind needs: `day`, `startMinute` / `endMinute`, or `course` / `groupNumber`.
 - Services must reject changes after `term.advisingDeadline` (#57).
 
+### `SwapRequest` (Sprint 2, #35–#39)
+`student` (`User` ref), `term` (`AcademicTerm` ref), `currentGroupNumber` (snapshot at submission, may be null), `desiredGroupNumbers[]` (at least one), `status`, `statusChangedAt`, `statusChangedBy`.
+- `status` is one of `open | completed | withdrawn | expired` (`SWAP_REQUEST_STATUSES`). Only `open` requests are active; the rest are history and are never hard-deleted.
+- Partial unique index on `student` where `status: 'open'` gives one open request per student; the service checks it too. A second index on `(term, status)` serves the matching view (#36).
+- `desiredGroupNumbers` are the eligible destinations (#34 exact course-code-set match) chosen at submission and are revalidated when the swap completes (#37).
+- Completion (#37) and withdrawal (#39) change `status` only through a status-conditioned update (`status: 'open'`), so exactly one actor wins; both record `statusChangedAt` / `statusChangedBy`.
+- Submission is blocked after `term.swapDeadline`.
+
+### `ScheduleActivity` (Sprint 2, #123)
+`student` (`User` ref), `term` (`AcademicTerm` ref), `action`, `scheduleVersion`, `performedBy` (`User` ref), `performedByRole`, `reopenReason`, `createdAt`.
+- Append-only history of staff actions on an advising schedule. `action` is `processed | reopened` (`SCHEDULE_ACTIVITY_ACTIONS`). Never update or delete entries.
+- Written only by `recordScheduleActivity` (`scheduleActivity.service.js`), which the processing (#81) and reopening (#82) services must call inside their own transaction, passing `req.user` as the actor. Clients never create entries.
+- `scheduleVersion` is the number of times the student's schedule has been processed in the term: a `processed` entry is version N, a `reopened` entry names the version N it reopened. Reopening with no earlier processing is rejected.
+- `performedByRole` snapshots the staff role. `reopenReason` is required when `action` is `reopened`.
+- Indexes on `(student, createdAt)` and `createdAt` serve the per-student and global history (newest first, paged).
+
 ## Academic history
 
 ### `CourseRecord`
@@ -100,4 +116,4 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 
 ## Not models
 
-Workflow status and blocking step (#6), remaining capacity, academic history and transcripts (#54, #55), and the CSV import (#128) are computed in services. Transcript PDF files (#56) are rendered in the browser from authenticated transcript responses, without persisting a document.
+Offering duplication (#24) creates ordinary `CourseOffering` documents (unpublished, `assignedCount` 0) and adds no model. Workflow status and blocking step (#6), remaining capacity, academic history and transcripts (#54, #55), and the CSV import (#128) are computed in services. Transcript PDF files (#56) are rendered in the browser from authenticated transcript responses, without persisting a document.
