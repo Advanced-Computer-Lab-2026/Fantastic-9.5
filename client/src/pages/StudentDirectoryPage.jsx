@@ -7,6 +7,7 @@ import { AllStudentsList } from "../components/AllStudentsList.jsx";
 import { BackLink } from "../components/BackLink.jsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.jsx";
 import { Navbar } from "../components/Navbar.jsx";
+import { PageHeader } from "../components/PageHeader.jsx";
 import { SectionTabs } from "../components/SectionTabs.jsx";
 import { StudentResultsTable } from "../components/StudentResultsTable.jsx";
 import { StudentSearchFilters } from "../components/StudentSearchFilters.jsx";
@@ -79,6 +80,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
     }
   }
 
+  const hasActiveFilters = Object.values(filters).some(Boolean);
   const isAdmin = user?.role === "admin";
   const isAdvisor = user?.role === 'advisor';
   const roleLabel = isAdmin ? "Administrator" : isAdvisor ? 'Advisor' : "Coordinator";
@@ -93,22 +95,11 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
       : `Search and filter student records; results update as you type${termLabel}.`;
 
   return (
-    <div className="dashboard-container student-directory-page">
+    <div className="page student-directory-page">
       <Navbar />
-      <main className="directory-main">
+      <main className="page-main directory-main">
         {!selectedUserId && <BackLink href="#home" />}
-        <header className="directory-header">
-          <div>
-            <span className="badge badge-mint">{roleLabel}</span>
-            <h1>{pageTitle}</h1>
-            <p>{pageSubtitle}</p>
-          </div>
-          {!selectedStudent && (
-            <div className="directory-header-actions">
-              {view === "search" ? <span className="directory-count">{students.length} students</span> : null}
-            </div>
-          )}
-        </header>
+        <PageHeader badge={<span className="badge badge-mint">{roleLabel}</span>} title={pageTitle} subtitle={pageSubtitle} />
 
         {!selectedUserId && (
           <SectionTabs label="Student directory sections" tabs={DIRECTORY_TABS}
@@ -156,10 +147,10 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
                 loading={loading}
                 setFilter={setFilter}
                 clearFilters={clearFilters}
-                refresh={refresh}
                 resultCount={students.length}
               />
-              <StudentResultsTable students={students} loading={loading} onOpenStudent={openStudent} />
+              <StudentResultsTable students={students} loading={loading} onOpenStudent={openStudent}
+                onRefresh={refresh} onClear={clearFilters} filtered={hasActiveFilters} />
             </>
           )
         )}

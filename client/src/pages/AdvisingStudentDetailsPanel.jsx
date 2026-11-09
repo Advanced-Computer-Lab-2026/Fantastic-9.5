@@ -230,8 +230,8 @@ export function AdvisingStudentDetailsPanel({
               <p className="student-muted" style={{ marginBottom: '14px' }}>
                 Courses with failed or unattended attempts and no subsequent passing grade:
               </p>
-              <div className="directory-table-scroll">
-                <table className="directory-table" style={{ minWidth: '600px' }}>
+              <div className="data-table-wrap">
+                <table className="data-table">
                   <thead>
                     <tr>
                       <th>Course Code</th>
@@ -244,11 +244,11 @@ export function AdvisingStudentDetailsPanel({
                     {mandatoryList.map((course) => (
                       <tr key={course.courseId}>
                         <td><strong>{course.code}</strong></td>
-                        <td>{course.name}</td>
-                        <td>{course.creditHours} hrs</td>
-                        <td>
+                        <td data-label="Course name">{course.name}</td>
+                        <td data-label="Credit hours">{course.creditHours} hrs</td>
+                        <td data-label="Attempt history">
                           {course.records.map((r, i) => (
-                            <span key={i} className="badge badge-cloud" style={{ marginRight: '6px', marginBottom: '2px', display: 'inline-block' }}>
+                            <span key={i} className="badge badge-cloud attempt-badge">
                               {r.academicYear} ({r.sitting}) · {r.status} {r.grade ? `(${r.grade})` : ''}
                             </span>
                           ))}

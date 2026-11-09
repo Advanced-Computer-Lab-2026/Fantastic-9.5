@@ -15,15 +15,16 @@ export function AllStudentsList({ onOpenStudent }) {
     <>
       {error && (
         <p className="alert-error" role="alert">
-          {error} <button type="button" className="btn-ghost" onClick={refresh}>Try again</button>
+          {error} <button type="button" className="btn-ghost btn-sm" onClick={refresh}>Try again</button>
         </p>
       )}
-      <section className="card instant-search-card" aria-label="Search all students">
-        <InstantSearch label="Search students" placeholder="Student ID, name, or GUC email"
+      <div className="student-filters">
+        <InstantSearch label="Search students" placeholder="ID, name or email"
           value={query} onChange={setQuery}
           summary={loading ? 'Loading students…' : searchSummary(query, results.length, students.length, STUDENT_NOUN)} />
-      </section>
-      <StudentResultsTable students={results} loading={loading} onOpenStudent={onOpenStudent} />
+      </div>
+      <StudentResultsTable students={results} loading={loading} onOpenStudent={onOpenStudent}
+        onRefresh={refresh} filtered={Boolean(query.trim())} onClear={() => setQuery('')} />
     </>
   );
 }
