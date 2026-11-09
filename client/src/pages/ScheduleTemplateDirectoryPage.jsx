@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { InstantSearch } from '../components/InstantSearch.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { ScheduleTemplateEditor } from '../components/ScheduleTemplateEditor.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { SelectableList } from '../components/SelectableList.jsx';
@@ -41,13 +42,11 @@ export function ScheduleTemplateDirectoryPage({ onBack, onEdit }) {
   const { query, setQuery, results } = useInstantSearch(templates, templateFields);
   const listedTemplates = view === 'all' ? results : templates;
 
-  return <div className="template-page"><Navbar /><main className="template-main">
+  return <div className="page template-page"><Navbar /><main className="page-main template-main">
     <BackLink label="student directory" onClick={onBack} />
-    <header className="template-header">
-      <span className="badge badge-cloud">Normal students · Coordinator</span>
-      <h1>Schedule <span className="coral-text">templates</span></h1>
-      <p>Find a study group to review and update its standard schedule, or create a new template.</p>
-    </header>
+    <PageHeader badge={<span className="badge badge-cloud">Normal students · Coordinator</span>}
+      title={<>Schedule <span className="coral-text">templates</span></>}
+      subtitle="Find a study group to review and update its standard schedule, or create a new template." />
     <SectionTabs label="Schedule template sections" tabs={TABS} active={view} onChange={goTo} />
 
     {view === 'search' && <section className="card template-details" aria-label="Search and filter templates">

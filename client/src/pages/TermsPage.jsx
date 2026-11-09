@@ -1,6 +1,7 @@
 import { BackLink } from '../components/BackLink.jsx';
 import { useEffect, useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { createTermApi, getTermsApi, updateTermApi } from '../api/termsApi.js';
 import './AdminPages.css';
@@ -50,9 +51,9 @@ export function TermsPage() {
     } catch (requestError) { setError(requestError.message); } finally { setSaving(false); }
   }
 
-  return <div className="admin-page"><Navbar /><main className="admin-main">
+  return <div className="page admin-page"><Navbar /><main className="page-main admin-main">
     <BackLink href="#home" />
-    <div className="admin-heading"><div><span className="badge badge-mint">Administrator</span><h1>Terms <span className="coral-text">&amp; seasons</span></h1><p>Define the dates that control registration, advising and schedule swaps.</p></div></div>
+    <PageHeader badge={<span className="badge badge-mint">Administrator</span>} title={<>Terms <span className="coral-text">&amp; seasons</span></>} subtitle="Define the dates that control registration, advising and schedule swaps." />
     <SectionTabs label="Term sections" tabs={TABS} active={tab} onChange={setTab} />
     {error && <p className="alert-error" role="alert">{error}</p>}{notice && <p className="alert-success" role="status">{notice}</p>}
     {tab === 'form' && <section className="card admin-form-card"><h2>{editingId ? 'Edit academic term' : 'Create academic term'}</h2>

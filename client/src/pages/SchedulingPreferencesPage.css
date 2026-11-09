@@ -1,9 +1,4 @@
-.preferences-page { min-height: 100vh; padding: 40px 24px var(--space-8); }
-.preferences-main { max-width: 1200px; margin: 0 auto; }
-.preferences-header { margin: 28px 0; }
-.preferences-header h1 { font-size: 46px; margin: 12px 0; }
-.preferences-header p, .preference-muted { color: var(--slate); font-size: 14px; }
-.preferences-page h2 { font-size: 28px; margin-bottom: 12px; }
+.preference-muted { color: var(--slate); font-size: 14px; }
 .preferences-term { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: center; }
 .preferences-term p { margin-top: 8px; }
 .preferences-page .card { margin-bottom: 20px; }
@@ -29,7 +24,6 @@
 .preferences-page button:disabled { cursor: not-allowed; opacity: 0.6; }
 @media (max-width: 600px) {
   .preferences-page { padding: 24px 16px var(--space-8); }
-  .preferences-header h1 { font-size: 36px; }
   .preferences-term, .preference-fields { grid-template-columns: minmax(0, 1fr); }
   .preference-item-heading, .preferences-actions { flex-direction: column; align-items: stretch; }
   .preferences-section-heading { align-items: flex-start; }

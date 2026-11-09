@@ -7,6 +7,7 @@ import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
 import { CourseTable } from '../components/CourseTable.jsx';
 import { InstantSearch } from '../components/InstantSearch.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
 import './AdminPages.css';
@@ -128,13 +129,11 @@ export function CataloguePage() {
   const shownError = error || (showsTable && !loading ? loaded.error : '');
 
   return (
-    <div className="admin-page"><Navbar /><main className="admin-main">
+    <div className="page admin-page"><Navbar /><main className="page-main admin-main">
       <BackLink href="#home" />
-      <div className="admin-heading"><div>
-        <span className="badge badge-mint">Administrator</span>
-        <h1>Course <span className="coral-text">catalogue</span></h1>
-        <p>Manage the catalogue used by course offerings and schedules.</p>
-      </div></div>
+      <PageHeader badge={<span className="badge badge-mint">Administrator</span>}
+        title={<>Course <span className="coral-text">catalogue</span></>}
+        subtitle="Manage the catalogue used by course offerings and schedules." />
       <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'details' ? detailsOrigin : view} onChange={goTo} />
       {shownError && <p className="alert-error" role="alert">{shownError}</p>}
       {notice && <p className="alert-success" role="status">{notice}</p>}

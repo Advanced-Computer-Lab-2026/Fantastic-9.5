@@ -1,6 +1,7 @@
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AcademicCourseTable } from '../components/AcademicCourseTable.jsx';
 import { TranscriptPanel } from '../components/TranscriptPanel.jsx';
@@ -14,10 +15,10 @@ export function AcademicHistoryPage({ studentId, onBack, backLabel }) {
   const [year, setYear] = useState('');
   const [tab, setTab] = useState('completed');
   const academicYear = data?.academicYears.includes(year) ? year : data?.academicYears[0] ?? '';
-  return <div className="academic-page"><Navbar /><main className="academic-main">
+  return <div className="page academic-page"><Navbar /><main className="page-main academic-main">
     <BackLink label={backLabel} onClick={onBack} />
-    <header className="academic-heading"><h1>Academic <span className="coral-text">history</span></h1>
-      <p>Completed courses, current studies and the courses ahead.</p></header>
+    <PageHeader title={<>Academic <span className="coral-text">history</span></>}
+      subtitle="Completed courses, current studies and the courses ahead." />
     {loading && <p className="academic-empty" role="status">Loading academic history…</p>}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}

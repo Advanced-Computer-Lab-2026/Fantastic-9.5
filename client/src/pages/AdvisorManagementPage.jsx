@@ -1,5 +1,6 @@
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { useAdvisorManagement } from '../hooks/useAdvisorManagement.js';
 import './AdvisorManagementPage.css';
 
@@ -15,14 +16,12 @@ export function AdvisorManagementPage() {
   }
 
   return (
-    <div className="advisor-page">
+    <div className="page advisor-page">
       <Navbar />
-      <main className="advisor-main">
+      <main className="page-main advisor-main">
         <BackLink href="#home" />
-        <header className="advisor-heading">
-          <h1>Manage <span className="coral-text">advisors</span></h1>
-          <p>Add or remove advising membership using an existing advisor’s GUC email.</p>
-        </header>
+        <PageHeader title={<>Manage <span className="coral-text">advisors</span></>}
+          subtitle="Add or remove advising membership using an existing advisor’s GUC email." />
 
         <section className="card advisor-management" aria-label="Advisor lookup and membership" aria-busy={loading || saving}>
           <label className="form-label" id="advisor-email-label" htmlFor="advisor-email">Advisor’s GUC email</label>

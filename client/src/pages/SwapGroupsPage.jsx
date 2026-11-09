@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
 import { useSwapRequest } from '../hooks/useSwapRequest.js';
@@ -34,17 +35,13 @@ export function SwapGroupsPage({ onBack }) {
   const deadlinePassed = Boolean(data?.term?.swapDeadline && new Date(data.term.swapDeadline) < new Date());
   const activeRequest = data?.request ?? null;
 
-  return <div className="template-page">
+  return <div className="page template-page">
     <Navbar />
-    <main className="template-main">
+    <main className="page-main template-main">
       <BackLink onClick={onBack} />
-      <header className="template-header">
-        <span className="badge badge-mint">Whole-schedule swap</span>
-        <h1>Swap your whole <span className="coral-text">schedule</span></h1>
-        <p>Your current group and schedule are fixed by the Coordinator. Select one or more desired
-          groups with exactly the same subjects and submit your request before the deadline. You can
-          also browse open requests from students who want to take your group.</p>
-      </header>
+      <PageHeader badge={<span className="badge badge-mint">Whole-schedule swap</span>}
+        title={<>Swap your whole <span className="coral-text">schedule</span></>}
+        subtitle="Your current group and schedule are fixed by the Coordinator. Select one or more desired groups with exactly the same subjects and submit your request before the deadline. You can also browse open requests from students who want to take your group." />
 
       <SectionTabs label="Swap page sections" active={tab} onChange={setTab} tabs={[
         { id: 'request', label: 'Your swap request' },
