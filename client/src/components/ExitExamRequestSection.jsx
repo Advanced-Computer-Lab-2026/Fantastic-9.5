@@ -1,5 +1,4 @@
 import { useId, useState } from 'react';
-import { useExitExamRequests } from '../hooks/useExitExamRequests.js';
 import { seasonsLabel } from '../utils/graduationPlanFormat.js';
 
 const REASONS = {
@@ -11,9 +10,10 @@ const STATUS_BADGES = { pending: 'badge-butter', approved: 'badge-mint', rejecte
 const MIN_REASON_LENGTH = 15;
 
 // #108: request an exit exam for the student's single remaining failed course, and list
-// earlier requests with their derived status.
-export function ExitExamRequestSection({ studentId }) {
-  const { data, loading, error, refresh, requestExitExam, sending, sendError, sent } = useExitExamRequests(studentId);
+// earlier requests with their derived status. `exitExam` is the useExitExamRequests result, owned
+// by the page so its tab label can show the request status.
+export function ExitExamRequestSection({ exitExam }) {
+  const { data, loading, error, refresh, requestExitExam, sending, sendError, sent } = exitExam;
   const [reasonType, setReasonType] = useState('notOffered');
   const [reason, setReason] = useState('');
   const reasonId = useId();

@@ -29,7 +29,7 @@
 .plan-ok::before { content: "\2713"; color: var(--success-ink); }
 .plan-pending::before { content: "\2022"; color: var(--coral); }
 .plan-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
-.plan-term { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: 14px; }
+.plan-term { display: grid; align-content: start; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: 14px; }
 .plan-term span { color: var(--muted); }
 .plan-term ul { margin: var(--space-2) 0 0 var(--space-4); }
 .plan-term-over { border-color: var(--coral); background-color: var(--danger-bg); }
@@ -58,6 +58,14 @@
 .exit-exam-list { list-style: none; display: grid; gap: var(--space-3); margin: var(--space-5) 0 0; padding: 0; }
 .exit-exam-list li { display: grid; gap: var(--space-1); padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: 14px; }
 .exit-exam-list li .badge { margin-left: var(--space-2); }
+.plan-status-bar { position: sticky; top: calc(var(--nav-height) + var(--space-2)); z-index: 1; display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); padding: 10px 16px;
+  background-color: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-input); box-shadow: var(--shadow-warm); }
+.plan-status-items { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; font-size: 14px; }
+.plan-status-items li::before { display: inline-block; width: 1.25em; }
+.plan-status-warning { color: var(--danger-ink); font-weight: 500; }
+.plan-status-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.plan-status-actions .btn-primary, .plan-status-actions .btn-ghost { padding: 8px 16px; }
 .plan-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .plan-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
