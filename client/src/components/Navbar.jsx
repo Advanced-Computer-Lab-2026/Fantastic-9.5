@@ -20,6 +20,7 @@ const ROLE_LINKS = {
     STUDENT_DIRECTORY_LINK,
     { page: 'templates', label: 'Templates' },
     { page: 'advisors', label: 'Advisors' },
+    { page: 'pendingWork', label: 'Pending work' },
     { page: 'scheduleActivity', label: 'Schedule history' },
   ],
   advisor: [STUDENT_DIRECTORY_LINK],
