@@ -4,6 +4,7 @@
 // No business logic or Mongoose calls here; errors go to the central error handler.
 import mongoose from 'mongoose';
 import * as studentService from '../services/student.service.js';
+import * as probationWarningService from '../services/probationWarning.service.js';
 import { sendSuccess } from '../utils/response.js';
 import { BadRequestError } from '../utils/errors.js';
 import {
@@ -159,4 +160,12 @@ export async function getAdvisingStudentDetails(req, res) {
 
 export async function getMandatoryCourses(req, res) {
 	sendSuccess(res, await studentService.getMandatoryCourses(req.params.userId));
+}
+
+export async function runProbationWarnings(req, res) {
+	if (req.body !== undefined && typeof req.body === 'object' && !Array.isArray(req.body)
+		&& Object.keys(req.body).length) {
+		throw new BadRequestError('The probation warning evaluation does not take any input.');
+	}
+	sendSuccess(res, await probationWarningService.runProbationWarningEvaluation(req.user));
 }

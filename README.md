@@ -141,6 +141,17 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 `npm test` in `server/` covers email delivery with a mocked provider, assignment concurrency and rollback, and the student’s own-advisor view. Tests never send real emails or write to the shared database.
 
+## Probation warning emails (requirements #118)
+
+An advising student who remains on probation for two consecutive semesters receives a warning email through the project’s usual in-app mechanism: a `Notification` in their inbox that also appears as an email in the dev `#mailbox`. No real email is ever sent and no npm mail package is added.
+
+- **Running the evaluation:** the project has no scheduler, so a Coordinator or Administrator triggers the evaluation via `POST /api/students/probation-warnings` (no request body) once per term; the evaluated semester comes from the shared `findCurrentTerm()` rule. The response reports the term, warned students with their semester pair and skip reasons. The evaluation keeps going when one student must be skipped.
+- **Two consecutive semesters:** the `ProbationSemester` model stores one register record per (student, term) under a unique index — this is the only probation history, because `academicStanding` is state without history. A warning is prepared only when a record is created for the current term while the immediately previous term already has a not-yet-warned record; `warnedAt` marks the warned semester pair. Reruns and concurrent runs remain no-ops thanks to the existing record and the unique index, and a semester off probation leaves a gap in the register that naturally resets the consecutive count.
+- **Candidates:** advising students with `academicStanding: 'probation'` only. Deactivated accounts are filtered out by the user match, inactive enrollments and emails outside the GUC student domain are skipped silently (no record is written for them). The warning text includes the student’s name plus both semesters (academic year and season) and asks them to contact their advisor. No records, schedules, seats or other features are touched.
+- Registered email kinds: `ReceivedEmail` gained the optional `kind` value `probation_warning`. No new npm package, route page or environment variable is involved.
+
+Run `npm test` in `server/` — `tests/probationWarning.test.js` mocks every model write plus the unique-index duplicate path, and a failed delivery is reported as `emailStatus: 'failed'` without rolling back the register. The tests do not connect to Atlas.
+
 ## Academic history and transcripts (requirements #54–#56)
 
 Advising students can choose **Academic history & transcript** on their dashboard. Advisors and Coordinators open an advising student in the existing student directory and choose the same action. Advisors can search and select any advising student, including students assigned to other advisors. **Back to dashboard** or **Back to students** returns within the app. The history URL retains the selected student when refreshed.
