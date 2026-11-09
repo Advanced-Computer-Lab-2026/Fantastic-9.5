@@ -69,3 +69,46 @@ export const SCHEDULE_STATUSES = {
   readyForReview: 'Ready for Student Review',
   processed: 'Processed',
 };
+
+// ---- Sprint 2 models ------------------------------------------------------------------------
+// Decision on a request that has none until staff respond (null = pending). Shared by
+// mandatory-course removal (#69) and extra-hours (#87) requests.
+export const REQUEST_DECISIONS = ['approved', 'rejected'];
+
+// Advising-student slot-change requests (#40–#48).
+export const SLOT_CHANGE_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
+
+// Mandatory-course removal (#64): an incorrect mandatory designation (first/second makeup
+// eligibility) or deferral (more than 157 completed hours, restricted CS/Math/Physics pairs).
+export const MANDATORY_REMOVAL_REASON_CATEGORIES = ['incorrectDesignation', 'deferral'];
+
+// Credit-hour allowance (#59). Semesters 1–2 are not specified by the requirements.
+export const CREDIT_HOUR_ALLOWANCES = [
+  { fromSemester: 3, toSemester: 4, hours: 34 },
+  { fromSemester: 5, toSemester: 6, hours: 30 },
+  { fromSemester: 7, toSemester: 7, hours: 28 },
+  { fromSemester: 8, toSemester: MAX_SEMESTER, hours: 24 },
+];
+// Probation students get 25% fewer hours (decimals rounded up) and can never receive extra hours.
+// On the German scale probation is a GPA of 3.7 or worse (numerically 3.7 or above).
+export const PROBATION_GPA_THRESHOLD = 3.7;
+export const PROBATION_ALLOWANCE_REDUCTION_RATE = 0.25;
+
+// Extra-hours requests (#83–#102). Prices are integer piastres per credit hour.
+export const EXTRA_HOUR_KINDS = ['repeated', 'new'];
+export const EXTRA_HOUR_PRICES_PIASTRES = { repeated: 100000, new: 80000 };
+export const EXTRA_HOURS_MAX_TOTAL_HOURS = 34;
+export const EXTRA_HOURS_MAX_ABOVE_ALLOWANCE = 3; // for students not graduating within a year
+export const EXTRA_HOURS_SETTLEMENT_OPTIONS = ['payNow', 'deferred'];
+export const PAYMENT_METHODS = ['wallet', 'gateway'];
+export const PAYMENT_ATTEMPT_STATUSES = ['pending', 'succeeded', 'failed', 'cancelled'];
+export const DEFERRED_CHARGE_STATUSES = ['outstanding', 'cancelled'];
+export const REVERSAL_KINDS = ['refund', 'deferredCancellation'];
+
+// Bachelor project (#60) is taken in Winter or Spring.
+export const BACHELOR_PROJECT_SEASONS = ['winter', 'spring'];
+
+// Calendar sync (#116).
+export const CALENDAR_PROVIDERS = ['google', 'microsoft'];
+export const CALENDAR_CONNECTION_STATUSES = ['connected', 'revoked', 'error'];
+export const UNIVERSITY_TIMEZONE = 'Africa/Cairo';
