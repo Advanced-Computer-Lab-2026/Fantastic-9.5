@@ -6,6 +6,7 @@ import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { InstantSearch } from '../components/InstantSearch.jsx';
 import { OfferingCreateForm } from '../components/OfferingCreateForm.jsx';
+import { OfferingDuplicateForm } from '../components/OfferingDuplicateForm.jsx';
 import { OfferingDetails } from '../components/OfferingDetails.jsx';
 import { OfferingList } from '../components/OfferingList.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
@@ -18,6 +19,7 @@ import './CourseOfferingsPage.css';
 const TABS = [
   { id: 'search', label: 'Search offerings' },
   { id: 'create', label: 'Create offering' },
+  { id: 'duplicate', label: 'Duplicate from term' },
 ];
 const noFilters = { termId: '', publication: 'all', search: '' };
 
@@ -58,6 +60,15 @@ export function CourseOfferingsPage({ onBack }) {
     setFilters(noFilters);
     setView('search');
     setNotice(`${offering.course.code} offering created${offering.isPublished ? ' and published' : ' as unpublished'}.`);
+    setError('');
+  }
+
+  // After a copy, show the target term's offerings so the drafts can be reviewed and published.
+  function reviewCopies(termId) {
+    setFilters({ ...noFilters, termId, publication: 'unpublished' });
+    setSelectedId('');
+    setView('search');
+    setNotice('');
     setError('');
   }
 
@@ -148,6 +159,7 @@ export function CourseOfferingsPage({ onBack }) {
         )}
 
         {view === 'create' && <OfferingCreateForm terms={terms} onCreated={created} />}
+        {view === 'duplicate' && <OfferingDuplicateForm terms={terms} onViewTarget={reviewCopies} />}
         <ConfirmDialog {...dialogProps} />
       </main>
     </div>

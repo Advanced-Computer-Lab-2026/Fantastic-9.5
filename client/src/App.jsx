@@ -17,6 +17,8 @@ import { TermsPage } from './pages/TermsPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
 import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
 import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
+import { ScheduleActivityPage } from './pages/ScheduleActivityPage.jsx';
+import { PendingWorkPage } from './pages/PendingWorkPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -85,6 +87,12 @@ function AppRoutes() {
     return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
       templateId={page === 'editTemplate' ? templateId : ''}
       backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+  }
+  if (['coordinator', 'admin'].includes(user.role) && page === 'scheduleActivity') {
+    return <ScheduleActivityPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'coordinator' && page === 'pendingWork') {
+    return <PendingWorkPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role === 'admin' && page === 'courseOfferings') {
     return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;

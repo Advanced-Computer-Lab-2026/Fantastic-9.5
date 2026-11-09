@@ -1,5 +1,6 @@
 import { sendSuccess } from '../utils/response.js';
 import * as offeringService from '../services/offering.service.js';
+import * as duplicationService from '../services/offeringDuplication.service.js';
 
 export async function listOfferings(req, res) {
   sendSuccess(res, await offeringService.listOfferings(req.filters));
@@ -39,4 +40,8 @@ export async function updateSlot(req, res) {
 
 export async function deleteSlot(req, res) {
   sendSuccess(res, await offeringService.deleteSlot(req.params.offeringId, req.params.slotId));
+}
+
+export async function duplicateOfferings(req, res) {
+  sendSuccess(res, await duplicationService.duplicateOfferings(req.body), 201);
 }

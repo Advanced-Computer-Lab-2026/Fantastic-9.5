@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
+import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
@@ -18,6 +19,7 @@ const DETAIL_TABS = [
   { id: 'planning', label: 'Planning' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
+  { id: 'activity', label: 'Schedule activity' },
 ];
 
 function DetailItem({ label, children }) {
@@ -72,7 +74,9 @@ export function StudentDetailsPanel({
   const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising';
 
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
-  const visibleTabs = DETAIL_TABS.filter((item) => item.id !== 'planning' || canOpenAcademicHistory);
+  // Schedule activity (#123) is for coordinators and administrators, on advising students.
+  const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
+  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory) && (item.id !== 'activity' || canViewActivity));
 
   return (
     <section className="student-detail-view">
@@ -187,6 +191,10 @@ export function StudentDetailsPanel({
           )}
         </section>}
 
+        {tab === 'activity' && canViewActivity && <section className="card student-detail-section">
+          <h3>Schedule processing and reopening history</h3>
+          <ScheduleActivityTable key={student.userId} studentId={student.userId} />
+        </section>}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
 

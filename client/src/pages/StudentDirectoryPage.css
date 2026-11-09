@@ -193,3 +193,5 @@
 }
 
 .attempt-badge { margin: 0 var(--space-2) var(--space-1) 0; }
+
+.activity-pager { display: flex; align-items: center; justify-content: center; gap: var(--space-4, 16px); margin-top: var(--space-4, 16px); flex-wrap: wrap; }

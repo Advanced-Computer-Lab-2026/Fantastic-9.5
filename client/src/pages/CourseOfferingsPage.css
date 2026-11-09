@@ -65,3 +65,10 @@
 .offerings-filters .form-group, .offerings-filters .instant-search { margin-bottom: 0; }
 @media (max-width: 900px) { .offerings-filters { grid-template-columns: 1fr 1fr; } .offerings-filters .instant-search { grid-column: span 2; } }
 @media (max-width: 640px) { .offerings-filters { grid-template-columns: 1fr; } .offerings-filters .instant-search { grid-column: auto; } }
+
+.duplicate-terms { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr; margin: var(--space-4) 0; }
+@media (max-width: 640px) { .duplicate-terms { grid-template-columns: 1fr; } }
+.duplicate-report { margin-top: var(--space-5, 20px); display: grid; gap: var(--space-2, 8px); }
+.duplicate-report ul { margin: 0; padding-left: 20px; }
+.duplicate-report button { justify-self: start; }
+.duplicate-picker { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-3, 12px); }
