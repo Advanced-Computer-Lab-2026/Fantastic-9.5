@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { addSlotApi, deleteOfferingApi, deleteSlotApi, setPublicationApi, updateOfferingApi, updateSlotApi } from '../api/courseOfferingsApi.js';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { InstantSearch } from '../components/InstantSearch.jsx';
 import { OfferingCreateForm } from '../components/OfferingCreateForm.jsx';
 import { OfferingDetails } from '../components/OfferingDetails.jsx';
 import { OfferingList } from '../components/OfferingList.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useCourseOfferings } from '../hooks/useCourseOfferings.js';
+import { useInstantSearch } from '../hooks/useInstantSearch.js';
 import { useOfferingTerms } from '../hooks/useOfferingTerms.js';
+import { searchSummary } from '../utils/search.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 import './CourseOfferingsPage.css';
 
@@ -17,8 +20,14 @@ const TABS = [
   { id: 'create', label: 'Create offering' },
 ];
 const noFilters = { termId: '', publication: 'all', search: '' };
+const OFFERING_NOUN = { singular: 'offering', plural: 'offerings' };
+const offeringFields = (offering) => [
+  offering.course.code, offering.course.name, offering.term.academicYear, offering.term.season,
+  offering.isPublished ? 'published' : 'unpublished',
+];
 
-// Sections: "search" (filters) -> "results" (list + details), "all" (every offering) and "create" (#22).
+// Sections: "search" (filters with the matching offerings listed live, plus details), "all" (every
+// offering, filtered in the browser as you type) and "create" (#22).
 export function CourseOfferingsPage({ onBack }) {
   const { terms, error: termsError } = useOfferingTerms();
   const [view, setView] = useState('search');
@@ -27,8 +36,10 @@ export function CourseOfferingsPage({ onBack }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  const showsList = view === 'results' || view === 'all';
+  const showsList = view === 'search' || view === 'all';
   const { offerings, loading, error: listError, reload } = useCourseOfferings(view === 'all' ? noFilters : filters, showsList);
+  const { query: allQuery, setQuery: setAllQuery, results: allResults } = useInstantSearch(offerings, offeringFields);
+  const listedOfferings = view === 'all' ? allResults : offerings;
   const selected = offerings.find((offering) => offering._id === selectedId) ?? null;
 
   function goTo(next) { setView(next); setNotice(''); setError(''); }
@@ -97,7 +108,7 @@ export function CourseOfferingsPage({ onBack }) {
           <div className="detail-actions"><div className="admin-badge"><span className="status-dot" /> Administrator</div></div>
         </header>
 
-        <SectionTabs label="Course offering sections" tabs={TABS} active={view === 'results' ? 'search' : view} onChange={goTo} />
+        <SectionTabs label="Course offering sections" tabs={TABS} active={view} onChange={goTo} />
 
         {view === 'search' && (
           <section className="toolbar" aria-label="Course offering filters">
@@ -115,21 +126,28 @@ export function CourseOfferingsPage({ onBack }) {
               </select>
             </label>
             <label className="search-field">Search course
-              <input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} placeholder="Code or title" />
+              <input type="search" value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+                onKeyDown={(event) => { if (event.key === 'Escape' && filters.search) setFilters({ ...filters, search: '' }); }}
+                placeholder="Code or title" autoComplete="off" />
             </label>
-            <div className="toolbar-actions"><button className="btn-primary" type="button" onClick={() => goTo('results')}>Show</button></div>
           </section>
         )}
 
         {shownError && <div className="alert" role="alert">{shownError}</div>}
         {notice && <div className="success-message" role="status">{notice}</div>}
-        {view === 'results' && <BackLink label="search" onClick={() => goTo('search')} />}
+        {view === 'all' && (
+          <section className="card instant-search-card" aria-label="Search all offerings">
+            <InstantSearch label="Search offerings" placeholder="Course code or title, term, or published / unpublished"
+              value={allQuery} onChange={setAllQuery}
+              summary={loading ? 'Loading offerings…' : searchSummary(allQuery, allResults.length, offerings.length, OFFERING_NOUN)} />
+          </section>
+        )}
 
         {showsList && (
           <div className="workspace-grid">
-            <OfferingList offerings={offerings} loading={loading} selectedId={selectedId} onSelect={setSelectedId}
+            <OfferingList offerings={listedOfferings} loading={loading} selectedId={selectedId} onSelect={setSelectedId}
               title={view === 'all' ? 'All offerings' : 'Available offerings'}
-              eyebrow={view === 'results' && termLabel ? `${termLabel.academicYear} / ${capitalize(termLabel.season)}` : ''} />
+              eyebrow={view === 'search' && termLabel ? `${termLabel.academicYear} / ${capitalize(termLabel.season)}` : ''} />
             <OfferingDetails key={selected?._id} offering={selected} onPublication={publication} onSave={saveOffering}
               onDeleteSlot={deleteSlot} onDelete={deleteOffering} />
           </div>

@@ -5,6 +5,7 @@ import { CourseForm } from '../components/CourseForm.jsx';
 import { CourseImportPanel } from '../components/CourseImportPanel.jsx';
 import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
 import { CourseTable } from '../components/CourseTable.jsx';
+import { InstantSearch } from '../components/InstantSearch.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
@@ -20,11 +21,13 @@ const blank = { code: '', name: '', creditHours: '', type: 'core', major: 'CS', 
 const noFilters = { search: '', type: '', faculty: '', season: '' };
 const PAGE_SIZE = 20;
 
-// Catalogue sections: "search" (filters) -> "results" (table), "all" (unfiltered table),
-// "form" (add / edit one course) and "import" (CSV). The filters survive switching sections.
+// Catalogue sections: "search" (filters with the matching courses listed live below), "all" (every
+// course, with its own search box), "form" (add / edit one course) and "import" (CSV). The filters
+// survive switching sections.
 export function CataloguePage() {
   const [view, setView] = useState('search');
   const [filters, setFilters] = useState(noFilters);
+  const [allSearch, setAllSearch] = useState('');
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState({ key: '', data: { items: [], total: 0, pages: 0 }, error: '' });
@@ -37,8 +40,8 @@ export function CataloguePage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const showsTable = view === 'results' || view === 'all';
-  const query = { ...(view === 'all' ? noFilters : filters), page, limit: PAGE_SIZE };
+  const showsTable = view === 'search' || view === 'all';
+  const query = { ...(view === 'all' ? { ...noFilters, search: allSearch } : filters), page, limit: PAGE_SIZE };
   const queryKey = JSON.stringify({ query, reload });
   const loading = showsTable && loaded.key !== queryKey;
 
@@ -132,27 +135,31 @@ export function CataloguePage() {
         <h1>Course <span className="coral-text">catalogue</span></h1>
         <p>Manage the catalogue used by course offerings and schedules.</p>
       </div></div>
-      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'results' ? 'search' : view === 'details' ? detailsOrigin === 'results' ? 'search' : detailsOrigin : view} onChange={goTo} />
+      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'details' ? detailsOrigin : view} onChange={goTo} />
       {shownError && <p className="alert-error" role="alert">{shownError}</p>}
       {notice && <p className="alert-success" role="status">{notice}</p>}
 
       {view === 'search' && (
-        <CourseSearchFilters filters={filters} onChange={updateFilter}
-          onClear={() => { setFilters(noFilters); setPage(1); }} onShow={() => goTo('results')} />
-      )}
-      {view === 'results' && (
         <>
-          <BackLink label="search" onClick={() => goTo('search')} />
+          <CourseSearchFilters filters={filters} onChange={updateFilter} total={loaded.data.total} loading={loading}
+            onClear={() => { setFilters(noFilters); setPage(1); }} />
           <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
             onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
         </>
       )}
       {view === 'all' && (
-        <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
-          onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+        <>
+          <section className="card instant-search-card" aria-label="Search all courses">
+            <InstantSearch label="Search courses" placeholder="Code or name, e.g. CSEN 503" value={allSearch}
+              onChange={(value) => { setAllSearch(value); setPage(1); }}
+              summary={loading ? 'Searching…' : `${loaded.data.total} ${loaded.data.total === 1 ? 'course' : 'courses'}${allSearch.trim() ? ' match' : ''}`} />
+          </section>
+          <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
+            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+        </>
       )}
       {view === 'details' && selected && (
-        <CatalogueCourseDetails course={selected} backLabel={detailsOrigin === 'results' ? 'results' : 'all courses'}
+        <CatalogueCourseDetails course={selected} backLabel={detailsOrigin === 'search' ? 'search results' : 'all courses'}
           onBack={() => goTo(detailsOrigin)} onEdit={edit} />
       )}
       {view === 'form' && (

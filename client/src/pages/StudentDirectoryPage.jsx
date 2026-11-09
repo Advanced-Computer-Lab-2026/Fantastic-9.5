@@ -34,8 +34,8 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const { selectedUserId, student: selectedStudent, loading: detailLoading, error: detailError,
     open, close, refresh: refreshDetails, setStudent: setSelectedStudent } = useStudentDetails();
   const [notice, setNotice] = useState("");
-  // Sections: "search" (filters) -> "results" (table), and "all" (unfiltered list) as its own
-  // tab. Filters live in the hook above, so they survive switching and opening a student.
+  // Sections: "search" (filters with live results below) and "all" (every student, with its own
+  // search box). Filters live in the hook above, so they survive switching and opening a student.
   const [view, setView] = useState("search");
 
   function openStudent(userId) {
@@ -83,20 +83,17 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const termLabel = currentTerm ? ` · ${currentTerm.season} ${currentTerm.academicYear}` : "";
   const directoryName = isAdvisor ? "Advising students" : "Student directory";
   const pageTitle = selectedStudent ? "Student details"
-    : view === "results" ? `${directoryName} results`
-      : view === "all" ? `All ${isAdvisor ? "advising students" : "students"}` : directoryName;
+    : view === "all" ? `All ${isAdvisor ? "advising students" : "students"}` : directoryName;
   const pageSubtitle = selectedStudent
     ? "Academic profile, scheduling workflow, and account record."
-    : view === "all" ? `Every student record you can access, without filters${termLabel}.`
-    : view === "results"
-      ? `${students.length} ${students.length === 1 ? "student matches" : "students match"} your search${termLabel}.`
-      : `Search and filter student records${termLabel}.`;
+    : view === "all" ? `Every student record you can access, searchable by ID, name or email${termLabel}.`
+      : `Search and filter student records; results update as you type${termLabel}.`;
 
   return (
     <div className="dashboard-container student-directory-page">
       <Navbar />
       <main className="directory-main">
-        {!selectedUserId && view !== "results" && <BackLink href="#home" />}
+        {!selectedUserId && <BackLink href="#home" />}
         <header className="directory-header">
           <div>
             <span className="badge badge-mint">{roleLabel}</span>
@@ -105,7 +102,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
           </div>
           {!selectedStudent && (
             <div className="directory-header-actions">
-              {view === "search" || view === "results" ? <span className="directory-count">{students.length} students</span> : null}
+              {view === "search" ? <span className="directory-count">{students.length} students</span> : null}
             </div>
           )}
         </header>
@@ -133,7 +130,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
             error={detailError}
             isAdmin={isAdmin}
             updating={updatingUserId === selectedUserId}
-            backLabel={view === "all" ? "all students" : "results"}
+            backLabel={view === "all" ? "all students" : "search results"}
             onBack={closeStudent}
             onToggleAccount={toggleAccountStatus}
             onAssignGroup={() => onAssignGroup(selectedUserId)}
@@ -148,21 +145,19 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
         ) : (
           view === "all" ? (
             <AllStudentsList onOpenStudent={openStudent} />
-          ) : view === "results" ? (
+          ) : (
             <>
-              <BackLink label="search" onClick={() => setView("search")} />
+              <StudentSearchFilters
+                filters={filters}
+                filterOptions={filterOptions}
+                loading={loading}
+                setFilter={setFilter}
+                clearFilters={clearFilters}
+                refresh={refresh}
+                resultCount={students.length}
+              />
               <StudentResultsTable students={students} loading={loading} onOpenStudent={openStudent} />
             </>
-          ) : (
-            <StudentSearchFilters
-              filters={filters}
-              filterOptions={filterOptions}
-              loading={loading}
-              setFilter={setFilter}
-              clearFilters={clearFilters}
-              refresh={refresh}
-              onShowResults={() => setView("results")}
-            />
           )
         )}
       </main>

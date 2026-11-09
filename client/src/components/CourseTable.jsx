@@ -4,7 +4,7 @@ export function CourseTable({ title, result, loading, page, onPage, onOpen, onEd
     <section className="card admin-table-card">
       <div className="admin-section-heading">
         <h2>{title}</h2>
-        <span className="directory-count">{result.total} courses</span>
+        <span className="directory-count">{result.total} {result.total === 1 ? 'course' : 'courses'}</span>
       </div>
       {loading ? <p className="admin-state">Loading catalogue...</p>
         : result.items.length === 0 ? <p className="admin-state">No courses match the current filters.</p>
