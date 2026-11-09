@@ -4,12 +4,14 @@ import { CatalogueCourseDetails } from '../components/CatalogueCourseDetails.jsx
 import { CourseForm } from '../components/CourseForm.jsx';
 import { CourseImportPanel } from '../components/CourseImportPanel.jsx';
 import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { CourseTable } from '../components/CourseTable.jsx';
 import { InstantSearch } from '../components/InstantSearch.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
+import { useConfirm } from '../hooks/useConfirm.js';
 import './AdminPages.css';
 
 const TABS = [
@@ -26,6 +28,7 @@ const PAGE_SIZE = 20;
 // course, with its own search box), "form" (add / edit one course) and "import" (CSV). The filters
 // survive switching sections.
 export function CataloguePage() {
+  const { confirm, dialogProps } = useConfirm();
   const [view, setView] = useState('search');
   const [filters, setFilters] = useState(noFilters);
   const [allSearch, setAllSearch] = useState('');
@@ -105,7 +108,7 @@ export function CataloguePage() {
     } catch (requestError) { setError(requestError.message); }
   }
   async function remove(course) {
-    if (!window.confirm(`Delete ${course.code}? This cannot be undone.`)) return;
+    if (!(await confirm({ title: `Delete ${course.code}?`, message: `${course.name} will be removed from the catalogue. This cannot be undone.`, confirmLabel: 'Delete course', cancelLabel: 'Keep course', destructive: true }))) return;
     try {
       await deleteCourseApi(course._id);
       setNotice('Course deleted.');
@@ -143,7 +146,8 @@ export function CataloguePage() {
           <CourseSearchFilters filters={filters} onChange={updateFilter} total={loaded.data.total} loading={loading}
             onClear={() => { setFilters(noFilters); setPage(1); }} />
           <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
-            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove}
+            emptyAction={<button type="button" className="btn-primary" onClick={() => { setFilters(noFilters); setPage(1); }}>Clear filters</button>} />
         </>
       )}
       {view === 'all' && (
@@ -154,7 +158,8 @@ export function CataloguePage() {
               summary={loading ? 'Searching…' : `${loaded.data.total} ${loaded.data.total === 1 ? 'course' : 'courses'}${allSearch.trim() ? ' match' : ''}`} />
           </section>
           <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
-            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove}
+            emptyAction={<button type="button" className="btn-primary" onClick={() => goTo('form')}>Add a course</button>} />
         </>
       )}
       {view === 'details' && selected && (
@@ -165,6 +170,7 @@ export function CataloguePage() {
         <CourseForm form={form} editing={Boolean(editingId)} onChange={setForm} onSubmit={submit} onCancel={cancelEdit} />
       )}
       {view === 'import' && <CourseImportPanel file={file} importing={importing} onFile={setFile} onImport={importFile} />}
+      <ConfirmDialog {...dialogProps} />
     </main></div>
   );
 }

@@ -452,3 +452,16 @@ h3, h4 {
 
 /* Compact buttons for row actions; declared last so they win over the base button padding. */
 .btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { padding: 6px 12px; font-size: 13px; }
+
+/* Forms: group fields into labelled sections; the primary action closes the form. */
+.form-section { border: 0; min-width: 0; padding: 0 0 var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+.form-section legend { padding: 0; margin-bottom: var(--space-3); font-family: var(--font-ui); font-size: 16px; font-weight: 600; }
+.form-section-hint { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--muted); font-size: 14px; }
+.form-grid { display: grid; gap: 0 var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-hint { color: var(--muted); font-size: 13px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+@media (max-width: 640px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-actions > .btn-primary { flex: 1 1 100%; }
+}
