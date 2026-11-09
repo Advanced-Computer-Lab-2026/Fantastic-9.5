@@ -1,7 +1,7 @@
 import { EmptyState } from './EmptyState.jsx';
 import { LoadingState } from './LoadingState.jsx';
 
-// Catalogue results table with paging; used by both the search results and the "All courses" tab.
+// Catalogue search results table with paging.
 // Edit and Delete are always visible; `emptyAction` is the next step when nothing matches.
 export function CourseTable({ title, result, loading, page, onPage, onOpen, onEdit, onDelete, emptyAction, failed, onRetry }) {
   return (

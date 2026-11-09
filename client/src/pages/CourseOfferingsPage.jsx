@@ -11,26 +11,17 @@ import { OfferingList } from '../components/OfferingList.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useCourseOfferings } from '../hooks/useCourseOfferings.js';
-import { useInstantSearch } from '../hooks/useInstantSearch.js';
 import { useOfferingTerms } from '../hooks/useOfferingTerms.js';
-import { searchSummary } from '../utils/search.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 import './CourseOfferingsPage.css';
 
 const TABS = [
   { id: 'search', label: 'Search offerings' },
-  { id: 'all', label: 'All offerings' },
   { id: 'create', label: 'Create offering' },
 ];
 const noFilters = { termId: '', publication: 'all', search: '' };
-const OFFERING_NOUN = { singular: 'offering', plural: 'offerings' };
-const offeringFields = (offering) => [
-  offering.course.code, offering.course.name, offering.term.academicYear, offering.term.season,
-  offering.isPublished ? 'published' : 'unpublished',
-];
 
-// Sections: "search" (filters with the matching offerings listed live, plus details), "all" (every
-// offering, filtered in the browser as you type) and "create" (#22).
+// Sections: "search" (filters with the matching offerings listed live, plus details) and "create" (#22).
 export function CourseOfferingsPage({ onBack }) {
   const { confirm, dialogProps } = useConfirm();
   const { terms, error: termsError } = useOfferingTerms();
@@ -40,10 +31,8 @@ export function CourseOfferingsPage({ onBack }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  const showsList = view === 'search' || view === 'all';
-  const { offerings, loading, error: listError, reload } = useCourseOfferings(view === 'all' ? noFilters : filters, showsList);
-  const { query: allQuery, setQuery: setAllQuery, results: allResults } = useInstantSearch(offerings, offeringFields);
-  const listedOfferings = view === 'all' ? allResults : offerings;
+  const showsList = view === 'search';
+  const { offerings, loading, error: listError, reload } = useCourseOfferings(filters, showsList);
   const selected = offerings.find((offering) => offering._id === selectedId) ?? null;
 
   function goTo(next) { setView(next); setNotice(''); setError(''); }
@@ -66,7 +55,8 @@ export function CourseOfferingsPage({ onBack }) {
 
   function created(offering) {
     setSelectedId(offering._id);
-    setView('all');
+    setFilters(noFilters);
+    setView('search');
     setNotice(`${offering.course.code} offering created${offering.isPublished ? ' and published' : ' as unpublished'}.`);
     setError('');
   }
@@ -145,20 +135,13 @@ export function CourseOfferingsPage({ onBack }) {
 
         {shownError && <div className="alert-error" role="alert">{shownError}</div>}
         {notice && <div className="alert-success" role="status">{notice}</div>}
-        {view === 'all' && (
-          <section className="card instant-search-card" aria-label="Search all offerings">
-            <InstantSearch label="Search offerings" placeholder="Course code or title, term, or published / unpublished"
-              value={allQuery} onChange={setAllQuery}
-              summary={loading ? 'Loading offerings…' : searchSummary(allQuery, allResults.length, offerings.length, OFFERING_NOUN)} />
-          </section>
-        )}
 
         {showsList && (
           <div className={`offerings-layout${selected ? ' has-selection' : ''}`}>
-            <OfferingList offerings={listedOfferings} loading={loading} selectedId={selectedId} onSelect={setSelectedId}
+            <OfferingList offerings={offerings} loading={loading} selectedId={selectedId} onSelect={setSelectedId}
               onCreate={() => goTo('create')}
-              title={view === 'all' ? 'All offerings' : 'Available offerings'}
-              eyebrow={view === 'search' && termLabel ? `${termLabel.academicYear} / ${capitalize(termLabel.season)}` : ''} />
+              title="Available offerings"
+              eyebrow={termLabel ? `${termLabel.academicYear} / ${capitalize(termLabel.season)}` : ''} />
             <OfferingDetails key={selected?._id} offering={selected} onPublication={publication} onSave={saveOffering}
               onDeleteSlot={deleteSlot} onDelete={deleteOffering} onClose={() => setSelectedId('')} />
           </div>
