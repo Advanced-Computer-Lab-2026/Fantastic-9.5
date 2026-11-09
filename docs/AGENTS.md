@@ -412,6 +412,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 | Advisor | `amr.talaat@guc.edu.eg` |
 | Normal Student | `malak.ashraf@student.guc.edu.eg` |
 | Advising Student | `omar.khaled@student.guc.edu.eg` |
+| Reset Password Student | `zeyad.moustafa@student.guc.edu.eg` |
 
 If these accounts are missing, the database needs reseeding — ask the data-layer owner.
 
