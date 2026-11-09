@@ -32,6 +32,9 @@ export const ENROLLMENT_STATUSES = ['active', 'inactive'];
 // statuses keep history for the workflow status (#6).
 export const SWAP_REQUEST_STATUSES = ['open', 'completed', 'withdrawn', 'expired'];
 
+// Schedule activity history (#123): staff actions on an advising schedule that are recorded automatically.
+export const SCHEDULE_ACTIVITY_ACTIONS = ['processed', 'reopened'];
+
 export const TERM_SEASONS = ['winter', 'spring', 'summer'];
 export const TRANSCRIPT_SITTINGS = ['winter', 'spring', 'summer', 'makeup1', 'makeup2'];
 
