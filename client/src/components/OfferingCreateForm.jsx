@@ -99,17 +99,17 @@ export function OfferingCreateForm({ terms, onCreated }) {
 
   return (
     <form className="offering-form" onSubmit={submit}>
-      <div className="edit-panel">
-        <div className="edit-panel-heading"><div><p className="eyebrow">Step 1</p><h3>Choose the course and term</h3></div></div>
+      <div className="offering-step">
+        <div className="offering-step-heading"><div><span className="form-label">Step 1 of 3</span><h3>Choose the course and term</h3></div></div>
 
-        <label className="term-field">1. Academic term
-          <select required value={termId} onChange={(event) => setTermId(event.target.value)}>
+        <label className="form-group term-field"><span className="form-label">1. Academic term</span>
+          <select className="form-input" required value={termId} onChange={(event) => setTermId(event.target.value)}>
             <option value="">Select a term</option>
             {terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {capitalize(term.season)}</option>)}
           </select>
         </label>
         <div className="course-picker">
-          <span className="picker-label">2. Catalogue course</span>
+          <span className="form-label">2. Catalogue course</span>
           {requirements ? (
             <div className="selected-course" role="status">
               <div>
@@ -118,11 +118,11 @@ export function OfferingCreateForm({ terms, onCreated }) {
                   {requirements.course.creditHours} credit hours · {capitalize(requirements.course.type)} · offered in {requirements.offeringSeasons.map(capitalize).join(', ')}
                 </small>
               </div>
-              <button type="button" className="text-button" onClick={() => chooseCourse('')}>Change course</button>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => chooseCourse('')}>Change course</button>
             </div>
           ) : (
             <>
-              <input type="search" className="picker-search" value={courseSearch} aria-label="Search the course catalogue"
+              <input type="search" className="form-input picker-search" value={courseSearch} aria-label="Search the course catalogue"
                 onChange={(event) => setCourseSearch(event.target.value)}
                 placeholder="Search by code or title, e.g. CSEN 503" />
               <div className="picker-results" role="listbox" aria-label="Catalogue courses">
@@ -133,20 +133,20 @@ export function OfferingCreateForm({ terms, onCreated }) {
                       const reason = unavailableReason(course);
                       return (
                         <button type="button" role="option" aria-selected="false" aria-disabled={Boolean(reason)} disabled={Boolean(reason)}
-                          key={course._id} className="picker-option" onClick={() => chooseCourse(course._id)}>
+                          key={course._id} className="pick-row" onClick={() => chooseCourse(course._id)}>
                           <span><strong>{course.code}</strong><small>{course.name}</small></span>
                           <span className="picker-meta">{reason || `${course.creditHours} cr · ${course.type}`}</span>
                         </button>
                       );
                     })}
               </div>
-              <p className="form-hint">{courses ? `${visibleCourses.length} of ${courses.length} courses shown. ` : ''}Click a course to select it{termId ? '; courses that cannot run in this term are greyed out' : ''}.</p>
+              <p className="text-muted">{courses ? `${visibleCourses.length} of ${courses.length} courses shown. ` : ''}Click a course to select it{termId ? '; courses that cannot run in this term are greyed out' : ''}.</p>
             </>
           )}
         </div>
 
         {seasonMismatch && (
-          <p className="alert" role="alert">
+          <p className="alert-error" role="alert">
             {requirements.course.code} is only offered in {requirements.offeringSeasons.map(capitalize).join(' or ')}, so it cannot run in a {termSeason} term.
           </p>
         )}
@@ -154,11 +154,11 @@ export function OfferingCreateForm({ terms, onCreated }) {
 
       {requirements && (
         <>
-          <div className="edit-panel">
-            <div className="edit-panel-heading"><div><p className="eyebrow">Step 2</p><h3>Instructors and eligibility</h3></div></div>
+          <div className="offering-step">
+            <div className="offering-step-heading"><div><span className="form-label">Step 2 of 3</span><h3>Instructors and eligibility</h3></div></div>
             <div className="edit-grid">
-              <label>Instructor(s)
-                <input value={instructors} onChange={(event) => setInstructors(event.target.value)} placeholder="Comma separated names" />
+              <label className="form-group"><span className="form-label">Instructor(s)</span>
+                <input className="form-input" value={instructors} onChange={(event) => setInstructors(event.target.value)} placeholder="e.g. Dr. Amr Talaat, Dr. Sara Nabil" />
               </label>
             </div>
             <fieldset className="group-fieldset">
@@ -174,36 +174,36 @@ export function OfferingCreateForm({ terms, onCreated }) {
             </fieldset>
           </div>
 
-          <div className="edit-panel">
-            <div className="edit-panel-heading"><div><p className="eyebrow">Step 3</p><h3>Lecture, tutorial and lab groups</h3></div></div>
+          <div className="offering-step">
+            <div className="offering-step-heading"><div><span className="form-label">Step 3 of 3</span><h3>Lecture, tutorial and lab groups</h3></div></div>
             {requirements.slotTypes.map(({ type, contactHours, sessions }) => (
               <section className="slot-group" key={type}>
                 <h4>{capitalize(type)} · {contactHours} contact hours · {sessions} weekly session{sessions === 1 ? '' : 's'} per group</h4>
                 {slots.map((slot, index) => slot.type !== type ? null : (
                   <div className="slot-card" key={`${slot.type}-${slot.groupNumber}`}>
                     <div className="edit-grid">
-                      <label>Group number
-                        <input type="number" min="1" required value={slot.groupNumber}
+                      <label className="form-group"><span className="form-label">Group number</span>
+                        <input className="form-input" type="number" min="1" required value={slot.groupNumber}
                           onChange={(event) => updateSlot(index, { groupNumber: Number(event.target.value) })} />
                       </label>
-                      <label>Maximum capacity
-                        <input type="number" min="1" required value={slot.capacity}
+                      <label className="form-group"><span className="form-label">Maximum capacity</span>
+                        <input className="form-input" type="number" min="1" required placeholder="e.g. 40" value={slot.capacity}
                           onChange={(event) => updateSlot(index, { capacity: event.target.value })} />
                       </label>
                     </div>
                     <SessionsEditor label={`${type} group ${slot.groupNumber}`} sessions={slot.sessions}
                       onChange={(next) => updateSlot(index, { sessions: next })} />
                     {slots.filter((item) => item.type === type).length > 1 && (
-                      <button type="button" className="row-delete" onClick={() => setSlots((current) => current.filter((_, i) => i !== index))}>
+                      <button type="button" className="btn-danger btn-sm" onClick={() => setSlots((current) => current.filter((_, i) => i !== index))}>
                         Remove group
                       </button>
                     )}
                   </div>
                 ))}
-                <button type="button" className="text-button" onClick={() => addGroup(type)}>Add another {type} group</button>
+                <button type="button" className="btn-ghost btn-sm" onClick={() => addGroup(type)}>Add another {type} group</button>
               </section>
             ))}
-            <p className="form-hint">Assigned students start at 0; remaining capacity is calculated by the system.</p>
+            <p className="text-muted">Assigned students start at 0; remaining capacity is calculated by the system.</p>
           </div>
 
           <label className="check-option">
@@ -213,8 +213,8 @@ export function OfferingCreateForm({ terms, onCreated }) {
         </>
       )}
 
-      {error && <div className="alert" role="alert">{error}</div>}
-      <button className="save-button" type="submit" disabled={saving || !requirements || !termId || seasonMismatch}>
+      {error && <div className="alert-error" role="alert">{error}</div>}
+      <button className="btn-primary offering-save" type="submit" disabled={saving || !requirements || !termId || seasonMismatch}>
         {saving ? 'Creating offering...' : 'Create offering'}
       </button>
     </form>

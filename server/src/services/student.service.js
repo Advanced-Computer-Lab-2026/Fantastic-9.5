@@ -89,6 +89,21 @@ function matchesFilters(row, filters) {
 		&& (!filters.accountStatus || (row.isActive ? 'active' : 'inactive') === filters.accountStatus);
 }
 
+// The "Assigned advisor" filter (#8, #52) lists every advisor who is still in the advising
+// system, so an advisor can pick themselves ("My assigned students") or any colleague even
+// before they have advisees. A removed advisor (#12) or a deactivated account is not offered:
+// their students keep the current-advisor pointer and history, only the option goes away.
+async function loadAdvisorFilterOptions() {
+	const memberships = await AdvisorProfile.find({ removedAt: null })
+		.select('user')
+		.populate({ path: 'user', match: { role: 'advisor', isActive: true }, select: 'fullName email' })
+		.lean();
+	return memberships
+		.filter((membership) => membership.user)
+		.map(({ user }) => ({ id: String(user._id), fullName: user.fullName, email: user.email }))
+		.sort((left, right) => left.fullName.localeCompare(right.fullName));
+}
+
 async function findStudentRow(userId) {
 	const profile = await StudentProfile.findOne({ user: userId })
 		.select(profileFields)
@@ -128,16 +143,13 @@ export async function listStudents(filters = {}, actor) {
 		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
 			pendingByStudent.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
-	const advisors = new Map();
-	for (const student of allStudents) {
-		if (student.assignedAdvisor) advisors.set(student.assignedAdvisor.id, student.assignedAdvisor);
-	}
+	const advisorOptions = await loadAdvisorFilterOptions();
 	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));
 
 	return {
 		students,
 		filterOptions: {
-			advisors: [...advisors.values()].sort((left, right) => left.fullName.localeCompare(right.fullName)),
+			advisors: advisorOptions,
 			workflowStatuses: [...new Set(allStudents.map((student) => student.workflowStatus))].sort(),
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
@@ -253,16 +265,13 @@ export async function listAdvisingStudents(filters = {}) {
 		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
 			pendingByStudent.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
-	const advisors = new Map();
-	for (const student of allStudents) {
-		if (student.assignedAdvisor) advisors.set(student.assignedAdvisor.id, student.assignedAdvisor);
-	}
+	const advisorOptions = await loadAdvisorFilterOptions();
 	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));
 
 	return {
 		students,
 		filterOptions: {
-			advisors: [...advisors.values()].sort((left, right) => left.fullName.localeCompare(right.fullName)),
+			advisors: advisorOptions,
 			workflowStatuses: [...new Set(allStudents.map((student) => student.workflowStatus))].sort(),
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
