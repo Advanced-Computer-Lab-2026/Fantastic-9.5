@@ -1,4 +1,5 @@
 import { useAuth } from "../hooks/useAuth.js";
+import { InstantSearch } from "./InstantSearch.jsx";
 import { ADVISING_REASON_LABELS } from "../utils/advisingReasons.js";
 import { PENDING_REQUEST_TYPE_LABELS } from "../utils/pendingRequestTypes.js";
 
@@ -18,9 +19,10 @@ function FilterSelect({ label, value, onChange, children }) {
   );
 }
 
-// Search box and filters for the student directory; "Show" moves on to the results table.
+// Search box and filters for the student directory. Results update on every change and are
+// listed right below by the page, so there is no separate "Show" step.
 export function StudentSearchFilters({
-  filters, filterOptions, loading, setFilter, clearFilters, refresh, onShowResults,
+  filters, filterOptions, loading, setFilter, clearFilters, refresh, resultCount,
 }) {
   const { user } = useAuth();
   const isAdvisor = user?.role === "advisor";
@@ -30,16 +32,14 @@ export function StudentSearchFilters({
       className="card directory-filters"
       aria-label="Search and filter students"
     >
-      <label className="directory-search">
-        <span className="form-label">Search students</span>
-        <input
-          className="form-input"
-          type="search"
-          value={filters.search}
-          onChange={(event) => setFilter("search", event.target.value)}
-          placeholder="Student ID, name, or GUC email"
-        />
-      </label>
+      <InstantSearch
+        className="directory-search"
+        label="Search students"
+        placeholder="Student ID, name, or GUC email"
+        value={filters.search}
+        onChange={(value) => setFilter("search", value)}
+        summary={loading ? "Searching…" : `${resultCount} ${resultCount === 1 ? "student matches" : "students match"}`}
+      />
 
       <div className="directory-filter-grid">
         {!isAdvisor && <FilterSelect
@@ -160,14 +160,6 @@ export function StudentSearchFilters({
           disabled={loading}
         >
           Refresh
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={onShowResults}
-          disabled={loading}
-        >
-          {loading ? "Searching..." : "Show"}
         </button>
       </div>
     </section>
