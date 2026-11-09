@@ -244,11 +244,19 @@ function storedPlanIssues(plan, context) {
   return [...errors, ...incomplete];
 }
 
-// Builder data: remaining courses, upcoming terms with their limits, and the Advisor's own draft.
+// A submitted plan waits for the Coordinator’s decision (#107). TEAM: the decision story should
+// add decision fields to GraduationPlan and narrow this filter to undecided plans.
+const AWAITING_DECISION = { submittedAt: { $ne: null } };
+
+const versionMatch = (version) => (version === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: version });
+
+// Builder data: remaining courses, upcoming terms with their limits, and the Advisor's own plan:
+// their draft, otherwise their latest submitted plan (read-only).
 export async function getPlanningOptions(studentId, actor) {
   await requireActiveAdvisor(actor);
   const context = await planningContext(studentId);
-  const plan = await GraduationPlan.findOne({ student: studentId, createdBy: actor.id, submittedAt: null }).lean();
+  const plan = await GraduationPlan.findOne({ student: studentId, createdBy: actor.id, submittedAt: null }).lean()
+    ?? await GraduationPlan.findOne({ student: studentId, createdBy: actor.id, ...AWAITING_DECISION }).sort({ submittedAt: -1 }).lean();
   const { profile } = context;
   return {
     student: {
@@ -261,7 +269,7 @@ export async function getPlanningOptions(studentId, actor) {
     requiredCourses: context.required.map((course) => courseView(course, context)),
     electiveOptions: context.electiveOptions.map((course) => courseView(course, context)),
     electivesNeeded: context.electivesNeeded,
-    plan: plan ? planView(plan, storedPlanIssues(plan, context)) : null,
+    plan: plan ? planView(plan, plan.submittedAt ? [] : storedPlanIssues(plan, context)) : null,
   };
 }
 
@@ -271,6 +279,9 @@ export async function createPlan(studentId, terms, actor) {
   const context = await planningContext(studentId);
   const draftConflict = new ConflictError('You already have a draft graduation plan for this student. Reload the page to open it.');
   if (await GraduationPlan.exists({ student: studentId, createdBy: actor.id, submittedAt: null })) throw draftConflict;
+  if (await GraduationPlan.exists({ student: studentId, createdBy: actor.id, ...AWAITING_DECISION })) {
+    throw new ConflictError('Your submitted plan for this student is awaiting the Coordinator’s decision, so you cannot start another one yet.');
+  }
 
   const { fields, issues } = validPlanFields(terms, context);
   try {
@@ -297,7 +308,7 @@ export async function updatePlan(planId, { terms, expectedVersion }, actor) {
 
   const { fields, issues } = validPlanFields(terms, await planningContext(String(current.student)));
   // Conditional write: the plan must still be this Advisor's draft at the version they edited.
-  const versionFilter = expectedVersion === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: expectedVersion };
+  const versionFilter = versionMatch(expectedVersion);
   const plan = await GraduationPlan.findOneAndUpdate(
     { _id: planId, createdBy: actor.id, submittedAt: null, ...versionFilter },
     { $set: fields, $inc: { __v: 1 } },
@@ -324,9 +335,42 @@ export async function deletePlan(planId, expectedVersion, actor) {
   if ((current.__v ?? 0) !== expectedVersion) throw stale;
 
   // Conditional delete: still this Advisor's draft at the version they saw.
-  const versionFilter = expectedVersion === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: expectedVersion };
+  const versionFilter = versionMatch(expectedVersion);
   const { deletedCount } = await GraduationPlan.deleteOne({ _id: planId, createdBy: actor.id, submittedAt: null, ...versionFilter });
   if (deletedCount === 1) return { deletedPlanId: planId };
+
+  const latest = await GraduationPlan.findById(planId).select('submittedAt').lean();
+  if (!latest) throw notFound;
+  throw latest.submittedAt ? submitted : stale;
+}
+
+// #107: the creator submits a finished draft. Every remaining course must be planned, except the
+// single failed course an approved exit exam replaces. The plan then becomes read-only while it
+// awaits the Coordinator’s decision, and only one plan per student can await a decision.
+export async function submitPlan(planId, expectedVersion, actor) {
+  await requireActiveAdvisor(actor);
+  const notFound = new NotFoundError('We could not find this graduation plan among your plans. Return to the student directory.');
+  const stale = new ConflictError('This plan changed in another tab or session. Reload the page before submitting it.');
+  const submitted = new ConflictError('This plan has already been submitted and is awaiting the Coordinator’s decision.');
+
+  const current = await GraduationPlan.findById(planId).select('student createdBy submittedAt terms __v').lean();
+  if (!current || String(current.createdBy) !== actor.id) throw notFound;
+  if (current.submittedAt) throw submitted;
+  if ((current.__v ?? 0) !== expectedVersion) throw stale;
+  if (await GraduationPlan.exists({ student: current.student, _id: { $ne: planId }, ...AWAITING_DECISION })) {
+    throw new ConflictError('Another graduation plan for this student is already awaiting the Coordinator’s decision.');
+  }
+
+  // Re-check the stored terms against today's records, now requiring a complete plan.
+  const context = await planningContext(String(current.student));
+  const { fields } = validPlanFields(current.terms.map((term) => ({ ...term, courses: term.courses.map(String) })), context,
+    { requireComplete: true });
+  const plan = await GraduationPlan.findOneAndUpdate(
+    { _id: planId, createdBy: actor.id, submittedAt: null, ...versionMatch(expectedVersion) },
+    { $set: { exitExamRequest: fields.exitExamRequest, submittedAt: new Date() }, $inc: { __v: 1 } },
+    { new: true, runValidators: true },
+  ).lean();
+  if (plan) return { plan: planView(plan) };
 
   const latest = await GraduationPlan.findById(planId).select('submittedAt').lean();
   if (!latest) throw notFound;

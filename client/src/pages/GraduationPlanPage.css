@@ -42,6 +42,7 @@
 .plan-confirm { margin-top: var(--space-5); padding: var(--space-4); border: 1px solid var(--coral); border-radius: var(--radius-input);
   background-color: var(--danger-bg); font-size: 14px; }
 .plan-confirm .plan-actions { margin: var(--space-3) 0 0; }
+.plan-confirm-neutral { border-color: var(--line-strong); background-color: var(--cream-deep); }
 .btn-primary.plan-danger { background-color: var(--coral); border-color: var(--coral); }
 .btn-primary.plan-danger:hover:not(:disabled) { background-color: var(--danger-ink); border-color: var(--danger-ink); }
 .plan-privacy { margin-bottom: var(--space-4); }

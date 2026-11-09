@@ -41,3 +41,10 @@ export function deleteGraduationPlanApi(planId, expectedVersion) {
   const query = new URLSearchParams({ expectedVersion: String(expectedVersion) });
   return request(`/api/graduation-plans/${encodeURIComponent(planId)}?${query}`, { method: 'DELETE' });
 }
+
+// #107: submit my complete draft; it becomes read-only while awaiting the Coordinator's decision.
+export function submitGraduationPlanApi(planId, expectedVersion) {
+  return request(`/api/graduation-plans/${encodeURIComponent(planId)}/submit`, {
+    method: 'POST', body: JSON.stringify({ expectedVersion }),
+  });
+}

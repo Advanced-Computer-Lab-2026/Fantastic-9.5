@@ -92,3 +92,14 @@ export function validateDeletePlan(req, res, next) {
   req.validated = { expectedVersion: version };
   next();
 }
+
+// #107 body: { expectedVersion }. The terms submitted are the ones already saved.
+export function validateSubmitPlan(req, res, next) {
+  req.params.planId = objectId(req.params.planId, 'Open a valid graduation plan from the student directory.');
+  onlyKeys(req.body, ['expectedVersion'], 'Submit only the plan version you reviewed.');
+  if (!Number.isSafeInteger(req.body.expectedVersion) || req.body.expectedVersion < 0) {
+    throw new BadRequestError('Reload the plan to get its current version before submitting it.');
+  }
+  req.validated = { expectedVersion: req.body.expectedVersion };
+  next();
+}

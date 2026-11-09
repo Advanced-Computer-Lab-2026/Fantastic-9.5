@@ -83,10 +83,15 @@ export function graduationPlanFixture(t) {
   t.mock.method(ExitExamRequest, 'find', (filter) => query(state.exams
     .filter((exam) => exam.student === String(filter.student) && exam.decision === filter.decision)));
   t.mock.method(AcademicTerm, 'findOne', () => query(state.term));
-  const ownDraft = (filter) => state.plans.find((plan) => plan.student === String(filter.student)
-    && plan.createdBy === String(filter.createdBy) && plan.submittedAt === null) ?? null;
-  t.mock.method(GraduationPlan, 'findOne', (filter) => query(ownDraft(filter)));
-  t.mock.method(GraduationPlan, 'exists', async (filter) => (ownDraft(filter) ? { _id: 'x' } : null));
+  // Supports the filters the service uses: student, createdBy, _id ({ $ne }), submittedAt (null or { $ne: null }).
+  const matches = (plan, filter) => (!filter.student || plan.student === String(filter.student))
+    && (!filter.createdBy || plan.createdBy === String(filter.createdBy))
+    && (!filter._id?.$ne || plan._id !== String(filter._id.$ne))
+    && (!('submittedAt' in filter) || (filter.submittedAt === null ? plan.submittedAt === null : plan.submittedAt !== null));
+  const findPlans = (filter) => state.plans.filter((plan) => matches(plan, filter))
+    .sort((left, right) => (right.submittedAt ?? 0) - (left.submittedAt ?? 0));
+  t.mock.method(GraduationPlan, 'findOne', (filter) => query(findPlans(filter)[0] ?? null));
+  t.mock.method(GraduationPlan, 'exists', async (filter) => (findPlans(filter).length ? { _id: 'x' } : null));
   t.mock.method(GraduationPlan, 'findById', (id) => query(state.plans.find((plan) => plan._id === String(id)) ?? null));
   // Mirrors the conditional write in updatePlan: owner, still a draft, same version.
   t.mock.method(GraduationPlan, 'findOneAndUpdate', (filter, update) => {

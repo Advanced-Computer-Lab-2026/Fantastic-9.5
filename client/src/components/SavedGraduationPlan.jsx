@@ -1,29 +1,50 @@
 import { useState } from 'react';
 import { termLabel } from '../utils/graduationPlanFormat.js';
 
-// Read-only view of the Advisor's saved plan, with what an unfinished draft still lacks (#106).
-// A draft can be edited (#104) or deleted (#105) after an in-page confirmation; a submitted plan can be neither.
-export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onReload, busy, error }) {
-  const [confirming, setConfirming] = useState(false);
+const CONFIRMATIONS = {
+  submit: {
+    question: 'Submit this plan?',
+    detail: 'It becomes read-only and goes to the Coordinator for a decision. You cannot edit or delete it afterwards.',
+    action: 'Submit plan', busy: 'Submitting…', cancel: 'Not yet', danger: false,
+  },
+  delete: {
+    question: 'Delete this draft?',
+    detail: 'The plan is removed permanently and cannot be restored. You can create a new plan afterwards.',
+    action: 'Delete draft', busy: 'Deleting…', cancel: 'Keep draft', danger: true,
+  },
+};
+
+// The Advisor's saved plan. A draft lists what it still lacks (#106) and can be edited (#104),
+// deleted (#105) or, once complete, submitted (#107) after an in-page confirmation. A submitted
+// plan is read-only while it awaits the Coordinator's decision.
+export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onSubmit, onReload, busy, error }) {
+  const [confirming, setConfirming] = useState('');
   const byId = new Map(courses.map((course) => [course.id, course]));
   const examCourse = courses.find((course) => course.approvedExitExam?.id === plan.exitExamRequest);
+  const complete = !plan.issues.length;
+  const confirmation = CONFIRMATIONS[confirming];
 
-  async function confirmDelete() {
-    if (!await onDelete()) setConfirming(false);
+  async function confirm() {
+    const done = await (confirming === 'submit' ? onSubmit() : onDelete());
+    if (!done) setConfirming('');
   }
 
   return <section className="card plan-section" aria-labelledby="saved-plan-heading">
     <div className="plan-section-heading">
-      <h2 id="saved-plan-heading">Saved graduation plan</h2>
-      <span className="badge badge-cloud">{plan.submittedAt ? 'Submitted' : 'Private draft'}</span>
+      <h2 id="saved-plan-heading">{plan.submittedAt ? 'Submitted graduation plan' : 'Saved graduation plan'}</h2>
+      <span className={`badge ${plan.submittedAt ? 'badge-butter' : 'badge-cloud'}`}>
+        {plan.submittedAt ? 'Awaiting Coordinator decision' : 'Private draft'}</span>
     </div>
-    <p className="plan-muted">Only you can see this draft. Saved {new Date(plan.updatedAt).toLocaleString()}.</p>
-    {!plan.submittedAt && (plan.issues.length
-      ? <div className="plan-todo" role="status">
+    {plan.submittedAt
+      ? <p className="plan-muted">Submitted {new Date(plan.submittedAt).toLocaleString()}. The plan is read-only while it awaits
+        the Coordinator’s decision.</p>
+      : <p className="plan-muted">Only you can see this draft. Saved {new Date(plan.updatedAt).toLocaleString()}.</p>}
+    {!plan.submittedAt && (complete
+      ? <p className="plan-complete" role="status">Every remaining course is planned. This draft is ready to submit.</p>
+      : <div className="plan-todo" role="status" id="plan-todo">
         <strong>Unfinished draft: still to do before it can be submitted</strong>
         <ul>{plan.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
-      </div>
-      : <p className="plan-complete" role="status">Every remaining course is planned. This draft is complete.</p>)}
+      </div>)}
     {examCourse && <p className="plan-muted">{examCourse.code} is replaced by its approved exit exam.</p>}
     <div className="plan-terms">{plan.terms.map((term) => {
       const termCourses = term.courses.map((id) => byId.get(id)).filter(Boolean);
@@ -40,25 +61,26 @@ export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onReload,
 
     {error && <div className="alert-error plan-alert plan-saved-alert" role="alert">
       <p>{error.message}</p>
+      {error.details.length > 1 && <ul>{error.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
       {error.status === 409 && <button type="button" className="btn-ghost plan-alert-action" onClick={onReload}>
         Reload saved plan</button>}
     </div>}
 
-    {plan.submittedAt
-      ? <p className="plan-muted">This plan was submitted, so it can no longer be updated or deleted.</p>
-      : confirming
-        ? <div className="plan-confirm" role="alertdialog" aria-labelledby="delete-plan-question">
-          <p id="delete-plan-question"><strong>Delete this draft?</strong> The plan is removed permanently and cannot be
-            restored. You can create a new plan afterwards.</p>
-          <div className="plan-actions">
-            <button type="button" className="btn-primary plan-danger" disabled={busy} onClick={confirmDelete}>
-              {busy ? 'Deleting…' : 'Delete draft'}</button>
-            <button type="button" className="btn-ghost" disabled={busy} onClick={() => setConfirming(false)}>Keep draft</button>
-          </div>
+    {plan.submittedAt ? null : confirmation
+      ? <div className={`plan-confirm ${confirmation.danger ? '' : 'plan-confirm-neutral'}`} role="alertdialog"
+        aria-labelledby="plan-confirm-question">
+        <p id="plan-confirm-question"><strong>{confirmation.question}</strong> {confirmation.detail}</p>
+        <div className="plan-actions">
+          <button type="button" className={`btn-primary ${confirmation.danger ? 'plan-danger' : ''}`} disabled={busy}
+            onClick={confirm}>{busy ? confirmation.busy : confirmation.action}</button>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={() => setConfirming('')}>{confirmation.cancel}</button>
         </div>
-        : <div className="plan-actions plan-saved-actions">
-          <button type="button" className="btn-primary" disabled={busy} onClick={onEdit}>Edit plan</button>
-          <button type="button" className="btn-ghost" disabled={busy} onClick={() => setConfirming(true)}>Delete draft</button>
-        </div>}
+      </div>
+      : <div className="plan-actions plan-saved-actions">
+        <button type="button" className="btn-primary" disabled={busy || !complete} onClick={() => setConfirming('submit')}
+          aria-describedby={complete ? undefined : 'plan-todo'}>Submit plan</button>
+        <button type="button" className="btn-ghost" disabled={busy} onClick={onEdit}>Edit plan</button>
+        <button type="button" className="btn-ghost" disabled={busy} onClick={() => setConfirming('delete')}>Delete draft</button>
+      </div>}
   </section>;
 }

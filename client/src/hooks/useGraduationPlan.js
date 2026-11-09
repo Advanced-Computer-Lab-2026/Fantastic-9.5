@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  createGraduationPlanApi, deleteGraduationPlanApi, getPlanningOptionsApi, updateGraduationPlanApi,
+  createGraduationPlanApi, deleteGraduationPlanApi, getPlanningOptionsApi, submitGraduationPlanApi, updateGraduationPlanApi,
 } from '../api/graduationPlansApi.js';
 
-// Loads the planning options for one student, creates a plan (#103), updates (#104) or deletes (#105) my draft.
+// Loads the planning options for one student, creates a plan (#103), updates (#104), deletes (#105)
+// or submits (#107) my draft.
 export function useGraduationPlan(studentId) {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -44,11 +45,12 @@ export function useGraduationPlan(studentId) {
     }
   }
 
-  async function deletePlan() {
+  // Runs one action on my saved plan and reloads the options on success.
+  async function runPlanAction(call, outcome) {
     setSaving(true); setSaveError(null); setSaved('');
     try {
-      await deleteGraduationPlanApi(data.plan.id, data.plan.version);
-      setSaved('deleted');
+      await call(data.plan.id, data.plan.version);
+      setSaved(outcome);
       setRevision((value) => value + 1);
       return true;
     } catch (error) {
@@ -59,6 +61,9 @@ export function useGraduationPlan(studentId) {
     }
   }
 
+  const deletePlan = () => runPlanAction(deleteGraduationPlanApi, 'deleted');
+  const submitPlan = () => runPlanAction(submitGraduationPlanApi, 'submitted');
+
   return { data, error: current ? result.error : '', loading: !current,
-    refresh, savePlan, deletePlan, saving, saveError, saved, clearFeedback: () => { setSaveError(null); setSaved(''); } };
+    refresh, savePlan, deletePlan, submitPlan, saving, saveError, saved, clearFeedback: () => { setSaveError(null); setSaved(''); } };
 }
