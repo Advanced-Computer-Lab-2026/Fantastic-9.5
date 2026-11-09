@@ -141,6 +141,16 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 `npm test` in `server/` covers email delivery with a mocked provider, assignment concurrency and rollback, and the student’s own-advisor view. Tests never send real emails or write to the shared database.
 
+## Graduation plans (requirement #103)
+
+Advisors open an advising student in the student directory, choose the **Planning** tab and then **Open graduation plan**. Pick an upcoming Winter, Spring or Summer term for every remaining course and choose the required number of electives; the summary shows each term's credit hours against the student's limit. **Save graduation plan** stores it as the Advisor's private draft. **Back to student directory** returns.
+
+- `GET /api/graduation-plans/students/:studentId/options` and `POST /api/graduation-plans` with `{ student, terms: [{ academicYear, season, courses }] }`. Both require an active Advisor who is still in the advising system.
+- The server checks offering seasons, prerequisite order (passed, in progress or planned in an earlier term), per-term credit-hour limits, that every remaining core/huma course is placed and that exactly the missing electives are planned. All broken rules are returned together in `error.details`. A failed course with an approved exit exam may be left out.
+- Limits and counts live in `server/src/constants/academicRules.js` (`STANDARD_TERM_CREDIT_HOURS`, `PROBATION_CREDIT_HOUR_REDUCTION`, `GRADUATION_ELECTIVES_REQUIRED`, `GRADUATION_PLAN_MAX_TERMS`). The current values are placeholders until the course staff confirm them.
+
+`npm test` in `server/` covers these rules with isolated database mocks.
+
 ## Academic history and transcripts (requirements #54–#56)
 
 Advising students can choose **Academic history & transcript** on their dashboard. Advisors and Coordinators open an advising student in the existing student directory and choose the same action. Advisors can search and select any advising student, including students assigned to other advisors. **Back to dashboard** or **Back to students** returns within the app. The history URL retains the selected student when refreshed.

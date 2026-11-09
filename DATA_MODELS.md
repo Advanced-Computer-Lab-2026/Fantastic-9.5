@@ -76,6 +76,19 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 - `grade` is required for `passed` and `failed`.
 - Unique on `(student, course, academicYear, sitting)`. Used for #54, #55, #61; remaining courses and completed hours are derived from these.
 
+## Graduation planning
+
+### `GraduationPlan`
+`student`, `createdBy`, `terms[{ academicYear, season, courses[] }]`, `exitExamRequest`, `submittedAt`.
+- Terms are year + season (future terms usually have no `AcademicTerm` yet); each has at least one course and appears once.
+- Status is derived: `submittedAt` null = private draft visible only to `createdBy`.
+- Unique on `(student, createdBy)` while `submittedAt` is null, so an Advisor has one draft per student.
+- `exitExamRequest` is set when an approved exit exam replaces the one failed course left out of the plan (#103).
+
+### `ExitExamRequest`
+`student`, `course`, `reason`, `requestedBy`, `decision` (`approved | rejected`, null while pending), `decidedAt`, `decidedBy`.
+- Created by #108. Only `decision: 'approved'` lets a graduation plan omit its failed course.
+
 ## Money and messaging
 
 ### `Wallet`

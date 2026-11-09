@@ -19,6 +19,7 @@ import { CataloguePage } from './pages/CataloguePage.jsx';
 import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
 import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
+import { GraduationPlanPage } from './pages/GraduationPlanPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { notifications: NotificationsPage };
@@ -68,6 +69,11 @@ function AppRoutes() {
     return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
       backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
       onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
+  }
+  if (user.role === 'advisor' && page.startsWith('graduationPlan/')) {
+    const planStudentId = page.slice('graduationPlan/'.length);
+    return <GraduationPlanPage key={`${user.id}:${planStudentId}`} studentId={planStudentId}
+      onBack={() => setPage('students')} />;
   }
   if (user.role === 'coordinator' && page === 'advisors') {
     return <AdvisorManagementPage key={user.id} />;
