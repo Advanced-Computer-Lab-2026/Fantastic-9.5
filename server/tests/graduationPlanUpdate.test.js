@@ -84,11 +84,20 @@ test('Requirement 104 update my draft graduation plan (isolated database mocks)'
     assert.equal(GraduationPlan.findOneAndUpdate.mock.callCount(), 0);
   });
 
-  await t.test('updates follow the same #103 rules', async (t) => {
+  await t.test('an update may leave the draft unfinished and reports what is missing', async (t) => {
     const state = graduationPlanFixture(t); const draft = addDraft(state);
-    const terms = validPlan(state).terms.slice(0, 3);
+    const result = await update(draft._id, { terms: validPlan(state).terms.slice(0, 3), expectedVersion: 0 });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.ok(result.body.data.plan.issues.some((item) => item.includes('Still unassigned: CSEN 202')));
+    assert.equal(draft.terms.length, 3);
+  });
+
+  await t.test('updates still reject wrong placements without writing', async (t) => {
+    const state = graduationPlanFixture(t); const draft = addDraft(state);
+    const terms = validPlan(state).terms;
+    terms[1] = { academicYear: '2028/2029', season: 'spring', courses: terms[1].courses };
     const result = await update(draft._id, { terms, expectedVersion: 0 });
-    assert.equal(result.status, 400); assert.match(result.body.error.message, /Still unassigned: CSEN 202/);
+    assert.equal(result.status, 400); assert.match(JSON.stringify(result.body), /CSEN 401 is offered only in Summer/);
     assert.equal(state.updates.length, 0);
     assert.deepEqual(draft.terms, validPlan(state).terms);
   });

@@ -9,7 +9,7 @@ import './GraduationPlanPage.css';
 
 const STANDING_LABELS = { good: 'Good standing', probation: 'Probation' };
 const SAVED_MESSAGES = {
-  created: 'Graduation plan saved as your private draft.',
+  created: 'Saved as your private draft. Only you can see it until it is submitted.',
   updated: 'Your draft graduation plan was updated.',
   deleted: 'Your draft graduation plan was deleted. You can create a new plan below.',
 };

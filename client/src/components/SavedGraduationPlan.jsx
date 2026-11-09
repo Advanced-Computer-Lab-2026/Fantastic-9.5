@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { termLabel } from '../utils/graduationPlanFormat.js';
 
-// Read-only view of the Advisor's saved plan. A draft can be edited (#104) or deleted (#105)
-// after an in-page confirmation; a submitted plan can be neither.
+// Read-only view of the Advisor's saved plan, with what an unfinished draft still lacks (#106).
+// A draft can be edited (#104) or deleted (#105) after an in-page confirmation; a submitted plan can be neither.
 export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onReload, busy, error }) {
   const [confirming, setConfirming] = useState(false);
   const byId = new Map(courses.map((course) => [course.id, course]));
@@ -18,6 +18,12 @@ export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onReload,
       <span className="badge badge-cloud">{plan.submittedAt ? 'Submitted' : 'Private draft'}</span>
     </div>
     <p className="plan-muted">Only you can see this draft. Saved {new Date(plan.updatedAt).toLocaleString()}.</p>
+    {!plan.submittedAt && (plan.issues.length
+      ? <div className="plan-todo" role="status">
+        <strong>Unfinished draft: still to do before it can be submitted</strong>
+        <ul>{plan.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
+      </div>
+      : <p className="plan-complete" role="status">Every remaining course is planned. This draft is complete.</p>)}
     {examCourse && <p className="plan-muted">{examCourse.code} is replaced by its approved exit exam.</p>}
     <div className="plan-terms">{plan.terms.map((term) => {
       const termCourses = term.courses.map((id) => byId.get(id)).filter(Boolean);

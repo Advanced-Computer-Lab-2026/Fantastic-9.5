@@ -105,15 +105,53 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     assert.equal(GraduationPlan.create.mock.callCount(), 0);
   });
 
-  await t.test('requires every remaining course and the exact elective count', async (t) => {
+  await t.test('a complete plan has nothing left to finish', async (t) => {
+    const state = graduationPlanFixture(t);
+    const result = await request({ body: validPlan(state) });
+    assert.equal(result.status, 201); assert.deepEqual(result.body.data.plan.issues, []);
+  });
+
+  await t.test('#106 an unfinished plan is saved as a draft listing what is still missing', async (t) => {
     const state = graduationPlanFixture(t); const plan = validPlan(state);
     plan.terms.pop();
     plan.terms[2].courses.pop();
     const result = await request({ body: plan });
-    assert.equal(result.status, 400);
-    assert.ok(mentions(result, 'Still unassigned: CSEN 202'));
-    assert.ok(mentions(result, 'Plan exactly 2 electives; this plan has 1'));
-    assert.match(result.body.error.message, /breaks 2 rules/);
+    assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.equal(state.created[0].submittedAt, null);
+    const { issues } = result.body.data.plan;
+    assert.ok(issues.some((item) => item.includes('Still unassigned: CSEN 202')));
+    assert.ok(issues.some((item) => item.includes('Plan exactly 2 electives; this plan has 1')));
+  });
+
+  await t.test('#106 a prerequisite not planned yet is unfinished, not an error', async (t) => {
+    const state = graduationPlanFixture(t);
+    const id = (code) => state.byCode[code]._id;
+    const result = await request({ body: { student: ids.student,
+      terms: [{ academicYear: '2027/2028', season: 'winter', courses: [id('CSEN 301')] }] } });
+    assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.ok(result.body.data.plan.issues.some((item) => item.includes('CSEN 301 in Winter 2027/2028 needs CSEN 201')));
+  });
+
+  await t.test('#106 an unfinished draft still rejects wrong placements', async (t) => {
+    const state = graduationPlanFixture(t);
+    const result = await request({ body: { student: ids.student,
+      terms: [{ academicYear: '2026/2027', season: 'spring', courses: [state.byCode['CSEN 401']._id] }] } });
+    assert.equal(result.status, 400); assert.match(result.body.error.message, /CSEN 401 is offered only in Summer/);
+    assert.equal(GraduationPlan.create.mock.callCount(), 0);
+  });
+
+  await t.test('#106 the saved draft shows its remaining issues only to its creator', async (t) => {
+    const state = graduationPlanFixture(t);
+    const draft = { _id: '680000000000000000000005', student: ids.student, createdBy: ids.advisor, submittedAt: null,
+      exitExamRequest: null, __v: 0, terms: [{ academicYear: '2026/2027', season: 'summer', courses: [state.byCode['CSEN 401']._id] }] };
+    state.plans.push(draft);
+    const own = (await request({ method: 'GET', path: optionsPath() })).body.data.plan;
+    assert.equal(own.id, draft._id); assert.ok(own.issues.some((item) => item.includes('Still unassigned')));
+    assert.equal((await request({ method: 'GET', path: optionsPath(), actor: ids.otherAdvisor })).body.data.plan, null);
+    for (const actor of [ids.coordinator, ids.student]) {
+      const hidden = await request({ method: 'GET', path: optionsPath(), actor });
+      assert.equal(hidden.status, 403); assert.equal(JSON.stringify(hidden.body).includes(draft._id), false);
+    }
   });
 
   await t.test('rejects finished courses, unknown courses and terms outside the planning window', async (t) => {
@@ -133,10 +171,15 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     const plan = validPlan(state);
     plan.terms[0].courses = plan.terms[0].courses.filter((course) => course !== state.byCode['MATH 301']._id);
     state.exams.push({ _id: '690000000000000000000001', student: ids.student, course: state.byCode['MATH 301']._id, decision: null });
-    assert.ok(mentions(await request({ body: plan }), 'Still unassigned: MATH 301'));
+    const pending = await request({ body: plan });
+    assert.equal(pending.status, 201);
+    assert.ok(pending.body.data.plan.issues.some((item) => item.includes('Still unassigned: MATH 301')));
+    assert.equal(state.created[0].exitExamRequest, null);
+    state.created.length = 0;
     state.exams[0].decision = 'approved';
     const result = await request({ body: plan });
     assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.deepEqual(result.body.data.plan.issues, []);
     assert.equal(state.created[0].exitExamRequest, '690000000000000000000001');
     const options = (await request({ method: 'GET', path: optionsPath() })).body.data;
     assert.equal(options.requiredCourses.find((course) => course.code === 'MATH 301').approvedExitExam.id, '690000000000000000000001');

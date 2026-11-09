@@ -122,9 +122,13 @@ async function planningContext(studentId) {
   };
 }
 
-// Checks a full plan against every #103 rule and returns all broken rules at once.
+// Checks a plan against every #103 rule and returns all findings at once:
+// - errors: placements that are wrong now (season, prerequisite order, credit limit, unknown course).
+// - incomplete: what an unfinished draft (#106) may still lack: unassigned courses, the elective
+//   count, and prerequisites not yet placed anywhere in the plan. Submission needs both empty.
 export function checkPlan(terms, context) {
   const errors = [];
+  const incomplete = [];
   const placeable = new Map([...context.required, ...context.electiveOptions].map((course) => [String(course._id), course]));
   const available = new Map(context.availableTerms.map((term) => [termKey(term), term]));
   const ordered = [...terms].sort((left, right) => termIndex(left) - termIndex(right));
@@ -164,9 +168,11 @@ export function checkPlan(terms, context) {
         errors.push(`${course.code} is offered only in ${course.offeringSeasons.map(seasonName).join(' and ')}, so it cannot be taken in ${label}.`);
       }
       for (const prerequisite of course.prerequisites ?? []) {
-        if (!satisfied.has(String(prerequisite._id ?? prerequisite))) {
-          errors.push(`${course.code} in ${label} needs ${prerequisite.code ?? 'a prerequisite'} passed or planned in an earlier term.`);
-        }
+        const prerequisiteId = String(prerequisite._id ?? prerequisite);
+        if (satisfied.has(prerequisiteId)) continue;
+        const message = `${course.code} in ${label} needs ${prerequisite.code ?? 'a prerequisite'} passed or planned in an earlier term.`;
+        // Planned in the same or a later term is wrong; not planned yet is only unfinished.
+        (plannedIds.has(prerequisiteId) ? errors : incomplete).push(message);
       }
     }
     if (hours > limits.creditLimit) {
@@ -178,14 +184,14 @@ export function checkPlan(terms, context) {
 
   const unassigned = context.required.filter((course) => !placed.has(String(course._id)) && String(course._id) !== examCourse);
   if (unassigned.length) {
-    errors.push(`Assign every remaining course to a term. Still unassigned: ${unassigned.map((course) => course.code).join(', ')}.`);
+    incomplete.push(`Assign every remaining course to a term. Still unassigned: ${unassigned.map((course) => course.code).join(', ')}.`);
   }
   const electives = context.electiveOptions.filter((course) => placed.has(String(course._id))).length;
   if (electives !== context.electivesNeeded) {
-    errors.push(`Plan exactly ${context.electivesNeeded} elective${context.electivesNeeded === 1 ? '' : 's'}; this plan has ${electives}.`);
+    incomplete.push(`Plan exactly ${context.electivesNeeded} elective${context.electivesNeeded === 1 ? '' : 's'}; this plan has ${electives}.`);
   }
 
-  return { errors, exitExamRequest: examCourse ? context.exams.get(examCourse)._id : null, ordered };
+  return { errors, incomplete, exitExamRequest: examCourse ? context.exams.get(examCourse)._id : null, ordered };
 }
 
 function courseView(course, context) {
@@ -203,8 +209,10 @@ function courseView(course, context) {
   };
 }
 
-function planView(plan) {
+// `issues` lists everything still to fix before the plan can be submitted (#107).
+function planView(plan, issues = []) {
   return {
+    issues,
     id: String(plan._id),
     terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String) })),
     exitExamRequest: plan.exitExamRequest ? String(plan.exitExamRequest) : null,
@@ -214,15 +222,26 @@ function planView(plan) {
   };
 }
 
-// Throws every broken rule at once; returns the plan fields to store.
-function validPlanFields(terms, context) {
-  const { errors, exitExamRequest, ordered } = checkPlan(terms, context);
+// Throws every wrong placement at once; an unfinished draft (#106) may still be incomplete.
+// Returns the plan fields to store and the remaining issues.
+function validPlanFields(terms, context, { requireComplete = false } = {}) {
+  const { errors, incomplete, exitExamRequest, ordered } = checkPlan(terms, context);
+  if (requireComplete) errors.push(...incomplete);
   if (errors.length) {
     throw new BadRequestError(errors.length === 1 ? errors[0]
       : `This graduation plan breaks ${errors.length} rules. Fix them and save again.`, errors);
   }
-  return { exitExamRequest,
-    terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses })) };
+  return {
+    fields: { exitExamRequest,
+      terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses })) },
+    issues: incomplete,
+  };
+}
+
+// Re-checks a stored plan against today's records and catalogue.
+function storedPlanIssues(plan, context) {
+  const { errors, incomplete } = checkPlan(plan.terms.map((term) => ({ ...term, courses: term.courses.map(String) })), context);
+  return [...errors, ...incomplete];
 }
 
 // Builder data: remaining courses, upcoming terms with their limits, and the Advisor's own draft.
@@ -242,20 +261,21 @@ export async function getPlanningOptions(studentId, actor) {
     requiredCourses: context.required.map((course) => courseView(course, context)),
     electiveOptions: context.electiveOptions.map((course) => courseView(course, context)),
     electivesNeeded: context.electivesNeeded,
-    plan: plan ? planView(plan) : null,
+    plan: plan ? planView(plan, storedPlanIssues(plan, context)) : null,
   };
 }
 
+// #103 create / #106 save unfinished: the new plan is a private draft of its Advisor.
 export async function createPlan(studentId, terms, actor) {
   await requireActiveAdvisor(actor);
   const context = await planningContext(studentId);
   const draftConflict = new ConflictError('You already have a draft graduation plan for this student. Reload the page to open it.');
   if (await GraduationPlan.exists({ student: studentId, createdBy: actor.id, submittedAt: null })) throw draftConflict;
 
-  const fields = validPlanFields(terms, context);
+  const { fields, issues } = validPlanFields(terms, context);
   try {
     const plan = await GraduationPlan.create({ student: studentId, createdBy: actor.id, ...fields });
-    return { plan: planView(plan) };
+    return { plan: planView(plan, issues) };
   } catch (error) {
     if (error.code === 11000) throw draftConflict;
     throw error;
@@ -275,7 +295,7 @@ export async function updatePlan(planId, { terms, expectedVersion }, actor) {
   if (current.submittedAt) throw submitted;
   if ((current.__v ?? 0) !== expectedVersion) throw stale;
 
-  const fields = validPlanFields(terms, await planningContext(String(current.student)));
+  const { fields, issues } = validPlanFields(terms, await planningContext(String(current.student)));
   // Conditional write: the plan must still be this Advisor's draft at the version they edited.
   const versionFilter = expectedVersion === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: expectedVersion };
   const plan = await GraduationPlan.findOneAndUpdate(
@@ -283,7 +303,7 @@ export async function updatePlan(planId, { terms, expectedVersion }, actor) {
     { $set: fields, $inc: { __v: 1 } },
     { new: true, runValidators: true },
   ).lean();
-  if (plan) return { plan: planView(plan) };
+  if (plan) return { plan: planView(plan, issues) };
 
   const latest = await GraduationPlan.findById(planId).select('submittedAt').lean();
   if (!latest) throw notFound;

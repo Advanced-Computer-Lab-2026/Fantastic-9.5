@@ -2,7 +2,7 @@ import { GraduationPlanCourseTable } from './GraduationPlanCourseTable.jsx';
 import { GraduationPlanSummary } from './GraduationPlanSummary.jsx';
 import { termTotals } from '../utils/graduationPlanFormat.js';
 
-// The course-to-term form used to create a plan (#103) and to edit a draft (#104).
+// The course-to-term form used to create a plan (#103), edit a draft (#104) and save it unfinished (#106).
 export function GraduationPlanBuilder({
   options, assignments, onAssign, onClear, onSubmit, onCancel, onReload, saving, saveError, editing,
 }) {
@@ -36,6 +36,8 @@ export function GraduationPlanBuilder({
     <GraduationPlanSummary totals={termTotals(assignments, options.terms, allCourses)}
       unassignedCount={unassignedCount} electivesPlanned={electivesPlanned} electivesNeeded={options.electivesNeeded} />
 
+    <p className="plan-muted plan-privacy">You can save an unfinished plan and finish it later. Drafts are private: the
+      Coordinator, the student and other Advisors cannot see them until the plan is submitted.</p>
     {saveError && <div className="alert-error plan-alert" role="alert">
       <p>{saveError.message}</p>
       {saveError.details.length > 1 && <ul>{saveError.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
@@ -44,7 +46,7 @@ export function GraduationPlanBuilder({
     </div>}
     <div className="plan-actions">
       <button type="submit" className="btn-primary" disabled={saving || !hasAssignments}>
-        {saving ? 'Saving…' : editing ? 'Save changes' : 'Save graduation plan'}</button>
+        {saving ? 'Saving…' : editing ? 'Save changes' : 'Save draft'}</button>
       <button type="button" className="btn-ghost" disabled={saving || !hasAssignments} onClick={onClear}>
         Clear assignments</button>
       {editing && <button type="button" className="btn-ghost" disabled={saving} onClick={onCancel}>Cancel editing</button>}

@@ -81,7 +81,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 ### `GraduationPlan`
 `student`, `createdBy`, `terms[{ academicYear, season, courses[] }]`, `exitExamRequest`, `submittedAt`.
 - Terms are year + season (future terms usually have no `AcademicTerm` yet); each has at least one course and appears once.
-- Status is derived: `submittedAt` null = private draft visible only to `createdBy`.
+- Status is derived: `submittedAt` null = private draft visible only to `createdBy`. A draft may be unfinished (#106); what it still lacks is derived on read, never stored.
 - Unique on `(student, createdBy)` while `submittedAt` is null, so an Advisor has one draft per student.
 - Updates (#104) and deletes (#105) are allowed only for `createdBy` while `submittedAt` is null; `__v` is the version a client must send back. Deleting removes the draft document; submitted plans are never deleted.
 - `exitExamRequest` is set when an approved exit exam replaces the one failed course left out of the plan (#103).
