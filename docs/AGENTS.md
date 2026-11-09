@@ -180,6 +180,213 @@ Visual reference for all UI, taken from the Behance project [Tessera](https://ww
 - Don't use pure black fills or cold black shadows; borders stay 1px `--line` / `--line-strong`.
 - Don't put the nav back at the bottom of the screen or render a second nav inside a page.
 
+## UI/UX Guidelines
+
+Distilled from the ACL "UI/UX: Design with AI" workshop (Oct 2026). Follow these when designing or building any interface. Core principle: **good UI/UX is a series of decisions you can defend.** Make the user's next step obvious, and make every exception intentional.
+
+References cited in the workshop: Atlassian Design System, Google Material Design, U.S. Web Design System (USWDS).
+
+---
+
+### 0. Working Method
+
+For every design task, follow: **Spot the problem → Diagnose → Learn the principle → Apply it.**
+
+AI workflow (you are a collaborator; the human owns the design decision):
+
+1. **Understand**: inspect the current flow before changing anything.
+2. **Propose**: offer alternatives and explain trade-offs (aim for two or more options).
+3. **Decide**: justify the selection.
+4. **Implement**: reuse the existing design system.
+5. **Verify**: test real states and real scenarios.
+
+Rules:
+- Ask for options first; choose, then verify. Do not jump straight to code.
+- Reject or modify at least one AI suggestion and say why.
+- Do not remove required features to make a design look cleaner.
+- Do not write code until the design direction is agreed (when asked for a design brief).
+
+#### Writing a good design brief (for yourself or when prompting)
+- Vague: "Make a beautiful, modern travel website." (bad)
+- Clear brief includes:
+  - **User + goal** (e.g., a traveler quickly finds a suitable tour)
+  - **The same requirements** (keep every filter/feature)
+  - **Design options** (suggest two layouts, compare trade-offs)
+  - **Constraints** (support small screens, reset, etc.)
+  - **Verify** (explain choices, then test a real flow)
+- Requirements say *what*. UX determines *how*. A requirement copied as-is is not a design brief.
+
+---
+
+### 1. Think Like a User
+
+- Before designing, answer: **Who is the user? What is the goal? What must they know at each step?**
+- A user journey is more than a list of screens. Typical booking journey:
+  1. **Find**: relevant tours
+  2. **Evaluate**: price + details
+  3. **Choose**: date + time
+  4. **Confirm**: result + next step
+- Arrange the same features around the user's decision, not scattered across the page.
+
+**Apply (booking page):**
+- Lead with a clear title and key facts (rating, duration, group size).
+- Show price early ("From €39 / person").
+- Put the choice controls (date, time) and one primary action ("Check availability") together.
+- Reassure near the action (e.g., "Free cancellation up to 24 hours before").
+- Avoid vague marketing copy ("Unlock the magic…") and an unrelated CTA ("Explore more") competing with the booking task.
+
+---
+
+### 2. Visual Hierarchy
+
+Ask: **What deserves attention first?**
+
+#### Cards
+- Use cards for **independent items** people may compare, select, or open (e.g., one card per tour).
+- A card is a self-contained subject or summary.
+- **Don't** put every detail in its own box (e.g., Name / Role / Status each in a card).
+- For related details on a single page, prefer **spacing, section headings, and dividers** over extra containers.
+- Don't use cards as decoration.
+
+#### Grouping information
+- Put key metadata (organizer, date, time) in a subtitle line near the title.
+- Group "what you need to know" facts (location, availability, admission) in one section.
+- Give one clear call to action (e.g., "Register for event") with a short explanation.
+- Avoid a "Quick actions" block of generic, low-value links ("View more information").
+
+#### Whitespace
+- Whitespace is useful **when the page still explains the situation and offers a next step**.
+- Empty states must be useful:
+  - Bad: "No bookings. Showing 0 of 0 bookings."
+  - Good: "No upcoming trips. You have no bookings yet. Find a trip and your itinerary will appear here." + an action button ("Explore experiences").
+
+---
+
+### 3. Design Systems
+
+Goal: **one product, one visual language.** Pages should feel like one app.
+
+#### Where consistency commonly breaks
+1. Heading styles: inconsistent size, color, weight, spacing between title and subtitle.
+2. Button styles: different colors, shapes, radii, or sizes for the same kind of action.
+3. Form fields: inconsistent radii, label spacing, label/input overlap.
+Also watch: inconsistent tints on selectable items, avatar styles, search input shapes, card backgrounds.
+
+#### Rules
+- **Specify tokens, not vibes.** Use design tokens, not random values.
+- Define and reuse: color roles, typography, corner radius, spacing.
+- Example token values from Atlassian (illustrative, not universal):
+  - Corner radius: 6px controls/inputs, 8px cards/containers, 12px large dialogs/tables.
+  - Spacing: 8px base unit; scale 4, 8, 12, 16, 24, 32px.
+  - Related elements closer together; unrelated sections farther apart.
+- Use consistent fonts for headings and for body/controls.
+
+#### Primary action rule (Atlassian)
+- Use **one clear primary action in each area**. If every action is equally prominent, users must work harder to choose.
+- Don't: Save / Cancel / Delete all styled equally.
+- Do: make the main action ("Save changes") visually primary; secondary actions (Cancel) subdued; destructive actions (Delete) clearly distinguished.
+
+#### Theming (Material Theme Builder)
+1. Start with **one source color**.
+2. Generate **tonal palettes** (tones such as 10, 25, 40, 60, 80, 95), not six separate brand colors.
+3. Map to **named roles** (Primary, Container, etc.).
+4. Set typography roles (display/headings vs body/controls).
+5. Export roles and map them into the app; apply the theme consistently everywhere.
+
+---
+
+### 4. Usability
+
+Goal: **make the common task feel easy.**
+
+#### Filters and progressive disclosure
+- Show the **most-used controls first**; make the rest easy to find. **Hide complexity, not capability.**
+- Don't make every filter compete for space (City, Country, Category, Price min/max, Duration, Rating, Language, Group size, Date, Availability, Sort all at once).
+- Adapt to context and screen size:
+  - Desktop: search + Date + Price + "All filters".
+  - Mobile: search + "Filters (n)" opening a drawer.
+- Show active filters as removable chips with a "Clear all" and a result count.
+- An "All filters" panel should expose every option, with "Clear all" and "Show N results".
+- Avoid filler copy and a results header that pushes content down.
+- Layout choice depends on users, context, screen size:
+  - **Toolbar**: a few frequent controls.
+  - **Sidebar**: dense desktop catalogs with many recurring filters.
+  - **Drawer**: mobile-first / limited space.
+
+#### Horizontal scrolling (it depends)
+- Tables where users compare rows and use row actions: avoid hiding actions off-screen.
+- Workflow boards (stages left to right): horizontal scroll follows meaningful stages and is fine.
+
+#### Modal vs full page (it depends)
+- Use a **modal** for short, focused tasks such as a confirmation ("Cancel this booking?" with clear Keep / Cancel buttons and consequences stated).
+- Use a **full page** for complex or long forms: give room for groups, guidance, errors, and review. A guided multi-step form is one option; a well-organized single page also works.
+- Don't put a long form in a small scrolling dialog ("11 more questions below").
+- The task determines whether a modal is appropriate.
+
+#### Forms
+- **Group fields** into meaningful sections (e.g., Company, Contact).
+- Use **real labels** and **useful examples** as hints (e.g., "e.g., Atlas Travel Services", "name@company.com").
+- Don't use vague placeholders ("Enter company...") or an unbroken field-after-field list.
+- Offer "Save draft" and a clear "Continue"; show progress ("Step 2 of 3").
+
+#### Row actions
+- Don't hide important actions until hover.
+- Make actions discoverable (visible "Edit" or a visible menu).
+- On touchscreen or keyboard, important actions must remain discoverable.
+
+---
+
+### 5. Real-World Behavior
+
+A perfect screenshot is not the finished interface. Design beyond the happy path.
+
+#### States, feedback, recovery
+Design every state of a flow, e.g., booking:
+- **Default**: ready to act ("Choose a date and time.")
+- **Loading**: in progress ("Please do not submit again.")
+- **Success**: confirmed, with where to find it ("It is now in My bookings.")
+- **Conflict/Error**: say what happened and what to do next ("Time unavailable. Choose another time slot.")
+- The interface must explain **what happened** and **what the user can do next**.
+
+#### Time-based data
+- Show schedules in the right view for the task:
+  - **List** for precise details and checking what happens next.
+  - **Timeline/time view** for seeing the sequence and comparing timing.
+
+#### Responsive layout
+- **Adapt the layout, not just its width.**
+- Desktop (about 1200px): summary beside the form.
+- Mobile (about 375px): summary moves above the fields; primary action spans the full width.
+
+#### Accessibility and devices
+- Consider errors, devices, and accessibility in every design (keyboard, touch, discoverable actions).
+
+---
+
+### 6. Guiding AI
+
+- Give AI a user, trade-offs, and success criteria, not just "make it beautiful."
+- Keep all requirements; ask for options and pros/cons for desktop and mobile.
+- All layout options can support the same requirements; choose based on users, context, and screen size.
+- Cycle: **Explore** (ask for options) → **Choose** (explain your choice) → **Build** (implement) → **Test** (check real scenarios).
+
+---
+
+### Quick Checklist
+
+- [ ] User, goal, and journey stated before designing
+- [ ] Most important thing is visually first; one clear primary action per area
+- [ ] Cards only for independent items; spacing/headings/dividers for related details
+- [ ] Empty states explain and offer a next step
+- [ ] Headings, buttons, inputs, radii, spacing use shared tokens
+- [ ] Frequent controls first; the rest in progressive disclosure (no capability removed)
+- [ ] Modal only for short tasks; complex forms get a full page
+- [ ] Forms grouped, labeled, with useful examples
+- [ ] Row actions visible and keyboard/touch accessible
+- [ ] Default, loading, success, and error/conflict states designed
+- [ ] Layout adapted (not just resized) for mobile
+- [ ] Options compared, one AI suggestion challenged, and real flows tested
+
 ## Commands
 
 | Task | Command |
