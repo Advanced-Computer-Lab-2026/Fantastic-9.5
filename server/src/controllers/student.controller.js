@@ -5,6 +5,7 @@
 import mongoose from 'mongoose';
 import * as studentService from '../services/student.service.js';
 import * as probationWarningService from '../services/probationWarning.service.js';
+import * as advisingScheduleService from '../services/advisingSchedule.service.js';
 import { sendSuccess } from '../utils/response.js';
 import { BadRequestError } from '../utils/errors.js';
 import {
@@ -160,6 +161,45 @@ export async function getAdvisingStudentDetails(req, res) {
 
 export async function getMandatoryCourses(req, res) {
 	sendSuccess(res, await studentService.getMandatoryCourses(req.params.userId));
+}
+
+function courseIds(value) {
+	if (!Array.isArray(value) || value.length > 100 || value.some((id) => typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id))) {
+		throw new BadRequestError('Submit a list of valid mandatory course IDs.');
+	}
+	return value.map((id) => id.toLowerCase());
+}
+
+export async function getAdvisingDraft(req, res) {
+	const studentId = academicStudentId(req.params.userId);
+	if (Object.keys(req.query).length) throw new BadRequestError('The advising draft does not accept query parameters.');
+	sendSuccess(res, await advisingScheduleService.getDraft(studentId, req.user));
+}
+
+export async function createAdvisingDraft(req, res) {
+	const studentId = academicStudentId(req.params.userId);
+	if (Object.keys(req.body ?? {}).length) throw new BadRequestError('Do not include fields when opening a draft schedule.');
+	sendSuccess(res, await advisingScheduleService.createDraft(studentId, req.user), 201);
+}
+
+export async function selectMandatoryCourses(req, res) {
+	const studentId = academicStudentId(req.params.userId);
+	if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
+		|| Object.keys(req.body).some((key) => !['courseIds', 'expectedVersion'].includes(key))
+		|| !Number.isSafeInteger(req.body.expectedVersion) || req.body.expectedVersion < 0) {
+		throw new BadRequestError('Submit mandatory course IDs and the current draft version.');
+	}
+	sendSuccess(res, await advisingScheduleService.selectMandatoryCourses(studentId, courseIds(req.body.courseIds), req.body.expectedVersion, req.user));
+}
+
+export async function addEligibleCourse(req, res) {
+	const studentId = academicStudentId(req.params.userId);
+	if (!mongoose.isObjectIdOrHexString(req.params.courseId) || !req.body || typeof req.body !== 'object'
+		|| Array.isArray(req.body) || Object.keys(req.body).some((key) => key !== 'expectedVersion')
+		|| !Number.isSafeInteger(req.body.expectedVersion) || req.body.expectedVersion < 0 || Object.keys(req.query).length) {
+		throw new BadRequestError('Choose a valid course and include the current draft version.');
+	}
+	sendSuccess(res, await advisingScheduleService.addEligibleCourse(studentId, req.params.courseId.toLowerCase(), req.body.expectedVersion, req.user));
 }
 
 export async function runProbationWarnings(req, res) {

@@ -9,6 +9,11 @@ const router = Router();
 router.get('/advising', requireAuth, requireRole('advisor', 'coordinator'), studentController.listAdvisingStudents);
 router.get('/advising/:userId', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingStudentDetails);
 router.get('/advising/:userId/mandatory-courses', requireAuth, requireRole('advisor', 'coordinator'), studentController.getMandatoryCourses);
+// #62, #63, #70, #71, #73, #74 advising schedule editor APIs.
+router.get('/advising/:userId/schedule-draft', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingDraft);
+router.post('/advising/:userId/schedule-draft', requireAuth, requireRole('advisor', 'coordinator'), studentController.createAdvisingDraft);
+router.put('/advising/:userId/schedule-draft/mandatory-courses', requireAuth, requireRole('advisor', 'coordinator'), studentController.selectMandatoryCourses);
+router.post('/advising/:userId/schedule-draft/courses/:courseId', requireAuth, requireRole('advisor', 'coordinator'), studentController.addEligibleCourse);
 
 router.get('/', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.listStudents);
 router.get('/:userId/academic-history', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getAcademicHistory);

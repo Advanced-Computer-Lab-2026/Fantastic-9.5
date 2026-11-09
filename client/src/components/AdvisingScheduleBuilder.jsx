@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react';
+import { LoadingState } from './LoadingState.jsx';
+import { InstantSearch } from './InstantSearch.jsx';
+import { useAdvisingScheduleDraft } from '../hooks/useAdvisingScheduleDraft.js';
+import { useInstantSearch } from '../hooks/useInstantSearch.js';
+
+const courseSearchFields = (course) => [course.code, course.name];
+
+export function AdvisingScheduleBuilder({ studentId }) {
+  const draft = useAdvisingScheduleDraft(studentId);
+  const [mandatoryIds, setMandatoryIds] = useState(null);
+  const data = draft.data;
+  const eligibleSearch = useInstantSearch(data?.eligibleCourses ?? [], courseSearchFields);
+  useEffect(() => {
+    if (!data || mandatoryIds !== null) return;
+    const selected = data.schedule?.entries?.filter((course) => course.mandatory).map((course) => course.courseId) ?? [];
+    setMandatoryIds([...selected, ...data.mandatoryCourses.map((course) => course.courseId)]);
+  }, [data, mandatoryIds]);
+  if (draft.loading) return <section className="card"><LoadingState label="Loading schedule draft…" /></section>;
+  return <section className="card student-detail-section advising-schedule-builder">
+    <h3>Advising schedule builder</h3>
+    {draft.error && <p className="alert-error" role="alert">{draft.error}</p>}
+    {draft.notice && <p className="alert-success" role="status">{draft.notice}</p>}
+    {!data?.term ? <p className="student-muted">No academic term is configured. Ask an Administrator to set up a term.</p> : <>
+      <p className="student-muted">{data.term.season} {data.term.academicYear} · selections save to this student’s draft.</p>
+      {data.preference ? <div className="student-detail-list"><h4>Student scheduling preferences</h4>
+        {data.preference.items.length ? <ol>{data.preference.items.map((item, index) => <li key={`${item.kind}-${index}`}>
+          {item.kind === 'preferredGroup' ? `Preferred ${item.course?.code ?? 'course'} group ${item.groupNumber}` :
+            item.day ? `${item.kind.replace(/([A-Z])/g, ' $1')} · ${item.day}` : item.kind.replace(/([A-Z])/g, ' $1')}
+        </li>)}</ol> : <p className="student-muted">No ranked preferences were submitted.</p>}
+        {data.preference.note && <p>{data.preference.note}</p>}
+      </div> : <p className="student-muted">No preferences were submitted; schedule creation can continue.</p>}
+      {!data.schedule ? <button className="btn-primary" type="button" disabled={draft.saving} onClick={draft.start}>
+        {draft.saving ? 'Opening draft…' : 'Create draft schedule'}
+      </button> : <>
+        <section className="student-detail-list"><h4>Credit-hour summary</h4>
+          <p>Selected: <strong>{data.creditHours.selected}</strong> hours</p>
+          <p>Allowed: <strong>{data.creditHours.allowed ?? 'Not defined for this semester'}</strong>{data.creditHours.standardAllowed !== null && data.creditHours.allowed !== data.creditHours.standardAllowed ? ` (standard ${data.creditHours.standardAllowed})` : ''}</p>
+          <p>Approved extra: <strong>{data.creditHours.extra}</strong> hours</p>
+          <p>Remaining: <strong>{data.creditHours.remaining ?? 'Not defined'}</strong> hours</p>
+        </section>
+        <section className="student-detail-list"><h4>Mandatory courses</h4>
+          {data.mandatoryCourses.length || (mandatoryIds?.length ?? 0) ? <>
+            {data.mandatoryCourses.map((course) => <label className="student-history-row" key={course.courseId}>
+              <input type="checkbox" checked={mandatoryIds?.includes(course.courseId) ?? true} onChange={(event) => setMandatoryIds((ids) => event.target.checked ? [...(ids ?? []), course.courseId] : (ids ?? []).filter((id) => id !== course.courseId))} />
+              <strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours</span>
+            </label>)}
+            <button type="button" className="btn-primary" disabled={draft.saving} onClick={() => draft.selectMandatory(mandatoryIds ?? data.mandatoryCourses.map((course) => course.courseId))}>
+              {draft.saving ? 'Saving…' : 'Save mandatory selection'}
+            </button>
+          </> : <p className="student-muted">No mandatory courses remain for this student in this term.</p>}
+        </section>
+        <section className="student-detail-list"><h4>Eligible other courses</h4>
+          {data.eligibleCourses.length ? <>
+            <InstantSearch value={eligibleSearch.query} onChange={eligibleSearch.setQuery} label="Search eligible courses"
+              placeholder="Course code or name" summary={`${eligibleSearch.results.length} of ${data.eligibleCourses.length} courses`} />
+            {eligibleSearch.results.length ? eligibleSearch.results.map((course) => <div className="student-history-row" key={course.courseId}>
+            <strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours</span>
+            <button type="button" className="btn-ghost" disabled={draft.saving} onClick={() => draft.addCourse(course.courseId)}>Add course</button>
+          </div>) : <p className="student-muted">No eligible courses match this search.</p>}
+          </> : <p className="student-muted">There are no other eligible published courses for this term.</p>}
+        </section>
+      </>}
+    </>}
+  </section>;
+}

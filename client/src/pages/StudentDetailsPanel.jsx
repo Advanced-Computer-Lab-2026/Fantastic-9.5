@@ -5,6 +5,7 @@ import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
 import { StudentPreferencesSection } from '../components/StudentPreferencesSection.jsx';
+import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
 function formatDate(value) {
@@ -16,6 +17,7 @@ function formatDate(value) {
 const DETAIL_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'schedule', label: 'Schedule' },
+  { id: 'builder', label: 'Build schedule' },
   { id: 'planning', label: 'Planning' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
@@ -76,7 +78,9 @@ export function StudentDetailsPanel({
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
   const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
-  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory) && (item.id !== 'activity' || canViewActivity));
+  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory)
+    && (item.id !== 'activity' || canViewActivity)
+    && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
 
   return (
     <section className="student-detail-view">
@@ -195,6 +199,7 @@ export function StudentDetailsPanel({
           <h3>Schedule processing and reopening history</h3>
           <ScheduleActivityTable key={student.userId} studentId={student.userId} />
         </section>}
+      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
         {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">

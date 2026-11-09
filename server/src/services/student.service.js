@@ -7,6 +7,7 @@ import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { CourseRecord } from '../models/CourseRecord.js';
+import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
 import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
@@ -300,9 +301,11 @@ export async function getMandatoryCourses(userId) {
 	if (!profile) throw new NotFoundError('We could not find that student.');
 	if (profile.studentType !== 'advising') throw new NotFoundError('This student is not an advising student.');
 
-	const records = await CourseRecord.find({ student: userId })
+	const [records, term] = await Promise.all([CourseRecord.find({ student: userId })
 		.populate({ path: 'course', select: 'code name creditHours' })
-		.lean();
+		.lean(), findCurrentTerm()]);
+	const approvedRemovals = term ? await MandatoryCourseRemovalRequest.find({ student: userId, term: term._id, decision: 'approved' }).select('course').lean() : [];
+	const removedCourseIds = new Set(approvedRemovals.map((request) => String(request.course)));
 
 	const byCourse = new Map();
 	for (const record of records) {
@@ -318,7 +321,7 @@ export async function getMandatoryCourses(userId) {
 	for (const { course, records: courseRecords } of byCourse.values()) {
 		const hasPassed = courseRecords.some((r) => r.status === 'passed');
 		const hasFailedOrUnattended = courseRecords.some((r) => r.status === 'failed' || r.status === 'unattended');
-		if (hasFailedOrUnattended && !hasPassed) {
+		if (hasFailedOrUnattended && !hasPassed && !removedCourseIds.has(key)) {
 			mandatoryCourses.push({
 				courseId: String(course._id),
 				code: course.code,
