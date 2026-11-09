@@ -1,4 +1,4 @@
-// Graduation plans (#103 create, #104 update). Each handler reads the validated request, calls
+// Graduation plans (#103 create, #104 update, #105 delete). Each handler reads the validated request, calls
 // graduationPlan.service.js and sends { ok: true, data }. No business logic here.
 import * as graduationPlanService from '../services/graduationPlan.service.js';
 import { sendSuccess } from '../utils/response.js';
@@ -15,4 +15,8 @@ export async function createPlan(req, res) {
 
 export async function updatePlan(req, res) {
   sendSuccess(res, await graduationPlanService.updatePlan(req.params.planId, req.validated, req.user));
+}
+
+export async function deletePlan(req, res) {
+  sendSuccess(res, await graduationPlanService.deletePlan(req.params.planId, req.validated.expectedVersion, req.user));
 }

@@ -38,6 +38,12 @@
 .plan-notice { padding: 12px 16px; border-radius: var(--radius-input); background-color: var(--blush); font-size: 14px; }
 .plan-alert-action { margin-top: var(--space-3); }
 .plan-saved-actions { margin: var(--space-5) 0 0; }
+.plan-saved-alert { margin: var(--space-5) 0 0; }
+.plan-confirm { margin-top: var(--space-5); padding: var(--space-4); border: 1px solid var(--coral); border-radius: var(--radius-input);
+  background-color: var(--danger-bg); font-size: 14px; }
+.plan-confirm .plan-actions { margin: var(--space-3) 0 0; }
+.btn-primary.plan-danger { background-color: var(--coral); border-color: var(--coral); }
+.btn-primary.plan-danger:hover:not(:disabled) { background-color: var(--danger-ink); border-color: var(--danger-ink); }
 .plan-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .plan-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 

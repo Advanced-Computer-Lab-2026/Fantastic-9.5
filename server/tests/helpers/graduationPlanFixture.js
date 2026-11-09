@@ -67,6 +67,7 @@ export function graduationPlanFixture(t) {
     plans: [],
     created: [],
     updates: [],
+    deleted: [],
   };
 
   t.mock.method(User, 'findById', (id) => query(state.users.find((user) => user._id === String(id)) ?? null));
@@ -97,6 +98,15 @@ export function graduationPlanFixture(t) {
     Object.assign(plan, update.$set, { __v: (plan.__v ?? 0) + update.$inc.__v, updatedAt: new Date() });
     state.updates.push(update.$set);
     return query({ ...plan });
+  });
+  // Mirrors the conditional delete in deletePlan.
+  t.mock.method(GraduationPlan, 'deleteOne', async (filter) => {
+    state.beforeUpdate?.();
+    const index = state.plans.findIndex((item) => item._id === String(filter._id) && item.createdBy === String(filter.createdBy)
+      && item.submittedAt === null && (item.__v ?? 0) === (filter.__v ?? 0));
+    if (index === -1) return { deletedCount: 0 };
+    state.deleted.push(...state.plans.splice(index, 1));
+    return { deletedCount: 1 };
   });
   t.mock.method(GraduationPlan, 'create', async (doc) => {
     const plan = { _id: '680000000000000000000001', submittedAt: null, createdAt: new Date(), updatedAt: new Date(), ...doc };

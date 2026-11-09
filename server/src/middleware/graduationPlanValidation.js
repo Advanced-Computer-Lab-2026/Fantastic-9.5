@@ -80,3 +80,15 @@ export function validateUpdatePlan(req, res, next) {
   req.validated = { terms: parseTerms(req.body.terms), expectedVersion: req.body.expectedVersion };
   next();
 }
+
+// #105: DELETE /:planId?expectedVersion=N
+export function validateDeletePlan(req, res, next) {
+  req.params.planId = objectId(req.params.planId, 'Open a valid graduation plan from the student directory.');
+  const { expectedVersion, ...rest } = req.query;
+  const version = Number(expectedVersion);
+  if (Object.keys(rest).length || typeof expectedVersion !== 'string' || !/^\d+$/.test(expectedVersion) || !Number.isSafeInteger(version)) {
+    throw new BadRequestError('Reload the plan to get its current version before deleting it.');
+  }
+  req.validated = { expectedVersion: version };
+  next();
+}

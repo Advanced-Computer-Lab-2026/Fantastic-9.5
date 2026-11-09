@@ -11,12 +11,13 @@ const STANDING_LABELS = { good: 'Good standing', probation: 'Probation' };
 const SAVED_MESSAGES = {
   created: 'Graduation plan saved as your private draft.',
   updated: 'Your draft graduation plan was updated.',
+  deleted: 'Your draft graduation plan was deleted. You can create a new plan below.',
 };
 
-// #103 create and #104 update: an Advisor assigns every remaining course of an advising student
-// to upcoming terms. A saved draft is shown read-only until the Advisor chooses Edit plan.
+// #103 create, #104 update and #105 delete: an Advisor assigns every remaining course of an advising student
+// to upcoming terms. A saved draft is shown read-only with Edit plan and Delete draft.
 export function GraduationPlanPage({ studentId, onBack }) {
-  const { data, loading, error, refresh, savePlan, saving, saveError, saved, clearFeedback } = useGraduationPlan(studentId);
+  const { data, loading, error, refresh, savePlan, deletePlan, saving, saveError, saved, clearFeedback } = useGraduationPlan(studentId);
   const [assignments, setAssignments] = useState({});
   const [editing, setEditing] = useState(false);
   const allCourses = data ? [...data.requiredCourses, ...data.electiveOptions] : [];
@@ -83,7 +84,8 @@ export function GraduationPlanPage({ studentId, onBack }) {
         ? <GraduationPlanBuilder options={data} assignments={assignments} onAssign={assign}
           onClear={() => setAssignments({})} onSubmit={save} onCancel={stopEditing} onReload={reload}
           saving={saving} saveError={saveError} editing={editing} />
-        : <SavedGraduationPlan plan={data.plan} courses={allCourses} onEdit={startEditing} />}
+        : <SavedGraduationPlan key={data.plan.id} plan={data.plan} courses={allCourses} onEdit={startEditing}
+          onDelete={deletePlan} onReload={reload} busy={saving} error={saveError} />}
     </>}
   </main></div>;
 }

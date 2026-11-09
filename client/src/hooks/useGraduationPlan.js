@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { createGraduationPlanApi, getPlanningOptionsApi, updateGraduationPlanApi } from '../api/graduationPlansApi.js';
+import {
+  createGraduationPlanApi, deleteGraduationPlanApi, getPlanningOptionsApi, updateGraduationPlanApi,
+} from '../api/graduationPlansApi.js';
 
-// Loads the planning options for one student, creates a plan (#103) or updates my draft (#104).
+// Loads the planning options for one student, creates a plan (#103), updates (#104) or deletes (#105) my draft.
 export function useGraduationPlan(studentId) {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -42,6 +44,21 @@ export function useGraduationPlan(studentId) {
     }
   }
 
+  async function deletePlan() {
+    setSaving(true); setSaveError(null); setSaved('');
+    try {
+      await deleteGraduationPlanApi(data.plan.id, data.plan.version);
+      setSaved('deleted');
+      setRevision((value) => value + 1);
+      return true;
+    } catch (error) {
+      setSaveError({ message: error.message, details: error.details ?? [], status: error.status });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return { data, error: current ? result.error : '', loading: !current,
-    refresh, savePlan, saving, saveError, saved, clearFeedback: () => { setSaveError(null); setSaved(''); } };
+    refresh, savePlan, deletePlan, saving, saveError, saved, clearFeedback: () => { setSaveError(null); setSaved(''); } };
 }

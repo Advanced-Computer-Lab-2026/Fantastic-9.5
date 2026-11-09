@@ -289,3 +289,26 @@ export async function updatePlan(planId, { terms, expectedVersion }, actor) {
   if (!latest) throw notFound;
   throw latest.submittedAt ? submitted : stale;
 }
+
+// #105: only the Advisor who created a plan may delete it, and only while it is a draft. A draft is
+// private and has never been submitted, so it is removed outright; submitted plans are kept.
+export async function deletePlan(planId, expectedVersion, actor) {
+  await requireActiveAdvisor(actor);
+  const notFound = new NotFoundError('We could not find this graduation plan among your plans. Return to the student directory.');
+  const stale = new ConflictError('This plan changed in another tab or session. Reload the page before deleting it.');
+  const submitted = new ConflictError('This plan has been submitted, so it can no longer be deleted.');
+
+  const current = await GraduationPlan.findById(planId).select('createdBy submittedAt __v').lean();
+  if (!current || String(current.createdBy) !== actor.id) throw notFound;
+  if (current.submittedAt) throw submitted;
+  if ((current.__v ?? 0) !== expectedVersion) throw stale;
+
+  // Conditional delete: still this Advisor's draft at the version they saw.
+  const versionFilter = expectedVersion === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: expectedVersion };
+  const { deletedCount } = await GraduationPlan.deleteOne({ _id: planId, createdBy: actor.id, submittedAt: null, ...versionFilter });
+  if (deletedCount === 1) return { deletedPlanId: planId };
+
+  const latest = await GraduationPlan.findById(planId).select('submittedAt').lean();
+  if (!latest) throw notFound;
+  throw latest.submittedAt ? submitted : stale;
+}

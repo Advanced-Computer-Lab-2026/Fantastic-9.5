@@ -35,3 +35,9 @@ export function createGraduationPlanApi(plan) {
 export function updateGraduationPlanApi(planId, plan) {
   return request(`/api/graduation-plans/${encodeURIComponent(planId)}`, { method: 'PUT', body: JSON.stringify(plan) });
 }
+
+// #105: delete my own draft plan at the version I am looking at.
+export function deleteGraduationPlanApi(planId, expectedVersion) {
+  const query = new URLSearchParams({ expectedVersion: String(expectedVersion) });
+  return request(`/api/graduation-plans/${encodeURIComponent(planId)}?${query}`, { method: 'DELETE' });
+}
