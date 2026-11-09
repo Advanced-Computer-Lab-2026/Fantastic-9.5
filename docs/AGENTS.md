@@ -171,6 +171,13 @@ Visual reference for all UI, taken from the Behance project [Tessera](https://ww
 - **Alerts:** `.alert-error` (coral border, `--danger-bg`) and `.alert-success` (sage border, `--success-bg`).
 - **List rows:** 1px `--line` border, `--radius-input`, 12px padding, 14px text, tabular numbers for times and amounts.
 
+- **Page shell:** every routed page is `<div className="page"><Navbar /><main className="page-main">`, then `BackLink`, then `PageHeader` (optional badge, h1 with one coral word, one-line subtitle, primary action on the right; full width on phones). Title sizes come from `--fs-h1` / `--fs-h2`; sub-section titles (`h3`/`h4`) use the UI font. Don't write per-page heading or padding CSS.
+- **Data tables:** use `.data-table` inside `.data-table-wrap`, put `data-label` on each cell and the always-visible Edit / Delete / Open buttons in a `td.row-actions` (`btn-ghost btn-sm`, destructive `btn-danger btn-sm`). Below 720px rows stack as labelled blocks, so nothing scrolls sideways. Master lists use `.pick-row`.
+- **Confirmations:** never `window.confirm`. Use `useConfirm()` + `ConfirmDialog` (state the consequence, destructive confirm is `--coral`). Modals are for short confirmations only; long forms get a page.
+- **Filters:** search + the 2 most-used filters in a toolbar, everything else in `FilterDrawer` ("All filters", Clear all, Show N results; side sheet on desktop, bottom sheet on phones), active filters as `FilterChips`. See `StudentSearchFilters`.
+- **States:** `LoadingState` (skeleton rows), `EmptyState` (what happened + next step + action button), `.alert-error` / `.alert-success` for results. A failed request must show an error state with Try again, never an empty-results message.
+- **Forms:** group fields in `fieldset.form-section` (legend + `.form-grid`), real `.form-label`s, example placeholders and `.form-hint`, one `btn-primary` in `.form-actions`.
+
 **Do**
 - Keep ink as the carrier of the UI; one coral phrase per headline; sage only for state; butter for highlight/active.
 - Use `--cream` page with `--paper` cards, never the reverse. Tinted tiles may sit on cream.
@@ -412,6 +419,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 | Advisor | `amr.talaat@guc.edu.eg` |
 | Normal Student | `malak.ashraf@student.guc.edu.eg` |
 | Advising Student | `omar.khaled@student.guc.edu.eg` |
+| Reset Password Student | `zeyad.moustafa@student.guc.edu.eg` |
 
 If these accounts are missing, the database needs reseeding — ask the data-layer owner.
 

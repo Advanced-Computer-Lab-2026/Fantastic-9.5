@@ -1,166 +1,21 @@
-.student-directory-page {
-  min-height: 100vh;
-  padding: 40px 0 var(--space-8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.directory-main {
-  width: min(100%, 1440px);
-  padding: 0 24px;
-}
-
-.directory-header {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
-}
-
-.directory-header h1 {
-  margin-top: 12px;
-  font-size: 36px;
-}
-
-.directory-header p,
-.student-muted {
-  color: var(--slate);
-  font-size: 14px;
-}
-
-.directory-count {
-  color: var(--slate);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .directory-page-link { text-decoration: none; }
 
-.directory-filters {
-  margin-bottom: 20px;
-  padding: 20px;
-}
-
-.directory-search {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 18px;
-}
-
-.directory-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(150px, 1fr));
-  gap: 14px;
-}
-
-.directory-filter {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.directory-filter .form-input {
-  width: 100%;
-  min-width: 0;
-  padding-right: 32px;
-}
-
-.directory-filter-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.directory-results {
-  padding: 0;
-  overflow: hidden;
-}
+.student-muted { color: var(--muted); font-size: 14px; }
 
 .directory-results-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border-bottom: 1px solid var(--cloud);
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
 }
 
-.directory-results-heading h2,
-.student-detail-section h3,
-.student-account-control h3 {
-  font-family: var(--font-ui);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0;
-}
+.directory-email { display: block; margin-top: 2px; }
 
-.directory-table-scroll {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.directory-table {
-  width: 100%;
-  min-width: 1100px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.directory-table th {
-  padding: 12px 14px;
-  color: var(--graphite);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.042em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.directory-table td {
-  padding: 13px 14px;
-  border-top: 1px solid var(--cloud);
-  color: var(--navy);
-  font-size: 13px;
-  vertical-align: middle;
-}
-
-.directory-table tbody tr:hover {
-  background: var(--blush);
-}
-
-.directory-student-link {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--navy);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.directory-student-link:hover {
-  color: var(--coral);
-  text-decoration: underline;
-}
-
-.directory-email {
-  display: block;
-  margin-top: 2px;
-  color: var(--slate);
-  font-size: 12px;
-}
-
-.directory-empty,
 .student-detail-state {
   padding: 28px 20px;
-  color: var(--slate);
+  color: var(--muted);
 }
 
 .student-detail-heading {
@@ -178,7 +33,7 @@
 
 .student-detail-heading p,
 .student-account-control p {
-  color: var(--slate);
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -220,19 +75,19 @@
 
 .student-detail-item p {
   margin-top: 3px;
-  color: var(--navy);
+  color: var(--ink);
   font-size: 14px;
 }
 
 .student-detail-list {
   margin-top: 18px;
-  border-top: 1px solid var(--cloud);
+  border-top: 1px solid var(--line);
   padding-top: 14px;
 }
 
 .student-detail-list h4 {
   margin-bottom: 8px;
-  color: var(--graphite);
+  color: var(--faint);
   font-size: 11px;
   font-weight: 500;
   text-transform: uppercase;
@@ -244,13 +99,13 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid var(--cloud);
-  color: var(--slate);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .student-history-row strong {
-  color: var(--navy);
+  color: var(--ink);
 }
 
 /* Course rows: code | name · year · sitting | status, so codes and badges never wrap or drift. */
@@ -297,33 +152,13 @@
   margin-top: 4px;
 }
 
-@media (max-width: 900px) {
-  .directory-filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 640px) {
-  .student-directory-page {
-    padding: 24px 0 var(--space-8);
-  }
-
-  .directory-main {
-    padding: 0 14px;
-  }
-
-  .directory-header,
   .student-detail-heading,
   .student-account-control {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .directory-header h1 {
-    font-size: 30px;
-  }
-
-  .directory-filter-grid,
   .student-detail-grid,
   .student-detail-items {
     grid-template-columns: minmax(0, 1fr);
@@ -349,13 +184,6 @@
   }
 }
 
-.directory-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
 .student-preference-list {
   margin: var(--space-3) 0;
   padding-left: var(--space-5);
@@ -363,3 +191,5 @@
   gap: var(--space-2);
   font-size: 14px;
 }
+
+.attempt-badge { margin: 0 var(--space-2) var(--space-1) 0; }

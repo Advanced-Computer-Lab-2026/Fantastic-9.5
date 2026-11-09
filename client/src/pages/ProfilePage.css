@@ -1,19 +1,5 @@
-.profile-page {
-  min-height: 100vh;
-  padding: 40px 24px var(--space-8);
-}
-
-.profile-main {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.profile-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: 32px; }
-@media (max-width: 640px) { .profile-heading { flex-direction: column; } }
-.profile-heading h1 { font-size: 46px; }
-.profile-heading p { color: var(--slate); margin-top: 12px; }
-.profile-card { margin-bottom: 24px; padding: 20px; }
-.profile-card h2 { font-size: 36px; margin-bottom: 24px; }
+.profile-card h2 { margin-bottom: var(--space-4); }
+.profile-section { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
 
 .profile-fields {
   display: grid;
@@ -22,17 +8,15 @@
 }
 
 .profile-fields dd { margin-top: 6px; overflow-wrap: anywhere; }
-.profile-empty { color: var(--slate); margin: 20px 0; }
-.profile-error { color: var(--navy); margin-bottom: 20px; }
+.profile-empty { color: var(--muted); margin: 20px 0; }
+.profile-error { color: var(--ink); margin-bottom: 20px; }
 
 .profile-page button:focus-visible {
-  outline: 2px solid var(--navy);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
 
 @media (max-width: 640px) {
   .profile-page { padding-top: 24px; }
-  .profile-heading h1 { font-size: 36px; }
-  .profile-card h2 { font-size: 26px; }
   .profile-fields { grid-template-columns: minmax(0, 1fr); }
 }

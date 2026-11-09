@@ -20,8 +20,8 @@ export function ProfileDetails({ profile }) {
   }
 
   return (
-    <>
-      <section className="card profile-card" aria-labelledby="profile-information-heading">
+    <section className="card profile-card">
+      <div role="group" aria-labelledby="profile-information-heading">
         <h2 id="profile-information-heading">Personal information</h2>
         <dl className="profile-fields">
           {fields.map(([label, value]) => (
@@ -36,9 +36,9 @@ export function ProfileDetails({ profile }) {
             Your academic profile is not available yet. Contact an administrator to complete your record.
           </p>
         )}
-      </section>
+      </div>
       {student && (
-        <section className="card profile-card" aria-labelledby="profile-scheduling-heading">
+        <div className="profile-section" role="group" aria-labelledby="profile-scheduling-heading">
           <h2 id="profile-scheduling-heading">Scheduling information</h2>
           <dl className="profile-fields">
             {student.studentType === 'advising' && (
@@ -64,8 +64,8 @@ export function ProfileDetails({ profile }) {
               <dd><span className="badge badge-cloud">{student.scheduleStatus ?? 'Unavailable until a term is configured'}</span></dd>
             </div>
           </dl>
-        </section>
+        </div>
       )}
-    </>
+    </section>
   );
 }

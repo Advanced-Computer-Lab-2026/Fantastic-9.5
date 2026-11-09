@@ -257,7 +257,7 @@ export function StudentDetailsPanel({
           </div>
           <button
             type="button"
-            className={student.isActive ? "btn-ghost" : "btn-primary"}
+            className={student.isActive ? "btn-danger" : "btn-primary"}
             onClick={onToggleAccount}
             disabled={updating}
           >

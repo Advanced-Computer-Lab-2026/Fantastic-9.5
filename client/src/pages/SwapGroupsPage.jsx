@@ -1,8 +1,12 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
+import { useConfirm } from '../hooks/useConfirm.js';
 import { useSwapRequest } from '../hooks/useSwapRequest.js';
 import { useSwapCandidates } from '../hooks/useSwapCandidates.js';
 import { capitalize, dayList, toMeetings } from '../utils/scheduleFormat.js';
@@ -34,17 +38,13 @@ export function SwapGroupsPage({ onBack }) {
   const deadlinePassed = Boolean(data?.term?.swapDeadline && new Date(data.term.swapDeadline) < new Date());
   const activeRequest = data?.request ?? null;
 
-  return <div className="template-page">
+  return <div className="page template-page">
     <Navbar />
-    <main className="template-main">
+    <main className="page-main template-main">
       <BackLink onClick={onBack} />
-      <header className="template-header">
-        <span className="badge badge-mint">Whole-schedule swap</span>
-        <h1>Swap your whole <span className="coral-text">schedule</span></h1>
-        <p>Your current group and schedule are fixed by the Coordinator. Select one or more desired
-          groups with exactly the same subjects and submit your request before the deadline. You can
-          also browse open requests from students who want to take your group.</p>
-      </header>
+      <PageHeader badge={<span className="badge badge-mint">Whole-schedule swap</span>}
+        title={<>Swap your whole <span className="coral-text">schedule</span></>}
+        subtitle="Your current group and schedule are fixed by the Coordinator. Select one or more desired groups with exactly the same subjects and submit your request before the deadline. You can also browse open requests from students who want to take your group." />
 
       <SectionTabs label="Swap page sections" active={tab} onChange={setTab} tabs={[
         { id: 'request', label: 'Your swap request' },
@@ -67,8 +67,10 @@ function SwapRequestSection({
   data, groups, selected, canSubmit, preview, weekDays, loading, error, formError,
   success, submitting, withdrawing, deadlinePassed, activeRequest, refresh, toggle, selectPreview, submit, withdraw,
 }) {
+  const { confirm, dialogProps } = useConfirm();
   return <>
-    {loading && <p className="template-empty" role="status">Loading your swap information…</p>}
+    <ConfirmDialog {...dialogProps} />
+    {loading && <LoadingState label="Loading your swap information…" rows={4} />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={() => refresh()}>Try again</button></section>}
 
@@ -114,8 +116,12 @@ function SwapRequestSection({
           It stays open until another student completes it; you can submit again once it is no longer active.</p>
         <div className="swap-submit-row">
           <button type="button" className="btn-ghost" disabled={Boolean(withdrawing || submitting)}
-            onClick={() => {
-              if (!window.confirm('Withdraw this swap request? It will close and can be submitted again before the deadline.')) return;
+            onClick={async () => {
+              if (!(await confirm({
+                title: 'Withdraw this swap request?',
+                message: 'It will close and can be submitted again before the deadline.',
+                confirmLabel: 'Withdraw request', cancelLabel: 'Keep request', destructive: true,
+              }))) return;
               withdraw();
             }}>
             {withdrawing ? 'Withdrawing…' : 'Withdraw request'}
@@ -170,22 +176,27 @@ function SwapRequestSection({
 // with the requester's current group, desired groups and full weekly schedule.
 // #37 adds the completion action with confirmation and clear error states.
 function SwapCandidatesSection() {
+  const { confirm, dialogProps } = useConfirm();
   const {
     requests, message, weekDays, loading, error, formError, success, completingId,
     expandedId, refresh, toggleExpanded, complete,
   } = useSwapCandidates();
 
   // #37 asks for confirmation before completing an irreversible exchange.
-  function confirmComplete(candidate) {
-    if (!window.confirm(`Complete this swap? You would move into group ${candidate.currentGroupNumber} and the other student into yours. This cannot be undone.`)) return;
+  async function confirmComplete(candidate) {
+    if (!(await confirm({
+      title: 'Complete this swap?',
+      message: `You would move into group ${candidate.currentGroupNumber} and the other student into yours. This cannot be undone.`,
+      confirmLabel: 'Complete swap', cancelLabel: 'Not now',
+    }))) return;
     complete(candidate);
   }
 
-  if (loading) return <p className="template-empty" role="status">Loading open swap requests…</p>;
+  if (loading) return <LoadingState label="Loading open swap requests…" rows={3} />;
   if (error) return <section className="card"><p className="alert-error" role="alert">{error}</p>
     <button type="button" className="btn-ghost" onClick={() => refresh()}>Try again</button></section>;
 
-  return <section className="card template-details" aria-label="Open swap requests">
+  return <><ConfirmDialog {...dialogProps} /><section className="card template-details" aria-label="Open swap requests">
     <div className="template-section-heading">
       <h2>Open swap requests</h2>
       <button type="button" className="btn-ghost" onClick={() => refresh()}>Reload requests</button>
@@ -230,5 +241,5 @@ function SwapCandidatesSection() {
         </div>
       </li>)}
     </ul> : <p className="template-empty">{formError ? 'Reload to see the current open requests.' : message || 'No open swap requests right now.'}</p>}
-  </section>;
+  </section></>;
 }

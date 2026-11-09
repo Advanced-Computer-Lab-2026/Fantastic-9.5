@@ -1,5 +1,6 @@
 import { useAuth } from "../hooks/useAuth.js";
 import { Navbar } from "../components/Navbar.jsx";
+import { PageHeader } from "../components/PageHeader.jsx";
 import { ProfileContent } from "../components/ProfileContent.jsx";
 import "./ProfilePage.css";
 
@@ -11,17 +12,11 @@ export function DashboardPage() {
   if (!user) return null;
 
   return (
-    <div className="profile-page">
+    <div className="page profile-page">
       <Navbar />
-      <main className="profile-main">
-        <header className="profile-heading">
-          <div>
-            <h1>
-              Welcome back, <span className="coral-text">{user.fullName}</span>
-            </h1>
-            <p>Your personal information and academic overview.</p>
-          </div>
-        </header>
+      <main className="page-main profile-main">
+        <PageHeader title={<>Welcome back, <span className="coral-text">{user.fullName}</span></>}
+          subtitle="Your personal information and academic overview." />
         <ProfileContent />
       </main>
     </div>

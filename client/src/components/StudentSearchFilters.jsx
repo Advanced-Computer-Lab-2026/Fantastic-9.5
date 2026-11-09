@@ -1,167 +1,93 @@
+import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
+import { FilterChips } from "./FilterChips.jsx";
+import { FilterDrawer } from "./FilterDrawer.jsx";
 import { InstantSearch } from "./InstantSearch.jsx";
 import { ADVISING_REASON_LABELS } from "../utils/advisingReasons.js";
 import { PENDING_REQUEST_TYPE_LABELS } from "../utils/pendingRequestTypes.js";
+import "./StudentSearchFilters.css";
 
-function FilterSelect({ label, value, onChange, children }) {
+const pair = (value) => ({ value, label: value });
+const fromLabels = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+// Every directory filter, in display order. `staff` filters are hidden from advisors and
+// `advisor` filters from everyone else. `frequent` ones also sit in the toolbar; the rest live
+// in the "All filters" drawer (nothing is removed, just disclosed progressively).
+function filterDefs(filterOptions) {
+  return [
+    { key: "studentType", label: "Student type", staff: true, frequent: true,
+      options: [{ value: "normal", label: "Normal" }, { value: "advising", label: "Advising" }] },
+    { key: "advisingReason", label: "Advising reason", advisor: true, frequent: true, options: fromLabels(ADVISING_REASON_LABELS) },
+    { key: "workflowStatus", label: "Workflow status", frequent: true, options: (filterOptions.workflowStatuses ?? []).map(pair) },
+    { key: "assignedAdvisor", label: "Assigned advisor",
+      options: (filterOptions.advisors ?? []).map((advisor) => ({ value: advisor.id, label: advisor.fullName })) },
+    { key: "major", label: "Major", options: (filterOptions.majors ?? []).map(pair) },
+    { key: "currentSemester", label: "Current semester", staff: true,
+      options: (filterOptions.semesters ?? []).map((semester) => ({ value: String(semester), label: `Semester ${semester}` })) },
+    { key: "academicStanding", label: "Academic standing", staff: true,
+      options: [{ value: "good", label: "Good" }, { value: "probation", label: "Probation" }] },
+    { key: "pendingRequestType", label: "Pending request type", advisor: true, options: fromLabels(PENDING_REQUEST_TYPE_LABELS) },
+    { key: "blockingStep", label: "Blocking step", staff: true, options: (filterOptions.blockingSteps ?? []).map(pair) },
+    { key: "accountStatus", label: "Account status", staff: true,
+      options: [{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }] },
+  ];
+}
+
+function FilterSelect({ def, value, onChange }) {
   return (
-    <label className="directory-filter">
-      <span className="form-label">{label}</span>
-      <select
-        className="form-input"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
+    <label className="form-group">
+      <span className="form-label">{def.label}</span>
+      <select className="form-input" value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">All</option>
-        {children}
+        {def.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </label>
   );
 }
 
-// Search box and filters for the student directory. Results update on every change and are
-// listed right below by the page, so there is no separate "Show" step.
-export function StudentSearchFilters({
-  filters, filterOptions, loading, setFilter, clearFilters, refresh, resultCount,
-}) {
+// Search box, the frequent filters, an "All filters" drawer and removable chips for the active
+// ones. Results update on every change and are listed right below by the page, so there is no
+// separate "Show" step.
+export function StudentSearchFilters({ filters, filterOptions, loading, setFilter, clearFilters, resultCount }) {
   const { user } = useAuth();
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const isAdvisor = user?.role === "advisor";
+  const defs = filterDefs(filterOptions).filter((def) => (isAdvisor ? !def.staff : !def.advisor));
+  const active = defs.filter((def) => filters[def.key]);
+  const chips = active.map((def) => ({
+    key: def.key,
+    label: `${def.label}: ${def.options.find((option) => option.value === filters[def.key])?.label ?? filters[def.key]}`,
+    onRemove: () => setFilter(def.key, ""),
+  }));
+  if (filters.search) chips.unshift({ key: "search", label: `Search: ${filters.search}`, onRemove: () => setFilter("search", "") });
+
+  const noun = resultCount === 1 ? "student matches" : "students match";
+  const summary = loading ? "Searching…" : `${resultCount} ${noun}`;
 
   return (
-    <section
-      className="card directory-filters"
-      aria-label="Search and filter students"
-    >
-      <InstantSearch
-        className="directory-search"
-        label="Search students"
-        placeholder="Student ID, name, or GUC email"
-        value={filters.search}
-        onChange={(value) => setFilter("search", value)}
-        summary={loading ? "Searching…" : `${resultCount} ${resultCount === 1 ? "student matches" : "students match"}`}
-      />
-
-      <div className="directory-filter-grid">
-        {!isAdvisor && <FilterSelect
-          label="Student type"
-          value={filters.studentType}
-          onChange={(value) => setFilter("studentType", value)}
-        >
-          <option value="normal">Normal</option>
-          <option value="advising">Advising</option>
-        </FilterSelect>}
-        <FilterSelect
-          label="Assigned advisor"
-          value={filters.assignedAdvisor}
-          onChange={(value) => setFilter("assignedAdvisor", value)}
-        >
-          {(filterOptions.advisors ?? []).map((advisor) => (
-            <option key={advisor.id} value={advisor.id}>
-              {advisor.fullName}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect
-          label="Major"
-          value={filters.major}
-          onChange={(value) => setFilter("major", value)}
-        >
-          {(filterOptions.majors ?? []).map((major) => (
-            <option key={major} value={major}>
-              {major}
-            </option>
-          ))}
-        </FilterSelect>
-        {!isAdvisor && <FilterSelect
-          label="Current semester"
-          value={filters.currentSemester}
-          onChange={(value) => setFilter("currentSemester", value)}
-        >
-          {(filterOptions.semesters ?? []).map((semester) => (
-            <option key={semester} value={semester}>
-              Semester {semester}
-            </option>
-          ))}
-        </FilterSelect>}
-        {!isAdvisor && <FilterSelect
-          label="Academic standing"
-          value={filters.academicStanding}
-          onChange={(value) => setFilter("academicStanding", value)}
-        >
-          <option value="good">Good</option>
-          <option value="probation">Probation</option>
-        </FilterSelect>}
-        {isAdvisor && <FilterSelect
-          label="Advising reason"
-          value={filters.advisingReason}
-          onChange={(value) => setFilter("advisingReason", value)}
-        >
-          {Object.entries(ADVISING_REASON_LABELS).map(([reason, label]) => (
-            <option key={reason} value={reason}>
-              {label}
-            </option>
-          ))}
-        </FilterSelect>}
-        {isAdvisor && <FilterSelect
-          label="Pending request type"
-          value={filters.pendingRequestType}
-          onChange={(value) => setFilter("pendingRequestType", value)}
-        >
-          {Object.entries(PENDING_REQUEST_TYPE_LABELS).map(([type, label]) => (
-            <option key={type} value={type}>
-              {label}
-            </option>
-          ))}
-        </FilterSelect>}
-        <FilterSelect
-          label="Workflow status"
-          value={filters.workflowStatus}
-          onChange={(value) => setFilter("workflowStatus", value)}
-        >
-          {(filterOptions.workflowStatuses ?? []).map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </FilterSelect>
-        {!isAdvisor && <FilterSelect
-          label="Blocking step"
-          value={filters.blockingStep}
-          onChange={(value) => setFilter("blockingStep", value)}
-        >
-          {(filterOptions.blockingSteps ?? []).map((step) => (
-            <option key={step} value={step}>
-              {step}
-            </option>
-          ))}
-        </FilterSelect>}
-        {!isAdvisor && <FilterSelect
-          label="Account status"
-          value={filters.accountStatus}
-          onChange={(value) => setFilter("accountStatus", value)}
-        >
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-        </FilterSelect>}
-      </div>
-
-      <div className="directory-filter-actions">
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={clearFilters}
-        >
-          Clear filters
-        </button>
-        <button
-          type="button"
-          className="btn-quick"
-          onClick={refresh}
-          disabled={loading}
-        >
-          Refresh
+    <section className="student-filters" aria-label="Search and filter students">
+      <div className="student-filter-bar">
+        <InstantSearch className="student-filter-search" label="Search students" placeholder="ID, name or email"
+          value={filters.search} onChange={(value) => setFilter("search", value)} />
+        {defs.filter((def) => def.frequent).map((def) => (
+          <div className="student-filter-inline" key={def.key}>
+            <FilterSelect def={def} value={filters[def.key]} onChange={(value) => setFilter(def.key, value)} />
+          </div>
+        ))}
+        <button type="button" className="btn-ghost student-filter-open" onClick={() => setDrawerOpen(true)}
+          aria-haspopup="dialog">
+          All filters{active.length ? ` (${active.length})` : ""}
         </button>
       </div>
+
+      <FilterChips chips={chips} summary={summary} onClear={clearFilters} />
+
+      <FilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} onClear={clearFilters}
+        activeCount={chips.length} resultLabel={`Show ${resultCount} ${resultCount === 1 ? "result" : "results"}`}>
+        {defs.map((def) => (
+          <FilterSelect key={def.key} def={def} value={filters[def.key]} onChange={(value) => setFilter(def.key, value)} />
+        ))}
+      </FilterDrawer>
     </section>
   );
 }

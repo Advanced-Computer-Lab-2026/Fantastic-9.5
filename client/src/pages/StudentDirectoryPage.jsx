@@ -2,22 +2,19 @@ import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { useStudentDirectory } from "../hooks/useStudentDirectory.js";
 import { useStudentDetails } from "../hooks/useStudentDetails.js";
-import { AllStudentsList } from "../components/AllStudentsList.jsx";
+import { useConfirm } from "../hooks/useConfirm.js";
 import { BackLink } from "../components/BackLink.jsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.jsx";
 import { Navbar } from "../components/Navbar.jsx";
-import { SectionTabs } from "../components/SectionTabs.jsx";
+import { PageHeader } from "../components/PageHeader.jsx";
 import { StudentResultsTable } from "../components/StudentResultsTable.jsx";
 import { StudentSearchFilters } from "../components/StudentSearchFilters.jsx";
 import { StudentDetailsPanel } from "./StudentDetailsPanel.jsx";
 import "./StudentDirectoryPage.css";
 
-const DIRECTORY_TABS = [
-  { id: "search", label: "Search students" },
-  { id: "all", label: "All students" },
-];
-
 export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const { user } = useAuth();
+  const { confirm, dialogProps } = useConfirm();
   const {
     filters,
     students,
@@ -34,9 +31,6 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const { selectedUserId, student: selectedStudent, loading: detailLoading, error: detailError,
     open, close, refresh: refreshDetails, setStudent: setSelectedStudent } = useStudentDetails();
   const [notice, setNotice] = useState("");
-  // Sections: "search" (filters with live results below) and "all" (every student, with its own
-  // search box). Filters live in the hook above, so they survive switching and opening a student.
-  const [view, setView] = useState("search");
 
   function openStudent(userId) {
     open(userId);
@@ -50,13 +44,13 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
 
   async function toggleAccountStatus() {
     const nextStatus = !selectedStudent.isActive;
-    const action = nextStatus ? "activate" : "deactivate";
-    if (
-      !window.confirm(
-        `Are you sure you want to ${action} ${selectedStudent.fullName}'s account?`,
-      )
-    )
-      return;
+    if (!(await confirm({
+      title: `${nextStatus ? "Activate" : "Deactivate"} this account?`,
+      message: nextStatus
+        ? `${selectedStudent.fullName} will be able to sign in again.`
+        : `${selectedStudent.fullName} will no longer be able to sign in. Academic records are retained.`,
+      confirmLabel: `${nextStatus ? "Activate" : "Deactivate"} account`, cancelLabel: "Cancel", destructive: !nextStatus,
+    }))) return;
 
     try {
       const result = await updateAccountStatus(
@@ -76,41 +70,24 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
     }
   }
 
+  const hasActiveFilters = Object.values(filters).some(Boolean);
   const isAdmin = user?.role === "admin";
   const isAdvisor = user?.role === 'advisor';
   const roleLabel = isAdmin ? "Administrator" : isAdvisor ? 'Advisor' : "Coordinator";
 
   const termLabel = currentTerm ? ` · ${currentTerm.season} ${currentTerm.academicYear}` : "";
   const directoryName = isAdvisor ? "Advising students" : "Student directory";
-  const pageTitle = selectedStudent ? "Student details"
-    : view === "all" ? `All ${isAdvisor ? "advising students" : "students"}` : directoryName;
+  const pageTitle = selectedStudent ? "Student details" : directoryName;
   const pageSubtitle = selectedStudent
     ? "Academic profile, scheduling workflow, and account record."
-    : view === "all" ? `Every student record you can access, searchable by ID, name or email${termLabel}.`
-      : `Search and filter student records; results update as you type${termLabel}.`;
+    : `Search and filter student records; results update as you type${termLabel}.`;
 
   return (
-    <div className="dashboard-container student-directory-page">
+    <div className="page student-directory-page">
       <Navbar />
-      <main className="directory-main">
+      <main className="page-main directory-main">
         {!selectedUserId && <BackLink href="#home" />}
-        <header className="directory-header">
-          <div>
-            <span className="badge badge-mint">{roleLabel}</span>
-            <h1>{pageTitle}</h1>
-            <p>{pageSubtitle}</p>
-          </div>
-          {!selectedStudent && (
-            <div className="directory-header-actions">
-              {view === "search" ? <span className="directory-count">{students.length} students</span> : null}
-            </div>
-          )}
-        </header>
-
-        {!selectedUserId && (
-          <SectionTabs label="Student directory sections" tabs={DIRECTORY_TABS}
-            active={view === "all" ? "all" : "search"} onChange={setView} />
-        )}
+        <PageHeader badge={<span className="badge badge-mint">{roleLabel}</span>} title={pageTitle} subtitle={pageSubtitle} />
 
         {error && (
           <p className="alert-error" role="alert">
@@ -130,7 +107,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
             error={detailError}
             isAdmin={isAdmin}
             updating={updatingUserId === selectedUserId}
-            backLabel={view === "all" ? "all students" : "search results"}
+            backLabel="search results"
             onBack={closeStudent}
             onToggleAccount={toggleAccountStatus}
             onAssignGroup={() => onAssignGroup(selectedUserId)}
@@ -143,23 +120,20 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
             }}
           />
         ) : (
-          view === "all" ? (
-            <AllStudentsList onOpenStudent={openStudent} />
-          ) : (
-            <>
-              <StudentSearchFilters
-                filters={filters}
-                filterOptions={filterOptions}
-                loading={loading}
-                setFilter={setFilter}
-                clearFilters={clearFilters}
-                refresh={refresh}
-                resultCount={students.length}
-              />
-              <StudentResultsTable students={students} loading={loading} onOpenStudent={openStudent} />
-            </>
-          )
+          <>
+            <StudentSearchFilters
+              filters={filters}
+              filterOptions={filterOptions}
+              loading={loading}
+              setFilter={setFilter}
+              clearFilters={clearFilters}
+              resultCount={students.length}
+            />
+            <StudentResultsTable students={students} loading={loading} onOpenStudent={openStudent}
+              onRefresh={refresh} onClear={clearFilters} filtered={hasActiveFilters} failed={Boolean(error)} />
+          </>
         )}
+        <ConfirmDialog {...dialogProps} />
       </main>
     </div>
   );

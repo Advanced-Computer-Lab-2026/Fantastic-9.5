@@ -35,17 +35,10 @@ function AppRoutes() {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        fontFamily: 'var(--font-ui)',
-        color: 'var(--navy)',
-      }}>
-        <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
-          <span className="badge badge-mint" style={{ marginBottom: '12px' }}>Loading</span>
-          <p>Connecting to GUC Scheduling System...</p>
+      <div className="app-loading">
+        <div className="card">
+          <span className="badge badge-mint">Loading</span>
+          <p role="status">Connecting to GUC Scheduling System…</p>
         </div>
       </div>
     );
