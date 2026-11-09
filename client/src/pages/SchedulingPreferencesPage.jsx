@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
@@ -23,7 +24,7 @@ export function SchedulingPreferencesPage({ onBack }) {
     <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
       title={<>Your scheduling <span className="coral-text">preferences</span></>}
       subtitle="Share what works for you. Rank your requests with the most important first." />
-    {loading && <p className="preference-empty" role="status">Loading your preferences…</p>}
+    {loading && <LoadingState label="Loading your preferences…" />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={preferences.reload}>Try again</button></section>}
     {!loading && !error && data && <>

@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
@@ -41,7 +42,7 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
           : <>{student ? `${student.fullName}’s` : 'Student’s'} weekly <span className="coral-text">schedule</span></>}
         subtitle="Course codes, lecture, tutorial and lab times and rooms for the current term. Days without classes are marked as days off." />
 
-      {loading && <p className="template-empty" role="status">Loading schedule…</p>}
+      {loading && <LoadingState label="Loading schedule…" rows={4} />}
       {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
         <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
 

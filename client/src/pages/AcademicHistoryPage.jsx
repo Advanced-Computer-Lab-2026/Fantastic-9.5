@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
@@ -19,7 +20,7 @@ export function AcademicHistoryPage({ studentId, onBack, backLabel }) {
     <BackLink label={backLabel} onClick={onBack} />
     <PageHeader title={<>Academic <span className="coral-text">history</span></>}
       subtitle="Completed courses, current studies and the courses ahead." />
-    {loading && <p className="academic-empty" role="status">Loading academic history…</p>}
+    {loading && <LoadingState label="Loading academic history…" rows={4} />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
     {data && <>

@@ -1,6 +1,7 @@
+import { LoadingState } from './LoadingState.jsx';
 // Shared loading/error/empty states and keyboard-accessible selection for resource lists.
 export function SelectableList({ items, loading, error, emptyMessage, onRetry, onSelect, renderItem }) {
-  if (loading) return <p className="template-empty" role="status">Loading results…</p>;
+  if (loading) return <LoadingState label="Loading results…" />;
   if (error) return <div className="alert-error" role="alert">{error}{' '}
     <button type="button" className="btn-quick" onClick={onRetry}>Retry</button>
   </div>;

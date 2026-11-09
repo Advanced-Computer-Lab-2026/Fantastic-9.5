@@ -201,15 +201,15 @@ export function AdvisingStudentDetailsPanel({
               </p>
               <ol style={{ paddingLeft: '20px', margin: 0 }}>
                 {preferenceItems.map((item, index) => (
-                  <li key={index} style={{ marginBottom: '8px', color: 'var(--navy)', fontSize: '14px' }}>
+                  <li key={index} style={{ marginBottom: '8px', color: 'var(--ink)', fontSize: '14px' }}>
                     <strong>Priority {index + 1}:</strong> {formatPreferenceItem(item)}
                   </li>
                 ))}
               </ol>
               {preferenceNote && (
-                <div style={{ marginTop: '16px', padding: '12px', background: 'var(--blush)', borderRadius: 'var(--radius-input)', border: '1px solid var(--cloud)' }}>
+                <div style={{ marginTop: '16px', padding: '12px', background: 'var(--blush)', borderRadius: 'var(--radius-input)', border: '1px solid var(--line)' }}>
                   <span className="form-label">Student note:</span>
-                  <p style={{ margin: '4px 0 0', color: 'var(--navy)', fontSize: '14px' }}>{preferenceNote}</p>
+                  <p style={{ margin: '4px 0 0', color: 'var(--ink)', fontSize: '14px' }}>{preferenceNote}</p>
                 </div>
               )}
             </div>

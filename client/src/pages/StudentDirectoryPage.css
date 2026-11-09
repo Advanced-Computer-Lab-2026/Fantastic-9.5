@@ -15,7 +15,7 @@
 
 .student-detail-state {
   padding: 28px 20px;
-  color: var(--slate);
+  color: var(--muted);
 }
 
 .student-detail-heading {
@@ -33,7 +33,7 @@
 
 .student-detail-heading p,
 .student-account-control p {
-  color: var(--slate);
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -75,19 +75,19 @@
 
 .student-detail-item p {
   margin-top: 3px;
-  color: var(--navy);
+  color: var(--ink);
   font-size: 14px;
 }
 
 .student-detail-list {
   margin-top: 18px;
-  border-top: 1px solid var(--cloud);
+  border-top: 1px solid var(--line);
   padding-top: 14px;
 }
 
 .student-detail-list h4 {
   margin-bottom: 8px;
-  color: var(--graphite);
+  color: var(--faint);
   font-size: 11px;
   font-weight: 500;
   text-transform: uppercase;
@@ -99,13 +99,13 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid var(--cloud);
-  color: var(--slate);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .student-history-row strong {
-  color: var(--navy);
+  color: var(--ink);
 }
 
 /* Course rows: code | name · year · sitting | status, so codes and badges never wrap or drift. */

@@ -465,3 +465,6 @@ h3, h4 {
   .form-grid { grid-template-columns: 1fr; }
   .form-actions > .btn-primary { flex: 1 1 100%; }
 }
+
+.app-loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-4); }
+.app-loading .card { display: grid; justify-items: start; gap: var(--space-3); }

@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -17,7 +18,7 @@ export function GroupAssignmentPage({ studentId, onBack }) {
         title={<>Assign a <span className="coral-text">study group</span></>}
         subtitle="Choose a published template, review its meetings, then assign the student’s processed schedule." />
       {notice && <p className="alert-success" role="status">{notice}</p>}
-      {loading && <p className="template-empty" role="status">Loading available groups…</p>}
+      {loading && <LoadingState label="Loading available groups…" />}
       {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
         <button type="button" className="btn-ghost" onClick={assignment.refresh}>Try again</button></section>}
       {!loading && !error && data && <>

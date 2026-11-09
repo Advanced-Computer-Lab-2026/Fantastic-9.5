@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
@@ -69,7 +70,7 @@ function SwapRequestSection({
   const { confirm, dialogProps } = useConfirm();
   return <>
     <ConfirmDialog {...dialogProps} />
-    {loading && <p className="template-empty" role="status">Loading your swap information…</p>}
+    {loading && <LoadingState label="Loading your swap information…" rows={4} />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={() => refresh()}>Try again</button></section>}
 
@@ -191,7 +192,7 @@ function SwapCandidatesSection() {
     complete(candidate);
   }
 
-  if (loading) return <p className="template-empty" role="status">Loading open swap requests…</p>;
+  if (loading) return <LoadingState label="Loading open swap requests…" rows={3} />;
   if (error) return <section className="card"><p className="alert-error" role="alert">{error}</p>
     <button type="button" className="btn-ghost" onClick={() => refresh()}>Try again</button></section>;
 

@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -38,7 +39,7 @@ export function NotificationsPage() {
         </div>
         {notice && <p className="card notifications-notice" role="status">{notice}</p>}
         {actionError && <p className="card notifications-error" role="alert">{actionError}</p>}
-        {loading && <section className="card" role="status">Loading your notifications…</section>}
+        {loading && <LoadingState label="Loading your notifications…" rows={4} />}
         {error && (
           <section className="card">
             <p className="notifications-error" role="alert">{error}</p>

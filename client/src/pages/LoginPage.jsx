@@ -276,9 +276,9 @@ export function LoginPage() {
         .tab-switcher {
           display: flex;
           gap: 8px;
-          background-color: var(--cloud);
+          background-color: var(--line);
           padding: 4px;
-          border-radius: var(--radius-pill);
+          border-radius: var(--radius-btn);
           margin-bottom: 20px;
         }
 
@@ -290,15 +290,15 @@ export function LoginPage() {
           font-family: var(--font-ui);
           font-size: 14px;
           font-weight: 500;
-          color: var(--slate);
-          border-radius: var(--radius-pill);
+          color: var(--muted);
+          border-radius: var(--radius-btn);
           cursor: pointer;
           transition: all 0.2s ease;
         }
 
         .tab-btn.active {
-          background-color: var(--snow);
-          color: var(--navy);
+          background-color: var(--paper);
+          color: var(--ink);
           box-shadow: var(--shadow-btn);
         }
 
@@ -308,7 +308,7 @@ export function LoginPage() {
 
         .reset-instruction {
           font-size: 14px;
-          color: var(--slate);
+          color: var(--muted);
           margin-bottom: 16px;
         }
 

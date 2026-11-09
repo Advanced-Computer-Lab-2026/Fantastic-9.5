@@ -1,4 +1,5 @@
-.profile-card { margin-bottom: 24px; padding: 20px; }
+.profile-card h2 { margin-bottom: var(--space-4); }
+.profile-section { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
 
 .profile-fields {
   display: grid;
@@ -7,11 +8,11 @@
 }
 
 .profile-fields dd { margin-top: 6px; overflow-wrap: anywhere; }
-.profile-empty { color: var(--slate); margin: 20px 0; }
-.profile-error { color: var(--navy); margin-bottom: 20px; }
+.profile-empty { color: var(--muted); margin: 20px 0; }
+.profile-error { color: var(--ink); margin-bottom: 20px; }
 
 .profile-page button:focus-visible {
-  outline: 2px solid var(--navy);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
 
