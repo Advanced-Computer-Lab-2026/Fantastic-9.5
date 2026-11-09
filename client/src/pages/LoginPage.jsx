@@ -168,21 +168,6 @@ export function LoginPage() {
         {/* Tab 2: Password Reset (OTP) */}
         {activeTab === 'reset' && (
           <div>
-            <div className="mailbox-link-row">
-              <a
-                className="mailbox-icon-link"
-                href={`#mailbox/${encodeURIComponent(resetEmail)}`}
-                aria-label="Open mailbox to read your OTP"
-                title="Open mailbox"
-              >
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-                  strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2" />
-                  <path d="m3 7 9 6 9-6" />
-                </svg>
-                <span>Mailbox</span>
-              </a>
-            </div>
             {resetError && <div className="alert-error">{resetError}</div>}
             {resetSuccess && <div className="alert-success">{resetSuccess}</div>}
 
@@ -315,31 +300,6 @@ export function LoginPage() {
           background-color: var(--snow);
           color: var(--navy);
           box-shadow: var(--shadow-btn);
-        }
-
-        .mailbox-link-row {
-          display: flex;
-          justify-content: flex-end;
-          margin-bottom: 12px;
-        }
-
-        .mailbox-icon-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 6px 10px;
-          border: 1px solid var(--line-strong);
-          border-radius: var(--radius-btn);
-          color: var(--ink);
-          font-family: var(--font-mono);
-          font-size: 12px;
-          letter-spacing: 0.04em;
-          text-transform: uppercase;
-          text-decoration: none;
-        }
-
-        .mailbox-icon-link:hover {
-          background-color: var(--butter);
         }
 
         .w-full {

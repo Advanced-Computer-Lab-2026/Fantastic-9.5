@@ -15,7 +15,7 @@ import { ProbationSemester } from '../models/ProbationSemester.js';
 import { EMAIL_DOMAINS } from '../constants/academicRules.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { createNotification } from './notification.service.js';
-import { deliverToDevMailbox } from './devMailbox.service.js';
+import { sendEmail } from './email.service.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 export function semesterLabel(term) {
@@ -61,21 +61,16 @@ function warningMessage(student, previousTerm, term) {
 	return { title, text };
 }
 
-// The notification appears in the in-app inbox (#5) and, through deliverToDevMailbox,
-// as a plain email on the dev mailbox page — no real email is sent, matching #13.
+// The warning appears in the in-app inbox (#5) and is also emailed to the student's
+// login address over SMTP. Both are attempted independently; either failing reports
+// "failed" without throwing, so the evaluation carries on with the next student.
 async function deliverWarning(student, previousTerm, term) {
 	const { title, text } = warningMessage(student, previousTerm, term);
-	const [result] = await Promise.allSettled([
+	const results = await Promise.allSettled([
 		createNotification({ recipient: student.userId, title, message: text }),
-		deliverToDevMailbox({
-			to: student.email,
-			userId: student.userId,
-			kind: 'probation_warning',
-			subject: title,
-			text,
-		}),
+		sendEmail({ to: student.email, subject: title, text }),
 	]);
-	return result.status === 'fulfilled' ? 'sent' : 'failed';
+	return results.every((result) => result.status === 'fulfilled') ? 'sent' : 'failed';
 }
 
 const ALREADY_EVALUATED = 'already evaluated for this semester';
