@@ -105,12 +105,11 @@ test('Requirement 118 probation warning emails (isolated database mocks)', async
 		assert.equal(state.notifications.length, 1);
 		assert.equal(state.emails.length, 1);
 		const email = state.emails[0];
-		assert.equal(email.toEmail, studentEmail);
-		assert.equal(email.kind, 'probation_warning');
-		assert.equal(email.user, ids.studentUser);
+		assert.equal(email.to, studentEmail);
+		assert.equal(email.from, 'advising@test.invalid');
 		assert.match(email.subject, /2026\/2027 winter and 2026\/2027 spring/);
-		assert.ok(email.body.includes('Dear Malak Ashraf'));
-		assert.ok(email.body.includes('two consecutive semesters'));
+		assert.ok(email.text.includes('Dear Malak Ashraf'));
+		assert.ok(email.text.includes('two consecutive semesters'));
 	});
 
 	await t.test('rerunning the evaluation never sends duplicate warnings', async (t) => {
@@ -220,7 +219,7 @@ test('Requirement 118 probation warning emails (isolated database mocks)', async
 
 	await t.test('a failed delivery never fails the evaluation or rolls back the register', async (t) => {
 		const state = fixture(t);
-		state.emailFailures = ['ReceivedEmail.create'];
+		state.emailFailures = ['sendMail'];
 		state.notificationFailures = ['Notification.create'];
 		// The previous term's evaluation confirmed the student was on probation.
 		state.records = [{ student: ids.studentUser, term: ids.previousTerm, warnedAt: null, _id: ids.record }];

@@ -46,7 +46,7 @@ export function AdvisorManagementPage() {
             <button type="button" className="btn-ghost" onClick={refresh} disabled={loading || saving}>Look up again</button>
           </div>}
           {notice && <p className="advisor-notice" role="status">{notice}</p>}
-          {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app and in their mailbox.</p>}
+          {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app.</p>}
           {notification?.status === 'failed' && <p className="advisor-hint" role="status">The membership change is saved, but {advisor.fullName} could not be notified.</p>}
 
           {advisor && <section className="advisor-result" aria-labelledby="advisor-name">

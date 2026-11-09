@@ -4,7 +4,8 @@ import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { StudentProfile } from '../../src/models/StudentProfile.js';
 import { ProbationSemester } from '../../src/models/ProbationSemester.js';
 import { Notification } from '../../src/models/Notification.js';
-import { ReceivedEmail } from '../../src/models/ReceivedEmail.js';
+import nodemailer from 'nodemailer';
+import { resetEmailTransport } from '../../src/services/email.service.js';
 
 export const ids = {
 	actor: '100000000000000000000001',
@@ -109,10 +110,24 @@ export function fixture(t) {
 		state.notifications.push(structuredClone(input));
 		return structuredClone(input);
 	});
-	t.mock.method(ReceivedEmail, 'create', async (input) => {
-		if (state.emailFailures?.includes('ReceivedEmail.create')) throw new Error('Mailbox unavailable');
-		state.emails.push(structuredClone(input));
-		return structuredClone(input);
+	// Emails go out over SMTP: point the service at a mocked transport so tests never
+	// send real mail, and capture each message as { from, to, subject, text }.
+	const previousEnv = { host: process.env.SMTP_HOST, from: process.env.MAIL_FROM };
+	process.env.SMTP_HOST = 'smtp.test.invalid';
+	process.env.MAIL_FROM = 'advising@test.invalid';
+	resetEmailTransport();
+	t.mock.method(nodemailer, 'createTransport', () => ({
+		sendMail: async (input) => {
+			if (state.emailFailures?.includes('sendMail')) throw new Error('SMTP unavailable');
+			state.emails.push(structuredClone(input));
+			return { accepted: [input.to] };
+		},
+	}));
+	t.after(() => {
+		for (const [key, value] of [['SMTP_HOST', previousEnv.host], ['MAIL_FROM', previousEnv.from]]) {
+			if (value === undefined) delete process.env[key]; else process.env[key] = value;
+		}
+		resetEmailTransport();
 	});
 
 	return state;

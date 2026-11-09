@@ -3,7 +3,6 @@ import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
-import { MailboxPage } from './pages/MailboxPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { StudentDirectoryPage } from './pages/StudentDirectoryPage.jsx';
@@ -50,11 +49,6 @@ function AppRoutes() {
         </div>
       </div>
     );
-  }
-
-  // Public dev mailbox: reachable without a session, e.g. #mailbox/name@student.guc.edu.eg
-  if (page === 'mailbox' || page.startsWith('mailbox/')) {
-    return <MailboxPage initialEmail={decodeURIComponent(page.slice('mailbox/'.length))} />;
   }
 
   if (!user) return <LoginPage />;

@@ -94,10 +94,6 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 `user`, `otpHash` (`select: false`), `expiresAt`, `attempts`, `usedAt`, `createdAt`.
 - Store only a bcrypt hash. A TTL index deletes the document after `expiresAt`. Delete a user's older OTPs before issuing a new one (#2).
 
-### `ReceivedEmail`
-`toEmail` (lowercase), `user` (optional `User` ref), `kind` (`password_reset_otp` | `probation_warning` | `other`), `subject`, `body`, `expiresAt`, `createdAt`.
-- Readable copy of an email sent to an address, shown on the public dev `#mailbox` page; written only when `NODE_ENV` is not `production`. A TTL index deletes it after `expiresAt` (24 h). Indexed on `(toEmail, createdAt)`.
-
 ### `ProbationSemester`
 `student` (`User` ref), `term` (`AcademicTerm` ref), `warnedAt` (null until the warning), `createdAt`.
 - Unique index on `(student, term)`. One record per probation semester (#118) is the only probation history: the second consecutive probation semester sets `warnedAt` beside the previous record; a semester without probation leaves a gap that resets the consecutive count. Reruns of the evaluation are idempotent through the unique pair.

@@ -32,7 +32,16 @@ PORT=4000
 MONGO_URI=your_mongodb_connection_string
 CLIENT_URL=http://localhost:5173
 JWT_SECRET=any_long_random_string
+
+# Outgoing email (password-reset OTPs and probation warnings), sent over SMTP
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your_smtp_username
+SMTP_PASS=your_smtp_password
+MAIL_FROM="GUC Advising <no-reply@example.com>"
 ```
+
+`SMTP_HOST` and `MAIL_FROM` are required to send email; `SMTP_PORT` defaults to 587 (port 465 uses implicit TLS, override with `SMTP_SECURE=true|false`), and `SMTP_USER`/`SMTP_PASS` are only needed when the server requires a login. Emails go to each account's own login address, so use real addresses for any account you want to test with. Without these settings, requesting a password reset returns a "not set up" error and probation warnings are only delivered in-app. A free SMTP sandbox such as Mailtrap or a Gmail app password works for development.
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
 
@@ -135,7 +144,7 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 ## Advisor emails and assignments (requirements #13–#15)
 
-- **#13:** Adding, restoring or removing an advisor creates an in-app notification for that advisor (their notifications page). No real email is sent: the notification also appears as an email in the dev `#mailbox`. Membership responses include `data.notification` (`status`, `event`, `changedAt`); a notification failure never undoes the membership change.
+- **#13:** Adding, restoring or removing an advisor creates an in-app notification for that advisor (their notifications page). The advisor is notified in the app only (no email is sent). Membership responses include `data.notification` (`status`, `event`, `changedAt`); a notification failure never undoes the membership change.
 - **#14:** In the coordinator’s student directory, open an **Advising** student and use **Assign an advisor**. `GET /api/advisors` lists only active advisor accounts with current advising membership. `PATCH /api/students/:userId/advisor` accepts `{ advisorId, expectedAdvisorId }`, using `null` for an unassigned student. The precondition detects stale edits. Reassignment updates the current advisor, closes the old open history record and creates a new record in one MongoDB transaction. Schedules and other student records are not changed. The shared Atlas deployment supports these transactions.
 - **#15:** An advising student can choose **My advisor** on their dashboard or **My profile** in the navigation to see their assigned advisor’s full name and GUC email. This reuses `GET /api/users/me`, which always reads the session owner. An unassigned student sees **No advisor assigned yet**. Removing advising membership keeps current student assignments visible until the coordinator reassigns them.
 
@@ -143,12 +152,12 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 ## Probation warning emails (requirements #118)
 
-An advising student who remains on probation for two consecutive semesters receives a warning email through the project’s usual in-app mechanism: a `Notification` in their inbox that also appears as an email in the dev `#mailbox`. No real email is ever sent and no npm mail package is added.
+An advising student who remains on probation for two consecutive semesters receives a warning email at their login address (sent over SMTP, see the `SMTP_*` settings) and a `Notification` in their in-app inbox. The two are independent and best effort: if either fails the student’s `emailStatus` is reported as `failed`, and the evaluation carries on.
 
 - **Running the evaluation:** the project has no scheduler, so a Coordinator or Administrator triggers the evaluation via `POST /api/students/probation-warnings` (no request body) once per term; the evaluated semester comes from the shared `findCurrentTerm()` rule. The response reports the term, warned students with their semester pair and skip reasons. The evaluation keeps going when one student must be skipped.
 - **Two consecutive semesters:** the `ProbationSemester` model stores one register record per (student, term) under a unique index — this is the only probation history, because `academicStanding` is state without history. A warning is prepared only when a record is created for the current term while the immediately previous term already has a not-yet-warned record; `warnedAt` marks the warned semester pair. Reruns and concurrent runs remain no-ops thanks to the existing record and the unique index, and a semester off probation leaves a gap in the register that naturally resets the consecutive count.
 - **Candidates:** advising students with `academicStanding: 'probation'` only. Deactivated accounts are filtered out by the user match, inactive enrollments and emails outside the GUC student domain are skipped silently (no record is written for them). The warning text includes the student’s name plus both semesters (academic year and season) and asks them to contact their advisor. No records, schedules, seats or other features are touched.
-- Registered email kinds: `ReceivedEmail` gained the optional `kind` value `probation_warning`. No new npm package, route page or environment variable is involved.
+- Delivery: the email goes through `email.service.js` (nodemailer) and needs the `SMTP_*` / `MAIL_FROM` settings described in the setup section.
 
 Run `npm test` in `server/` — `tests/probationWarning.test.js` mocks every model write plus the unique-index duplicate path, and a failed delivery is reported as `emailStatus: 'failed'` without rolling back the register. The tests do not connect to Atlas.
 
