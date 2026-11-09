@@ -83,6 +83,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 - Terms are year + season (future terms usually have no `AcademicTerm` yet); each has at least one course and appears once.
 - Status is derived: `submittedAt` null = private draft visible only to `createdBy`.
 - Unique on `(student, createdBy)` while `submittedAt` is null, so an Advisor has one draft per student.
+- Updates (#104) are allowed only for `createdBy` while `submittedAt` is null; `__v` is the version a client must send back.
 - `exitExamRequest` is set when an approved exit exam replaces the one failed course left out of the plan (#103).
 
 ### `ExitExamRequest`

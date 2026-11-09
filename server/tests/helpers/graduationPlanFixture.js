@@ -66,6 +66,7 @@ export function graduationPlanFixture(t) {
     exams: [],
     plans: [],
     created: [],
+    updates: [],
   };
 
   t.mock.method(User, 'findById', (id) => query(state.users.find((user) => user._id === String(id)) ?? null));
@@ -85,6 +86,18 @@ export function graduationPlanFixture(t) {
     && plan.createdBy === String(filter.createdBy) && plan.submittedAt === null) ?? null;
   t.mock.method(GraduationPlan, 'findOne', (filter) => query(ownDraft(filter)));
   t.mock.method(GraduationPlan, 'exists', async (filter) => (ownDraft(filter) ? { _id: 'x' } : null));
+  t.mock.method(GraduationPlan, 'findById', (id) => query(state.plans.find((plan) => plan._id === String(id)) ?? null));
+  // Mirrors the conditional write in updatePlan: owner, still a draft, same version.
+  t.mock.method(GraduationPlan, 'findOneAndUpdate', (filter, update) => {
+    state.beforeUpdate?.();
+    const version = filter.__v ?? 0;
+    const plan = state.plans.find((item) => item._id === String(filter._id) && item.createdBy === String(filter.createdBy)
+      && item.submittedAt === null && (item.__v ?? 0) === version);
+    if (!plan) return query(null);
+    Object.assign(plan, update.$set, { __v: (plan.__v ?? 0) + update.$inc.__v, updatedAt: new Date() });
+    state.updates.push(update.$set);
+    return query({ ...plan });
+  });
   t.mock.method(GraduationPlan, 'create', async (doc) => {
     const plan = { _id: '680000000000000000000001', submittedAt: null, createdAt: new Date(), updatedAt: new Date(), ...doc };
     state.created.push(plan);
@@ -106,4 +119,12 @@ export function validPlan(state, overrides = {}) {
     ],
     ...overrides,
   };
+}
+
+// Stores a saved plan built from validPlan, as if created earlier by `createdBy`.
+export function addDraft(state, { createdBy = ids.advisor, submittedAt = null, version = 0 } = {}) {
+  const plan = { _id: `68000000000000000000000${state.plans.length + 1}`, student: ids.student, createdBy, submittedAt,
+    exitExamRequest: null, terms: validPlan(state).terms, __v: version, createdAt: new Date(), updatedAt: new Date() };
+  state.plans.push(plan);
+  return plan;
 }

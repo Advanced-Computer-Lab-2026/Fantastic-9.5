@@ -22,3 +22,13 @@ export function termTotals(assignments, terms, courses) {
       hours: ids.reduce((sum, id) => sum + (hours.get(id) ?? 0), 0) };
   }).filter((term) => term.courseCount);
 }
+
+// Builder assignments (courseId → termKey) from a saved plan, keeping only courses still offered for planning.
+export function assignmentsFromPlan(plan, courses) {
+  const planned = new Set(courses.map((course) => course.id));
+  const assignments = {};
+  for (const term of plan.terms) {
+    for (const id of term.courses) if (planned.has(id)) assignments[id] = termKey(term);
+  }
+  return assignments;
+}

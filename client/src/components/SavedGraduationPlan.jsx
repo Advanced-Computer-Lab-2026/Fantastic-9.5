@@ -1,7 +1,8 @@
 import { termLabel } from '../utils/graduationPlanFormat.js';
 
-// Read-only view of the Advisor's saved draft plan.
-export function SavedGraduationPlan({ plan, courses }) {
+// Read-only view of the Advisor's saved plan. A draft can be opened for editing (#104);
+// a submitted plan cannot.
+export function SavedGraduationPlan({ plan, courses, onEdit }) {
   const byId = new Map(courses.map((course) => [course.id, course]));
   const examCourse = courses.find((course) => course.approvedExitExam?.id === plan.exitExamRequest);
   return <section className="card plan-section" aria-labelledby="saved-plan-heading">
@@ -23,5 +24,10 @@ export function SavedGraduationPlan({ plan, courses }) {
         })}</ul>
       </div>;
     })}</div>
+    {plan.submittedAt
+      ? <p className="plan-muted">This plan was submitted, so it can no longer be updated.</p>
+      : <div className="plan-actions plan-saved-actions">
+        <button type="button" className="btn-primary" onClick={onEdit}>Edit plan</button>
+      </div>}
   </section>;
 }

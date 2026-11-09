@@ -30,3 +30,8 @@ export function getPlanningOptionsApi(studentId, signal) {
 export function createGraduationPlanApi(plan) {
   return request('/api/graduation-plans', { method: 'POST', body: JSON.stringify(plan) });
 }
+
+// #104: replace the terms of my own draft plan; expectedVersion guards against stale tabs.
+export function updateGraduationPlanApi(planId, plan) {
+  return request(`/api/graduation-plans/${encodeURIComponent(planId)}`, { method: 'PUT', body: JSON.stringify(plan) });
+}

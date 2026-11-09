@@ -209,7 +209,20 @@ function planView(plan) {
     terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String) })),
     exitExamRequest: plan.exitExamRequest ? String(plan.exitExamRequest) : null,
     submittedAt: plan.submittedAt ?? null, createdAt: plan.createdAt, updatedAt: plan.updatedAt,
+    // Sent back on update (#104) so a stale tab cannot overwrite a newer save.
+    version: plan.__v ?? 0,
   };
+}
+
+// Throws every broken rule at once; returns the plan fields to store.
+function validPlanFields(terms, context) {
+  const { errors, exitExamRequest, ordered } = checkPlan(terms, context);
+  if (errors.length) {
+    throw new BadRequestError(errors.length === 1 ? errors[0]
+      : `This graduation plan breaks ${errors.length} rules. Fix them and save again.`, errors);
+  }
+  return { exitExamRequest,
+    terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses })) };
 }
 
 // Builder data: remaining courses, upcoming terms with their limits, and the Advisor's own draft.
@@ -239,17 +252,40 @@ export async function createPlan(studentId, terms, actor) {
   const draftConflict = new ConflictError('You already have a draft graduation plan for this student. Reload the page to open it.');
   if (await GraduationPlan.exists({ student: studentId, createdBy: actor.id, submittedAt: null })) throw draftConflict;
 
-  const { errors, exitExamRequest, ordered } = checkPlan(terms, context);
-  if (errors.length) {
-    throw new BadRequestError(errors.length === 1 ? errors[0]
-      : `This graduation plan breaks ${errors.length} rules. Fix them and save again.`, errors);
-  }
+  const fields = validPlanFields(terms, context);
   try {
-    const plan = await GraduationPlan.create({ student: studentId, createdBy: actor.id, exitExamRequest,
-      terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses })) });
+    const plan = await GraduationPlan.create({ student: studentId, createdBy: actor.id, ...fields });
     return { plan: planView(plan) };
   } catch (error) {
     if (error.code === 11000) throw draftConflict;
     throw error;
   }
+}
+
+// #104: only the Advisor who created a plan may update it, and only while it is a draft.
+// Other users get 404 so a private draft is never revealed.
+export async function updatePlan(planId, { terms, expectedVersion }, actor) {
+  await requireActiveAdvisor(actor);
+  const notFound = new NotFoundError('We could not find this graduation plan among your plans. Return to the student directory.');
+  const stale = new ConflictError('This plan changed in another tab or session. Reload the page before saving again.');
+  const submitted = new ConflictError('This plan has been submitted, so it can no longer be updated.');
+
+  const current = await GraduationPlan.findById(planId).select('student createdBy submittedAt __v').lean();
+  if (!current || String(current.createdBy) !== actor.id) throw notFound;
+  if (current.submittedAt) throw submitted;
+  if ((current.__v ?? 0) !== expectedVersion) throw stale;
+
+  const fields = validPlanFields(terms, await planningContext(String(current.student)));
+  // Conditional write: the plan must still be this Advisor's draft at the version they edited.
+  const versionFilter = expectedVersion === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: expectedVersion };
+  const plan = await GraduationPlan.findOneAndUpdate(
+    { _id: planId, createdBy: actor.id, submittedAt: null, ...versionFilter },
+    { $set: fields, $inc: { __v: 1 } },
+    { new: true, runValidators: true },
+  ).lean();
+  if (plan) return { plan: planView(plan) };
+
+  const latest = await GraduationPlan.findById(planId).select('submittedAt').lean();
+  if (!latest) throw notFound;
+  throw latest.submittedAt ? submitted : stale;
 }

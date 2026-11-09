@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { createGraduationPlanApi, getPlanningOptionsApi } from '../api/graduationPlansApi.js';
+import { createGraduationPlanApi, getPlanningOptionsApi, updateGraduationPlanApi } from '../api/graduationPlansApi.js';
 
-// Loads the planning options for one student and saves a new plan (#103).
+// Loads the planning options for one student, creates a plan (#103) or updates my draft (#104).
 export function useGraduationPlan(studentId) {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -18,23 +18,30 @@ export function useGraduationPlan(studentId) {
   }, [studentId, revision]);
 
   const current = result?.studentId === studentId && result.revision === revision;
-  const refresh = () => setRevision((value) => value + 1);
+  const data = current ? result.data : null;
+  const refresh = () => { setSaveError(null); setRevision((value) => value + 1); };
 
-  async function createPlan(terms) {
-    setSaving(true); setSaveError(null); setSaved(false);
+  // Saves the builder's terms: updates my existing draft, otherwise creates a new plan.
+  async function savePlan(terms) {
+    setSaving(true); setSaveError(null); setSaved('');
     try {
-      await createGraduationPlanApi({ student: studentId, terms });
-      setSaved(true);
-      refresh();
+      if (data?.plan) {
+        await updateGraduationPlanApi(data.plan.id, { terms, expectedVersion: data.plan.version });
+        setSaved('updated');
+      } else {
+        await createGraduationPlanApi({ student: studentId, terms });
+        setSaved('created');
+      }
+      setRevision((value) => value + 1);
       return true;
     } catch (error) {
-      setSaveError({ message: error.message, details: error.details ?? [] });
+      setSaveError({ message: error.message, details: error.details ?? [], status: error.status });
       return false;
     } finally {
       setSaving(false);
     }
   }
 
-  return { data: current ? result.data : null, error: current ? result.error : '', loading: !current,
-    refresh, createPlan, saving, saveError, saved };
+  return { data, error: current ? result.error : '', loading: !current,
+    refresh, savePlan, saving, saveError, saved, clearFeedback: () => { setSaveError(null); setSaved(''); } };
 }

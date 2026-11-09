@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
-import { GraduationPlanCourseTable } from '../components/GraduationPlanCourseTable.jsx';
-import { GraduationPlanSummary } from '../components/GraduationPlanSummary.jsx';
+import { GraduationPlanBuilder } from '../components/GraduationPlanBuilder.jsx';
 import { SavedGraduationPlan } from '../components/SavedGraduationPlan.jsx';
 import { useGraduationPlan } from '../hooks/useGraduationPlan.js';
-import { termLabel, termTotals, toPlanTerms } from '../utils/graduationPlanFormat.js';
+import { assignmentsFromPlan, termLabel, toPlanTerms } from '../utils/graduationPlanFormat.js';
 import './GraduationPlanPage.css';
 
 const STANDING_LABELS = { good: 'Good standing', probation: 'Probation' };
+const SAVED_MESSAGES = {
+  created: 'Graduation plan saved as your private draft.',
+  updated: 'Your draft graduation plan was updated.',
+};
 
-// #103: an Advisor assigns every remaining course of an advising student to upcoming terms.
+// #103 create and #104 update: an Advisor assigns every remaining course of an advising student
+// to upcoming terms. A saved draft is shown read-only until the Advisor chooses Edit plan.
 export function GraduationPlanPage({ studentId, onBack }) {
-  const { data, loading, error, refresh, createPlan, saving, saveError, saved } = useGraduationPlan(studentId);
+  const { data, loading, error, refresh, savePlan, saving, saveError, saved, clearFeedback } = useGraduationPlan(studentId);
   const [assignments, setAssignments] = useState({});
+  const [editing, setEditing] = useState(false);
+  const allCourses = data ? [...data.requiredCourses, ...data.electiveOptions] : [];
 
   function assign(courseId, key) {
     setAssignments((current) => {
@@ -23,16 +29,32 @@ export function GraduationPlanPage({ studentId, onBack }) {
     });
   }
 
-  async function save(event) {
-    event.preventDefault();
-    if (await createPlan(toPlanTerms(assignments, data.terms))) setAssignments({});
+  function startEditing() {
+    clearFeedback();
+    setAssignments(assignmentsFromPlan(data.plan, allCourses));
+    setEditing(true);
   }
 
-  const allCourses = data ? [...data.requiredCourses, ...data.electiveOptions] : [];
-  const unassignedCount = data
-    ? data.requiredCourses.filter((course) => !assignments[course.id] && !course.approvedExitExam).length : 0;
-  const electivesPlanned = data ? data.electiveOptions.filter((course) => assignments[course.id]).length : 0;
-  const hasAssignments = Object.keys(assignments).length > 0;
+  function stopEditing() {
+    clearFeedback();
+    setAssignments({});
+    setEditing(false);
+  }
+
+  function reload() {
+    stopEditing();
+    refresh();
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    if (await savePlan(toPlanTerms(assignments, data.terms))) {
+      setAssignments({});
+      setEditing(false);
+    }
+  }
+
+  const showBuilder = data && (!data.plan || editing);
 
   return <div className="plan-page"><Navbar /><main className="plan-main">
     <BackLink label="student directory" onClick={onBack} />
@@ -55,41 +77,13 @@ export function GraduationPlanPage({ studentId, onBack }) {
         </dl>
       </section>
 
-      {saved && <p className="alert-success plan-alert" role="status">Graduation plan saved as your private draft.</p>}
+      {saved && !editing && <p className="alert-success plan-alert" role="status">{SAVED_MESSAGES[saved]}</p>}
 
-      {data.plan ? <SavedGraduationPlan plan={data.plan} courses={allCourses} /> : <form onSubmit={save} noValidate>
-        <section className="card plan-section" aria-labelledby="required-heading">
-          <div className="plan-section-heading"><h2 id="required-heading">Remaining courses</h2>
-            <span>{data.requiredCourses.length} courses</span></div>
-          <p className="plan-muted">Prerequisites must be passed, in progress, or planned in an earlier term. A failed
-            course with an approved exit exam may be left out.</p>
-          <GraduationPlanCourseTable label="Remaining courses" courses={data.requiredCourses} terms={data.terms}
-            assignments={assignments} onAssign={assign} emptyLabel="Not assigned" disabled={saving}
-            emptyMessage="Every course in this major is passed or in progress." />
-        </section>
-
-        <section className="card plan-section" aria-labelledby="electives-heading">
-          <div className="plan-section-heading"><h2 id="electives-heading">Electives</h2>
-            <span>Choose {data.electivesNeeded}</span></div>
-          <GraduationPlanCourseTable label="Electives" courses={data.electiveOptions} terms={data.terms}
-            assignments={assignments} onAssign={assign} emptyLabel="Not taking" disabled={saving}
-            emptyMessage="No electives remain in this major's catalogue." />
-        </section>
-
-        <GraduationPlanSummary totals={termTotals(assignments, data.terms, allCourses)}
-          unassignedCount={unassignedCount} electivesPlanned={electivesPlanned} electivesNeeded={data.electivesNeeded} />
-
-        {saveError && <div className="alert-error plan-alert" role="alert">
-          <p>{saveError.message}</p>
-          {saveError.details.length > 1 && <ul>{saveError.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
-        </div>}
-        <div className="plan-actions">
-          <button type="submit" className="btn-primary" disabled={saving || !hasAssignments}>
-            {saving ? 'Saving…' : 'Save graduation plan'}</button>
-          <button type="button" className="btn-ghost" disabled={saving || !hasAssignments}
-            onClick={() => setAssignments({})}>Clear assignments</button>
-        </div>
-      </form>}
+      {showBuilder
+        ? <GraduationPlanBuilder options={data} assignments={assignments} onAssign={assign}
+          onClear={() => setAssignments({})} onSubmit={save} onCancel={stopEditing} onReload={reload}
+          saving={saving} saveError={saveError} editing={editing} />
+        : <SavedGraduationPlan plan={data.plan} courses={allCourses} onEdit={startEditing} />}
     </>}
   </main></div>;
 }

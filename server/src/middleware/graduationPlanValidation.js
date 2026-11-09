@@ -14,26 +14,19 @@ function plainObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function validatePlanStudent(req, res, next) {
-  req.params.studentId = objectId(req.params.studentId, 'Choose a valid advising student from the directory.');
-  if (Object.keys(req.query).length) throw new BadRequestError('Graduation plan options do not accept query parameters.');
-  next();
+function onlyKeys(body, keys, message) {
+  if (!plainObject(body) || Object.keys(body).some((key) => !keys.includes(key))) throw new BadRequestError(message);
 }
 
-// #103 body: { student, terms: [{ academicYear: '2026/2027', season, courses: [courseId] }] }.
-// Shape only; the academic rules are checked in graduationPlan.service.js.
-export function validateCreatePlan(req, res, next) {
-  const body = req.body;
-  if (!plainObject(body) || Object.keys(body).some((key) => !['student', 'terms'].includes(key))) {
-    throw new BadRequestError('Submit only the student and the planned terms.');
-  }
-  const student = objectId(body.student, 'Choose a valid advising student from the directory.');
-  if (!Array.isArray(body.terms) || !body.terms.length || body.terms.length > GRADUATION_PLAN_MAX_TERMS) {
+// Shape of the planned terms: [{ academicYear: '2026/2027', season, courses: [courseId] }].
+// The academic rules themselves are checked in graduationPlan.service.js.
+function parseTerms(value) {
+  if (!Array.isArray(value) || !value.length || value.length > GRADUATION_PLAN_MAX_TERMS) {
     throw new BadRequestError(`Plan between 1 and ${GRADUATION_PLAN_MAX_TERMS} upcoming terms.`);
   }
   const seenTerms = new Set();
   const seenCourses = new Set();
-  const terms = body.terms.map((term, index) => {
+  return value.map((term, index) => {
     const fail = (message) => { throw new BadRequestError(`Planned term ${index + 1}: ${message}`); };
     if (!plainObject(term) || Object.keys(term).some((key) => !['academicYear', 'season', 'courses'].includes(key))) {
       fail('include only its academic year, season and courses.');
@@ -59,6 +52,31 @@ export function validateCreatePlan(req, res, next) {
       }),
     };
   });
-  req.validated = { student, terms };
+}
+
+export function validatePlanStudent(req, res, next) {
+  req.params.studentId = objectId(req.params.studentId, 'Choose a valid advising student from the directory.');
+  if (Object.keys(req.query).length) throw new BadRequestError('Graduation plan options do not accept query parameters.');
+  next();
+}
+
+// #103 body: { student, terms }.
+export function validateCreatePlan(req, res, next) {
+  onlyKeys(req.body, ['student', 'terms'], 'Submit only the student and the planned terms.');
+  req.validated = {
+    student: objectId(req.body.student, 'Choose a valid advising student from the directory.'),
+    terms: parseTerms(req.body.terms),
+  };
+  next();
+}
+
+// #104 body: { terms, expectedVersion }. The student and creator come from the stored plan.
+export function validateUpdatePlan(req, res, next) {
+  req.params.planId = objectId(req.params.planId, 'Open a valid graduation plan from the student directory.');
+  onlyKeys(req.body, ['terms', 'expectedVersion'], 'Submit only the planned terms and the plan version you edited.');
+  if (!Number.isSafeInteger(req.body.expectedVersion) || req.body.expectedVersion < 0) {
+    throw new BadRequestError('Reload the plan to get its current version before saving.');
+  }
+  req.validated = { terms: parseTerms(req.body.terms), expectedVersion: req.body.expectedVersion };
   next();
 }
