@@ -88,8 +88,8 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 - `exitExamRequest` is set when an approved exit exam replaces the one failed course left out of the plan (#103).
 
 ### `ExitExamRequest`
-`student`, `course`, `reason`, `requestedBy`, `decision` (`approved | rejected`, null while pending), `decidedAt`, `decidedBy`.
-- Created by #108. Only `decision: 'approved'` lets a graduation plan omit its failed course.
+`student`, `course`, `reasonType` (`notOffered | noValidPlacement | other`), `reason`, `requestedBy`, `decision` (`approved | rejected`, null while pending), `decidedAt`, `decidedBy`.
+- Created by #108 only for the student's single remaining failed course. Unique on `(student, course)` while `decision` is null. Only `decision: 'approved'` lets a graduation plan omit its failed course.
 
 ## Money and messaging
 

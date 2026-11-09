@@ -80,8 +80,17 @@ export function graduationPlanFixture(t) {
   t.mock.method(CourseRecord, 'find', (filter) => query(state.records.filter((record) => record.student === String(filter.student))));
   t.mock.method(Course, 'find', (filter) => query(state.courses
     .filter((course) => course.curriculum.some((entry) => entry.major === filter['curriculum.major']))));
-  t.mock.method(ExitExamRequest, 'find', (filter) => query(state.exams
-    .filter((exam) => exam.student === String(filter.student) && exam.decision === filter.decision)));
+  const examMatches = (exam, filter) => exam.student === String(filter.student)
+    && (!filter.course || String(exam.course) === String(filter.course))
+    && (!('decision' in filter) || (filter.decision?.$in ? filter.decision.$in.includes(exam.decision) : exam.decision === filter.decision));
+  t.mock.method(ExitExamRequest, 'find', (filter) => query(state.exams.filter((exam) => examMatches(exam, filter))));
+  t.mock.method(ExitExamRequest, 'exists', async (filter) => (state.exams.some((exam) => examMatches(exam, filter)) ? { _id: 'x' } : null));
+  t.mock.method(ExitExamRequest, 'create', async (doc) => {
+    const exam = { _id: `69000000000000000000000${state.exams.length + 1}`, decision: null, decidedAt: null,
+      createdAt: new Date(), updatedAt: new Date(), ...doc };
+    state.exams.push(exam);
+    return exam;
+  });
   t.mock.method(AcademicTerm, 'findOne', () => query(state.term));
   // Supports the filters the service uses: student, createdBy, _id ({ $ne }), submittedAt (null or { $ne: null }).
   const matches = (plan, filter) => (!filter.student || plan.student === String(filter.student))

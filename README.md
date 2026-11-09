@@ -151,6 +151,12 @@ Advisors open an advising student in the student directory, choose the **Plannin
 
 `npm test` in `server/` covers these rules with isolated database mocks.
 
+## Exit-exam requests (requirement #108)
+
+On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.
+
+- `GET /api/exit-exam-requests/students/:studentId` and `POST /api/exit-exam-requests` with `{ student, course, reasonType, reason }`. Both require an active Advisor in the advising system.
+
 ## Academic history and transcripts (requirements #54–#56)
 
 Advising students can choose **Academic history & transcript** on their dashboard. Advisors and Coordinators open an advising student in the existing student directory and choose the same action. Advisors can search and select any advising student, including students assigned to other advisors. **Back to dashboard** or **Back to students** returns within the app. The history URL retains the selected student when refreshed.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { ExitExamRequestSection } from '../components/ExitExamRequestSection.jsx';
 import { GraduationPlanBuilder } from '../components/GraduationPlanBuilder.jsx';
 import { SavedGraduationPlan } from '../components/SavedGraduationPlan.jsx';
 import { useGraduationPlan } from '../hooks/useGraduationPlan.js';
@@ -78,6 +79,8 @@ export function GraduationPlanPage({ studentId, onBack }) {
           <div><dt>Plan starts after</dt><dd>{termLabel(data.referenceTerm)}</dd></div>
         </dl>
       </section>
+
+      <ExitExamRequestSection studentId={studentId} />
 
       {saved && !editing && <p className="alert-success plan-alert" role="status">{SAVED_MESSAGES[saved]}</p>}
 

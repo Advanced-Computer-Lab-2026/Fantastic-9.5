@@ -75,3 +75,6 @@ export const GRADUATION_PLAN_MAX_TERMS = 12;
 
 // Exit-exam requests (#108). No decision means the request is still pending.
 export const EXIT_EXAM_DECISIONS = ['approved', 'rejected'];
+
+// Why a failed course cannot be repeated before graduation (#108).
+export const EXIT_EXAM_REASONS = ['notOffered', 'noValidPlacement', 'other'];

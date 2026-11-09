@@ -33,7 +33,7 @@ const termKey = (term) => `${term.academicYear}:${term.season}`;
 const seasonName = (season) => `${season[0].toUpperCase()}${season.slice(1)}`;
 export const termLabel = (term) => `${seasonName(term.season)} ${term.academicYear}`;
 
-async function requireActiveAdvisor(actor) {
+export async function requireActiveAdvisor(actor) {
   if (actor?.role !== 'advisor') throw new ForbiddenError('Only Advisors can create graduation plans.');
   if (!await AdvisorProfile.exists({ user: actor.id, removedAt: null })) {
     throw new ForbiddenError('You are no longer in the advising system. Ask a Coordinator to add you back before planning.');
@@ -71,7 +71,8 @@ function byCurriculumOrder(major) {
 }
 
 // Everything the rules need, derived from CourseRecord and the student's major catalogue.
-async function planningContext(studentId) {
+// Also used by exit-exam requests (#108) to find the student's remaining failed courses.
+export async function planningContext(studentId) {
   const profile = await findAdvisingStudent(studentId);
   const [records, curriculum, approvedExams, referenceTerm, approvedLimits] = await Promise.all([
     CourseRecord.find({ student: studentId }).select('course status').lean(),
