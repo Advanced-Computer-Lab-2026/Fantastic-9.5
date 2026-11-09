@@ -150,7 +150,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
                 resultCount={students.length}
               />
               <StudentResultsTable students={students} loading={loading} onOpenStudent={openStudent}
-                onRefresh={refresh} onClear={clearFilters} filtered={hasActiveFilters} />
+                onRefresh={refresh} onClear={clearFilters} filtered={hasActiveFilters} failed={Boolean(error)} />
             </>
           )
         )}

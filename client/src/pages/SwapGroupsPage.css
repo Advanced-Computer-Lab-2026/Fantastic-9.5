@@ -113,3 +113,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .swap-submit-row > .btn-primary { flex: 1 1 100%; width: 100%; }
+}

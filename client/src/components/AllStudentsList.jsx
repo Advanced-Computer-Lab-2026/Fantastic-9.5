@@ -24,7 +24,7 @@ export function AllStudentsList({ onOpenStudent }) {
           summary={loading ? 'Loading students…' : searchSummary(query, results.length, students.length, STUDENT_NOUN)} />
       </div>
       <StudentResultsTable students={results} loading={loading} onOpenStudent={onOpenStudent}
-        onRefresh={refresh} filtered={Boolean(query.trim())} onClear={() => setQuery('')} />
+        onRefresh={refresh} failed={Boolean(error)} filtered={Boolean(query.trim())} onClear={() => setQuery('')} />
     </>
   );
 }

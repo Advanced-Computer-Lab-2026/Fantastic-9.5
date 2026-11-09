@@ -3,7 +3,7 @@ import { LoadingState } from './LoadingState.jsx';
 
 // Catalogue results table with paging; used by both the search results and the "All courses" tab.
 // Edit and Delete are always visible; `emptyAction` is the next step when nothing matches.
-export function CourseTable({ title, result, loading, page, onPage, onOpen, onEdit, onDelete, emptyAction }) {
+export function CourseTable({ title, result, loading, page, onPage, onOpen, onEdit, onDelete, emptyAction, failed, onRetry }) {
   return (
     <section className="card admin-table-card">
       <div className="admin-section-heading">
@@ -11,7 +11,14 @@ export function CourseTable({ title, result, loading, page, onPage, onOpen, onEd
         <span className="text-muted">{result.total} {result.total === 1 ? 'course' : 'courses'}</span>
       </div>
       {loading ? <div className="admin-state"><LoadingState label="Loading catalogue…" rows={5} /></div>
-        : result.items.length === 0 ? (
+        : failed ? (
+          <div className="admin-state">
+            <EmptyState title="Couldn't load the catalogue"
+              action={<button type="button" className="btn-primary" onClick={onRetry}>Try again</button>}>
+              The server did not answer, so the list may be out of date. Check your connection and try again.
+            </EmptyState>
+          </div>
+        ) : result.items.length === 0 ? (
           <div className="admin-state">
             <EmptyState title="No courses match" action={emptyAction}>
               Nothing in the catalogue fits the current search and filters. Change them, or add the course you need.

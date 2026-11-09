@@ -146,6 +146,7 @@ export function CataloguePage() {
           <CourseSearchFilters filters={filters} onChange={updateFilter} total={loaded.data.total} loading={loading}
             onClear={() => { setFilters(noFilters); setPage(1); }} />
           <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
+            failed={Boolean(loaded.error)} onRetry={() => setReload((key) => key + 1)}
             onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove}
             emptyAction={<button type="button" className="btn-primary" onClick={() => { setFilters(noFilters); setPage(1); }}>Clear filters</button>} />
         </>
@@ -158,6 +159,7 @@ export function CataloguePage() {
               summary={loading ? 'Searching…' : `${loaded.data.total} ${loaded.data.total === 1 ? 'course' : 'courses'}${allSearch.trim() ? ' match' : ''}`} />
           </section>
           <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
+            failed={Boolean(loaded.error)} onRetry={() => setReload((key) => key + 1)}
             onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove}
             emptyAction={<button type="button" className="btn-primary" onClick={() => goTo('form')}>Add a course</button>} />
         </>
