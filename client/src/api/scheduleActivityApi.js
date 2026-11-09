@@ -6,7 +6,10 @@ async function request(endpoint, options = {}) {
 }
 
 // #123: all advising students (no studentId) or one student's history.
-export function getScheduleActivityApi({ studentId, page }, signal) {
+// #124/#125: optional action, from/to (YYYY-MM-DD) and search.
+export function getScheduleActivityApi({ studentId, page, filters = {} }, signal) {
+  const params = new URLSearchParams({ page });
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
   const base = studentId ? `/api/schedule-activity/students/${encodeURIComponent(studentId)}` : '/api/schedule-activity';
-  return request(`${base}?page=${page}`, { signal, cache: 'no-store' });
+  return request(`${base}?${params}`, { signal, cache: 'no-store' });
 }

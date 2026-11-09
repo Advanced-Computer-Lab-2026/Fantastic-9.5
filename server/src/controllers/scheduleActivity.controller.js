@@ -10,13 +10,24 @@ function parsePage(value) {
   return page;
 }
 
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+const day = (value) => {
+  const date = text(value);
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequestError('The date range is not valid.');
+  return date;
+};
+// #124/#125 optional filters; the service validates their values.
+const filtersOf = (query) => ({
+  page: parsePage(query.page), action: text(query.action), from: day(query.from), to: day(query.to), search: text(query.search),
+});
+
 export async function listScheduleActivity(req, res) {
-  sendSuccess(res, await scheduleActivityService.listScheduleActivity({ page: parsePage(req.query.page) }));
+  sendSuccess(res, await scheduleActivityService.listScheduleActivity(filtersOf(req.query)));
 }
 
 export async function listStudentScheduleActivity(req, res) {
   if (!mongoose.isValidObjectId(req.params.studentId)) throw new BadRequestError('That student could not be found.');
   sendSuccess(res, await scheduleActivityService.listScheduleActivity({
-    studentUserId: req.params.studentId, page: parsePage(req.query.page),
+    studentUserId: req.params.studentId, ...filtersOf(req.query),
   }));
 }

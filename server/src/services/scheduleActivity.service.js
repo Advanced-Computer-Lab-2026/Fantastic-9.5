@@ -2,6 +2,8 @@
 import mongoose from 'mongoose';
 import { ScheduleActivity } from '../models/ScheduleActivity.js';
 import { StudentProfile } from '../models/StudentProfile.js';
+import { User } from '../models/User.js';
+import { SCHEDULE_ACTIVITY_ACTIONS } from '../constants/academicRules.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
 
 const PAGE_SIZE = 25;
@@ -51,8 +53,37 @@ function present(entry, studentIds) {
   };
 }
 
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// #124 filters (action type, inclusive date range) and #125 search (student ID, or staff name / GUC email).
+async function applyFilters(query, { action, from, to, search }) {
+  if (action) {
+    if (!SCHEDULE_ACTIVITY_ACTIONS.includes(action)) throw new BadRequestError('That action type is not valid.');
+    query.action = action;
+  }
+  if (from || to) {
+    const start = from ? new Date(`${from}T00:00:00.000Z`) : null;
+    const end = to ? new Date(new Date(`${to}T00:00:00.000Z`).getTime() + DAY_MS) : null;
+    if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
+      throw new BadRequestError('The date range is not valid.');
+    }
+    if (start && end && start >= end) throw new BadRequestError('The start date must not be after the end date.');
+    query.createdAt = { ...(start && { $gte: start }), ...(end && { $lt: end }) };
+  }
+  if (search) {
+    const pattern = new RegExp(escapeRegex(search), 'i');
+    const [studentIds, staff] = await Promise.all([
+      studentIdsOf({ studentId: pattern }),
+      User.find({ role: { $ne: 'student' }, $or: [{ fullName: pattern }, { email: pattern }] }).select('_id').lean(),
+    ]);
+    const matches = { $or: [{ student: { $in: studentIds } }, { performedBy: { $in: staff.map((user) => user._id) } }] };
+    query.$and = [...(query.$and ?? []), matches];
+  }
+}
+
 // Newest first. Without `studentUserId` this is the global history of all advising students.
-export async function listScheduleActivity({ studentUserId, page = 1 }) {
+export async function listScheduleActivity({ studentUserId, page = 1, ...filters }) {
   const query = {};
   if (studentUserId) {
     const profile = await StudentProfile.findOne({ user: studentUserId }).select('studentType').lean();
@@ -64,6 +95,7 @@ export async function listScheduleActivity({ studentUserId, page = 1 }) {
   } else {
     query.student = { $in: await studentIdsOf({ studentType: 'advising' }) };
   }
+  await applyFilters(query, filters);
 
   const [total, entries] = await Promise.all([
     ScheduleActivity.countDocuments(query),
