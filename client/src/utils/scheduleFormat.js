@@ -31,8 +31,3 @@ export function toMeetings(courses) {
     key: `${course.offering}-${group.type}-${index}`,
   }))));
 }
-
-// "Sat 08:15–09:45 (C7.01), Mon 10:00–11:30 (C7.02)" for a slot's weekly sessions.
-export function sessionsLabel(sessions) {
-  return sessions.map((session) => `${capitalize(session.day).slice(0, 3)} ${timeLabel(session.startMinute)}–${timeLabel(session.endMinute)} (${session.room})`).join(', ');
-}

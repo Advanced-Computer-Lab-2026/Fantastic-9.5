@@ -14,20 +14,3 @@ export const selectMandatoryCoursesApi = (studentId, courseIds, expectedVersion)
 export const addEligibleCourseApi = (studentId, courseId, expectedVersion) => request(`${base(studentId)}/courses/${encodeURIComponent(courseId)}`, {
   method: 'POST', body: JSON.stringify({ expectedVersion }),
 });
-
-// #72 remove a non-mandatory course from the draft.
-export const removeDraftCourseApi = (studentId, courseId, expectedVersion) => request(`${base(studentId)}/courses/${encodeURIComponent(courseId)}`, {
-  method: 'DELETE', body: JSON.stringify({ expectedVersion }),
-});
-// #75 a draft course's lecture, tutorial and lab groups with remaining capacity.
-export const getCourseSlotsApi = (studentId, courseId, signal) => request(`${base(studentId)}/courses/${encodeURIComponent(courseId)}/slots`, { signal });
-// #76 assign / #77 change: `slots` is { lecture?, tutorial?, lab? } → slot ID.
-export const assignCourseSlotsApi = (studentId, courseId, slots, expectedVersion) => request(`${base(studentId)}/courses/${encodeURIComponent(courseId)}/slots`, {
-  method: 'PUT', body: JSON.stringify({ slots, expectedVersion }),
-});
-// #78 remove one assigned group.
-export const removeCourseSlotApi = (studentId, courseId, slotType, expectedVersion) => request(`${base(studentId)}/courses/${encodeURIComponent(courseId)}/slots/${encodeURIComponent(slotType)}`, {
-  method: 'DELETE', body: JSON.stringify({ expectedVersion }),
-});
-// #79 validation issues of the draft.
-export const getDraftValidationApi = (studentId, signal) => request(`${base(studentId)}/validation`, { signal });

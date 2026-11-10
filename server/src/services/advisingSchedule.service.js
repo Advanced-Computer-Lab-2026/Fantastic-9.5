@@ -1,5 +1,4 @@
-// Advising schedule creation and course selection (#62, #63, #70, #71, #72, #73, #74).
-// Slot assignment (#75-#78) and validation (#79) build on the helpers exported here.
+// Advising schedule creation and course selection (#62, #63, #70, #71, #73, #74).
 import mongoose from 'mongoose';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
 import { Course } from '../models/Course.js';
@@ -10,11 +9,9 @@ import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalR
 import { Schedule } from '../models/Schedule.js';
 import { SchedulingPreference } from '../models/SchedulingPreference.js';
 import { StudentProfile } from '../models/StudentProfile.js';
-import { CREDIT_HOUR_ALLOWANCES, PROBATION_ALLOWANCE_REDUCTION_RATE, PROBATION_GPA_THRESHOLD, SLOT_TYPES } from '../constants/academicRules.js';
+import { CREDIT_HOUR_ALLOWANCES, PROBATION_ALLOWANCE_REDUCTION_RATE, PROBATION_GPA_THRESHOLD } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
-import { requiredSlotTypes } from '../utils/scheduleEntries.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
-import { syncSeats } from './seatReservation.service.js';
 
 async function loadStudent(studentId, actor, session = null) {
   if (!mongoose.isValidObjectId(studentId)) throw new BadRequestError('Choose a valid advising student.');
@@ -30,7 +27,7 @@ async function loadStudent(studentId, actor, session = null) {
   return profile;
 }
 
-export function allowanceFor(profile) {
+function allowanceFor(profile) {
   const standard = CREDIT_HOUR_ALLOWANCES.find(({ fromSemester, toSemester }) =>
     profile.currentSemester >= fromSemester && profile.currentSemester <= toSemester)?.hours ?? null;
   if (standard === null) return { standardHours: null, allowedHours: null };
@@ -38,7 +35,7 @@ export function allowanceFor(profile) {
   return { standardHours: standard, allowedHours: onProbation ? Math.ceil(standard * (1 - PROBATION_ALLOWANCE_REDUCTION_RATE)) : standard };
 }
 
-export async function mandatoryIds(studentId, termId, session) {
+async function mandatoryIds(studentId, termId, session) {
   const recordsQuery = CourseRecord.find({ student: studentId }).select('course status');
   const removalsQuery = MandatoryCourseRemovalRequest.find({ student: studentId, term: termId, decision: 'approved' }).select('course');
   if (session) { recordsQuery.session(session); removalsQuery.session(session); }
@@ -70,7 +67,7 @@ async function buildView(profile, term, schedule, session = null) {
   const recordsQuery = CourseRecord.find({ student: profile.user }).select('course status');
   if (session) recordsQuery.session(session);
   const selectedOfferingsQuery = CourseOffering.find({ _id: { $in: (schedule?.entries ?? []).map((entry) => entry.offering) } })
-    .populate('course', 'code name creditHours lectureHours tutorialHours labHours');
+    .populate('course', 'code name creditHours');
   if (session) selectedOfferingsQuery.session(session);
   const [records, selectedOfferings] = await Promise.all([recordsQuery.lean(), selectedOfferingsQuery.lean()]);
   const passed = new Set(records.filter((record) => record.status === 'passed').map((record) => String(record.course)));
@@ -80,14 +77,8 @@ async function buildView(profile, term, schedule, session = null) {
   const selectedById = new Map(selectedOfferings.map((offering) => [String(offering._id), offering]));
   const selected = (schedule?.entries ?? []).map((entry) => {
     const offering = selectedById.get(String(entry.offering));
-    if (!offering?.course) return null;
-    const isMandatory = mandatory.has(String(offering.course._id));
-    return { courseId: String(offering.course._id), offeringId: String(offering._id), code: offering.course.code,
-      name: offering.course.name, creditHours: offering.course.creditHours, mandatory: isMandatory,
-      // Mandatory courses leave only through the mandatory selection or an approved removal request;
-      // extra-hours courses leave only through their request's reversal.
-      removable: !isMandatory && !entry.extraHoursRequest,
-      requiredSlotTypes: requiredSlotTypes(offering), slots: assignedSlots(entry, offering) };
+    return offering ? { courseId: String(offering.course._id), code: offering.course.code, name: offering.course.name,
+      creditHours: offering.course.creditHours, mandatory: mandatory.has(String(offering.course._id)) } : null;
   }).filter(Boolean);
   const selectedHours = selectedOfferings.reduce((sum, offering) => sum + (offering.course?.creditHours ?? 0), 0);
   const extraHours = activeRequests.reduce((sum, request) => sum + request.totalHours, 0);
@@ -117,15 +108,7 @@ async function buildView(profile, term, schedule, session = null) {
   };
 }
 
-// The lecture, tutorial and lab group assigned for one draft entry (null when unassigned).
-function assignedSlots(entry, offering) {
-  return Object.fromEntries(SLOT_TYPES.map((type) => {
-    const slot = offering.slots.find((item) => String(item._id) === String(entry[`${type}Slot`]));
-    return [type, slot ? { slotId: String(slot._id), groupNumber: slot.groupNumber, sessions: slot.sessions } : null];
-  }));
-}
-
-export async function getContext(studentId, actor, session = null) {
+async function getContext(studentId, actor, session = null) {
   const profile = await loadStudent(studentId, actor, session);
   const term = await findCurrentTerm();
   if (!term) throw new ConflictError('No academic term is configured. Ask an Administrator to set up a term first.');
@@ -154,9 +137,7 @@ export async function createDraft(studentId, actor) {
   return buildView(profile, term, schedule);
 }
 
-// Runs one draft edit in a transaction: checks the draft version, applies `mutate`, then
-// reserves and releases slot seats for whatever changed before saving the new entries.
-export async function saveEntries(studentId, actor, expectedVersion, mutate) {
+async function saveEntries(studentId, actor, expectedVersion, mutate) {
   const session = await mongoose.startSession();
   try {
     let result;
@@ -167,7 +148,6 @@ export async function saveEntries(studentId, actor, expectedVersion, mutate) {
       if ((current.__v ?? 0) !== expectedVersion) throw new ConflictError('This draft changed in another session. Reload it and try again.');
       const mandatory = await mandatoryIds(studentId, term._id, session);
       const updatedEntries = await mutate({ profile, term, schedule: current, mandatory, session });
-      await syncSeats(current.entries, updatedEntries, session);
       const updated = await Schedule.findOneAndUpdate({ _id: current._id, __v: current.__v ?? 0, readyForReviewAt: null, processedAt: null },
         { $set: { entries: updatedEntries, lastUpdatedBy: actor.id }, $inc: { __v: 1 } }, { new: true, runValidators: true, session });
       if (!updated) throw new ConflictError('This draft changed in another session. Reload it and try again.');
@@ -191,9 +171,7 @@ export async function selectMandatoryCourses(studentId, courseIds, expectedVersi
     if (courseIds.some((id) => !mandatory.has(id) || !available.has(id))) throw new BadRequestError('A selected course is no longer mandatory or has no published offering for this student and term. Reload the mandatory list.');
     const currentOfferings = await CourseOffering.find({ _id: { $in: schedule.entries.map((entry) => entry.offering) } }).select('course').session(session).lean();
     const retained = schedule.entries.filter((entry) => !mandatory.has(String(currentOfferings.find((offering) => String(offering._id) === String(entry.offering))?.course)));
-    // Keep the existing entry (and its assigned slots) for mandatory courses that stay selected.
-    const additions = courseIds.map((id) => schedule.entries.find((entry) => String(entry.offering) === String(available.get(id)._id))
-      ?? { offering: available.get(id)._id });
+    const additions = courseIds.map((id) => ({ offering: available.get(id)._id }));
     const all = [...retained, ...additions];
     const allOfferings = await CourseOffering.find({ _id: { $in: all.map((entry) => entry.offering) } }).populate('course', 'creditHours').session(session).lean();
     const total = hoursForEntries(all, new Map(allOfferings.map((item) => [String(item._id), item])));
@@ -233,22 +211,5 @@ export async function addEligibleCourse(studentId, courseId, expectedVersion, ac
     const { allowedHours } = allowanceFor(profile);
     if (allowedHours !== null && totalHours > allowedHours + extra) throw new BadRequestError('Adding this course exceeds the available credit hours. Request and activate approved extra hours first.');
     return entries;
-  });
-}
-
-// #72 Removes a non-mandatory course from the draft. Its slot seats are released by saveEntries.
-export async function removeCourse(studentId, courseId, expectedVersion, actor) {
-  return saveEntries(studentId, actor, expectedVersion, async ({ schedule, mandatory, session }) => {
-    const offerings = await CourseOffering.find({ _id: { $in: schedule.entries.map((entry) => entry.offering) } }).select('course').session(session).lean();
-    const offering = offerings.find((item) => String(item.course) === String(courseId));
-    const entry = offering && schedule.entries.find((item) => String(item.offering) === String(offering._id));
-    if (!entry) throw new NotFoundError('This course is not in the draft schedule. Reload the draft.');
-    if (mandatory.has(String(courseId))) {
-      throw new ConflictError('Mandatory courses cannot be removed here. Untick them in the mandatory selection or request their removal.');
-    }
-    if (entry.extraHoursRequest) {
-      throw new ConflictError('This course was added through an extra-hours request and can only be removed by reversing that request.');
-    }
-    return schedule.entries.filter((item) => item !== entry);
   });
 }
