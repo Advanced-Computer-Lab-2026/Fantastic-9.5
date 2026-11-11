@@ -17,6 +17,7 @@ import scheduleActivityRoutes from "./routes/scheduleActivity.routes.js";
 import pendingWorkRoutes from "./routes/pendingWork.routes.js";
 import graduationPlanRoutes from "./routes/graduationPlan.routes.js";
 import exitExamRoutes from "./routes/exitExam.routes.js";
+import extraHoursRoutes from "./routes/extraHours.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -42,6 +43,7 @@ app.use("/api/schedule-activity", scheduleActivityRoutes);
 app.use("/api/pending-work", pendingWorkRoutes);
 app.use("/api/graduation-plans", graduationPlanRoutes);
 app.use("/api/exit-exam-requests", exitExamRoutes);
+app.use("/api/extra-hours", extraHoursRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

@@ -6,9 +6,14 @@ import { WeekCalendar } from './WeekCalendar.jsx';
 import { AdvisingDraftCourses } from './AdvisingDraftCourses.jsx';
 import { AdvisingSlotPicker } from './AdvisingSlotPicker.jsx';
 import { AdvisingValidationPanel } from './AdvisingValidationPanel.jsx';
+import { ExtraHoursRequestModal } from './ExtraHoursRequestModal.jsx';
+import { ExtraHoursDecisionModal } from './ExtraHoursDecisionModal.jsx';
+import { ExtraHoursHistoryCard } from './ExtraHoursHistoryCard.jsx';
 import { useAdvisingScheduleDraft } from '../hooks/useAdvisingScheduleDraft.js';
 import { useInstantSearch } from '../hooks/useInstantSearch.js';
 import { useConfirm } from '../hooks/useConfirm.js';
+import { useExtraHours } from '../hooks/useExtraHours.js';
+import { useAuth } from '../hooks/useAuth.js';
 import { WEEK_DAYS, toMeetings } from '../utils/scheduleFormat.js';
 import './AdvisingScheduleBuilder.css';
 
@@ -21,11 +26,15 @@ function draftMeetings(entries) {
 }
 
 export function AdvisingScheduleBuilder({ studentId }) {
+  const { user } = useAuth();
   const draft = useAdvisingScheduleDraft(studentId);
   const { confirm, dialogProps } = useConfirm();
   const [mandatoryOverride, setMandatoryOverride] = useState(null);
   const [pickerCourseId, setPickerCourseId] = useState(null);
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [decisionModalRequest, setDecisionModalRequest] = useState(null);
   const data = draft.data;
+  const extraHours = useExtraHours(studentId, data?.term?.id ?? data?.term?._id);
   const eligibleSearch = useInstantSearch(data?.eligibleCourses ?? [], courseSearchFields);
   const entries = data?.schedule?.entries ?? [];
   // Until the user changes the ticks, every selected and available mandatory course is ticked.
@@ -66,11 +75,48 @@ export function AdvisingScheduleBuilder({ studentId }) {
       {!data.schedule ? <button className="btn-primary" type="button" disabled={draft.saving} onClick={draft.start}>
         {draft.saving ? 'Opening draft…' : 'Create draft schedule'}
       </button> : <>
-        <section className="student-detail-list"><h4>Credit-hour summary</h4>
+        <section className="student-detail-list">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <h4 style={{ margin: 0 }}>Credit-hour summary</h4>
+            {['advisor', 'coordinator', 'admin'].includes(user?.role) && (
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => setRequestModalOpen(true)}
+              >
+                + Request Extra Hours (#83)
+              </button>
+            )}
+          </div>
           <p>Selected: <strong>{data.creditHours.selected}</strong> hours</p>
           <p>Allowed: <strong>{data.creditHours.allowed ?? 'Not defined for this semester'}</strong>{data.creditHours.standardAllowed !== null && data.creditHours.allowed !== data.creditHours.standardAllowed ? ` (standard ${data.creditHours.standardAllowed})` : ''}</p>
           <p>Approved extra: <strong>{data.creditHours.extra}</strong> hours</p>
           <p>Remaining: <strong>{data.creditHours.remaining ?? 'Not defined'}</strong> hours</p>
+
+          {extraHours.requests.length > 0 && (
+            <div style={{ marginTop: '16px' }}>
+              <h5 style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--muted)', marginBottom: '8px' }}>
+                Extra Hours Requests & History (#95)
+              </h5>
+              {extraHours.requests.map((req) => (
+                <ExtraHoursHistoryCard
+                  key={req.id}
+                  request={req}
+                  userRole={user?.role}
+                  onOpenDecision={(r) => setDecisionModalRequest(r)}
+                  onOpenCancel={async (r) => {
+                    const ok = await confirm({
+                      title: 'Cancel Extra Hours Request?',
+                      message: 'Are you sure you want to cancel this approved extra hours request?',
+                      confirmLabel: 'Cancel Request',
+                      destructive: true,
+                    });
+                    if (ok) await extraHours.cancelRequest(r.id, 'Cancelled by staff');
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </section>
         <section className="student-detail-list"><h4>Mandatory courses</h4>
           {data.mandatoryCourses.length ? <>
@@ -109,6 +155,27 @@ export function AdvisingScheduleBuilder({ studentId }) {
         <AdvisingValidationPanel studentId={studentId} version={data.schedule.version} />
       </>}
     </>}
+    <ExtraHoursRequestModal
+      isOpen={requestModalOpen}
+      onClose={() => setRequestModalOpen(false)}
+      studentId={studentId}
+      availableCourses={data?.eligibleCourses ?? []}
+      eligibility={extraHours.eligibility}
+      onRequestSubmitted={() => {
+        extraHours.reload();
+        draft.reload();
+      }}
+    />
+    <ExtraHoursDecisionModal
+      isOpen={Boolean(decisionModalRequest)}
+      onClose={() => setDecisionModalRequest(null)}
+      request={decisionModalRequest}
+      onDecisionSubmitted={async (id, decision, note) => {
+        await extraHours.decideRequest(id, decision, note);
+        extraHours.reload();
+        draft.reload();
+      }}
+    />
     <ConfirmDialog {...dialogProps} />
   </section>;
 }
