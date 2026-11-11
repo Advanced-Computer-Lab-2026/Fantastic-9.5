@@ -1,6 +1,18 @@
+// Teaching week order, Saturday to Thursday (mirrors server WEEK_DAYS).
+export const WEEK_DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'];
+
 // Shared formatting for schedule views. Times are minutes from midnight (495 → 08:15).
 export function timeLabel(minute) {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+// An empty weekly session for the offering forms.
+export const blankSession = () => ({ day: WEEK_DAYS[0], startMinute: null, endMinute: null, room: '' });
+
+// "08:15" from a time input → minutes from midnight (495); null when empty.
+export function minutesFromTime(value) {
+  const match = /^(\d{2}):(\d{2})/.exec(value ?? '');
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 }
 
 export function capitalize(word) {
@@ -18,4 +30,9 @@ export function toMeetings(courses) {
     ...session, code: course.code, name: course.name, type: group.type, groupNumber: group.groupNumber,
     key: `${course.offering}-${group.type}-${index}`,
   }))));
+}
+
+// "Sat 08:15–09:45 (C7.01), Mon 10:00–11:30 (C7.02)" for a slot's weekly sessions.
+export function sessionsLabel(sessions) {
+  return sessions.map((session) => `${capitalize(session.day).slice(0, 3)} ${timeLabel(session.startMinute)}–${timeLabel(session.endMinute)} (${session.room})`).join(', ');
 }

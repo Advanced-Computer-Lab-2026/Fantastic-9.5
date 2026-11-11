@@ -1,7 +1,13 @@
 async function request(endpoint, options = {}) {
   const response = await fetch(endpoint, { credentials: 'include', ...options });
   const json = await response.json().catch(() => null);
-  if (!response.ok || !json?.ok) throw new Error(json?.error?.message || 'Could not complete the catalogue request.');
+  if (!response.ok || !json?.ok) {
+    const message = json?.error?.message || 'Could not complete the catalogue request.';
+    const details = Array.isArray(json?.error?.details) && json.error.details.length
+      ? `: ${json.error.details.join(' | ')}`
+      : '';
+    throw new Error(`${message}${details}`);
+  }
   return json.data;
 }
 

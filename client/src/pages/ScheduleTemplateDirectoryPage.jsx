@@ -1,18 +1,41 @@
+import { useState } from 'react';
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
+import { ScheduleTemplateEditor } from '../components/ScheduleTemplateEditor.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
 import { SelectableList } from '../components/SelectableList.jsx';
 import { useTemplateDirectory } from '../hooks/useTemplateDirectory.js';
 import './ScheduleTemplatePage.css';
 
-export function ScheduleTemplateDirectoryPage({ onBack, onCreate, onEdit }) {
-  const { filters, options, templates, loading, error, setFilter, clearFilters, refresh } = useTemplateDirectory();
-  return <div className="template-page"><Navbar /><main className="template-main">
-    <button className="btn-ghost" type="button" onClick={onBack}>← Back to student directory</button>
-    <header className="template-header">
-      <span className="badge badge-cloud">Normal students · Coordinator</span>
-      <h1>Schedule <span className="coral-text">templates</span></h1>
-      <p>Find a study group to review and update its standard schedule.</p>
-    </header>
-    <section className="card template-details" aria-label="Search and filter templates">
+const TABS = [
+  { id: 'search', label: 'Search templates' },
+  { id: 'create', label: 'Create template' },
+];
+
+// Sections: "search" (filters with the matching study groups listed live) and "create" (new template).
+// The create editor stays mounted once opened so a half-built template survives switching tabs.
+export function ScheduleTemplateDirectoryPage({ onBack, onEdit }) {
+  const [view, setView] = useState('search');
+  const [createOpened, setCreateOpened] = useState(false);
+  const { filters, options, templates, loading, error, setFilter, clearFilters, refresh } = useTemplateDirectory(false);
+
+  function goTo(next) {
+    if (view === 'create' && next !== 'create') refresh(); // a template may have just been created
+    if (next === 'create') setCreateOpened(true);
+    setView(next);
+  }
+
+  const showsList = view === 'search';
+
+  return <div className="page template-page"><Navbar /><main className="page-main template-main">
+    <BackLink label="student directory" onClick={onBack} />
+    <PageHeader badge={<span className="badge badge-cloud">Normal students · Coordinator</span>}
+      title={<>Schedule <span className="coral-text">templates</span></>}
+      subtitle="Find a study group to review and update its standard schedule, or create a new template." />
+    <SectionTabs label="Schedule template sections" tabs={TABS} active={view} onChange={goTo} />
+
+    {view === 'search' && <section className="card template-details" aria-label="Search and filter templates">
       <div className="template-details-grid">
         <label className="form-group"><span className="form-label">Academic term</span>
           <select className="form-input" value={filters.term} onChange={(event) => setFilter('term', event.target.value)}>
@@ -39,12 +62,12 @@ export function ScheduleTemplateDirectoryPage({ onBack, onCreate, onEdit }) {
       </div>
       <div className="template-directory-actions">
         <button type="button" className="btn-ghost" onClick={clearFilters}>Clear filters</button>
-        <button type="button" className="btn-quick" disabled={loading} onClick={refresh}>Refresh</button>
       </div>
-    </section>
-    <section className="card template-details" aria-label="Schedule template results" aria-busy={loading}>
+    </section>}
+
+    {showsList && <section className="card template-details" aria-label="Schedule template results" aria-busy={loading}>
       <div className="template-section-heading"><h2>Study groups</h2>
-        <button className="btn-primary" type="button" onClick={onCreate}>Create schedule template</button>
+        <button className="btn-quick" type="button" disabled={loading} onClick={refresh}>Refresh</button>
       </div>
       <SelectableList items={templates} loading={loading} error={error}
         emptyMessage="No templates match these filters. Clear the filters or create a template."
@@ -56,6 +79,8 @@ export function ScheduleTemplateDirectoryPage({ onBack, onCreate, onEdit }) {
           <span className={`badge ${template.isPublished ? 'badge-mint' : 'badge-butter'}`}>{template.isPublished ? 'Published' : 'Draft'}</span>
           <span>Review & edit →</span>
         </>} />
-    </section>
+    </section>}
+
+    {createOpened && <div hidden={view !== 'create'}><ScheduleTemplateEditor /></div>}
   </main></div>;
 }

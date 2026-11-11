@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { SessionsEditor } from './SessionsEditor.jsx';
+import { blankSession, capitalize } from '../utils/scheduleFormat.js';
+
+const groupKey = (group) => `${group.major}-${group.semester}`;
+
+// Edit an existing offering in one place: instructors, eligible groups and every lecture, tutorial and lab group.
+export function OfferingEditForm({ offering, onSave, onCancel }) {
+  const curriculum = offering.course.curriculum ?? [];
+  const choices = [...curriculum, ...offering.eligibleGroups.filter((group) => !curriculum.some((item) => groupKey(item) === groupKey(group)))];
+  const [instructors, setInstructors] = useState(offering.instructors.join(', '));
+  const [eligible, setEligible] = useState(offering.eligibleGroups.map(groupKey));
+  const [slots, setSlots] = useState(() => offering.slots.map((slot) => ({
+    _id: slot._id, type: slot.type, groupNumber: slot.groupNumber, assignedCount: slot.assignedCount,
+    capacity: slot.capacity, sessions: structuredClone(slot.sessions),
+  })));
+  const [added, setAdded] = useState([]);
+  const [saving, setSaving] = useState(false);
+
+  const patchSlot = (id, patch) => setSlots((current) => current.map((slot) => (slot._id === id ? { ...slot, ...patch } : slot)));
+  const patchAdded = (index, patch) => setAdded((current) => current.map((slot, i) => (i === index ? { ...slot, ...patch } : slot)));
+  const types = [...new Set(offering.slots.map((slot) => slot.type))];
+
+  function addGroup(type) {
+    const template = offering.slots.find((slot) => slot.type === type);
+    const used = [...offering.slots, ...added].filter((slot) => slot.type === type).map((slot) => slot.groupNumber);
+    setAdded((current) => [...current, { type, groupNumber: Math.max(0, ...used) + 1, capacity: template.capacity,
+      sessions: template.sessions.map(blankSession) }]);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setSaving(true);
+    const original = new Map(offering.slots.map((slot) => [slot._id, slot]));
+    const changed = slots.filter((slot) => {
+      const before = original.get(slot._id);
+      return Number(slot.capacity) !== before.capacity || JSON.stringify(slot.sessions) !== JSON.stringify(before.sessions);
+    });
+    const names = instructors.split(',').map((name) => name.trim()).filter(Boolean);
+    const groups = choices.filter((group) => eligible.includes(groupKey(group))).map(({ major, semester }) => ({ major, semester }));
+    const detailsChanged = JSON.stringify(names) !== JSON.stringify(offering.instructors)
+      || JSON.stringify(groups.map(groupKey).sort()) !== JSON.stringify(offering.eligibleGroups.map(groupKey).sort());
+
+    const ok = await onSave(offering, {
+      details: detailsChanged ? { instructors: names, eligibleGroups: groups } : null,
+      slotUpdates: changed.map((slot) => ({ slotId: slot._id, body: { capacity: Number(slot.capacity), sessions: slot.sessions } })),
+      newSlots: added.map((slot) => ({ ...slot, capacity: Number(slot.capacity) })),
+    });
+    setSaving(false);
+    if (ok) onCancel();
+  }
+
+  const renderSlot = (slot, onChange, isNew) => (
+    <div className="slot-card" key={isNew ? `new-${slot.type}-${slot.groupNumber}` : slot._id}>
+      <div className="slot-card-heading">
+        <strong>{capitalize(slot.type)} group {slot.groupNumber}{isNew ? ' (new)' : ''}</strong>
+        {!isNew && <span className="text-muted">{slot.assignedCount} students assigned</span>}
+      </div>
+      <div className="edit-grid">
+        {isNew && (
+          <label className="form-group"><span className="form-label">Group number</span>
+            <input className="form-input" type="number" min="1" required value={slot.groupNumber} onChange={(event) => onChange({ groupNumber: Number(event.target.value) })} />
+          </label>
+        )}
+        <label className="form-group"><span className="form-label">Maximum capacity</span>
+          <input className="form-input" type="number" min={isNew ? 1 : Math.max(1, slot.assignedCount)} required value={slot.capacity}
+            onChange={(event) => onChange({ capacity: event.target.value })} />
+        </label>
+      </div>
+      <SessionsEditor label={`${slot.type} group ${slot.groupNumber}`} sessions={slot.sessions} onChange={(sessions) => onChange({ sessions })} />
+    </div>
+  );
+
+  return (
+    <form className="offering-edit" onSubmit={submit}>
+      <div className="offering-step-heading">
+        <div><span className="form-label">Edit offering</span><h3>{offering.course.code} · {offering.term.academicYear}</h3></div>
+        <button className="btn-ghost" type="button" onClick={onCancel}>Cancel</button>
+      </div>
+
+      <label className="form-group"><span className="form-label">Instructor(s)</span>
+        <input className="form-input" value={instructors} onChange={(event) => setInstructors(event.target.value)} placeholder="e.g. Dr. Amr Talaat, Dr. Sara Nabil" />
+      </label>
+      <fieldset className="group-fieldset">
+        <legend>Eligible major and semester groups</legend>
+        {choices.map((group) => (
+          <label className="check-option" key={groupKey(group)}>
+            <input type="checkbox" checked={eligible.includes(groupKey(group))}
+              onChange={(event) => setEligible((current) => (event.target.checked
+                ? [...current, groupKey(group)] : current.filter((item) => item !== groupKey(group))))} />
+            {group.major} · semester {group.semester}
+          </label>
+        ))}
+      </fieldset>
+
+      {types.map((type) => (
+        <section className="slot-group" key={type}>
+          <h4>{capitalize(type)} groups</h4>
+          {slots.filter((slot) => slot.type === type).map((slot) => renderSlot(slot, (patch) => patchSlot(slot._id, patch), false))}
+          {added.map((slot, index) => (slot.type === type ? renderSlot(slot, (patch) => patchAdded(index, patch), true) : null))}
+          <button type="button" className="btn-ghost btn-sm" onClick={() => addGroup(type)}>Add another {type} group</button>
+        </section>
+      ))}
+
+      <p className="text-muted">Deleting a group is done from the table below. Seats already assigned are never reset by an edit.</p>
+      <button className="btn-primary offering-save" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save offering'}</button>
+    </form>
+  );
+}

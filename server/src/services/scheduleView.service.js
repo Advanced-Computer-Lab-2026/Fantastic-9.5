@@ -11,13 +11,14 @@ import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 // Loads offerings with their course in one query, keyed by offering id.
-export async function loadOfferings(entries) {
+// Pass a transaction `session` when the offering read belongs to a transaction.
+export async function loadOfferings(entries, session = null) {
   const offeringIds = [...new Set(entries.map((entry) => String(entry.offering)))];
-  const offerings = offeringIds.length
-    ? await CourseOffering.find({ _id: { $in: offeringIds } })
-      .populate({ path: 'course', model: Course, select: 'code name creditHours type lectureHours tutorialHours labHours' })
-      .lean()
-    : [];
+  if (!offeringIds.length) return new Map();
+  let query = CourseOffering.find({ _id: { $in: offeringIds } })
+    .populate({ path: 'course', model: Course, select: 'code name creditHours type lectureHours tutorialHours labHours' });
+  if (session) query = query.session(session);
+  const offerings = await query.lean();
   return new Map(offerings.map((offering) => [String(offering._id), offering]));
 }
 

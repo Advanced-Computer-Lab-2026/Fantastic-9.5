@@ -20,22 +20,6 @@ export function LoginPage() {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
-  const [devOtpHint, setDevOtpHint] = useState('');
-
-  const quickFillAccounts = [
-    { label: 'Admin', email: 'admin@guc.edu.eg' },
-    { label: 'Coordinator', email: 'mona.saleh@guc.edu.eg' },
-    { label: 'Advisor', email: 'amr.talaat@guc.edu.eg' },
-    { label: 'Normal Student', email: 'malak.ashraf@student.guc.edu.eg' },
-    { label: 'Advising Student', email: 'omar.khaled@student.guc.edu.eg' },
-  ];
-
-  const handleQuickFill = (email) => {
-    setLoginEmail(email);
-    setLoginPassword('Password123!');
-    setResetEmail(email);
-    setLoginError('');
-  };
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -59,7 +43,6 @@ export function LoginPage() {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
-    setDevOtpHint('');
 
     if (!resetEmail) {
       setResetError('Please enter your GUC email address.');
@@ -70,10 +53,6 @@ export function LoginPage() {
       setResetLoading(true);
       const res = await requestPasswordReset(resetEmail);
       setResetSuccess(res.message);
-      if (res.otp) {
-        setDevOtpHint(res.otp);
-        setOtpCode(res.otp);
-      }
       setResetStep(2);
     } catch (err) {
       setResetError(err.message || 'Failed to request OTP code.');
@@ -120,23 +99,6 @@ export function LoginPage() {
       </div>
 
       <div className="card login-card">
-        {/* Quick Fill Dev Buttons */}
-        <div className="quick-fill-section">
-          <span className="quick-fill-title">Quick Test Accounts:</span>
-          <div className="quick-fill-buttons">
-            {quickFillAccounts.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                className="btn-quick"
-                onClick={() => handleQuickFill(acc.email)}
-              >
-                {acc.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Tab Switcher */}
         <div className="tab-switcher">
           <button
@@ -238,12 +200,6 @@ export function LoginPage() {
               </form>
             ) : (
               <form onSubmit={handleResetPasswordSubmit}>
-                {devOtpHint && (
-                  <div className="alert-success">
-                    Development OTP generated: <strong>{devOtpHint}</strong>
-                  </div>
-                )}
-
                 <div className="form-group">
                   <label htmlFor="otpCode" className="form-label">6-Digit OTP Code</label>
                   <input
@@ -317,35 +273,12 @@ export function LoginPage() {
           max-width: 480px;
         }
 
-        .quick-fill-section {
-          background-color: var(--blush);
-          border: 1px solid var(--stone);
-          border-radius: var(--radius-input);
-          padding: 12px;
-          margin-bottom: 20px;
-        }
-
-        .quick-fill-title {
-          font-size: 10px;
-          text-transform: uppercase;
-          letter-spacing: 0.042em;
-          color: var(--graphite);
-          display: block;
-          margin-bottom: 8px;
-        }
-
-        .quick-fill-buttons {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-
         .tab-switcher {
           display: flex;
           gap: 8px;
-          background-color: var(--cloud);
+          background-color: var(--line);
           padding: 4px;
-          border-radius: var(--radius-pill);
+          border-radius: var(--radius-btn);
           margin-bottom: 20px;
         }
 
@@ -357,15 +290,15 @@ export function LoginPage() {
           font-family: var(--font-ui);
           font-size: 14px;
           font-weight: 500;
-          color: var(--slate);
-          border-radius: var(--radius-pill);
+          color: var(--muted);
+          border-radius: var(--radius-btn);
           cursor: pointer;
           transition: all 0.2s ease;
         }
 
         .tab-btn.active {
-          background-color: var(--snow);
-          color: var(--navy);
+          background-color: var(--paper);
+          color: var(--ink);
           box-shadow: var(--shadow-btn);
         }
 
@@ -375,7 +308,7 @@ export function LoginPage() {
 
         .reset-instruction {
           font-size: 14px;
-          color: var(--slate);
+          color: var(--muted);
           margin-bottom: 16px;
         }
 

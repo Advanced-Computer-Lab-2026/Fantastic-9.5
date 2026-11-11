@@ -1,4 +1,7 @@
+import { LoadingState } from '../components/LoadingState.jsx';
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { useWallet } from '../hooks/useWallet.js';
 import './WalletPage.css';
 
@@ -15,13 +18,12 @@ export function WalletPage({ onBack }) {
   const { data, loading, error, loadingMore, moreError, notice, refresh, loadOlder } = useWallet();
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
     .format(amount / data.minorUnitFactor);
-  return <div className="wallet-page"><Navbar /><main className="wallet-main">
-    <button type="button" className="btn-ghost" onClick={onBack}>← Back to dashboard</button>
-    <header className="wallet-header"><div><span className="badge badge-butter">Advising student</span>
-      <h1>Your <span className="coral-text">wallet</span></h1><p>View your balance, refund credits and payment debits.</p></div>
-      <button type="button" className="btn-ghost" disabled={loading || loadingMore} onClick={refresh}>Refresh wallet</button>
-    </header>
-    {loading && <p className="wallet-empty" role="status">Loading your wallet…</p>}
+  return <div className="page wallet-page"><Navbar /><main className="page-main wallet-main">
+    <BackLink onClick={onBack} />
+    <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
+      title={<>Your <span className="coral-text">wallet</span></>} subtitle="View your balance, refund credits and payment debits."
+      actions={<button type="button" className="btn-ghost" disabled={loading || loadingMore} onClick={refresh}>Refresh wallet</button>} />
+    {loading && <LoadingState label="Loading your wallet…" />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
     {!loading && !error && data && <>

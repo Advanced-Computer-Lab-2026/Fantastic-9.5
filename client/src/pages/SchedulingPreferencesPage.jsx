@@ -1,7 +1,14 @@
+import { LoadingState } from '../components/LoadingState.jsx';
+import { BackLink } from '../components/BackLink.jsx';
+import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { PreferenceItemEditor } from '../components/PreferenceItemEditor.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useSchedulingPreferences } from '../hooks/useSchedulingPreferences.js';
 import './SchedulingPreferencesPage.css';
+
+const TABS = [{ id: 'preferences', label: 'My preferences' }, { id: 'note', label: 'Optional note' }];
 
 function dateLabel(value) {
   return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Not configured';
@@ -9,15 +16,15 @@ function dateLabel(value) {
 
 export function SchedulingPreferencesPage({ onBack }) {
   const preferences = useSchedulingPreferences();
+  const [tab, setTab] = useState('preferences');
   const { data, items, note, loading, error, saving, saveError, notice, canEdit } = preferences;
   const locked = saving || !canEdit;
-  return <div className="preferences-page"><Navbar /><main className="preferences-main">
-    <button type="button" className="btn-ghost" disabled={saving} onClick={onBack}>← Back to dashboard</button>
-    <header className="preferences-header"><span className="badge badge-butter">Advising student</span>
-      <h1>Your scheduling <span className="coral-text">preferences</span></h1>
-      <p>Share what works for you. Rank your requests with the most important first.</p>
-    </header>
-    {loading && <p className="preference-empty" role="status">Loading your preferences…</p>}
+  return <div className="page preferences-page"><Navbar /><main className="page-main preferences-main">
+    <BackLink disabled={saving} onClick={onBack} />
+    <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
+      title={<>Your scheduling <span className="coral-text">preferences</span></>}
+      subtitle="Share what works for you. Rank your requests with the most important first." />
+    {loading && <LoadingState label="Loading your preferences…" />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={preferences.reload}>Try again</button></section>}
     {!loading && !error && data && <>
@@ -39,20 +46,21 @@ export function SchedulingPreferencesPage({ onBack }) {
           {!canEdit && <p className="preferences-closed" role="status">The advising deadline has passed. You can view your saved preferences, but changes are closed.</p>}
         </section>
         {notice && <p className="alert-success" role="status">{notice}</p>}
+        <SectionTabs label="Preference sections" tabs={TABS} active={tab} onChange={setTab} />
         <form onSubmit={(event) => { event.preventDefault(); preferences.save(); }}>
           <fieldset className="preferences-fieldset" disabled={locked}>
-            <section className="card preferences-editor"><div className="preferences-section-heading"><h2>My preferences</h2>
+            {tab === 'preferences' && <section className="card preferences-editor"><div className="preferences-section-heading"><h2>My preferences</h2>
               <button type="button" className="btn-ghost" onClick={preferences.add}>Add preference</button></div>
               {items.length ? <ol className="preferences-list">{items.map((item, index) => <PreferenceItemEditor key={item.key}
                 item={item} index={index} count={items.length} options={data} onChange={(changes) => preferences.changeItem(item.key, changes)}
                 onMove={(direction) => preferences.move(index, direction)} onRemove={() => preferences.remove(item.key)} />)}</ol>
                 : <p className="preference-empty">No ranked preferences. Add a day, time or course group request, or submit an optional note.</p>}
-            </section>
-            <section className="card preferences-note"><label className="form-group"><span className="form-label">Optional note</span>
+            </section>}
+            {tab === 'note' && <section className="card preferences-note"><label className="form-group"><span className="form-label">Optional note</span>
               <textarea className="form-input" rows="4" maxLength={data.maxNoteLength} value={note} onChange={(event) => preferences.changeNote(event.target.value)}
                 placeholder="Anything else you would like your Advisor to consider?" /></label>
               <p className="preference-muted">{note.length}/{data.maxNoteLength} characters</p>
-            </section>
+            </section>}
           </fieldset>
           {saveError && <p className="alert-error" role="alert">{saveError}</p>}
           <div className="preferences-actions">

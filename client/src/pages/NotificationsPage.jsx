@@ -1,4 +1,7 @@
+import { LoadingState } from '../components/LoadingState.jsx';
+import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { NotificationList } from '../components/NotificationList.jsx';
 import { useNotifications } from '../hooks/useNotifications.js';
 import './NotificationsPage.css';
@@ -8,18 +11,14 @@ export function NotificationsPage() {
     unreadCount, loadPage, markAsRead, markAllAsRead } = useNotifications();
 
   return (
-    <div className="notifications-page">
+    <div className="page notifications-page">
       <Navbar />
-      <main className="notifications-main">
-        <a href="#home" className="btn-ghost notifications-back">← Back to dashboard</a>
-        <header className="notifications-header">
-          <div>
-            <h1>My <span className="coral-text">notifications</span></h1>
-            <p>Updates for you, with the latest first.</p>
-          </div>
-          <button type="button" className="btn-ghost" disabled={loading || Boolean(pendingId)}
-            onClick={() => loadPage(1)}>Refresh</button>
-        </header>
+      <main className="page-main notifications-main">
+        <BackLink href="#home" />
+        <PageHeader title={<>My <span className="coral-text">notifications</span></>}
+          subtitle="Updates for you, with the latest first."
+          actions={<button type="button" className="btn-ghost" disabled={loading || Boolean(pendingId)}
+            onClick={() => loadPage(1)}>Refresh</button>} />
         <div className="notifications-toolbar">
           <label className="notifications-filter">
             <span className="form-label">Read status</span>
@@ -40,7 +39,7 @@ export function NotificationsPage() {
         </div>
         {notice && <p className="card notifications-notice" role="status">{notice}</p>}
         {actionError && <p className="card notifications-error" role="alert">{actionError}</p>}
-        {loading && <section className="card" role="status">Loading your notifications…</section>}
+        {loading && <LoadingState label="Loading your notifications…" rows={4} />}
         {error && (
           <section className="card">
             <p className="notifications-error" role="alert">{error}</p>

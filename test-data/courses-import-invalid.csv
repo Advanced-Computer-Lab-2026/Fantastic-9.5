@@ -1,0 +1,13 @@
+code,name,credit hours,course type,faculty/major,recommended semester,offering season,prerequisites,lecture hours,tutorial hours,lab hours
+CSEN 930,Valid Row That Must Not Be Imported,4,elective,CS,9,winter,CSEN 501,2,2,0
+CSEN 931,Bad Course Type,4,optional,CS,9,winter,,2,2,0
+CSEN 932,Bad Credit Hours,12,elective,CS,9,winter,,,,
+CSEN 933,Hours Do Not Add Up,4,elective,CS,9,winter,,2,2,2
+CSEN 934,Unknown Prerequisite,4,elective,CS,9,winter,CSEN 999,2,2,0
+CSEN 935,Self Prerequisite,4,elective,CS,9,winter,CSEN 935,2,2,0
+CSEN 936,Prerequisite In Later Semester,4,elective,CS,4,winter,CSEN 701,2,2,0
+CSEN 937,Bad Season,4,elective,CS,9,monsoon,,2,2,0
+CSEN 938,Bad Major,4,elective,MECHATRONICS,9,winter,,2,2,0
+CSEN 939,Bad Semester,4,elective,CS,14,winter,,2,2,0
+CSEN 930,Duplicate Code In File,4,elective,CS,9,winter,,2,2,0
+,Missing Code,4,elective,CS,9,winter,,2,2,0

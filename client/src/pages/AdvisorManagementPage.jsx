@@ -1,27 +1,32 @@
+import { BackLink } from '../components/BackLink.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { useAdvisorManagement } from '../hooks/useAdvisorManagement.js';
+import { useConfirm } from '../hooks/useConfirm.js';
 import './AdvisorManagementPage.css';
 
 export function AdvisorManagementPage() {
+  const { confirm, dialogProps } = useConfirm();
   const { email, validEmail, advisor, loading, error, saveError, notice, saving,
-    emailNotification, retryingEmail, changeEmail, refresh, changeMembership, retryEmail } = useAdvisorManagement();
+    notification, changeEmail, refresh, changeMembership } = useAdvisorManagement();
 
-  function handleMembershipChange() {
-    if (advisor.isInAdvisingSystem && !window.confirm(
-      `Remove ${advisor.fullName} from the advising system? Their current student assignments and previous schedule activity will be kept.`,
-    )) return;
+  async function handleMembershipChange() {
+    if (advisor.isInAdvisingSystem && !(await confirm({
+      title: `Remove ${advisor.fullName}?`,
+      message: 'They leave the advising system. Their current student assignments and previous schedule activity will be kept.',
+      confirmLabel: 'Remove advisor', cancelLabel: 'Keep advisor', destructive: true,
+    }))) return;
     changeMembership();
   }
 
   return (
-    <div className="advisor-page">
+    <div className="page advisor-page">
       <Navbar />
-      <main className="advisor-main">
-        <a href="#home" className="btn-ghost advisor-back">← Back to dashboard</a>
-        <header className="advisor-heading">
-          <h1>Manage <span className="coral-text">advisors</span></h1>
-          <p>Add or remove advising membership using an existing advisor’s GUC email.</p>
-        </header>
+      <main className="page-main advisor-main">
+        <BackLink href="#home" />
+        <PageHeader title={<>Manage <span className="coral-text">advisors</span></>}
+          subtitle="Add or remove advising membership using an existing advisor’s GUC email." />
 
         <section className="card advisor-management" aria-label="Advisor lookup and membership" aria-busy={loading || saving}>
           <label className="form-label" id="advisor-email-label" htmlFor="advisor-email">Advisor’s GUC email</label>
@@ -45,13 +50,8 @@ export function AdvisorManagementPage() {
             <button type="button" className="btn-ghost" onClick={refresh} disabled={loading || saving}>Look up again</button>
           </div>}
           {notice && <p className="advisor-notice" role="status">{notice}</p>}
-          {emailNotification?.status === 'sent' && <p className="advisor-hint" role="status">Email notification sent to {advisor.email}.</p>}
-          {emailNotification?.status === 'failed' && <div className="advisor-feedback" role="alert">
-            <p>{emailNotification.message}</p>
-            <button type="button" className="btn-ghost" onClick={retryEmail} disabled={saving || loading}>
-              {retryingEmail ? 'Sending email…' : 'Retry email'}
-            </button>
-          </div>}
+          {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app.</p>}
+          {notification?.status === 'failed' && <p className="advisor-hint" role="status">The membership change is saved, but {advisor.fullName} could not be notified.</p>}
 
           {advisor && <section className="advisor-result" aria-labelledby="advisor-name">
             <h2 id="advisor-name">{advisor.fullName}</h2>
@@ -83,13 +83,14 @@ export function AdvisorManagementPage() {
             <div className="advisor-actions">
               <button type="button" className={advisor.isInAdvisingSystem ? 'btn-ghost' : 'btn-primary'}
                 disabled={saving || loading || (!advisor.isInAdvisingSystem && !advisor.isActive)} onClick={handleMembershipChange}>
-                {saving && !retryingEmail ? (advisor.isInAdvisingSystem ? 'Removing advisor…' : 'Adding advisor…')
+                {saving ? (advisor.isInAdvisingSystem ? 'Removing advisor…' : 'Adding advisor…')
                   : advisor.isInAdvisingSystem ? 'Remove advisor' : 'Add advisor'}
               </button>
               <button type="button" className="btn-ghost" onClick={refresh} disabled={saving || loading}>Look up again</button>
             </div>
           </section>}
         </section>
+        <ConfirmDialog {...dialogProps} />
       </main>
     </div>
   );

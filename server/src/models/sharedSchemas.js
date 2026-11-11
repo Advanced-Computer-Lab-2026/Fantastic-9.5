@@ -30,6 +30,9 @@ export const scheduleEntrySchema = new mongoose.Schema(
     lectureSlot: { type: ObjectId },
     tutorialSlot: { type: ObjectId },
     labSlot: { type: ObjectId },
+    // Set when the course was added through an extra-hours request (#60, #83), so a reversal
+    // (#102) can revoke exactly those entries. Absent for ordinary courses.
+    extraHoursRequest: { type: ObjectId, ref: 'ExtraHoursRequest' },
   },
   { _id: false }
 );

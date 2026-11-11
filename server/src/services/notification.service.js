@@ -15,6 +15,11 @@ function toNotification(notification) {
   };
 }
 
+// Creates an in-app notification (#5) for one recipient; callers decide when it matters.
+export async function createNotification({ recipient, title, message }) {
+  return Notification.create({ recipient, title, message });
+}
+
 export async function listNotifications(userId, page = 1, status = 'all') {
   const filter = { recipient: userId };
   if (status === 'unread') filter.readAt = null;

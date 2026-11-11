@@ -176,7 +176,7 @@
 }
 
 /* Mobile: links collapse into a dropdown panel under the bar. */
-@media (max-width: 960px) {
+@media (max-width: 1280px) {
   .site-nav-inner { padding: 0 var(--space-4); }
   .site-nav-toggle { display: inline-flex; }
 

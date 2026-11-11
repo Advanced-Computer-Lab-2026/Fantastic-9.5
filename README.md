@@ -32,9 +32,16 @@ PORT=4000
 MONGO_URI=your_mongodb_connection_string
 CLIENT_URL=http://localhost:5173
 JWT_SECRET=any_long_random_string
-RESEND_API_KEY=your_resend_api_key
-EMAIL_FROM=GUC Advising <advising@your-verified-domain.com>
+
+# Outgoing email (password-reset OTPs and probation warnings), sent over SMTP
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your_smtp_username
+SMTP_PASS=your_smtp_password
+MAIL_FROM="GUC Advising <no-reply@example.com>"
 ```
+
+`SMTP_HOST` and `MAIL_FROM` are required to send email; `SMTP_PORT` defaults to 587 (port 465 uses implicit TLS, override with `SMTP_SECURE=true|false`), and `SMTP_USER`/`SMTP_PASS` are only needed when the server requires a login. Emails go to each account's own login address, so use real addresses for any account you want to test with. Without these settings, requesting a password reset returns a "not set up" error and probation warnings are only delivered in-app. A free SMTP sandbox such as Mailtrap or a Gmail app password works for development.
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
 
@@ -137,12 +144,38 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 ## Advisor emails and assignments (requirements #13–#15)
 
-- **#13:** Adding, restoring or removing an advisor sends a plain-text membership email to their stored GUC email. Set `RESEND_API_KEY` and `EMAIL_FROM` in `server/.env` and restart the server. The sender must use a [Resend-verified domain](https://resend.com/docs/dashboard/domains/introduction) controlled by the team; it does not have to be `guc.edu.eg`. No new npm package is required.
-- Membership responses also include `data.emailNotification` (`status`, `event`, `changedAt`, and a helpful message if sending failed). A delivery failure leaves the successful membership change intact and offers **Retry email** on the result. `POST /api/advisors/notify` accepts `{ email, event, changedAt }` for that current event; stale events return 409. Requests use a per-event [idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) to prevent duplicate submission during the provider’s 24-hour deduplication window. Retry is manual; there is no background mail queue. A sent status means the provider accepted the email, not that it reached the inbox.
+- **#13:** Adding, restoring or removing an advisor creates an in-app notification for that advisor (their notifications page). The advisor is notified in the app only (no email is sent). Membership responses include `data.notification` (`status`, `event`, `changedAt`); a notification failure never undoes the membership change.
 - **#14:** In the coordinator’s student directory, open an **Advising** student and use **Assign an advisor**. `GET /api/advisors` lists only active advisor accounts with current advising membership. `PATCH /api/students/:userId/advisor` accepts `{ advisorId, expectedAdvisorId }`, using `null` for an unassigned student. The precondition detects stale edits. Reassignment updates the current advisor, closes the old open history record and creates a new record in one MongoDB transaction. Schedules and other student records are not changed. The shared Atlas deployment supports these transactions.
 - **#15:** An advising student can choose **My advisor** on their dashboard or **My profile** in the navigation to see their assigned advisor’s full name and GUC email. This reuses `GET /api/users/me`, which always reads the session owner. An unassigned student sees **No advisor assigned yet**. Removing advising membership keeps current student assignments visible until the coordinator reassigns them.
 
 `npm test` in `server/` covers email delivery with a mocked provider, assignment concurrency and rollback, and the student’s own-advisor view. Tests never send real emails or write to the shared database.
+
+## Graduation plans (requirements #103–#107)
+
+Advisors open an advising student in the student directory, choose the **Planning** tab and then **Open graduation plan**. Pick an upcoming Winter, Spring or Summer term for every remaining course and choose the required number of electives; the summary shows each term's credit hours against the student's limit. **Save draft** stores it as the Advisor's private draft, even if it is unfinished: the saved plan lists what is still missing (unassigned courses, electives, prerequisites not planned yet). Wrong placements such as an unoffered season, a prerequisite in the same or a later term, or a term over its credit limit are never saved. Drafts are visible only to the Advisor who created them, not to the Coordinator, the student or other Advisors. When the draft lists nothing left to do, choose **Submit plan** and confirm: the plan becomes read-only while it awaits the Coordinator's decision. A failed course with an approved exit exam is the only course that may stay unassigned. Reopen the page and choose **Edit plan** to change the draft, then **Save changes** (or **Cancel editing**), or choose **Delete draft** and confirm to remove it and start over. Submitted plans cannot be edited or deleted. **Back to student directory** returns.
+
+- `GET /api/graduation-plans/students/:studentId/options`, `POST /api/graduation-plans` with `{ student, terms: [{ academicYear, season, courses }] }` `PUT /api/graduation-plans/:planId` with `{ terms, expectedVersion }` `DELETE /api/graduation-plans/:planId?expectedVersion=N` and `POST /api/graduation-plans/:planId/submit` with `{ expectedVersion }`. Updates re-check every rule; updates and deletes are allowed only for the Advisor who created the plan while it is a draft, and reject a stale `expectedVersion` with 409. All require an active Advisor who is still in the advising system.
+- The server checks offering seasons, prerequisite order (passed, in progress or planned in an earlier term), per-term credit-hour limits, that every remaining core/huma course is placed and that exactly the missing electives are planned. All broken rules are returned together in `error.details`. A failed course with an approved exit exam may be left out.
+- Limits and counts live in `server/src/constants/academicRules.js` (`STANDARD_TERM_CREDIT_HOURS`, `PROBATION_CREDIT_HOUR_REDUCTION`, `GRADUATION_ELECTIVES_REQUIRED`, `GRADUATION_PLAN_MAX_TERMS`). The current values are placeholders until the course staff confirm them.
+
+`npm test` in `server/` covers these rules with isolated database mocks.
+
+## Exit-exam requests (requirement #108)
+
+On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.
+
+- `GET /api/exit-exam-requests/students/:studentId` and `POST /api/exit-exam-requests` with `{ student, course, reasonType, reason }`. Both require an active Advisor in the advising system.
+
+## Probation warning emails (requirements #118)
+
+An advising student who remains on probation for two consecutive semesters receives a warning email at their login address (sent over SMTP, see the `SMTP_*` settings) and a `Notification` in their in-app inbox. The two are independent and best effort: if either fails the student’s `emailStatus` is reported as `failed`, and the evaluation carries on.
+
+- **Running the evaluation:** the project has no scheduler, so a Coordinator or Administrator triggers the evaluation via `POST /api/students/probation-warnings` (no request body) once per term; the evaluated semester comes from the shared `findCurrentTerm()` rule. The response reports the term, warned students with their semester pair and skip reasons. The evaluation keeps going when one student must be skipped.
+- **Two consecutive semesters:** the `ProbationSemester` model stores one register record per (student, term) under a unique index — this is the only probation history, because `academicStanding` is state without history. A warning is prepared only when a record is created for the current term while the immediately previous term already has a not-yet-warned record; `warnedAt` marks the warned semester pair. Reruns and concurrent runs remain no-ops thanks to the existing record and the unique index, and a semester off probation leaves a gap in the register that naturally resets the consecutive count.
+- **Candidates:** advising students with `academicStanding: 'probation'` only. Deactivated accounts are filtered out by the user match, inactive enrollments and emails outside the GUC student domain are skipped silently (no record is written for them). The warning text includes the student’s name plus both semesters (academic year and season) and asks them to contact their advisor. No records, schedules, seats or other features are touched.
+- Delivery: the email goes through `email.service.js` (nodemailer) and needs the `SMTP_*` / `MAIL_FROM` settings described in the setup section.
+
+Run `npm test` in `server/` — `tests/probationWarning.test.js` mocks every model write plus the unique-index duplicate path, and a failed delivery is reported as `emailStatus: 'failed'` without rolling back the register. The tests do not connect to Atlas.
 
 ## Academic history and transcripts (requirements #54–#56)
 
@@ -156,3 +189,32 @@ Completed, current and remaining course groups initially show up to five courses
 - **Download PDF** checks the session and ownership again, refreshes the displayed transcript with that response and exports exactly that student/year. The file is named `transcript-<studentId>-<startYear>-<endYear>.pdf`. Browser canvas fonts preserve Unicode names and grades, and long course lists paginate with repeated headings. PDF pages are high-resolution images, so their text is not selectable/searchable. No npm package or server environment variable is added.
 
 Run `npm test` in `server/` for isolated tests of access controls, repeat attempts, completed hours, curriculum filtering, yearly sittings, missing data and export authorization revalidation. These tests do not connect to Atlas. Run `npm run lint` and `npm run build` in `client/` to check the frontend.
+
+## Whole-schedule swap request (requirement #35)
+
+Normal students choose **Swap groups** in the floating navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
+
+- `GET /api/schedules/me/swap-request` returns the current group, the current schedule, the eligible groups and the active request.
+- `POST /api/schedules/me/swap-request` with `{ "groupNumbers": [1, 2] }` submits the request. The server revalidates eligibility, rejects empty, duplicate or repeated selections, enforces only one open request per student (one transaction) and blocks submissions after the swap deadline.
+- `DELETE /api/schedules/me/swap-request` withdraws the student's own open request (requirement #39). No client-supplied identifier is accepted; the server checks ownership and the deadline, and the status-conditioned update keeps exactly one valid transition among concurrent withdrawals. Completed, withdrawn or expired requests are explicitly refused. Connected groups, schedules and subjects are never modified.
+- An active request is shown read-only on the page until it is no longer open, with a **Withdraw request** action that asks for confirmation first.
+
+## Open whole-schedule swap requests (requirement #36)
+
+On the swap page, the **Open swap requests** tab lists every open request from other students that the signed-in normal student can complete. A request appears only when the other student still desires this student's current group and their schedule covers exactly the same subjects in the same term.
+
+- `GET /api/schedules/me/swap-requests` returns the eligible requests fully anonymized: the requester's current group number (freshly derived from their live profile), desired groups and the complete processed weekly schedule. No name, email, user id or student id is ever sent.
+- Requests that were withdrawn, completed or submitted in another term are excluded, and the student's own request never appears. Requesters whose schedule was not processed are dropped because no comparison is possible.
+- The comparison only uses the course-code sets of the two processed schedules, so order and duplicates never change the match.
+- When nothing is eligible the tab shows an empty state with guidance message instead of an error.
+
+Run `npm test` in `server/` — `tests/swapCandidates.test.js` covers eligible listings, anonymity, group/term/status/code-set filtering and access rules with isolated mocks that never touch the database.
+
+## Completing a whole-schedule swap (requirement #37)
+
+On the **Open swap requests** tab, a normal student completes an eligible request with **Complete swap** after confirming. The swap moves the student into the requester's current group and the requester into the student's group inside one atomic transaction.
+
+- `POST /api/schedules/me/swap-requests/:requestId/complete` revalidates every rule server-side immediately before mutating: the deadline, the request still open, the viewer's group among the desired groups, both schedules processed, same term and exactly the same subject set.
+- The exchange reuses the #30 seat pattern: both students first release the slots they are leaving, then claim the slots they are taking with `assignedCount < capacity` guards, so even fully booked slots can be exchanged. Both `Schedule` documents swap their entries with version-filtered updates and both `StudentProfile.studyGroup` values are exchanged; registered subjects never change.
+- The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
+- The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).

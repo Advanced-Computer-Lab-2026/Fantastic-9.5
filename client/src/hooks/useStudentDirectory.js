@@ -8,6 +8,8 @@ const emptyFilters = {
   major: '',
   currentSemester: '',
   academicStanding: '',
+  advisingReason: '',
+  pendingRequestType: '',
   workflowStatus: '',
   blockingStep: '',
   accountStatus: '',

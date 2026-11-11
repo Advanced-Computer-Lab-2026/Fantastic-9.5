@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as studentController from '../controllers/student.controller.js';
+import * as advisingScheduleController from '../controllers/advisingSchedule.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 // TODO: student routes (paths + auth/role/validation middleware only)
@@ -9,11 +10,25 @@ const router = Router();
 router.get('/advising', requireAuth, requireRole('advisor', 'coordinator'), studentController.listAdvisingStudents);
 router.get('/advising/:userId', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingStudentDetails);
 router.get('/advising/:userId/mandatory-courses', requireAuth, requireRole('advisor', 'coordinator'), studentController.getMandatoryCourses);
+// #62, #63, #70, #71, #73, #74 advising schedule editor APIs.
+router.get('/advising/:userId/schedule-draft', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingDraft);
+router.post('/advising/:userId/schedule-draft', requireAuth, requireRole('advisor', 'coordinator'), studentController.createAdvisingDraft);
+router.put('/advising/:userId/schedule-draft/mandatory-courses', requireAuth, requireRole('advisor', 'coordinator'), studentController.selectMandatoryCourses);
+router.post('/advising/:userId/schedule-draft/courses/:courseId', requireAuth, requireRole('advisor', 'coordinator'), studentController.addEligibleCourse);
+// #72, #75-#79 draft course removal, lecture/tutorial/lab groups and validation issues.
+const advisingStaff = [requireAuth, requireRole('advisor', 'coordinator')];
+router.delete('/advising/:userId/schedule-draft/courses/:courseId', ...advisingStaff, advisingScheduleController.removeCourse);
+router.get('/advising/:userId/schedule-draft/courses/:courseId/slots', ...advisingStaff, advisingScheduleController.getCourseSlots);
+router.put('/advising/:userId/schedule-draft/courses/:courseId/slots', ...advisingStaff, advisingScheduleController.assignSlots);
+router.delete('/advising/:userId/schedule-draft/courses/:courseId/slots/:slotType', ...advisingStaff, advisingScheduleController.removeSlot);
+router.get('/advising/:userId/schedule-draft/validation', ...advisingStaff, advisingScheduleController.getValidationIssues);
 
 router.get('/', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.listStudents);
 router.get('/:userId/academic-history', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getAcademicHistory);
 router.get('/:userId/transcript', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getTranscript);
 router.get('/:userId', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.getStudentDetails);
 router.patch('/:userId/advisor', requireAuth, requireRole('coordinator'), studentController.assignAdvisor);
+// #118: runs the probation warning evaluation for the current term (coordinator/admin).
+router.post('/probation-warnings', requireAuth, requireRole('coordinator', 'admin'), studentController.runProbationWarnings);
 
 export default router;

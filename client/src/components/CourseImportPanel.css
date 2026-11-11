@@ -1,0 +1,75 @@
+.course-import-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.course-import-columns li {
+  padding: 3px 8px;
+  border-radius: var(--radius-badge);
+  background: var(--cream-deep);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.course-import-drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--cream);
+}
+
+.course-import-drop:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--sage);
+}
+
+.course-import-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.course-import-picker {
+  cursor: pointer;
+}
+
+.course-import-file {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.course-import-file strong {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.course-import-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .course-import-actions,
+  .course-import-actions button {
+    width: 100%;
+  }
+}

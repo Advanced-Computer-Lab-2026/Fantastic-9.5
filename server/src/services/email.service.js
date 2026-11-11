@@ -1,26 +1,47 @@
+// Real email delivery over SMTP (used by the password-reset OTP, #2). Configuration comes from
+// the SMTP_* and MAIL_FROM environment variables listed in the README; nothing is hardcoded.
+import nodemailer from 'nodemailer';
 import { AppError } from '../utils/errors.js';
 
-// Uses the Resend HTTP API so email delivery does not require another package.
-export async function sendEmail({ to, subject, text, idempotencyKey }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!apiKey || !from) throw new AppError('Email delivery is not configured. Contact an administrator.', 503);
-  let response;
-  try {
-    response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
-      body: JSON.stringify({ from, to: [to], subject, text }),
-      signal: AbortSignal.timeout(10000),
+let transport = null;
+
+export function isEmailConfigured() {
+  return Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
+}
+
+function getTransport() {
+  if (!transport) {
+    const port = Number(process.env.SMTP_PORT) || 587;
+    transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      // Port 465 uses implicit TLS; the other common ports upgrade with STARTTLS.
+      secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+      ...(process.env.SMTP_USER && { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS ?? '' } }),
     });
-  } catch {
-    throw new AppError('The email service is unavailable. Please try again.', 502);
   }
-  if (!response.ok) throw new AppError('The email service could not accept the message. Please try again.', 502);
-  let result;
-  try { result = await response.json(); }
-  catch { throw new AppError('The email service returned an invalid response. Please try again.', 502); }
-  if (typeof result?.id !== 'string' || !result.id) {
-    throw new AppError('The email service did not confirm the message. Please try again.', 502);
+  return transport;
+}
+
+// Lets tests (and a changed configuration) build a fresh transport.
+export function resetEmailTransport() {
+  transport = null;
+}
+
+export async function sendEmail({ to, subject, text }) {
+  if (!isEmailConfigured()) {
+    throw new AppError('Email delivery is not set up on the server. Contact an administrator.', 503);
   }
+  try {
+    await getTransport().sendMail({ from: process.env.MAIL_FROM, to, subject, text });
+  } catch (error) {
+    console.error('Email delivery failed:', error.message);
+    throw new AppError('We could not send the email right now. Please try again in a few minutes.', 502);
+  }
+}
+
+// "zeyad@example.com" -> "z***@example.com": shown to the user instead of the full address.
+export function maskEmail(address) {
+  const [name, domain] = address.split('@');
+  return `${name.slice(0, 1)}***@${domain}`;
 }

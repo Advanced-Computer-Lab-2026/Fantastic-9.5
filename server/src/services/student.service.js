@@ -7,9 +7,11 @@ import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { CourseRecord } from '../models/CourseRecord.js';
+import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
 import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
+import { PENDING_REQUEST_TYPES } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 export { getAcademicHistory, getTranscript } from './academicHistory.service.js';
 
@@ -23,7 +25,13 @@ function latestDate(...dates) {
 	}, null);
 }
 
-function toStudentRow(profile, schedule) {
+// Sprint 2 attaches its request collections here: return, per student user id, the types of the
+// requests still waiting for approval. Until those exist nobody has a pending request.
+async function getPendingRequestTypes() {
+	return new Map();
+}
+
+function toStudentRow(profile, schedule, pendingRequestTypes = []) {
 	const user = profile.user;
 	const advisor = profile.currentAdvisor;
 	const workflow = getWorkflow(profile, schedule);
@@ -52,6 +60,7 @@ function toStudentRow(profile, schedule) {
 		} : null,
 		workflowStatus: workflow.workflowStatus,
 		blockingStep: workflow.blockingStep,
+		pendingRequestTypes,
 		lastUpdatedAt: latestDate(schedule?.updatedAt, profile.updatedAt, user.updatedAt),
 		schedule: schedule ? {
 			id: String(schedule._id),
@@ -74,9 +83,26 @@ function matchesFilters(row, filters) {
 		&& (!filters.major || row.major === filters.major)
 		&& (!filters.currentSemester || row.currentSemester === filters.currentSemester)
 		&& (!filters.academicStanding || row.academicStanding === filters.academicStanding)
+		&& (!filters.advisingReason || row.advisingReason === filters.advisingReason)
+		&& (!filters.pendingRequestType || row.pendingRequestTypes.includes(filters.pendingRequestType))
 		&& (!filters.workflowStatus || row.workflowStatus === filters.workflowStatus)
 		&& (!filters.blockingStep || row.blockingStep === filters.blockingStep)
 		&& (!filters.accountStatus || (row.isActive ? 'active' : 'inactive') === filters.accountStatus);
+}
+
+// The "Assigned advisor" filter (#8, #52) lists every advisor who is still in the advising
+// system, so an advisor can pick themselves ("My assigned students") or any colleague even
+// before they have advisees. A removed advisor (#12) or a deactivated account is not offered:
+// their students keep the current-advisor pointer and history, only the option goes away.
+async function loadAdvisorFilterOptions() {
+	const memberships = await AdvisorProfile.find({ removedAt: null })
+		.select('user')
+		.populate({ path: 'user', match: { role: 'advisor', isActive: true }, select: 'fullName email' })
+		.lean();
+	return memberships
+		.filter((membership) => membership.user)
+		.map(({ user }) => ({ id: String(user._id), fullName: user.fullName, email: user.email }))
+		.sort((left, right) => left.fullName.localeCompare(right.fullName));
 }
 
 async function findStudentRow(userId) {
@@ -113,23 +139,24 @@ export async function listStudents(filters = {}, actor) {
 		}).lean()
 		: [];
 	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
+	const pendingByStudent = await getPendingRequestTypes(validProfiles.map((profile) => profile.user._id));
 	const allStudents = validProfiles
-		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id))))
+		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
+			pendingByStudent.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
-	const advisors = new Map();
-	for (const student of allStudents) {
-		if (student.assignedAdvisor) advisors.set(student.assignedAdvisor.id, student.assignedAdvisor);
-	}
+	const advisorOptions = await loadAdvisorFilterOptions();
 	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));
 
 	return {
 		students,
 		filterOptions: {
-			advisors: [...advisors.values()].sort((left, right) => left.fullName.localeCompare(right.fullName)),
+			advisors: advisorOptions,
 			workflowStatuses: [...new Set(allStudents.map((student) => student.workflowStatus))].sort(),
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
 			semesters: [...new Set(allStudents.map((student) => student.currentSemester))].sort((a, b) => a - b),
+			advisingReasons: [...new Set(allStudents.map((student) => student.advisingReason).filter(Boolean))].sort(),
+			pendingRequestTypes: PENDING_REQUEST_TYPES,
 		},
 		currentTerm: term ? {
 			id: String(term._id),
@@ -234,24 +261,23 @@ export async function listAdvisingStudents(filters = {}) {
 		}).lean()
 		: [];
 	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
+	const pendingByStudent = await getPendingRequestTypes(validProfiles.map((profile) => profile.user._id));
 	const allStudents = validProfiles
-		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id))))
+		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
+			pendingByStudent.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
-	const advisors = new Map();
-	for (const student of allStudents) {
-		if (student.assignedAdvisor) advisors.set(student.assignedAdvisor.id, student.assignedAdvisor);
-	}
-	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters)
-		&& (!filters.advisingReason || row.advisingReason === filters.advisingReason));
+	const advisorOptions = await loadAdvisorFilterOptions();
+	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));
 
 	return {
 		students,
 		filterOptions: {
-			advisors: [...advisors.values()].sort((left, right) => left.fullName.localeCompare(right.fullName)),
+			advisors: advisorOptions,
 			workflowStatuses: [...new Set(allStudents.map((student) => student.workflowStatus))].sort(),
 			blockingSteps: [...new Set(allStudents.map((student) => student.blockingStep))].sort(),
 			majors: [...new Set(allStudents.map((student) => student.major))].sort(),
 			advisingReasons: [...new Set(allStudents.map((student) => student.advisingReason).filter(Boolean))].sort(),
+			pendingRequestTypes: PENDING_REQUEST_TYPES,
 		},
 		currentTerm: term ? {
 			id: String(term._id),
@@ -275,9 +301,11 @@ export async function getMandatoryCourses(userId) {
 	if (!profile) throw new NotFoundError('We could not find that student.');
 	if (profile.studentType !== 'advising') throw new NotFoundError('This student is not an advising student.');
 
-	const records = await CourseRecord.find({ student: userId })
+	const [records, term] = await Promise.all([CourseRecord.find({ student: userId })
 		.populate({ path: 'course', select: 'code name creditHours' })
-		.lean();
+		.lean(), findCurrentTerm()]);
+	const approvedRemovals = term ? await MandatoryCourseRemovalRequest.find({ student: userId, term: term._id, decision: 'approved' }).select('course').lean() : [];
+	const removedCourseIds = new Set(approvedRemovals.map((request) => String(request.course)));
 
 	const byCourse = new Map();
 	for (const record of records) {
@@ -293,7 +321,7 @@ export async function getMandatoryCourses(userId) {
 	for (const { course, records: courseRecords } of byCourse.values()) {
 		const hasPassed = courseRecords.some((r) => r.status === 'passed');
 		const hasFailedOrUnattended = courseRecords.some((r) => r.status === 'failed' || r.status === 'unattended');
-		if (hasFailedOrUnattended && !hasPassed) {
+		if (hasFailedOrUnattended && !hasPassed && !removedCourseIds.has(key)) {
 			mandatoryCourses.push({
 				courseId: String(course._id),
 				code: course.code,
