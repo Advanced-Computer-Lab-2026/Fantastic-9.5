@@ -75,9 +75,9 @@ export function AdvisingScheduleBuilder({ studentId }) {
         <section className="student-detail-list"><h4>Mandatory courses</h4>
           {data.mandatoryCourses.length ? <>
             {data.mandatoryCourses.map((course) => <label className="student-history-row" key={course.courseId}>
-              <input type="checkbox" checked={mandatoryIds.includes(course.courseId)} onChange={(event) => setMandatoryOverride(event.target.checked
+              <input type="checkbox" disabled={course.extraHours} checked={course.extraHours || mandatoryIds.includes(course.courseId)} onChange={(event) => setMandatoryOverride(event.target.checked
                 ? [...mandatoryIds, course.courseId] : mandatoryIds.filter((id) => id !== course.courseId))} />
-              <strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours</span>
+              <strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours{course.extraHours && ' · Extra hours'}</span>
             </label>)}
             <button type="button" className="btn-primary" disabled={draft.saving} onClick={async () => {
               if (await draft.selectMandatory(mandatoryIds)) setMandatoryOverride(null);

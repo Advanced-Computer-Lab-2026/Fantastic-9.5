@@ -17,10 +17,12 @@ import scheduleActivityRoutes from "./routes/scheduleActivity.routes.js";
 import pendingWorkRoutes from "./routes/pendingWork.routes.js";
 import graduationPlanRoutes from "./routes/graduationPlan.routes.js";
 import exitExamRoutes from "./routes/exitExam.routes.js";
+import extraHoursRoutes, { extraHoursWebhookRoutes } from "./routes/extraHours.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use("/api/extra-hours", extraHoursWebhookRoutes);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -42,6 +44,7 @@ app.use("/api/schedule-activity", scheduleActivityRoutes);
 app.use("/api/pending-work", pendingWorkRoutes);
 app.use("/api/graduation-plans", graduationPlanRoutes);
 app.use("/api/exit-exam-requests", exitExamRoutes);
+app.use("/api/extra-hours", extraHoursRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
