@@ -62,6 +62,8 @@ For story 92, replace `YYYY-MM-DD` with the university's next installment due da
 
 To test, use a separate approved test request. In **Extra hours**, choose **Next university installment**, then **Review installment charge**. Cancelling the review should leave the request unconfirmed. Confirming should show one outstanding installment charge, activate the hours and add the approved courses to the advising draft. Reload and check that the charge remains and the wallet balance and history are unchanged. The isolated automated check is `node --test tests/extraHoursInstallment.test.js` from `server/`.
 
+For story 94, open the same request after a successful wallet or Stripe sandbox payment, or after confirming deferral. Check the **Payment receipt** or **Deferred-payment confirmation** on the page, then open the file from **Download PDF**. The receipt should show the payment method and transaction reference. The confirmation should show the related installment, amount due, and confirmation date. Pending, failed, and cancelled payments do not produce receipts. Run `node --test tests/extraHoursDocument.test.js` from `server/` for the isolated settlement flow across stories 90–94.
+
 Start the server:
 
 ```bash

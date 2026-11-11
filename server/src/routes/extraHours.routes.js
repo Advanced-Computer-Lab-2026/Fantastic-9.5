@@ -4,7 +4,7 @@ import { validateSettlementQuery, validateSettlementChoice, validateExtraHoursRe
   validatePaymentStart, validatePaymentCheck, validateGatewayRetry, validateGatewayCancellation,
   validateInstallmentConfirmation } from '../middleware/extraHoursSettlementValidation.js';
 import { getMyRequests, chooseSettlement, paymentOptions, pay, refreshPayment, retryPayment, cancelPayment, installmentOptions,
-  deferPayment, sandboxWebhook } from '../controllers/extraHours.controller.js';
+  deferPayment, settlementDocument, sandboxWebhook } from '../controllers/extraHours.controller.js';
 
 export const extraHoursWebhookRoutes = Router();
 extraHoursWebhookRoutes.post('/stripe/webhook', raw({ type: 'application/json' }), sandboxWebhook);
@@ -21,4 +21,5 @@ router.post('/:requestId/payment/retry', ...validateRequest, validateGatewayRetr
 router.post('/:requestId/payment/cancel', ...validateRequest, validateGatewayCancellation, cancelPayment);
 router.get('/:requestId/installment', ...validateRequest, installmentOptions);
 router.post('/:requestId/installment', ...validateRequest, validateInstallmentConfirmation, deferPayment);
+router.get('/:requestId/document', ...validateRequest, settlementDocument);
 export default router;

@@ -57,11 +57,11 @@ async function walletPayment(request, plan, session) {
   const paymentId = new mongoose.Types.ObjectId();
   const [debit] = await WalletTransaction.create([{ wallet: wallet._id, type: 'paymentDebit', amount,
     balanceAfter: wallet.balance, related: { kind: 'extraHoursPayment', item: paymentId } }], { session });
-  await ExtraHoursPayment.create([{ _id: paymentId, request: request._id, student: request.student, amount,
+  const [payment] = await ExtraHoursPayment.create([{ _id: paymentId, request: request._id, student: request.student, amount,
     method: 'wallet', status: 'succeeded', attempt: 1, reference: `wallet-${debit._id}`, walletTransaction: debit._id,
     completedAt: new Date() }], { session });
   await activateExtraHours(request, plan, payable, session);
-  return { payment: { method: 'wallet', status: 'succeeded' }, activated: true };
+  return paymentView({ ...request, activatedAt: payment.completedAt, __v: (request.__v ?? 0) + 1 }, payment);
 }
 
 async function preparePayment(id, actor, method, expectedVersion, expectedAttempt = null) {

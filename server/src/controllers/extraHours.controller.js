@@ -2,6 +2,7 @@ import { getMySettlementRequests, confirmSettlementChoice } from '../services/ex
 import { cancelGatewayPayment, checkPayment, getPaymentOptions, handleSandboxPaymentEvent,
   retryGatewayPayment, startPayment } from '../services/extraHoursPayment.service.js';
 import { confirmInstallment, getInstallmentOptions } from '../services/extraHoursInstallment.service.js';
+import { getExtraHoursDocument } from '../services/extraHoursDocument.service.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function getMyRequests(req, res) {
@@ -47,6 +48,11 @@ export async function installmentOptions(req, res) {
 export async function deferPayment(req, res) {
   res.set('Cache-Control', 'no-store');
   sendSuccess(res, await confirmInstallment(req.params.requestId, req.body, req.user));
+}
+
+export async function settlementDocument(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getExtraHoursDocument(req.params.requestId, req.user));
 }
 
 export async function sandboxWebhook(req, res) {

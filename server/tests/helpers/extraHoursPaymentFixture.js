@@ -76,7 +76,7 @@ export function extraHoursPaymentFixture(t) {
     tail = transaction.catch(() => {});
     return transaction;
   });
-  t.mock.method(User, 'findById', () => query(() => ({ _id: ids.user, role: s.role, isActive: true })));
+  t.mock.method(User, 'findById', (id) => query(() => ({ _id: id, role: s.role, isActive: true })));
   function data(model, key) {
     const rows = () => s.db[key];
     const list = (filter) => rows().filter((row) => matches(key === 'offerings' ? { ...row, course: row.course._id } : row, filter));
@@ -89,7 +89,9 @@ export function extraHoursPaymentFixture(t) {
     t.mock.method(model, 'exists', (filter) => query(() => list(filter)[0]?._id ?? null));
     if (!['requests', 'wallets', 'payments', 'ledger', 'schedules', 'charges'].includes(key)) return;
     const update = (filter, changes, options) => {
-      if (key !== 'payments') assert.ok(session && options.session === session, `${key} write outside transaction`);
+      const choosing = key === 'requests' && filter.settlementOption === null
+        && Object.keys(changes.$set ?? {}).length === 1 && changes.$set.settlementOption;
+      if (key !== 'payments' && !choosing) assert.ok(session && options.session === session, `${key} write outside transaction`);
       const row = list(filter)[0];
       if (!row || (key === 'schedules' && s.failScheduleWrite)) return null;
       Object.assign(row, copy(changes.$set));

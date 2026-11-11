@@ -11,6 +11,10 @@
 .extra-hours-choice span span { display: block; margin-top: var(--space-2); color: var(--muted); font-size: 14px; }
 .extra-hours-choice-result { display: grid; gap: var(--space-2); border-top: 1px solid var(--line); padding-top: var(--space-5); }
 .extra-hours-details p, .extra-hours-details td { overflow-wrap: anywhere; }
+.extra-hours-document { min-width: 0; margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-input); }
+.extra-hours-document dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-4); margin: var(--space-4) 0; }
+.extra-hours-document dt { color: var(--muted); font-size: 14px; font-weight: 600; }
+.extra-hours-document dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   .extra-hours-choices { grid-template-columns: minmax(0, 1fr); }
 }

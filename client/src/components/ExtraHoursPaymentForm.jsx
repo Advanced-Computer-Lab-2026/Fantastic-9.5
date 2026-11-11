@@ -3,6 +3,7 @@ import { useConfirm } from '../hooks/useConfirm.js';
 import { useExtraHoursPayment } from '../hooks/useExtraHoursPayment.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
+import { ExtraHoursDocument } from './ExtraHoursDocument.jsx';
 
 export function ExtraHoursPaymentForm({ request, money }) {
   const [method, setMethod] = useState('');
@@ -86,6 +87,7 @@ export function ExtraHoursPaymentForm({ request, money }) {
         </button></div>
       </form>
     </>}
+    {details?.payment?.status === 'succeeded' && <ExtraHoursDocument requestId={request._id} />}
     <ConfirmDialog {...dialogProps} />
     {busy && <p role="status">Checking payment…</p>}
   </section>;

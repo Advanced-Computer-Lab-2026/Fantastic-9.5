@@ -21,8 +21,8 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
   return <div className="page"><Navbar /><main className="page-main">
     <BackLink href="#home" />
     <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
-      title={<>Extra-hours <span className="coral-text">payment choice</span></>}
-      subtitle="Review an approved request and choose when to pay."
+      title={<>Extra-hours <span className="coral-text">settlement</span></>}
+      subtitle="Review approved requests, choose when to pay, and download settlement documents."
       actions={<button type="button" className="btn-ghost" disabled={loading || saving} onClick={reload}>Reload requests</button>} />
     {loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">
       <p className="alert-error" role="alert">{error}</p><button type="button" className="btn-primary" onClick={reload}>Try again</button>

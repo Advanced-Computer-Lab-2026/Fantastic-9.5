@@ -23,6 +23,7 @@ export const cancelExtraHoursCheckoutApi = (id, expectedAttempt, signal) => requ
   method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedAttempt }),
 });
 export const getExtraHoursInstallmentApi = (id, signal) => request(`/${id}/installment`, { signal });
+export const getExtraHoursDocumentApi = (id, signal) => request(`/${id}/document`, { signal });
 export const confirmExtraHoursInstallmentApi = (id, expectedVersion, expectedDueDate, signal) => request(`/${id}/installment`, {
   method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedVersion, expectedDueDate }),
 });

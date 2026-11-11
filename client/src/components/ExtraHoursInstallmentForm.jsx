@@ -2,6 +2,7 @@ import { useConfirm } from '../hooks/useConfirm.js';
 import { useExtraHoursInstallment } from '../hooks/useExtraHoursInstallment.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
+import { ExtraHoursDocument } from './ExtraHoursDocument.jsx';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 const dateLabel = (date) => dateFormat.format(new Date(`${date}T00:00:00Z`));
@@ -32,8 +33,7 @@ export function ExtraHoursInstallmentForm({ request, money }) {
       {details.activated
         ? <p className="alert-success" role="status">Deferred to next installment. Your extra hours are active and the approved courses are in your draft.</p>
         : <p role="status">The installment charge is outstanding. The extra hours are not active.</p>}
-      <p>Amount due: <strong>{money(details.charge.amount)}</strong> on <time dateTime={details.charge.installment.dueDate}>
-        {dateLabel(details.charge.installment.dueDate)}</time>.</p>
+      <ExtraHoursDocument requestId={request._id} />
     </>}
     {details?.charge?.status === 'cancelled' && <p role="status">This installment charge was cancelled.</p>}
     {details && !details.charge && !details.canReview && <p>This request is no longer available for installment confirmation.</p>}
