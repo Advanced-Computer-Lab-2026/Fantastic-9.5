@@ -31,6 +31,7 @@ const STUDENT_LINKS = {
     { page: 'schedule', label: 'My schedule' },
     { page: 'preferences', label: 'Preferences' },
     { page: 'wallet', label: 'Wallet' },
+    { page: 'extraHours', label: 'Extra hours' },
     { page: 'academicHistory', label: 'Academic history' },
   ],
 };

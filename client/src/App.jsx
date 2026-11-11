@@ -11,6 +11,7 @@ import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectory
 import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
+import { ExtraHoursPage } from './pages/ExtraHoursPage.jsx';
 import { StudentSchedulePage } from './pages/StudentSchedulePage.jsx';
 import { SwapGroupsPage } from './pages/SwapGroupsPage.jsx';
 import { TermsPage } from './pages/TermsPage.jsx';
@@ -69,6 +70,9 @@ function AppRoutes() {
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
     return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'extraHours') {
+    return <ExtraHoursPage key={user.id} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
     return <SchedulingPreferencesPage key={user.id} onBack={() => setPage('dashboard')} />;

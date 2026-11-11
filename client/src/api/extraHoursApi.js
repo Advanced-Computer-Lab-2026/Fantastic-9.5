@@ -1,0 +1,13 @@
+async function request(path, options = {}) {
+  const response = await fetch(`/api/extra-hours${path}`, { credentials: 'include', ...options });
+  let json;
+  try { json = await response.json(); }
+  catch { throw new Error('The server returned an invalid response. Please try again.'); }
+  if (!response.ok || !json.ok) throw new Error(json.error?.message || 'Could not load extra-hours requests. Please try again.');
+  return json.data;
+}
+
+export const getMyExtraHoursApi = (signal) => request('/me', { signal });
+export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion, signal) => request(`/${id}/settlement-choice`, {
+  method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
+});
