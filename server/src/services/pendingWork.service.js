@@ -6,7 +6,7 @@ import { SwapRequest } from '../models/SwapRequest.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
-import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
+import { findCurrentTerm, deriveStatus } from './scheduleWorkflow.service.js';
 import { PENDING_WORK_GROUPINGS } from '../constants/academicRules.js';
 import { BadRequestError } from '../utils/errors.js';
 
@@ -39,20 +39,6 @@ function awaitingAction({ slotChanges = [], removals = [], extraHours = [] }) {
     .map((item) => ({ ...item, label: REQUEST_LABELS[item.type] }));
 }
 
-function deriveStatus(profile, schedule, { swap, pending, paymentChoice }) {
-  const workflow = getWorkflow(profile, schedule);
-  if (profile.studentType === 'normal') {
-    if (swap?.status === 'open') return { workflowStatus: 'Swap Request Open', blockingStep: 'Matching swap partner' };
-    if (swap?.status === 'completed') return { workflowStatus: 'Swap Completed', blockingStep: 'No blocking step' };
-    return workflow;
-  }
-  const slot = pending.find((p) => p.type === 'slotChange');
-  if (slot) return { workflowStatus: 'Change Request Pending', blockingStep: 'Slot-change decision' };
-  const other = pending[0];
-  if (other) return { workflowStatus: 'Pending Approval', blockingStep: `${other.label} decision` };
-  if (paymentChoice) return { workflowStatus: 'Awaiting Payment Choice', blockingStep: 'Student payment choice' };
-  return workflow;
-}
 
 function addTo(groups, key, label, row) {
   if (!groups.has(key)) groups.set(key, { key, label, students: [] });

@@ -1,3 +1,5 @@
+import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
+import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
@@ -78,6 +80,7 @@ export function StudentDetailsPanel({
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
   const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
+  const canManage = canOpenAcademicHistory && (user.role === 'coordinator' || student.assignedAdvisor?.id === user.id);
   const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory)
     && (item.id !== 'activity' || canViewActivity)
     && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
@@ -128,9 +131,6 @@ export function StudentDetailsPanel({
             <DetailItem label="Study group">
               {student.studyGroup ?? "Not assigned"}
             </DetailItem>
-            <DetailItem label="Advising reason">
-              {student.advisingReason}
-            </DetailItem>
             <DetailItem label="Assigned advisor">
               {student.assignedAdvisor?.fullName}
             </DetailItem>
@@ -158,12 +158,14 @@ export function StudentDetailsPanel({
                 ? `${student.currentTerm.season} ${student.currentTerm.academicYear}`
                 : "No academic term configured"}
             </DetailItem>
+            {student.studentType !== 'advising' && <>
             <DetailItem label="Workflow status">
               {student.workflowStatus}
             </DetailItem>
             <DetailItem label="Blocking step">
               {student.blockingStep}
             </DetailItem>
+            </>}
             <DetailItem label="Last update">
               {formatDate(student.lastUpdatedAt)}
             </DetailItem>
@@ -265,6 +267,8 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
+      {['profile', 'schedule'].includes(tab) && student.studentType === 'advising' && <AdvisingInformation key={student.userId} student={student.userId} canEdit={canManage && tab === 'profile'} />}
+      {tab === 'planning' && canManage && <SlotRequestReview key={student.userId} student={student.userId} />}
       {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">
           <div>

@@ -1,3 +1,4 @@
+import { SlotChangeForm } from '../components/SlotChangeForm.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
@@ -62,6 +63,7 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
             {student.studentType === 'normal' && <SummaryItem label="Study group">{student.studyGroup ?? 'Not assigned'}</SummaryItem>}
             <SummaryItem label="Term">{data.term ? `${capitalize(data.term.season)} ${data.term.academicYear}` : 'No term configured'}</SummaryItem>
             <SummaryItem label="Status"><span className={`badge ${statusBadge[data.workflowStatus] ?? 'badge-cloud'}`}>{data.workflowStatus}</span></SummaryItem>
+            {schedule?.bachelorProjectSeason && <SummaryItem label="Bachelor project">{capitalize(schedule.bachelorProjectSeason)}</SummaryItem>}
             {schedule && <SummaryItem label="Days off">{dayList(schedule.daysOff)}</SummaryItem>}
           </div>
         </section>
@@ -70,6 +72,7 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
           <h2>No schedule to show</h2>
           <p className="template-empty">{data.message}</p>
         </section> : <>
+          {own && student.studentType === 'advising' && schedule.readyForReviewAt && !schedule.processedAt && data.slotChangesOpen && <SlotChangeForm courses={schedule.courses} />}
           <SectionTabs label="Schedule sections" tabs={TABS} active={tab} onChange={setTab} />
           {data.canExport && <ScheduleExportActions student={student} term={data.term} schedule={schedule} />}
           {own && !data.canExport && <p className="schedule-note no-print" role="status">

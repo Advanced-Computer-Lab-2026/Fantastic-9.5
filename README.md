@@ -237,3 +237,17 @@ On the **Open swap requests** tab, a normal student completes an eligible reques
 - The exchange reuses the #30 seat pattern: both students first release the slots they are leaving, then claim the slots they are taking with `assignedCount < capacity` guards, so even fully booked slots can be exchanged. Both `Schedule` documents swap their entries with version-filtered updates and both `StudentProfile.studyGroup` values are exchanged; registered subjects never change.
 - The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
 - The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).
+
+## Advising information, bachelor projects, and slot changes (#59, #60, #40, #47, #48)
+
+In the staff student directory, select an advising student and open **Profile** for the allowance, workflow status and bachelor-project eligibility. The assigned advisor or a coordinator can choose Winter or Spring on an editable draft. Courses accompanying a project require an approved, activated extra-hours request for that student, term and course; ordinary draft edits enforce the same limits. Settlement itself belongs to the financial workflow.
+
+An advising student uses **My schedule → Request a slot change** on a complete schedule ready for review before the advising deadline. The assigned advisor or a coordinator opens the student's **Planning** section to compare slots, seats and timetable conflicts and record a decision. Approval moves seats and updates the schedule and request together. Rejection changes only the request.
+
+## Student event notifications (#117)
+
+The server starts a MongoDB change-stream consumer after connecting. It needs a replica set or sharded cluster (such as Atlas), permission to watch the application database, and write access to the notification and checkpoint collections. It starts with new events, persists its resume position in `notificationWorkerCheckpoints`, and deduplicates deliveries per recipient. It does not backfill historical records. If the resume token ages out of the oplog during extended downtime, investigate missed events before resetting the checkpoint.
+
+Notifications follow committed swap, advising-review, slot decision, process/reopen activity, extra-hours, payment, deferred-charge, refund, graduation-plan and exit-exam records. They do not create or approve those records. The graduation-plan decision producer (#113) must persist its documented coordinator decision before it can generate a notification. Open swaps use the same anonymous eligibility rules as the swap page.
+
+Run the focused tests from `server/`: `node --test tests/advisingWork.test.js`.
