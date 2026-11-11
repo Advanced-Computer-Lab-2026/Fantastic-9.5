@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import mongoose from 'mongoose';
 import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { CourseOffering } from '../../src/models/CourseOffering.js';
@@ -44,7 +45,8 @@ export function extraHoursPaymentFixture(t) {
   const oldCourse = '300000000000000000000004';
   const amount = 160000;
   const s = {
-    role: 'student', failScheduleWrite: false, failDeferredChargeWrite: false, returnUnknown: false, calls: [], checkouts: new Map(),
+    role: 'student', failScheduleWrite: false, failDeferredChargeWrite: false, returnUnknown: false,
+    expireResponseLost: false, beforeExpire: null, calls: [], checkouts: new Map(),
     db: {
       profiles: [{ user: ids.user, studentType: 'advising', major: 'CS', currentSemester: 5, academicStanding: 'good' }],
       terms: [{ _id: ids.term, season: 'winter' }],
@@ -62,12 +64,13 @@ export function extraHoursPaymentFixture(t) {
     },
   };
   let session;
+  const transactionContext = new AsyncLocalStorage();
   let tail = Promise.resolve();
   t.mock.method(mongoose.connection, 'transaction', (run) => {
     const transaction = tail.then(async () => {
       session = {};
       const snapshot = copy(s.db);
-      try { return await run(session); } catch (error) { s.db = snapshot; throw error; }
+      try { return await transactionContext.run(session, () => run(session)); } catch (error) { s.db = snapshot; throw error; }
       finally { session = null; }
     });
     tail = transaction.catch(() => {});
@@ -118,8 +121,17 @@ export function extraHoursPaymentFixture(t) {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const endpoint = new URL(url);
     if (endpoint.origin !== 'https://api.stripe.com') return nativeFetch(url, options);
-    assert.equal(session, null, 'provider call must be outside the database transaction');
+    assert.equal(transactionContext.getStore(), undefined, 'provider call must be outside the database transaction');
     s.calls.push({ url, options });
+    if (endpoint.pathname.endsWith('/expire')) {
+      const checkout = s.checkouts.get(endpoint.pathname.split('/').at(-2));
+      s.beforeExpire?.(checkout);
+      if (options.method !== 'POST' || checkout?.status !== 'open') return Response.json({}, { status: 400 });
+      checkout.status = 'expired';
+      if (checkout.payment_intent) checkout.payment_intent = { status: 'canceled', amount_received: 0 };
+      if (s.expireResponseLost) throw new Error('Simulated network loss after expiration');
+      return Response.json(checkout);
+    }
     if (options.method === 'POST') {
       const attempt = options.body.get('client_reference_id');
       const id = `cs_test_${attempt}`;

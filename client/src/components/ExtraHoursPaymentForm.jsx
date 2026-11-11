@@ -7,9 +7,10 @@ import { LoadingState } from './LoadingState.jsx';
 export function ExtraHoursPaymentForm({ request, money }) {
   const [method, setMethod] = useState('');
   const { confirm, dialogProps } = useConfirm();
-  const { details, loading, busy, error, reload, submit } = useExtraHoursPayment(request._id);
+  const { details, loading, busy, error, reload, submit, retry, cancel } = useExtraHoursPayment(request._id);
   const amount = money(details?.amount ?? request.totalAmount);
-  const stale = details?.canStart && (details.version !== request.version || details.amount !== request.totalAmount);
+  const stale = (details?.canStart && details.version !== request.version)
+    || ((details?.canStart || details?.canRetry) && details.amount !== request.totalAmount);
   const walletReady = details?.balance >= details?.amount;
   const methodReady = method === 'wallet' ? walletReady : method === 'gateway' && details?.gatewayAvailable;
   async function pay(event) {
@@ -21,6 +22,14 @@ export function ExtraHoursPaymentForm({ request, money }) {
       confirmLabel: 'Pay from wallet', cancelLabel: 'Keep reviewing',
     })) return;
     await submit(method);
+  }
+  async function cancelCheckout() {
+    if (busy || !details?.canCancel) return;
+    if (await confirm({
+      title: 'Cancel this sandbox checkout?',
+      message: 'This closes the current checkout. Once Stripe confirms it is closed, you can start a fresh attempt.',
+      confirmLabel: 'Cancel checkout', cancelLabel: 'Keep checkout open',
+    })) await cancel();
   }
 
   if (loading) return <LoadingState label="Loading payment options…" />;
@@ -37,15 +46,19 @@ export function ExtraHoursPaymentForm({ request, money }) {
       Payment received. {details.activationIssue ?? 'The extra hours have not been activated. Contact your Advisor if this persists.'}
     </p>}
     {details?.payment?.status === 'pending' && <p role="status">
-      Sandbox checkout is pending. Continue to checkout or check the status if you already completed it.
+      Sandbox checkout is pending. {details.canResume
+        ? 'Continue in Stripe, or cancel this checkout to start a fresh attempt.'
+        : 'Check the status if you already completed it.'}
     </p>}
     {['cancelled', 'failed'].includes(details?.payment?.status) && <p role="status">
       Sandbox checkout {details.payment.status}. No extra hours were activated.
     </p>}
     {details && !details.payment && !details.canStart && !details.activated && <p>This request is no longer available for payment.</p>}
-    {(details?.canResume || details?.canCheck) && <div className="form-actions">
+    {(details?.canResume || details?.canCheck || details?.canCancel || (details?.canRetry && !stale)) && <div className="form-actions">
       {details.canResume && <button className="btn-primary" type="button" disabled={busy} onClick={() => submit('gateway')}>Continue to Stripe sandbox</button>}
+      {details.canRetry && !stale && <button className="btn-primary" type="button" disabled={busy} onClick={retry}>Retry {amount} in Stripe sandbox</button>}
       {details.canCheck && <button className="btn-ghost" type="button" disabled={busy} onClick={() => submit()}>Check payment status</button>}
+      {details.canCancel && <button className="btn-ghost" type="button" disabled={busy} onClick={cancelCheckout}>Cancel sandbox checkout</button>}
     </div>}
     {stale && <p role="status">The approved request changed. Use Reload requests to review its latest courses and cost.</p>}
     {details?.canStart && !stale && <>
@@ -72,8 +85,8 @@ export function ExtraHoursPaymentForm({ request, money }) {
           {method === 'gateway' ? 'Continue to Stripe sandbox' : 'Review wallet payment'}
         </button></div>
       </form>
-      <ConfirmDialog {...dialogProps} />
     </>}
+    <ConfirmDialog {...dialogProps} />
     {busy && <p role="status">Checking payment…</p>}
   </section>;
 }

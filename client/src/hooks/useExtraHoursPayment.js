@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { checkExtraHoursPaymentApi, getExtraHoursPaymentApi, startExtraHoursPaymentApi } from '../api/extraHoursApi.js';
+import { cancelExtraHoursCheckoutApi, checkExtraHoursPaymentApi, getExtraHoursPaymentApi,
+  retryExtraHoursPaymentApi, startExtraHoursPaymentApi } from '../api/extraHoursApi.js';
 
 export function useExtraHoursPayment(id) {
   const [details, setDetails] = useState(null);
@@ -23,15 +24,13 @@ export function useExtraHoursPayment(id) {
     setError(''); setLoading(true); setRefreshKey((key) => key + 1);
   }
 
-  async function submit(method) {
+  async function act(action) {
     if (pending.current || loading || !details) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true); setError('');
     try {
-      const result = method
-        ? await startExtraHoursPaymentApi(id, method, details.version, controller.signal)
-        : await checkExtraHoursPaymentApi(id, controller.signal);
+      const result = await action(details, controller.signal);
       if (controller.signal.aborted) return;
       if (result.checkoutUrl) {
         window.location.assign(result.checkoutUrl);
@@ -52,5 +51,9 @@ export function useExtraHoursPayment(id) {
     }
   }
 
-  return { details, loading, busy, error, reload, submit };
+  const submit = (method) => act((current, signal) => method
+    ? startExtraHoursPaymentApi(id, method, current.version, signal) : checkExtraHoursPaymentApi(id, signal));
+  const retry = () => act((current, signal) => retryExtraHoursPaymentApi(id, current.version, current.payment.attempt, signal));
+  const cancel = () => act((current, signal) => cancelExtraHoursCheckoutApi(id, current.payment.attempt, signal));
+  return { details, loading, busy, error, reload, submit, retry, cancel };
 }

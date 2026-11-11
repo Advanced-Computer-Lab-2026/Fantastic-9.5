@@ -56,9 +56,29 @@ export async function createSandboxCheckout(payment) {
 
 export async function getSandboxCheckout(id) {
   if (!sessionId.test(id ?? '')) throw new BadRequestError('Invalid sandbox checkout reference.');
-  const checkout = await stripeRequest(requireSettings(), `/${id}`);
+  const expand = new URLSearchParams({ 'expand[]': 'payment_intent' });
+  const checkout = await stripeRequest(requireSettings(), `/${id}?${expand}`);
   if (checkout?.id !== id) throw new AppError('The sandbox checkout reference could not be verified.', 502);
   return checkout;
+}
+
+export async function expireSandboxCheckout(id) {
+  if (!sessionId.test(id ?? '')) throw new BadRequestError('Invalid sandbox checkout reference.');
+  return stripeRequest(requireSettings(), `/${id}/expire`, new URLSearchParams({ 'expand[]': 'payment_intent' }));
+}
+
+export function sandboxPaymentInFlight(checkout) {
+  const intent = checkout.payment_intent;
+  return checkout.payment_status !== 'unpaid' || typeof intent === 'string'
+    || intent?.amount_received > 0 || ['processing', 'requires_capture', 'succeeded'].includes(intent?.status);
+}
+
+export function sandboxAttemptStatus(checkout, hadDecline = false) {
+  if (checkout.status === 'complete' && checkout.payment_status === 'paid') return 'succeeded';
+  if (sandboxPaymentInFlight(checkout)) return 'pending';
+  if (checkout.status === 'expired') return hadDecline || checkout.payment_intent?.last_payment_error ? 'failed' : 'cancelled';
+  if (checkout.status === 'complete' && checkout.payment_intent?.status === 'canceled') return 'failed';
+  return 'pending';
 }
 
 export function checkSandboxCheckout(checkout, payment) {

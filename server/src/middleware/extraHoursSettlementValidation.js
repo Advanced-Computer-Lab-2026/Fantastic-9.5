@@ -45,6 +45,29 @@ export function validatePaymentCheck(req, res, next) {
   next();
 }
 
+function validGatewayAttempt(body, keys) {
+  return body && typeof body === 'object' && !Array.isArray(body)
+    && Object.keys(body).every((key) => keys.includes(key))
+    && Number.isSafeInteger(body.expectedAttempt) && body.expectedAttempt > 0;
+}
+
+export function validateGatewayRetry(req, res, next) {
+  const body = req.body;
+  if (!validGatewayAttempt(body, ['expectedAttempt', 'expectedVersion']) || body.expectedAttempt >= Number.MAX_SAFE_INTEGER
+    || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) {
+    throw new BadRequestError('Reload payment options before retrying the last sandbox attempt.');
+  }
+  req.body = { expectedAttempt: body.expectedAttempt, expectedVersion: body.expectedVersion };
+  next();
+}
+
+export function validateGatewayCancellation(req, res, next) {
+  const body = req.body;
+  if (!validGatewayAttempt(body, ['expectedAttempt'])) throw new BadRequestError('Reload payment options before cancelling the sandbox checkout.');
+  req.body = { expectedAttempt: body.expectedAttempt };
+  next();
+}
+
 export function validateInstallmentConfirmation(req, res, next) {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)
