@@ -83,7 +83,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 `student` (`User` ref), `term` (`AcademicTerm` ref), `action`, `scheduleVersion`, `performedBy` (`User` ref), `performedByRole`, `reopenReason`, `createdAt`.
 - Append-only history of staff actions on an advising schedule. `action` is `processed | reopened` (`SCHEDULE_ACTIVITY_ACTIONS`). Never update or delete entries.
 - Written only by `recordScheduleActivity` (`scheduleActivity.service.js`), which the processing (#81) and reopening (#82) services must call inside their own transaction, passing `req.user` as the actor. Clients never create entries.
-- `scheduleVersion` is the number of times the student's schedule has been processed in the term: a `processed` entry is version N, a `reopened` entry names the version N it reopened. Reopening with no earlier processing is rejected.
+- `scheduleVersion` is the number of known processings of the student's schedule in the term: a `processed` entry is version N, a `reopened` entry names the version N it reopened. Reopening without a processed schedule is rejected. A processed schedule that predates activity logging may reopen as version 1 using its `processedAt` as evidence, without inventing a historical activity entry. Subsequent processing increments the latest recorded version.
 - `performedByRole` snapshots the staff role. `reopenReason` is required when `action` is `reopened`.
 - Indexes on `(student, createdAt)` and `createdAt` serve the per-student and global history (newest first, paged).
 
@@ -96,6 +96,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 
 ### `MandatoryCourseRemovalRequest` (Sprint 2, #64–#69)
 `student`, `course`, `term`, `requestedBy`, `reasonCategory` (`incorrectDesignation | deferral`), `reason`, `decision` (`approved | rejected`, null = pending), `decisionNote`, `decidedBy`, `decidedAt`.
+- Optional #64/#69 additions: `reasonType` (`makeup1 | makeup2 | completedHours | restrictedPair`, default null for older requests), `conflictingCourse` (`Course` ref, default null), `restrictedPairVerifiedBy` (`User` ref, default null, recorded only on a verified restricted-pair approval). Services require response notes for both approval and rejection without tightening the shared model's legacy validation. See [the integration handoff](MANDATORY_COURSE_REMOVAL_HANDOFF.md).
 - A decision needs `decidedBy` and `decidedAt`; rejection needs `decisionNote`.
 - Partial unique on `(student, course)` while undecided.
 - The mandatory list stays derived from `CourseRecord` (#61); an approved request removes the course from it.
@@ -128,6 +129,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 
 ### `Notification` (Sprint 2 extension, #117, #119–#121)
 New optional `dedupeKey`: a partial unique index on `(recipient, dedupeKey)` (only when set) makes reminders and event notifications idempotent. `related.kind` values used by Sprint 2: `swapRequest`, `slotChangeRequest`, `mandatoryCourseRemovalRequest`, `extraHoursRequest`, `extraHoursPayment`, `deferredCharge`, `extraHoursReversal`, `graduationPlan`, `exitExamRequest`, `schedule`.
+- #121 uses existing fields only. `related.kind: 'academicTerm'` links a staff summary to its term. `dedupeKey` is `advisingDeadline:<termId>:<deadlineISO>:<windowHours>h`, scoped by the existing recipient index. Insert-only upserts preserve read state and history. No schedule status or reminder counter is added to a shared model.
 
 ### `GraduationPlan` (Sprint 2, #103–#107)
 `student`, `createdBy`, `terms[{ academicYear, season, courses[] }]`, `exitExamRequest`, `submittedAt`.

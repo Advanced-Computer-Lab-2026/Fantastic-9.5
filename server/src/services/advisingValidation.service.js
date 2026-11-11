@@ -5,6 +5,8 @@
 import { CourseOffering } from '../models/CourseOffering.js';
 import { CourseRecord } from '../models/CourseRecord.js';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
+import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
+import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { SLOT_TYPES } from '../constants/academicRules.js';
 import { ConflictError } from '../utils/errors.js';
 import { requiredSlotTypes } from '../utils/scheduleEntries.js';
@@ -29,12 +31,16 @@ function entryIssues(entry, offering, term, passed) {
     issues.push(blocking('prerequisite', `${code} needs ${names} to be passed first.`, code));
   }
   const required = requiredSlotTypes(offering);
+  if (!required.length) issues.push(blocking('missingSlot', `${code} has no schedulable groups. Ask an Administrator to complete its offering.`, code));
   for (const type of SLOT_TYPES) {
     const slotId = entry[`${type}Slot`];
-    const slot = slotId && offering.slots.find((item) => String(item._id) === String(slotId));
-    if (!required.includes(type)) continue;
+    const slot = slotId && offering.slots.find((item) => String(item._id) === String(slotId) && item.type === type);
+    if (!required.includes(type)) {
+      if (slotId) issues.push(blocking('missingSlot', `${code} does not require the assigned ${type} group. Remove it.`, code));
+      continue;
+    }
     if (!slotId) issues.push(blocking('missingSlot', `${code} has no ${type} group assigned.`, code));
-    else if (!slot) issues.push(blocking('missingSlot', `The assigned ${code} ${type} group no longer exists. Choose another group.`, code));
+    else if (!slot?.sessions?.length) issues.push(blocking('missingSlot', `The assigned ${code} ${type} group is unavailable or has no sessions. Choose another group.`, code));
     else if (slot.assignedCount > slot.capacity) {
       issues.push(blocking('capacity', `${code} ${type} group ${slot.groupNumber} is over capacity (${slot.assignedCount}/${slot.capacity}).`, code));
     }
@@ -67,7 +73,7 @@ export async function collectValidationIssues(profile, term, schedule, session =
     withSession(CourseRecord.find({ student: profile.user, status: 'passed' }).select('course')).lean(),
     mandatoryIds(profile.user, term._id, session),
     withSession(ExtraHoursRequest.find({ student: profile.user, term: term._id, decision: 'approved',
-      activatedAt: { $ne: null }, revokedAt: null }).select('totalHours')).lean(),
+      activatedAt: { $ne: null }, revokedAt: null, cancelledAt: null }).select('totalHours items')).lean(),
   ]);
   const offeringById = new Map(offerings.map((offering) => [String(offering._id), offering]));
   const passed = new Set(records.map((record) => String(record.course)));
@@ -91,7 +97,14 @@ export async function collectValidationIssues(profile, term, schedule, session =
     }
   }
 
-  for (const entry of entries) issues.push(...entryIssues(entry, offeringById.get(String(entry.offering)), term, passed));
+  for (const entry of entries) {
+    const offering = offeringById.get(String(entry.offering));
+    issues.push(...entryIssues(entry, offering, term, passed));
+    if (entry.extraHoursRequest && !extraRequests.some((request) => String(request._id) === String(entry.extraHoursRequest)
+      && request.items?.some((item) => String(item.course) === String(offering?.course?._id)))) {
+      issues.push(blocking('creditHours', `${offering?.course?.code ?? 'A scheduled course'} needs active, settled extra-hours approval.`));
+    }
+  }
   issues.push(...clashIssues(entries, offeringById));
 
   const selectedHours = offerings.reduce((sum, offering) => sum + (offering.course?.creditHours ?? 0), 0);
@@ -110,11 +123,35 @@ export async function getValidationIssues(studentId, actor) {
   const { profile, term, schedule } = await getContext(studentId, actor);
   if (!schedule) throw new ConflictError('Create a draft schedule before checking it for issues.');
   const issues = await collectValidationIssues(profile, term, schedule);
+  const processingBlockers = await collectProcessingBlockers(profile.user, term._id);
   return {
     scheduleVersion: schedule.__v ?? 0,
     checkedAt: new Date(),
     blockingCount: issues.filter((issue) => issue.severity === 'blocking').length,
     warningCount: issues.filter((issue) => issue.severity === 'warning').length,
     issues,
+    processingBlockers,
   };
+}
+
+// #81: review can proceed while a decision is pending, but final processing cannot.
+export async function collectProcessingBlockers(studentId, termId, session = null) {
+  const scope = { student: studentId, term: termId };
+  const pendingSlot = await SlotChangeRequest.exists({ ...scope, status: 'pending' }).session(session);
+  const pendingRemoval = await MandatoryCourseRemovalRequest.exists({ ...scope, decision: null }).session(session);
+  const extras = await ExtraHoursRequest.find({ ...scope, withdrawnAt: null, cancelledAt: null, revokedAt: null,
+    decision: { $in: [null, 'approved'] } }).select('decision settlementOption activatedAt').session(session).lean();
+  const issues = [];
+  if (pendingSlot) issues.push(blocking('slotChange', 'Resolve all Pending slot-change requests before processing.'));
+  if (pendingRemoval) issues.push(blocking('approval', 'A mandatory-course removal request still needs a Coordinator decision.'));
+  if (extras.some((request) => !request.decision)) {
+    issues.push(blocking('approval', 'An extra-hours request still needs a Coordinator decision.'));
+  }
+  if (extras.some((request) => request.decision === 'approved' && !request.settlementOption)) {
+    issues.push(blocking('paymentChoice', 'The student must choose how to settle the approved extra hours.'));
+  }
+  if (extras.some((request) => request.decision === 'approved' && request.settlementOption && !request.activatedAt)) {
+    issues.push(blocking('settlement', 'Complete payment or confirm deferral of the approved extra hours before processing.'));
+  }
+  return issues;
 }

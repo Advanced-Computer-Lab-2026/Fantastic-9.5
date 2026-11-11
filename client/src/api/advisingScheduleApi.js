@@ -1,7 +1,11 @@
 async function request(url, options = {}) {
   const response = await fetch(url, { credentials: 'include', headers: { 'Content-Type': 'application/json' }, ...options });
   const json = await response.json().catch(() => null);
-  if (!response.ok || !json?.ok) throw new Error(json?.error?.message || 'Could not update the advising schedule. Try again.');
+  if (!response.ok || !json?.ok) {
+    const failure = new Error(json?.error?.message || 'Could not update the advising schedule. Try again.');
+    failure.details = json?.error?.details ?? [];
+    throw failure;
+  }
   return json.data;
 }
 
@@ -31,3 +35,13 @@ export const removeCourseSlotApi = (studentId, courseId, slotType, expectedVersi
 });
 // #79 validation issues of the draft.
 export const getDraftValidationApi = (studentId, signal) => request(`${base(studentId)}/validation`, { signal });
+
+export const markReadyForReviewApi = (studentId, expectedVersion) => request(`${base(studentId)}/ready-for-review`, {
+  method: 'POST', body: JSON.stringify({ expectedVersion }),
+});
+export const processAdvisingScheduleApi = (studentId, expectedVersion) => request(`${base(studentId)}/process`, {
+  method: 'POST', body: JSON.stringify({ expectedVersion }),
+});
+export const reopenAdvisingScheduleApi = (studentId, expectedVersion, reason) => request(`${base(studentId)}/reopen`, {
+  method: 'POST', body: JSON.stringify({ expectedVersion, reason }),
+});

@@ -2,6 +2,7 @@ import * as work from '../controllers/advisingWork.controller.js';
 import { Router } from 'express';
 import * as studentController from '../controllers/student.controller.js';
 import * as advisingScheduleController from '../controllers/advisingSchedule.controller.js';
+import * as mandatoryRemovalController from '../controllers/mandatoryRemoval.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 // TODO: student routes (paths + auth/role/validation middleware only)
@@ -24,11 +25,19 @@ router.put('/advising/:userId/schedule-draft/mandatory-courses', requireAuth, re
 router.post('/advising/:userId/schedule-draft/courses/:courseId', requireAuth, requireRole('advisor', 'coordinator'), studentController.addEligibleCourse);
 // #72, #75-#79 draft course removal, lecture/tutorial/lab groups and validation issues.
 const advisingStaff = [requireAuth, requireRole('advisor', 'coordinator')];
+// #64/#69: student-specific access needed for requesting and deciding removals.
+router.get('/advising/:userId/mandatory-course-removals', ...advisingStaff, mandatoryRemovalController.getContext);
+router.post('/advising/:userId/mandatory-course-removals', requireAuth, requireRole('advisor'), mandatoryRemovalController.create);
+router.patch('/advising/:userId/mandatory-course-removals/:requestId', requireAuth, requireRole('coordinator'), mandatoryRemovalController.decide);
 router.delete('/advising/:userId/schedule-draft/courses/:courseId', ...advisingStaff, advisingScheduleController.removeCourse);
 router.get('/advising/:userId/schedule-draft/courses/:courseId/slots', ...advisingStaff, advisingScheduleController.getCourseSlots);
 router.put('/advising/:userId/schedule-draft/courses/:courseId/slots', ...advisingStaff, advisingScheduleController.assignSlots);
 router.delete('/advising/:userId/schedule-draft/courses/:courseId/slots/:slotType', ...advisingStaff, advisingScheduleController.removeSlot);
 router.get('/advising/:userId/schedule-draft/validation', ...advisingStaff, advisingScheduleController.getValidationIssues);
+// #80-#82: validated review, final processing and reopening with a reason.
+router.post('/advising/:userId/schedule-draft/ready-for-review', ...advisingStaff, advisingScheduleController.markReadyForReview);
+router.post('/advising/:userId/schedule-draft/process', ...advisingStaff, advisingScheduleController.processSchedule);
+router.post('/advising/:userId/schedule-draft/reopen', ...advisingStaff, advisingScheduleController.reopenSchedule);
 
 router.get('/', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.listStudents);
 router.get('/:userId/academic-history', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getAcademicHistory);

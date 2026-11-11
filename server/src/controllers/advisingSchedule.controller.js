@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import * as advisingScheduleService from '../services/advisingSchedule.service.js';
 import * as advisingSlotService from '../services/advisingSlot.service.js';
 import * as advisingValidationService from '../services/advisingValidation.service.js';
+import * as advisingLifecycleService from '../services/advisingLifecycle.service.js';
 import { SLOT_TYPES } from '../constants/academicRules.js';
 import { sendSuccess } from '../utils/response.js';
 import { BadRequestError } from '../utils/errors.js';
@@ -70,4 +71,25 @@ export async function removeSlot(req, res) {
 export async function getValidationIssues(req, res) {
   noQuery(req);
   sendSuccess(res, await advisingValidationService.getValidationIssues(studentIdOf(req), req.user));
+}
+
+export async function markReadyForReview(req, res) {
+  noQuery(req);
+  const { expectedVersion } = versionedBody(req, [], 'Include the current schedule version to mark it ready for review.');
+  sendSuccess(res, await advisingLifecycleService.markReadyForReview(studentIdOf(req), expectedVersion, req.user));
+}
+
+export async function processSchedule(req, res) {
+  noQuery(req);
+  const { expectedVersion } = versionedBody(req, [], 'Include the current schedule version to process it.');
+  sendSuccess(res, await advisingLifecycleService.processSchedule(studentIdOf(req), expectedVersion, req.user));
+}
+
+export async function reopenSchedule(req, res) {
+  noQuery(req);
+  const { expectedVersion, reason } = versionedBody(req, ['reason'], 'Include the current schedule version and a reopening reason.');
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) {
+    throw new BadRequestError('Provide a reopening reason of up to 500 characters.');
+  }
+  sendSuccess(res, await advisingLifecycleService.reopenSchedule(studentIdOf(req), expectedVersion, reason.trim(), req.user));
 }

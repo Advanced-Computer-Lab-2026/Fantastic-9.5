@@ -32,6 +32,7 @@ const course1Id = '300000000000000000000001';
 const course2Id = '300000000000000000000002';
 
 function setupFixture(t) {
+  t.mock.method(MandatoryCourseRemovalRequest, 'find', () => query(() => []));
   const state = {
     role: 'advisor',
     active: true,
