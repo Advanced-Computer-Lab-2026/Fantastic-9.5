@@ -1,3 +1,4 @@
+import * as work from '../controllers/advisingWork.controller.js';
 import { Router } from 'express';
 import * as studentController from '../controllers/student.controller.js';
 import * as advisingScheduleController from '../controllers/advisingSchedule.controller.js';
@@ -7,6 +8,12 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 // TODO: student routes (paths + auth/role/validation middleware only)
 // Requirements: #6-#9 list/search/filter/open students (coordinator, admin), #50-#53 list/search/filter/open advising students (advisor), #14 assign or reassign an advisor, #15 view my advisor, #54 academic history, #55-#56 transcript by academic year and PDF, #61 mandatory-course candidates.
 const router = Router();
+router.get('/:userId/advising-info', requireAuth, requireRole('advisor', 'coordinator', 'admin'), work.details);
+router.put('/:userId/bachelor-project', requireAuth, requireRole('advisor', 'coordinator'), work.project);
+router.get('/:userId/slot-requests', requireAuth, requireRole('advisor', 'coordinator'), work.pending);
+router.post('/me/slot-requests', requireAuth, requireRole('student'), work.submit);
+router.get('/slot-requests/:id/alternatives', requireAuth, requireRole('advisor', 'coordinator'), work.compare);
+router.patch('/slot-requests/:id/decision', requireAuth, requireRole('advisor', 'coordinator'), work.decide);
 
 router.get('/advising', requireAuth, requireRole('advisor', 'coordinator'), studentController.listAdvisingStudents);
 router.get('/advising/:userId', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingStudentDetails);

@@ -39,11 +39,30 @@ SMTP_PORT=587
 SMTP_USER=your_smtp_username
 SMTP_PASS=your_smtp_password
 MAIL_FROM="GUC Advising <no-reply@example.com>"
+
+# Optional Stripe sandbox checkout for extra hours (#91)
+STRIPE_TEST_SECRET_KEY=sk_test_your_sandbox_key
+STRIPE_TEST_WEBHOOK_SECRET=whsec_your_sandbox_endpoint_secret
+
+# Official next university installment due date for extra hours (#92), in Cairo
+UNIVERSITY_NEXT_INSTALLMENT_DUE_DATE=YYYY-MM-DD
 ```
 
 `SMTP_HOST` and `MAIL_FROM` are required to send email; `SMTP_PORT` defaults to 587 (port 465 uses implicit TLS, override with `SMTP_SECURE=true|false`), and `SMTP_USER`/`SMTP_PASS` are only needed when the server requires a login. Emails go to each account's own login address, so use real addresses for any account you want to test with. Without these settings, requesting a password reset returns a "not set up" error and probation warnings are only delivered in-app. A free SMTP sandbox such as Mailtrap or a Gmail app password works for development.
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
+
+For extra-hours card testing, configure a [Stripe sandbox webhook](https://docs.stripe.com/webhooks) for `checkout.session.completed` and `checkout.session.expired`, sending to `POST /api/extra-hours/stripe/webhook`. For local testing, forward the events with [Stripe CLI](https://docs.stripe.com/stripe-cli), and use its signing secret in `STRIPE_TEST_WEBHOOK_SECRET`. Use the frontend origin in `CLIENT_URL` for the checkout return. Stripe sandbox checkout stays disabled without both secrets; wallet payment still works. Never use a live key.
+
+To test story 91, open **Extra hours** as an advising student with an approved test request, confirm **Pay now**, then pick **My wallet** or **Stripe sandbox**. Use a test wallet with enough balance or Stripe's [test card details](https://docs.stripe.com/testing). Wallet payment should appear in the wallet history. After successful payment, the approved courses should appear in the student's advising draft, ready for an Advisor to assign class groups. When returning from Stripe, **Check payment status** can recover a delayed webhook. The automated checks run from `server/` with `node --test tests/extraHoursPayment.test.js`, without using Stripe or the shared database.
+
+For story 93, start a Stripe sandbox checkout, leave it unpaid and return to **Extra hours**. An open checkout can be resumed. To start a fresh attempt, choose **Cancel sandbox checkout** and confirm. Once Stripe verifies the checkout is closed and unpaid, choose **Retry … in Stripe sandbox**. A closed checkout with a card decline is marked failed; other expired or cancelled checkouts are marked cancelled. Both can be retried. Each retry preserves the previous attempt, and only a successful payment activates the hours. Run `node --test tests/extraHoursGatewayRetry.test.js` from `server/` to test with isolated database and Stripe fixtures.
+
+For story 92, replace `YYYY-MM-DD` with the university's next installment due date and restart the server. Update the date when the next installment changes; previously confirmed charges keep their original due date. Confirmation is unavailable when the date is missing, invalid, or in the past in Cairo. There is no external billing-system integration.
+
+To test, use a separate approved test request. In **Extra hours**, choose **Next university installment**, then **Review installment charge**. Cancelling the review should leave the request unconfirmed. Confirming should show one outstanding installment charge, activate the hours and add the approved courses to the advising draft. Reload and check that the charge remains and the wallet balance and history are unchanged. The isolated automated check is `node --test tests/extraHoursInstallment.test.js` from `server/`.
+
+For story 94, open the same request after a successful wallet or Stripe sandbox payment, or after confirming deferral. Check the **Payment receipt** or **Deferred-payment confirmation** on the page, then open the file from **Download PDF**. The receipt should show the payment method and transaction reference. The confirmation should show the related installment, amount due, and confirmation date. Pending, failed, and cancelled payments do not produce receipts. Run `node --test tests/extraHoursDocument.test.js` from `server/` for the isolated settlement flow across stories 90–94.
 
 Start the server:
 
@@ -250,3 +269,17 @@ Advisors and Coordinators open an advising student in the **Student directory �
 The three staff-only endpoints are `POST /api/students/advising/:userId/schedule-draft/ready-for-review`, `/process` and `/reopen`. Each requires `{ expectedVersion }`; reopening also requires `{ reason }`. Stale or conflicting actions return 409. Validation responses include `processingBlockers`. The student schedule response exposes `canRequestSlotChange` only for a visible Ready schedule before the advising deadline. Submission/decision workflows for slot changes, removals and payments remain separate requirements; these stories only check their existing records and expose eligibility.
 
 Run `cd server` → `node --test tests/advisingLifecycle.test.js tests/scheduleView.test.js` for isolated API, transition, validation, concurrency, rollback and student-visibility coverage. These tests never connect to the shared database. Run `npm run lint` and `npm run build` in `client/` for frontend checks.
+
+## Advising information, bachelor projects, and slot changes (#59, #60, #40, #47, #48)
+
+In the staff student directory, select an advising student and open **Profile** for the allowance, workflow status and bachelor-project eligibility. The assigned advisor or a coordinator can choose Winter or Spring on an editable draft. Courses accompanying a project require an approved, activated extra-hours request for that student, term and course; ordinary draft edits enforce the same limits. Settlement itself belongs to the financial workflow.
+
+An advising student uses **My schedule → Request a slot change** on a complete schedule ready for review before the advising deadline. The assigned advisor or a coordinator opens the student's **Planning** section to compare slots, seats and timetable conflicts and record a decision. Approval moves seats and updates the schedule and request together. Rejection changes only the request.
+
+## Student event notifications (#117)
+
+The server starts a MongoDB change-stream consumer after connecting. It needs a replica set or sharded cluster (such as Atlas), permission to watch the application database, and write access to the notification and checkpoint collections. It starts with new events, persists its resume position in `notificationWorkerCheckpoints`, and deduplicates deliveries per recipient. It does not backfill historical records. If the resume token ages out of the oplog during extended downtime, investigate missed events before resetting the checkpoint.
+
+Notifications follow committed swap, advising-review, slot decision, process/reopen activity, extra-hours, payment, deferred-charge, refund, graduation-plan and exit-exam records. They do not create or approve those records. The graduation-plan decision producer (#113) must persist its documented coordinator decision before it can generate a notification. Open swaps use the same anonymous eligibility rules as the swap page.
+
+Run the focused tests from `server/`: `node --test tests/advisingWork.test.js`.

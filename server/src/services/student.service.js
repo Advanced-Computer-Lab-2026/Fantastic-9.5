@@ -316,6 +316,7 @@ export async function getMandatoryCourses(userId) {
 	}
 
 	// A course is mandatory if it has any failed/unattended record and no passed record.
+	// An approved removal applies only in the selected term.
 	const mandatoryCourses = [];
 	for (const { course, records: courseRecords } of byCourse.values()) {
 		const hasPassed = courseRecords.some((r) => r.status === 'passed');

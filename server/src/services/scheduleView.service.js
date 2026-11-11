@@ -36,7 +36,7 @@ export async function resolveScheduleEntries(entries = [], byId = null) {
     for (const type of requiredSlotTypes(offering)) {
       const slot = offering.slots.find((item) => String(item._id) === String(entry[`${type}Slot`]) && item.type === type);
       if (!slot) { complete = false; continue; }
-      groups.push({ type, groupNumber: slot.groupNumber, sessions: slot.sessions });
+      groups.push({ id: String(slot._id), type, groupNumber: slot.groupNumber, sessions: slot.sessions });
     }
     const { course } = offering;
     courses.push({ offering: String(offering._id), code: course.code, name: course.name,
@@ -99,6 +99,7 @@ export async function getStudentSchedule(studentUserId, actor) {
     // A hidden draft reports "Not Started" to its student so its existence does not leak.
     workflowStatus: getWorkflow(profile, available ? schedule : null).workflowStatus,
     available,
+    slotChangesOpen: Boolean(available && profile.studentType === "advising" && schedule.readyForReviewAt && !schedule.processedAt && new Date(term.advisingDeadline) > new Date()),
     // #49: students may download or print only their own processed schedule.
     canExport: available && actor.role === 'student' && Boolean(schedule.processedAt),
     canRequestSlotChange: available && actor.role === 'student' && profile.studentType === 'advising'
@@ -106,7 +107,7 @@ export async function getStudentSchedule(studentUserId, actor) {
       && new Date() < new Date(term.advisingDeadline),
     message: available ? '' : unavailableMessage(actor, profile, term),
     schedule: available ? { id: String(schedule._id), readyForReviewAt: schedule.readyForReviewAt,
-      processedAt: schedule.processedAt, updatedAt: schedule.updatedAt, ...resolved } : null,
+      bachelorProjectSeason: schedule.bachelorProject?.season ?? null, processedAt: schedule.processedAt, updatedAt: schedule.updatedAt, ...resolved } : null,
     weekDays: WEEK_DAYS,
   };
 }

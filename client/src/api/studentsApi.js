@@ -55,3 +55,7 @@ export function setStudentAccountStatusApi(userId, isActive) {
     body: JSON.stringify({ isActive }),
   });
 }
+
+export function advisingWorkApi(path, method = 'GET', body, signal) {
+  return request('/api/students/' + path, { method, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+}

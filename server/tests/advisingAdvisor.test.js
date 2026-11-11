@@ -182,6 +182,7 @@ function setupFixture(t) {
   }));
 
   t.mock.method(AdvisorAssignment, 'find', () => query(() => []));
+  t.mock.method(MandatoryCourseRemovalRequest, 'find', () => query(() => state.approvedRemovals ?? []));
 
   t.mock.method(SchedulingPreference, 'findOne', (filter) => query(() => {
     return state.preferences.find((p) => String(p.student) === String(filter.student) && String(p.term) === String(filter.term)) ?? null;
@@ -321,6 +322,14 @@ test('Advisor advising student features (#50, #51, #52, #53, #58, #61)', async (
     assert.equal(r.data.mandatoryCourses[0].code, 'CSEN 102');
     assert.equal(r.data.mandatoryCourses[0].records.length, 1);
     assert.equal(r.data.mandatoryCourses[0].records[0].status, 'failed');
+  });
+
+  await t.test('#61 excludes courses with an approved removal', async (t) => {
+    const state = setupFixture(t);
+    state.approvedRemovals = [{ course: course1Id }];
+    const r = await request(`/api/students/advising/${advisingStudentId}/mandatory-courses`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data.mandatoryCourses, []);
   });
 
   await t.test('#58 advisor/coordinator view student preferences in priority order', async (t) => {
