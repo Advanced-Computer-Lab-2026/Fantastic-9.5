@@ -46,6 +46,7 @@ export function StudentDetailsPanel({
   onViewSchedule,
   onAdvisorAssigned,
   onRefresh,
+  onScheduleChanged,
 }) {
   const { user } = useAuth();
   // In-page section; resets to Profile when a different student is opened (the panel remounts).
@@ -199,7 +200,7 @@ export function StudentDetailsPanel({
           <h3>Schedule processing and reopening history</h3>
           <ScheduleActivityTable key={student.userId} studentId={student.userId} />
         </section>}
-      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} />}
+      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} onChanged={onScheduleChanged} />}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
         {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">

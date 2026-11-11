@@ -113,6 +113,7 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
             onAssignGroup={() => onAssignGroup(selectedUserId)}
             onViewSchedule={() => onViewSchedule(selectedUserId)}
             onRefresh={refreshDetails}
+            onScheduleChanged={() => { refreshDetails({ background: true }); refresh(); }}
             onAdvisorAssigned={(result) => {
               setNotice(`${result.assignedAdvisor.fullName} is now assigned to ${selectedStudent.fullName}. The student’s records and advisor history have been kept.`);
               refreshDetails();

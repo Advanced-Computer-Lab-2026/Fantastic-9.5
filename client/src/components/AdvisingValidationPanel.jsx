@@ -1,5 +1,4 @@
 import { LoadingState } from './LoadingState.jsx';
-import { useDraftValidation } from '../hooks/useDraftValidation.js';
 
 const issueLabels = {
   emptyDraft: 'Empty draft',
@@ -13,8 +12,7 @@ const issueLabels = {
 };
 
 // #79 Every validation issue in the draft, re-checked after each saved edit.
-export function AdvisingValidationPanel({ studentId, version }) {
-  const validation = useDraftValidation(studentId, version);
+export function AdvisingValidationPanel({ validation }) {
   const data = validation.data;
   return <section className="student-detail-list advising-validation" aria-live="polite">
     <div className="advising-draft-course-head">
@@ -23,13 +21,13 @@ export function AdvisingValidationPanel({ studentId, version }) {
         {validation.loading ? 'Checking…' : 'Check again'}
       </button>
     </div>
-    {validation.loading && !data ? <LoadingState label="Checking the draft…" />
+    {validation.loading || !data && !validation.error ? <LoadingState label="Checking the schedule…" />
       : validation.error ? <p className="alert-error" role="alert">{validation.error}</p>
-        : !data.issues.length ? <p className="alert-success" role="status">No issues found. The draft is valid.</p>
+        : !data.issues.length ? <p className="alert-success" role="status">All required courses and groups are assigned. No validation issues found.</p>
           : <>
             <p className={data.blockingCount ? 'alert-error' : 'alert-success'} role="status">
               {data.blockingCount
-                ? `${data.blockingCount} blocking issue${data.blockingCount === 1 ? '' : 's'} must be fixed before processing.`
+                ? `${data.blockingCount} blocking issue${data.blockingCount === 1 ? '' : 's'} must be fixed before review or processing.`
                 : 'No blocking issues.'}
               {data.warningCount ? ` ${data.warningCount} warning${data.warningCount === 1 ? '' : 's'} to review.` : ''}
             </p>

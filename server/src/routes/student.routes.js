@@ -22,6 +22,10 @@ router.get('/advising/:userId/schedule-draft/courses/:courseId/slots', ...advisi
 router.put('/advising/:userId/schedule-draft/courses/:courseId/slots', ...advisingStaff, advisingScheduleController.assignSlots);
 router.delete('/advising/:userId/schedule-draft/courses/:courseId/slots/:slotType', ...advisingStaff, advisingScheduleController.removeSlot);
 router.get('/advising/:userId/schedule-draft/validation', ...advisingStaff, advisingScheduleController.getValidationIssues);
+// #80-#82: validated review, final processing and reopening with a reason.
+router.post('/advising/:userId/schedule-draft/ready-for-review', ...advisingStaff, advisingScheduleController.markReadyForReview);
+router.post('/advising/:userId/schedule-draft/process', ...advisingStaff, advisingScheduleController.processSchedule);
+router.post('/advising/:userId/schedule-draft/reopen', ...advisingStaff, advisingScheduleController.reopenSchedule);
 
 router.get('/', requireAuth, requireRole('coordinator', 'admin', 'advisor'), studentController.listStudents);
 router.get('/:userId/academic-history', requireAuth, requireRole('student', 'advisor', 'coordinator'), studentController.getAcademicHistory);

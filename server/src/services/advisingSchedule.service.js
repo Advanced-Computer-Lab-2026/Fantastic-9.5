@@ -13,7 +13,7 @@ import { StudentProfile } from '../models/StudentProfile.js';
 import { CREDIT_HOUR_ALLOWANCES, PROBATION_ALLOWANCE_REDUCTION_RATE, PROBATION_GPA_THRESHOLD, SLOT_TYPES } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { requiredSlotTypes } from '../utils/scheduleEntries.js';
-import { findCurrentTerm } from './scheduleWorkflow.service.js';
+import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { syncSeats } from './seatReservation.service.js';
 
 async function loadStudent(studentId, actor, session = null) {
@@ -109,7 +109,9 @@ async function buildView(profile, term, schedule, session = null) {
   return {
     student: { id: String(profile.user), major: profile.major, currentSemester: profile.currentSemester, academicStanding: profile.academicStanding, gpa: profile.gpa ?? null },
     term: { id: String(term._id), academicYear: term.academicYear, season: term.season },
-    schedule: schedule ? { id: String(schedule._id), entries: selected, version: schedule.__v ?? 0, updatedAt: schedule.updatedAt } : null,
+    ...getWorkflow(profile, schedule),
+    schedule: schedule ? { id: String(schedule._id), entries: selected, version: schedule.__v ?? 0, updatedAt: schedule.updatedAt,
+      readyForReviewAt: schedule.readyForReviewAt ?? null, processedAt: schedule.processedAt ?? null } : null,
     preference: preference ? { items: preference.items, note: preference.note ?? '', updatedAt: preference.updatedAt } : null,
     mandatoryCourses, eligibleCourses,
     creditHours: { selected: selectedHours, standardAllowed: standardHours, allowed: allowedHours, extra: extraHours,
@@ -134,9 +136,9 @@ export async function getContext(studentId, actor, session = null) {
   return { profile, term, schedule: await scheduleQuery.lean() };
 }
 
-export async function getDraft(studentId, actor) {
-  const { profile, term, schedule } = await getContext(studentId, actor);
-  return buildView(profile, term, schedule);
+export async function getDraft(studentId, actor, session = null) {
+  const { profile, term, schedule } = await getContext(studentId, actor, session);
+  return buildView(profile, term, schedule, session);
 }
 
 export async function createDraft(studentId, actor) {

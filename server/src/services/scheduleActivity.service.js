@@ -11,10 +11,15 @@ const STAFF_FIELDS = 'fullName email role';
 
 // Called by the processing (#81) and reopening (#82) services, with their transaction session, so the
 // entry is written atomically with the action it describes. `actor` is req.user, never client input.
-export async function recordScheduleActivity({ studentId, termId, action, actor, reopenReason = null }, { session } = {}) {
-  const processedBefore = await ScheduleActivity.countDocuments(
-    { student: studentId, term: termId, action: 'processed' }, { session });
-  if (action === 'reopened' && processedBefore === 0) {
+export async function recordScheduleActivity({ studentId, termId, action, actor, reopenReason = null, processedSchedule = null }, { session } = {}) {
+  const latest = await ScheduleActivity.findOne({ student: studentId, term: termId })
+    .sort({ scheduleVersion: -1 }).session(session ?? null).lean();
+  // Existing processed schedules may predate activity logging. Their first reopening
+  // records version 1 without inventing a historical processing event.
+  const legacyProcessed = processedSchedule?.processedAt
+    && String(processedSchedule.student) === String(studentId) && String(processedSchedule.term) === String(termId);
+  const processedBefore = latest?.scheduleVersion ?? (legacyProcessed ? 1 : 0);
+  if (action === 'reopened' && !processedBefore) {
     throw new BadRequestError('Only a processed schedule can be reopened.');
   }
   const [entry] = await ScheduleActivity.create([{

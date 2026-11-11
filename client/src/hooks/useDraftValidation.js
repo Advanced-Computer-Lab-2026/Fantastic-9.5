@@ -9,14 +9,15 @@ export function useDraftValidation(studentId, version) {
   const key = `${studentId}:${version}:${recheck}`;
 
   useEffect(() => {
+    if (version == null) return;
     const controller = new AbortController();
     getDraftValidationApi(studentId, controller.signal)
       .then((data) => setLoaded({ key, data, error: '' }))
       .catch((failure) => { if (!controller.signal.aborted) setLoaded({ key, data: null, error: failure.message }); });
     return () => controller.abort();
-  }, [studentId, key]);
+  }, [studentId, version, key]);
 
   const refresh = useCallback(() => setRecheck((value) => value + 1), []);
-  const loading = loaded.key !== key;
-  return { data: loaded.data, loading, error: loading ? '' : loaded.error, refresh };
+  const loading = version != null && loaded.key !== key;
+  return { data: loaded.key === key ? loaded.data : null, loading, error: loading ? '' : loaded.error, refresh };
 }

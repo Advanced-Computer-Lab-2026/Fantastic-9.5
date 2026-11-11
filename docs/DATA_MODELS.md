@@ -83,7 +83,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 `student` (`User` ref), `term` (`AcademicTerm` ref), `action`, `scheduleVersion`, `performedBy` (`User` ref), `performedByRole`, `reopenReason`, `createdAt`.
 - Append-only history of staff actions on an advising schedule. `action` is `processed | reopened` (`SCHEDULE_ACTIVITY_ACTIONS`). Never update or delete entries.
 - Written only by `recordScheduleActivity` (`scheduleActivity.service.js`), which the processing (#81) and reopening (#82) services must call inside their own transaction, passing `req.user` as the actor. Clients never create entries.
-- `scheduleVersion` is the number of times the student's schedule has been processed in the term: a `processed` entry is version N, a `reopened` entry names the version N it reopened. Reopening with no earlier processing is rejected.
+- `scheduleVersion` is the number of known processings of the student's schedule in the term: a `processed` entry is version N, a `reopened` entry names the version N it reopened. Reopening without a processed schedule is rejected. A processed schedule that predates activity logging may reopen as version 1 using its `processedAt` as evidence, without inventing a historical activity entry. Subsequent processing increments the latest recorded version.
 - `performedByRole` snapshots the staff role. `reopenReason` is required when `action` is `reopened`.
 - Indexes on `(student, createdAt)` and `createdAt` serve the per-student and global history (newest first, paged).
 

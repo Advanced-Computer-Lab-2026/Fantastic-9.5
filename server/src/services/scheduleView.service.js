@@ -101,6 +101,9 @@ export async function getStudentSchedule(studentUserId, actor) {
     available,
     // #49: students may download or print only their own processed schedule.
     canExport: available && actor.role === 'student' && Boolean(schedule.processedAt),
+    canRequestSlotChange: available && actor.role === 'student' && profile.studentType === 'advising'
+      && Boolean(schedule.readyForReviewAt) && !schedule.processedAt
+      && new Date() < new Date(term.advisingDeadline),
     message: available ? '' : unavailableMessage(actor, profile, term),
     schedule: available ? { id: String(schedule._id), readyForReviewAt: schedule.readyForReviewAt,
       processedAt: schedule.processedAt, updatedAt: schedule.updatedAt, ...resolved } : null,
