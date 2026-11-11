@@ -119,6 +119,11 @@ export const CALENDAR_PROVIDERS = ['google', 'microsoft'];
 export const CALENDAR_CONNECTION_STATUSES = ['connected', 'revoked', 'error'];
 export const UNIVERSITY_TIMEZONE = 'Africa/Cairo';
 
+// #121: operational defaults; the requirement specifies no lead times.
+export const ADVISING_REMINDER_LEAD_HOURS = [72, 24];
+export const ADVISING_REMINDER_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+export const ADVISING_REMINDER_PREVIEW_STUDENTS = 5;
+
 // Graduation plans (#103–#107). Credit-hour limits apply to each planned term; they are the
 // student's standard allowance unless a separately approved limit exists for that term.
 // TEAM: confirm these numbers with the course staff; every check reads them from here.

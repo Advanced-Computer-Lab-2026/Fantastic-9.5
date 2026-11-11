@@ -47,6 +47,8 @@ Staff emails end in `@guc.edu.eg`, students in `@student.guc.edu.eg`. Student ID
 
 ## Rules
 
+**Advising deadline reminders (#121):** `advisingDeadlineReminder.worker.js` starts from `server.js` after DB connection, checks immediately and hourly, and stops on server close. It is not imported by `app.js`. The service creates insert-only, deduplicated summaries in the existing Notifications inbox inside 72h and 24h windows. Current active Advisors receive only their own advisees; active Coordinators oversee all open advising schedules because no Coordinator assignment model exists. Only active enrolled advising students with existing unprocessed schedules qualify. Defaults live in `ADVISING_REMINDER_*` in `academicRules.js`; the requirement supplies no lead times. Keys include recipient, term, deadline instant and window. Never reset read state or mutate schedules to send a reminder. See the README's #121 section for scope, catch-up and uptime behavior. Test with `node --test tests/advisingDeadlineReminder.test.js test/notification.test.js` in `server/` (isolated clock and DB mocks).
+
 Code quality is graded, so architecture matters. Follow these strictly.
 
 1. **Split by responsibility, not line count.** One component, controller, or service per file. Around 300 lines is a signal to split, but don't create a file for a single tiny function or scatter one feature across many small files.

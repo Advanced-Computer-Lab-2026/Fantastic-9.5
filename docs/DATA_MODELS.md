@@ -129,6 +129,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 
 ### `Notification` (Sprint 2 extension, #117, #119–#121)
 New optional `dedupeKey`: a partial unique index on `(recipient, dedupeKey)` (only when set) makes reminders and event notifications idempotent. `related.kind` values used by Sprint 2: `swapRequest`, `slotChangeRequest`, `mandatoryCourseRemovalRequest`, `extraHoursRequest`, `extraHoursPayment`, `deferredCharge`, `extraHoursReversal`, `graduationPlan`, `exitExamRequest`, `schedule`.
+- #121 uses existing fields only. `related.kind: 'academicTerm'` links a staff summary to its term. `dedupeKey` is `advisingDeadline:<termId>:<deadlineISO>:<windowHours>h`, scoped by the existing recipient index. Insert-only upserts preserve read state and history. No schedule status or reminder counter is added to a shared model.
 
 ### `GraduationPlan` (Sprint 2, #103–#107)
 `student`, `createdBy`, `terms[{ academicYear, season, courses[] }]`, `exitExamRequest`, `submittedAt`.

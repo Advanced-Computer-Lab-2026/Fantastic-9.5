@@ -1,5 +1,5 @@
 // #118: an advising student who remains on probation for two consecutive semesters
-// receives a warning email. No scheduler exists in this project, so a Coordinator or
+// receives a warning email. This evaluation is manual, so a Coordinator or
 // Administrator runs the evaluation once per term through the students API; the
 // evaluated semester comes from the shared findCurrentTerm() rule. Two consecutive
 // semesters are confirmed through the ProbationSemester register: the immediately
