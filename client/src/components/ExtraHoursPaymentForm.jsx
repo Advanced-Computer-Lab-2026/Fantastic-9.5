@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useConfirm } from '../hooks/useConfirm.js';
+import { useExtraHoursPayment } from '../hooks/useExtraHoursPayment.js';
+import { ConfirmDialog } from './ConfirmDialog.jsx';
+import { LoadingState } from './LoadingState.jsx';
+
+export function ExtraHoursPaymentForm({ request, money }) {
+  const [method, setMethod] = useState('');
+  const { confirm, dialogProps } = useConfirm();
+  const { details, loading, busy, error, reload, submit } = useExtraHoursPayment(request._id);
+  const amount = money(details?.amount ?? request.totalAmount);
+  const stale = details?.canStart && (details.version !== request.version || details.amount !== request.totalAmount);
+  const walletReady = details?.balance >= details?.amount;
+  const methodReady = method === 'wallet' ? walletReady : method === 'gateway' && details?.gatewayAvailable;
+  async function pay(event) {
+    event.preventDefault();
+    if (!methodReady || busy) return;
+    if (method === 'wallet' && !await confirm({
+      title: `Pay ${amount} from your wallet?`,
+      message: 'The full amount will be deducted from your wallet and the approved courses added to your draft.',
+      confirmLabel: 'Pay from wallet', cancelLabel: 'Keep reviewing',
+    })) return;
+    await submit(method);
+  }
+
+  if (loading) return <LoadingState label="Loading payment options…" />;
+  return <section className="extra-hours-choice-result" aria-label="Pay now">
+    <h3>Pay now</h3>
+    {error && <div className="alert-error" role="alert">
+      <p>{error}</p><button type="button" className="btn-ghost" disabled={busy} onClick={reload}>Reload payment options</button>
+    </div>}
+    {details?.activated && <p className="alert-success" role="status">
+      Payment complete{details.payment?.method === 'wallet' ? ' from your wallet' : ' through the sandbox gateway'}.
+      Your extra hours are active and the approved courses are in your draft. Your Advisor can now assign class groups.
+    </p>}
+    {!details?.activated && details?.payment?.status === 'succeeded' && <p role="status">
+      Payment received. {details.activationIssue ?? 'The extra hours have not been activated. Contact your Advisor if this persists.'}
+    </p>}
+    {details?.payment?.status === 'pending' && <p role="status">
+      Sandbox checkout is pending. Continue to checkout or check the status if you already completed it.
+    </p>}
+    {['cancelled', 'failed'].includes(details?.payment?.status) && <p role="status">
+      Sandbox checkout {details.payment.status}. No extra hours were activated.
+    </p>}
+    {details && !details.payment && !details.canStart && !details.activated && <p>This request is no longer available for payment.</p>}
+    {(details?.canResume || details?.canCheck) && <div className="form-actions">
+      {details.canResume && <button className="btn-primary" type="button" disabled={busy} onClick={() => submit('gateway')}>Continue to Stripe sandbox</button>}
+      {details.canCheck && <button className="btn-ghost" type="button" disabled={busy} onClick={() => submit()}>Check payment status</button>}
+    </div>}
+    {stale && <p role="status">The approved request changed. Use Reload requests to review its latest courses and cost.</p>}
+    {details?.canStart && !stale && <>
+      <form onSubmit={pay}>
+        <fieldset className="form-section" disabled={busy}>
+          <legend>Choose how to pay {amount}</legend>
+          <div className="extra-hours-choices">
+            <label className="extra-hours-choice">
+              <input type="radio" name="payment-method" value="wallet" checked={method === 'wallet'} disabled={!walletReady}
+                onChange={() => setMethod('wallet')} required />
+              <span><strong>My wallet</strong><span>Available balance: {money(details.balance)}.
+                {!walletReady && ' The full amount is required.'}</span></span>
+            </label>
+            <label className="extra-hours-choice">
+              <input type="radio" name="payment-method" value="gateway" checked={method === 'gateway'} disabled={!details.gatewayAvailable}
+                onChange={() => setMethod('gateway')} required />
+              <span><strong>Stripe sandbox</strong><span>{details.gatewayAvailable
+                ? 'Continue to Stripe to pay with test card details. No real money is charged.'
+                : 'Sandbox checkout is not available right now.'}</span></span>
+            </label>
+          </div>
+        </fieldset>
+        <div className="form-actions"><button className="btn-primary" type="submit" disabled={!methodReady || busy}>
+          {method === 'gateway' ? 'Continue to Stripe sandbox' : 'Review wallet payment'}
+        </button></div>
+      </form>
+      <ConfirmDialog {...dialogProps} />
+    </>}
+    {busy && <p role="status">Checking payment…</p>}
+  </section>;
+}

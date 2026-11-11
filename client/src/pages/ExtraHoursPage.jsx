@@ -5,13 +5,14 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { ExtraHoursSettlementForm } from '../components/ExtraHoursSettlementForm.jsx';
+import { ExtraHoursPaymentForm } from '../components/ExtraHoursPaymentForm.jsx';
 import { useExtraHoursSettlement } from '../hooks/useExtraHoursSettlement.js';
 import './ExtraHoursPage.css';
 
-export function ExtraHoursPage() {
+export function ExtraHoursPage({ initialRequestId = '' }) {
   const settlement = useExtraHoursSettlement();
   const { data, loading, error, saving, saveError, notice, reload } = settlement;
-  const [selectedId, setSelectedId] = useState('');
+  const [selectedId, setSelectedId] = useState(initialRequestId);
   const requests = data?.requests ?? [];
   const selected = requests.find((item) => item._id === selectedId) ?? requests[0];
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
@@ -42,7 +43,7 @@ export function ExtraHoursPage() {
             </option>)}
           </select>
         </label>
-        <div className="extra-hours-summary"><span className="badge badge-cloud">{selected.choiceStatus}</span>
+        <div className="extra-hours-summary">{selected.settlementOption !== 'payNow' && <span className="badge badge-cloud">{selected.choiceStatus}</span>}
           <strong>{selected.totalHours} extra credit hours · {money(selected.totalAmount)}</strong></div>
         {selected.decisionNote && <p>Coordinator’s note: {selected.decisionNote}</p>}
         <div className="data-table-wrap"><table className="data-table"><caption>Approved courses and cost</caption>
@@ -53,8 +54,10 @@ export function ExtraHoursPage() {
             <td data-label="Price per hour">{money(item.unitPrice)}</td><td data-label="Subtotal">{money(item.subtotal)}</td>
           </tr>)}</tbody>
         </table></div>
-        <ExtraHoursSettlementForm key={`${selected._id}:${selected.version}`} request={selected} options={data.settlementOptions}
-          saving={saving} onConfirm={settlement.confirm} />
+        {selected.settlementOption === 'payNow'
+          ? <ExtraHoursPaymentForm key={selected._id} request={selected} money={money} />
+          : <ExtraHoursSettlementForm key={`${selected._id}:${selected.version}`} request={selected} options={data.settlementOptions}
+            saving={saving} onConfirm={settlement.confirm} />}
       </section>
     </>}
   </main></div>;

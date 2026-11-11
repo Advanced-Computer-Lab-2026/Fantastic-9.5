@@ -71,8 +71,8 @@ function AppRoutes() {
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
     return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
-  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'extraHours') {
-    return <ExtraHoursPage key={user.id} />;
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && /^extraHours(?:\/[a-f\d]{24})?$/i.test(page)) {
+    return <ExtraHoursPage key={`${user.id}:${page}`} initialRequestId={page.split('/')[1]} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
     return <SchedulingPreferencesPage key={user.id} onBack={() => setPage('dashboard')} />;

@@ -39,11 +39,19 @@ SMTP_PORT=587
 SMTP_USER=your_smtp_username
 SMTP_PASS=your_smtp_password
 MAIL_FROM="GUC Advising <no-reply@example.com>"
+
+# Optional Stripe sandbox checkout for extra hours (#91)
+STRIPE_TEST_SECRET_KEY=sk_test_your_sandbox_key
+STRIPE_TEST_WEBHOOK_SECRET=whsec_your_sandbox_endpoint_secret
 ```
 
 `SMTP_HOST` and `MAIL_FROM` are required to send email; `SMTP_PORT` defaults to 587 (port 465 uses implicit TLS, override with `SMTP_SECURE=true|false`), and `SMTP_USER`/`SMTP_PASS` are only needed when the server requires a login. Emails go to each account's own login address, so use real addresses for any account you want to test with. Without these settings, requesting a password reset returns a "not set up" error and probation warnings are only delivered in-app. A free SMTP sandbox such as Mailtrap or a Gmail app password works for development.
 
 Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo.
+
+For extra-hours card testing, configure a [Stripe sandbox webhook](https://docs.stripe.com/webhooks) for `checkout.session.completed` and `checkout.session.expired`, sending to `POST /api/extra-hours/stripe/webhook`. For local testing, forward the events with [Stripe CLI](https://docs.stripe.com/stripe-cli), and use its signing secret in `STRIPE_TEST_WEBHOOK_SECRET`. Use the frontend origin in `CLIENT_URL` for the checkout return. Stripe sandbox checkout stays disabled without both secrets; wallet payment still works. Never use a live key.
+
+To test story 91, open **Extra hours** as an advising student with an approved test request, confirm **Pay now**, then pick **My wallet** or **Stripe sandbox**. Use a test wallet with enough balance or Stripe's [test card details](https://docs.stripe.com/testing). Wallet payment should appear in the wallet history. After successful payment, the approved courses should appear in the student's advising draft, ready for an Advisor to assign class groups. When returning from Stripe, **Check payment status** can recover a delayed webhook. The automated checks run from `server/` with `node --test tests/extraHoursPayment.test.js`, without using Stripe or the shared database.
 
 Start the server:
 

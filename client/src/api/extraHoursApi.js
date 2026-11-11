@@ -11,3 +11,8 @@ export const getMyExtraHoursApi = (signal) => request('/me', { signal });
 export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion, signal) => request(`/${id}/settlement-choice`, {
   method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
 });
+export const getExtraHoursPaymentApi = (id, signal) => request(`/${id}/payment`, { signal });
+export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal) => request(`/${id}/payment`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion }),
+});
+export const checkExtraHoursPaymentApi = (id, signal) => request(`/${id}/payment/check`, { method: 'POST', signal });

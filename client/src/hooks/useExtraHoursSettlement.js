@@ -36,9 +36,7 @@ export function useExtraHoursSettlement() {
       const result = await confirmSettlementChoiceApi(request._id, option, request.version, controller.signal);
       if (controller.signal.aborted) return;
       setData((current) => ({ ...current, requests: current.requests.map((item) => item._id === request._id ? result.request : item) }));
-      setNotice(option === 'payNow'
-        ? 'Pay now selected. Payment is still required before the extra hours become active.'
-        : 'Next university installment selected. Installment confirmation is still required before the extra hours become active.');
+      if (option === 'deferred') setNotice('Next university installment selected. Installment confirmation is still required before the extra hours become active.');
     } catch (reason) { if (!controller.signal.aborted) setSaveError(reason.message); }
     finally { if (!controller.signal.aborted) { pending.current = null; setSaving(false); } }
   }

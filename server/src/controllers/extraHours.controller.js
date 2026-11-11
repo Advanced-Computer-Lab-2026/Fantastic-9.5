@@ -1,4 +1,5 @@
 import { getMySettlementRequests, confirmSettlementChoice } from '../services/extraHoursSettlement.service.js';
+import { checkPayment, getPaymentOptions, handleSandboxPaymentEvent, startPayment } from '../services/extraHoursPayment.service.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function getMyRequests(req, res) {
@@ -9,4 +10,24 @@ export async function getMyRequests(req, res) {
 export async function chooseSettlement(req, res) {
   res.set('Cache-Control', 'no-store');
   sendSuccess(res, await confirmSettlementChoice(req.params.requestId, req.body, req.user));
+}
+
+export async function paymentOptions(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getPaymentOptions(req.params.requestId, req.user));
+}
+
+export async function pay(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await startPayment(req.params.requestId, req.body, req.user));
+}
+
+export async function refreshPayment(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await checkPayment(req.params.requestId, req.user));
+}
+
+export async function sandboxWebhook(req, res) {
+  await handleSandboxPaymentEvent(req.body, req.get('stripe-signature'));
+  sendSuccess(res, { received: true });
 }

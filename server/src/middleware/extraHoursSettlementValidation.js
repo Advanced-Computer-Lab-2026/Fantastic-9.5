@@ -1,4 +1,4 @@
-import { EXTRA_HOURS_SETTLEMENT_OPTIONS } from '../constants/academicRules.js';
+import { EXTRA_HOURS_SETTLEMENT_OPTIONS, PAYMENT_METHODS } from '../constants/academicRules.js';
 import { BadRequestError } from '../utils/errors.js';
 
 export function validateSettlementQuery(req, res, next) {
@@ -6,8 +6,12 @@ export function validateSettlementQuery(req, res, next) {
   next();
 }
 
-export function validateSettlementChoice(req, res, next) {
+export function validateExtraHoursRequestId(req, res, next) {
   if (!/^[a-f\d]{24}$/i.test(req.params.requestId)) throw new BadRequestError('Choose a valid extra-hours request.');
+  next();
+}
+
+export function validateSettlementChoice(req, res, next) {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)
     || Object.keys(body).some((key) => !['settlementOption', 'expectedVersion'].includes(key))) {
@@ -20,5 +24,23 @@ export function validateSettlementChoice(req, res, next) {
     throw new BadRequestError('Reload the request to confirm its latest version.');
   }
   req.body = { settlementOption: body.settlementOption, expectedVersion: body.expectedVersion };
+  next();
+}
+
+export function validatePaymentStart(req, res, next) {
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some((key) => !['method', 'expectedVersion'].includes(key))
+    || !PAYMENT_METHODS.includes(body.method)) throw new BadRequestError('Choose wallet or sandbox gateway payment.');
+  if (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) {
+    throw new BadRequestError('Reload the approved request before paying.');
+  }
+  req.body = { method: body.method, expectedVersion: body.expectedVersion };
+  next();
+}
+
+export function validatePaymentCheck(req, res, next) {
+  if (req.body !== undefined && (!req.body || typeof req.body !== 'object'
+    || Array.isArray(req.body) || Object.keys(req.body).length)) throw new BadRequestError('Checking payment requires no payment details.');
   next();
 }

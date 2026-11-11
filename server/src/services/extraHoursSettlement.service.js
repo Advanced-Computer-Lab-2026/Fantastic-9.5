@@ -9,7 +9,7 @@ const populate = [
   { path: 'items.course', select: 'code name' },
 ];
 
-async function requireAdvisingStudent(actor) {
+export async function requireAdvisingStudent(actor) {
   if (actor?.role !== 'student') throw new ForbiddenError('Only advising students can choose how to settle extra hours.');
   const profile = await StudentProfile.findOne({ user: actor.id }).select('studentType').lean();
   if (!profile) throw new NotFoundError('Your student profile is unavailable. Contact an Administrator.');
