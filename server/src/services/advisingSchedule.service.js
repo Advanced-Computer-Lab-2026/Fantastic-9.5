@@ -1,3 +1,4 @@
+import { validateProjectCourses } from './bachelorProject.service.js';
 // Advising schedule creation and course selection (#62, #63, #70, #71, #72, #73, #74).
 // Slot assignment (#75-#78) and validation (#79) build on the helpers exported here.
 import mongoose from 'mongoose';
@@ -167,6 +168,7 @@ export async function saveEntries(studentId, actor, expectedVersion, mutate) {
       if ((current.__v ?? 0) !== expectedVersion) throw new ConflictError('This draft changed in another session. Reload it and try again.');
       const mandatory = await mandatoryIds(studentId, term._id, session);
       const updatedEntries = await mutate({ profile, term, schedule: current, mandatory, session });
+      if (current.bachelorProject) await validateProjectCourses(updatedEntries, profile, term._id, session);
       await syncSeats(current.entries, updatedEntries, session);
       const updated = await Schedule.findOneAndUpdate({ _id: current._id, __v: current.__v ?? 0, readyForReviewAt: null, processedAt: null },
         { $set: { entries: updatedEntries, lastUpdatedBy: actor.id }, $inc: { __v: 1 } }, { new: true, runValidators: true, session });
