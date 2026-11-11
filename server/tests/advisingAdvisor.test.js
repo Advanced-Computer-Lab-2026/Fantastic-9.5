@@ -11,6 +11,7 @@ import { CourseRecord } from '../src/models/CourseRecord.js';
 import { AdvisorAssignment } from '../src/models/AdvisorAssignment.js';
 import { AdvisorProfile } from '../src/models/AdvisorProfile.js';
 import { SchedulingPreference } from '../src/models/SchedulingPreference.js';
+import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemovalRequest.js';
 
 function query(read) {
   const chain = {
@@ -31,6 +32,7 @@ const course1Id = '300000000000000000000001';
 const course2Id = '300000000000000000000002';
 
 function setupFixture(t) {
+  t.mock.method(MandatoryCourseRemovalRequest, 'find', () => query(() => []));
   const state = {
     role: 'advisor',
     active: true,

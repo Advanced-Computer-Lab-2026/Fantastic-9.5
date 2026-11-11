@@ -83,6 +83,10 @@ export const SLOT_CHANGE_STATUSES = ['pending', 'approved', 'rejected', 'withdra
 // Mandatory-course removal (#64): an incorrect mandatory designation (first/second makeup
 // eligibility) or deferral (more than 157 completed hours, restricted CS/Math/Physics pairs).
 export const MANDATORY_REMOVAL_REASON_CATEGORIES = ['incorrectDesignation', 'deferral'];
+export const MANDATORY_REMOVAL_REASON_TYPES = ['makeup1', 'makeup2', 'completedHours', 'restrictedPair'];
+export const MANDATORY_REMOVAL_DEFERRAL_HOURS = 157;
+export const SECOND_MAKEUP_MAX_FAILED_COURSES = 2;
+export const MANDATORY_REMOVAL_SUBJECT_PREFIXES = ['CSEN', 'MATH', 'PHYS'];
 
 // Credit-hour allowance (#59). Semesters 1–2 are not specified by the requirements.
 export const CREDIT_HOUR_ALLOWANCES = [

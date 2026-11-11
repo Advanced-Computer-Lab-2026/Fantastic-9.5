@@ -316,12 +316,11 @@ export async function getMandatoryCourses(userId) {
 	}
 
 	// A course is mandatory if it has any failed/unattended record and no passed record.
-	// Sprint 2 will add approved-removal filtering; for now all qualify.
 	const mandatoryCourses = [];
 	for (const { course, records: courseRecords } of byCourse.values()) {
 		const hasPassed = courseRecords.some((r) => r.status === 'passed');
 		const hasFailedOrUnattended = courseRecords.some((r) => r.status === 'failed' || r.status === 'unattended');
-		if (hasFailedOrUnattended && !hasPassed && !removedCourseIds.has(key)) {
+		if (hasFailedOrUnattended && !hasPassed && !removedCourseIds.has(String(course._id))) {
 			mandatoryCourses.push({
 				courseId: String(course._id),
 				code: course.code,

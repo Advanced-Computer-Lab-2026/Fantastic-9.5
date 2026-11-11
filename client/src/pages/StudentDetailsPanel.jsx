@@ -4,6 +4,7 @@ import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
+import { MandatoryCourseRemovalSection } from '../components/MandatoryCourseRemovalSection.jsx';
 import { StudentPreferencesSection } from '../components/StudentPreferencesSection.jsx';
 import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
 import { useAuth } from '../hooks/useAuth.js';
@@ -51,6 +52,7 @@ export function StudentDetailsPanel({
   const { user } = useAuth();
   // In-page section; resets to Profile when a different student is opened (the panel remounts).
   const [tab, setTab] = useState('profile');
+  const [removalRevision, setRemovalRevision] = useState(0);
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
@@ -202,7 +204,9 @@ export function StudentDetailsPanel({
         </section>}
       {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} onChanged={onScheduleChanged} />}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
-        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
+        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection key={removalRevision} studentId={student.userId} />}
+        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={student.userId} studentId={student.userId}
+          onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
         {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
           <h3>Graduation plan</h3>
           <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { MANDATORY_REMOVAL_REASON_CATEGORIES, REQUEST_DECISIONS } from '../constants/academicRules.js';
+import { MANDATORY_REMOVAL_REASON_CATEGORIES, MANDATORY_REMOVAL_REASON_TYPES, REQUEST_DECISIONS } from '../constants/academicRules.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -14,6 +14,11 @@ const mandatoryCourseRemovalRequestSchema = new mongoose.Schema(
     requestedBy: { type: ObjectId, ref: 'User', required: true },
     reasonCategory: { type: String, enum: MANDATORY_REMOVAL_REASON_CATEGORIES, required: true },
     reason: { type: String, required: true, trim: true, maxlength: 1000 },
+    reasonType: { type: String, enum: MANDATORY_REMOVAL_REASON_TYPES, default: null },
+    conflictingCourse: { type: ObjectId, ref: 'Course', default: null },
+    // Restricted pairs are not enumerated in the supplied requirements; the Coordinator
+    // verifies the named pair against university policy rather than an invented list.
+    restrictedPairVerifiedBy: { type: ObjectId, ref: 'User', default: null },
     decision: { type: String, enum: REQUEST_DECISIONS, default: null },
     decisionNote: { type: String, trim: true, maxlength: 1000, default: null },
     decidedBy: { type: ObjectId, ref: 'User', default: null },

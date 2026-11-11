@@ -219,6 +219,10 @@ On the **Open swap requests** tab, a normal student completes an eligible reques
 - The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
 - The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).
 
+## Mandatory-course removal (requirements #64 and #69)
+
+Mandatory-course removal requests and Coordinator decisions (#64/#69) are available on an advising student's **Planning** tab. Advisors submit a structured basis and a reason; Coordinators provide a response note and approve or reject. Approval removes the course and its seats from the unprocessed schedule atomically. A Ready schedule returns to a private Draft for review. The #60 bachelor-project workflow remains separate; its owner should read [the dependency and integration handoff](docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md). Restricted-pair requests name the other course and require explicit Coordinator verification because the requirements do not enumerate exact pairs.
+
 ## Advising schedule review, processing and reopening (requirements #80–#82)
 
 Advisors and Coordinators open an advising student in the **Student directory → Build schedule** tab. Advisors may act only on their currently assigned students; Coordinators may act on any advising student. The existing Tessera controls show validation issues, outstanding processing decisions, confirmations, feedback and recovery when another session changes the schedule.

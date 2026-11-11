@@ -16,7 +16,7 @@ import { ids as templateIds } from './templateFixture.js';
 export const ids = { ...templateIds, student: templateIds.user, advisor: '600000000000000000000002',
   schedule: '700000000000000000000002', request: '800000000000000000000001', lab: '400000000000000000000003' };
 
-function matches(document, filter) {
+export function matches(document, filter) {
   return document && Object.entries(filter).every(([key, value]) => {
     const stored = document[key]?._id ?? document[key];
     if (key === 'eligibleGroups.major') return document.eligibleGroups.some((group) => group.major === value);

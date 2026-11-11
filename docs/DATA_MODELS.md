@@ -96,6 +96,7 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 
 ### `MandatoryCourseRemovalRequest` (Sprint 2, #64–#69)
 `student`, `course`, `term`, `requestedBy`, `reasonCategory` (`incorrectDesignation | deferral`), `reason`, `decision` (`approved | rejected`, null = pending), `decisionNote`, `decidedBy`, `decidedAt`.
+- Optional #64/#69 additions: `reasonType` (`makeup1 | makeup2 | completedHours | restrictedPair`, default null for older requests), `conflictingCourse` (`Course` ref, default null), `restrictedPairVerifiedBy` (`User` ref, default null, recorded only on a verified restricted-pair approval). Services require response notes for both approval and rejection without tightening the shared model's legacy validation. See [the integration handoff](MANDATORY_COURSE_REMOVAL_HANDOFF.md).
 - A decision needs `decidedBy` and `decidedAt`; rejection needs `decisionNote`.
 - Partial unique on `(student, course)` while undecided.
 - The mandatory list stays derived from `CourseRecord` (#61); an approved request removes the course from it.
