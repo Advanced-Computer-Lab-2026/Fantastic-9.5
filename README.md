@@ -43,6 +43,9 @@ MAIL_FROM="GUC Advising <no-reply@example.com>"
 # Optional Stripe sandbox checkout for extra hours (#91)
 STRIPE_TEST_SECRET_KEY=sk_test_your_sandbox_key
 STRIPE_TEST_WEBHOOK_SECRET=whsec_your_sandbox_endpoint_secret
+
+# Official next university installment due date for extra hours (#92), in Cairo
+UNIVERSITY_NEXT_INSTALLMENT_DUE_DATE=YYYY-MM-DD
 ```
 
 `SMTP_HOST` and `MAIL_FROM` are required to send email; `SMTP_PORT` defaults to 587 (port 465 uses implicit TLS, override with `SMTP_SECURE=true|false`), and `SMTP_USER`/`SMTP_PASS` are only needed when the server requires a login. Emails go to each account's own login address, so use real addresses for any account you want to test with. Without these settings, requesting a password reset returns a "not set up" error and probation warnings are only delivered in-app. A free SMTP sandbox such as Mailtrap or a Gmail app password works for development.
@@ -52,6 +55,10 @@ Ask a teammate for the real `MONGO_URI` value — it's not committed to the repo
 For extra-hours card testing, configure a [Stripe sandbox webhook](https://docs.stripe.com/webhooks) for `checkout.session.completed` and `checkout.session.expired`, sending to `POST /api/extra-hours/stripe/webhook`. For local testing, forward the events with [Stripe CLI](https://docs.stripe.com/stripe-cli), and use its signing secret in `STRIPE_TEST_WEBHOOK_SECRET`. Use the frontend origin in `CLIENT_URL` for the checkout return. Stripe sandbox checkout stays disabled without both secrets; wallet payment still works. Never use a live key.
 
 To test story 91, open **Extra hours** as an advising student with an approved test request, confirm **Pay now**, then pick **My wallet** or **Stripe sandbox**. Use a test wallet with enough balance or Stripe's [test card details](https://docs.stripe.com/testing). Wallet payment should appear in the wallet history. After successful payment, the approved courses should appear in the student's advising draft, ready for an Advisor to assign class groups. When returning from Stripe, **Check payment status** can recover a delayed webhook. The automated checks run from `server/` with `node --test tests/extraHoursPayment.test.js`, without using Stripe or the shared database.
+
+For story 92, replace `YYYY-MM-DD` with the university's next installment due date and restart the server. Update the date when the next installment changes; previously confirmed charges keep their original due date. Confirmation is unavailable when the date is missing, invalid, or in the past in Cairo. There is no external billing-system integration.
+
+To test, use a separate approved test request. In **Extra hours**, choose **Next university installment**, then **Review installment charge**. Cancelling the review should leave the request unconfirmed. Confirming should show one outstanding installment charge, activate the hours and add the approved courses to the advising draft. Reload and check that the charge remains and the wallet balance and history are unchanged. The isolated automated check is `node --test tests/extraHoursInstallment.test.js` from `server/`.
 
 Start the server:
 

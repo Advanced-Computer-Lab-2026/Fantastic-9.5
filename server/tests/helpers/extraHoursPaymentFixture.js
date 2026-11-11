@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { CourseOffering } from '../../src/models/CourseOffering.js';
 import { CourseRecord } from '../../src/models/CourseRecord.js';
+import { DeferredCharge } from '../../src/models/DeferredCharge.js';
 import { ExtraHoursPayment } from '../../src/models/ExtraHoursPayment.js';
 import { ExtraHoursRequest } from '../../src/models/ExtraHoursRequest.js';
 import { Schedule } from '../../src/models/Schedule.js';
@@ -43,7 +44,7 @@ export function extraHoursPaymentFixture(t) {
   const oldCourse = '300000000000000000000004';
   const amount = 160000;
   const s = {
-    role: 'student', failScheduleWrite: false, returnUnknown: false, calls: [], checkouts: new Map(),
+    role: 'student', failScheduleWrite: false, failDeferredChargeWrite: false, returnUnknown: false, calls: [], checkouts: new Map(),
     db: {
       profiles: [{ user: ids.user, studentType: 'advising', major: 'CS', currentSemester: 5, academicStanding: 'good' }],
       terms: [{ _id: ids.term, season: 'winter' }],
@@ -57,7 +58,7 @@ export function extraHoursPaymentFixture(t) {
           course: { _id: ids.course, code: 'CSEN 901', creditHours: 2, prerequisites: [], offeringSeasons: ['winter'] } },
         { _id: oldOffering, term: ids.term, isPublished: true, course: { _id: oldCourse, creditHours: 30 } },
       ],
-      records: [], payments: [], ledger: [],
+      records: [], payments: [], ledger: [], charges: [],
     },
   };
   let session;
@@ -82,7 +83,8 @@ export function extraHoursPaymentFixture(t) {
       const found = list(filter);
       return sort?.attempt === -1 ? found.sort((a, b) => b.attempt - a.attempt)[0] : found[0];
     }));
-    if (!['requests', 'wallets', 'payments', 'ledger', 'schedules'].includes(key)) return;
+    t.mock.method(model, 'exists', (filter) => query(() => list(filter)[0]?._id ?? null));
+    if (!['requests', 'wallets', 'payments', 'ledger', 'schedules', 'charges'].includes(key)) return;
     const update = (filter, changes, options) => {
       if (key !== 'payments') assert.ok(session && options.session === session, `${key} write outside transaction`);
       const row = list(filter)[0];
@@ -96,6 +98,7 @@ export function extraHoursPaymentFixture(t) {
     t.mock.method(model, 'updateOne', async (filter, changes, options) => ({ matchedCount: Number(Boolean(update(filter, changes, options))) }));
     t.mock.method(model, 'create', async (entries, options) => {
       assert.ok(session && options.session === session, `${key} create outside transaction`);
+      if (key === 'charges' && s.failDeferredChargeWrite) throw Object.assign(new Error('Simulated charge insert conflict'), { code: 11000 });
       const created = [];
       for (const input of entries) {
         const document = new model(input);
@@ -109,7 +112,7 @@ export function extraHoursPaymentFixture(t) {
   }
   for (const [model, key] of [[StudentProfile, 'profiles'], [AcademicTerm, 'terms'], [ExtraHoursRequest, 'requests'],
     [Wallet, 'wallets'], [WalletTransaction, 'ledger'], [ExtraHoursPayment, 'payments'], [Schedule, 'schedules'],
-    [CourseOffering, 'offerings'], [CourseRecord, 'records']]) data(model, key);
+    [CourseOffering, 'offerings'], [CourseRecord, 'records'], [DeferredCharge, 'charges']]) data(model, key);
 
   const nativeFetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (url, options) => {

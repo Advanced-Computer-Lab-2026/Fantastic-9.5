@@ -1,8 +1,9 @@
 import { Router, raw } from 'express';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateSettlementQuery, validateSettlementChoice, validateExtraHoursRequestId,
-  validatePaymentStart, validatePaymentCheck } from '../middleware/extraHoursSettlementValidation.js';
-import { getMyRequests, chooseSettlement, paymentOptions, pay, refreshPayment, sandboxWebhook } from '../controllers/extraHours.controller.js';
+  validatePaymentStart, validatePaymentCheck, validateInstallmentConfirmation } from '../middleware/extraHoursSettlementValidation.js';
+import { getMyRequests, chooseSettlement, paymentOptions, pay, refreshPayment, installmentOptions,
+  deferPayment, sandboxWebhook } from '../controllers/extraHours.controller.js';
 
 export const extraHoursWebhookRoutes = Router();
 extraHoursWebhookRoutes.post('/stripe/webhook', raw({ type: 'application/json' }), sandboxWebhook);
@@ -15,4 +16,6 @@ router.put('/:requestId/settlement-choice', ...validateRequest, validateSettleme
 router.get('/:requestId/payment', ...validateRequest, paymentOptions);
 router.post('/:requestId/payment', ...validateRequest, validatePaymentStart, pay);
 router.post('/:requestId/payment/check', ...validateRequest, validatePaymentCheck, refreshPayment);
+router.get('/:requestId/installment', ...validateRequest, installmentOptions);
+router.post('/:requestId/installment', ...validateRequest, validateInstallmentConfirmation, deferPayment);
 export default router;

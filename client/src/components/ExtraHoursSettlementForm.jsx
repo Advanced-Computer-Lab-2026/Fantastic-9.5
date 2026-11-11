@@ -19,11 +19,7 @@ export function ExtraHoursSettlementForm({ request, options, saving, onConfirm }
     if (agreed) await onConfirm(request, option);
   }
   if (!request.canChoose) return <div className="extra-hours-choice-result" role="status">
-    <h3>{choices[request.settlementOption]?.label ?? request.choiceStatus}</h3>
-    <p>{request.choiceStatus === 'Unavailable' ? 'This request is no longer available for a payment choice.'
-      : request.choiceStatus === 'Extra hours active' ? 'This request has already been activated. No new payment choice is needed.'
-      : request.settlementOption === 'payNow' ? 'Your choice is saved. Payment is still required; this is not a payment receipt.'
-      : 'Your choice is saved. The installment charge still needs confirmation; this is not a deferred-payment confirmation.'}</p>
+    <p>This request is no longer available for a payment choice.</p>
   </div>;
   return <><form onSubmit={submit}>
     <fieldset className="form-section" disabled={saving}>

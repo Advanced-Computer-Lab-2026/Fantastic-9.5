@@ -6,12 +6,13 @@ import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { ExtraHoursSettlementForm } from '../components/ExtraHoursSettlementForm.jsx';
 import { ExtraHoursPaymentForm } from '../components/ExtraHoursPaymentForm.jsx';
+import { ExtraHoursInstallmentForm } from '../components/ExtraHoursInstallmentForm.jsx';
 import { useExtraHoursSettlement } from '../hooks/useExtraHoursSettlement.js';
 import './ExtraHoursPage.css';
 
 export function ExtraHoursPage({ initialRequestId = '' }) {
   const settlement = useExtraHoursSettlement();
-  const { data, loading, error, saving, saveError, notice, reload } = settlement;
+  const { data, loading, error, saving, saveError, reload } = settlement;
   const [selectedId, setSelectedId] = useState(initialRequestId);
   const requests = data?.requests ?? [];
   const selected = requests.find((item) => item._id === selectedId) ?? requests[0];
@@ -29,7 +30,6 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
       action={<button type="button" className="btn-ghost" onClick={reload}>Check again</button>}>
       A Coordinator-approved request will appear here. Contact your Advisor if you are expecting one.
     </EmptyState></section> : selected && <>
-      {notice && <p className="alert-success" role="status">{notice}</p>}
       {saveError && <p className="alert-error" role="alert">{saveError} Use Reload requests to review the saved choice before trying again.</p>}
       <section className="card extra-hours-details" aria-labelledby="extra-hours-request-heading">
         <h2 id="extra-hours-request-heading">Approved request</h2>
@@ -43,7 +43,7 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
             </option>)}
           </select>
         </label>
-        <div className="extra-hours-summary">{selected.settlementOption !== 'payNow' && <span className="badge badge-cloud">{selected.choiceStatus}</span>}
+        <div className="extra-hours-summary">{!selected.settlementOption && <span className="badge badge-cloud">{selected.choiceStatus}</span>}
           <strong>{selected.totalHours} extra credit hours · {money(selected.totalAmount)}</strong></div>
         {selected.decisionNote && <p>Coordinator’s note: {selected.decisionNote}</p>}
         <div className="data-table-wrap"><table className="data-table"><caption>Approved courses and cost</caption>
@@ -56,7 +56,9 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
         </table></div>
         {selected.settlementOption === 'payNow'
           ? <ExtraHoursPaymentForm key={selected._id} request={selected} money={money} />
-          : <ExtraHoursSettlementForm key={`${selected._id}:${selected.version}`} request={selected} options={data.settlementOptions}
+          : selected.settlementOption === 'deferred'
+            ? <ExtraHoursInstallmentForm key={selected._id} request={selected} money={money} />
+            : <ExtraHoursSettlementForm key={`${selected._id}:${selected.version}`} request={selected} options={data.settlementOptions}
             saving={saving} onConfirm={settlement.confirm} />}
       </section>
     </>}

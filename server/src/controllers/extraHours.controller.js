@@ -1,5 +1,6 @@
 import { getMySettlementRequests, confirmSettlementChoice } from '../services/extraHoursSettlement.service.js';
 import { checkPayment, getPaymentOptions, handleSandboxPaymentEvent, startPayment } from '../services/extraHoursPayment.service.js';
+import { confirmInstallment, getInstallmentOptions } from '../services/extraHoursInstallment.service.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function getMyRequests(req, res) {
@@ -25,6 +26,16 @@ export async function pay(req, res) {
 export async function refreshPayment(req, res) {
   res.set('Cache-Control', 'no-store');
   sendSuccess(res, await checkPayment(req.params.requestId, req.user));
+}
+
+export async function installmentOptions(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getInstallmentOptions(req.params.requestId, req.user));
+}
+
+export async function deferPayment(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await confirmInstallment(req.params.requestId, req.body, req.user));
 }
 
 export async function sandboxWebhook(req, res) {

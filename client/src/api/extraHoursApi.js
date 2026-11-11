@@ -16,3 +16,7 @@ export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal) =
   method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion }),
 });
 export const checkExtraHoursPaymentApi = (id, signal) => request(`/${id}/payment/check`, { method: 'POST', signal });
+export const getExtraHoursInstallmentApi = (id, signal) => request(`/${id}/installment`, { signal });
+export const confirmExtraHoursInstallmentApi = (id, expectedVersion, expectedDueDate, signal) => request(`/${id}/installment`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedVersion, expectedDueDate }),
+});

@@ -44,3 +44,15 @@ export function validatePaymentCheck(req, res, next) {
     || Array.isArray(req.body) || Object.keys(req.body).length)) throw new BadRequestError('Checking payment requires no payment details.');
   next();
 }
+
+export function validateInstallmentConfirmation(req, res, next) {
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some((key) => !['expectedVersion', 'expectedDueDate'].includes(key))
+    || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0
+    || typeof body.expectedDueDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.expectedDueDate)) {
+    throw new BadRequestError('Reload the approved request and review the next installment before confirming.');
+  }
+  req.body = { expectedVersion: body.expectedVersion, expectedDueDate: body.expectedDueDate };
+  next();
+}
