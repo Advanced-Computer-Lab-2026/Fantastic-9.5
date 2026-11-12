@@ -9,6 +9,9 @@ import { WalletTransaction } from '../models/WalletTransaction.js';
 import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
+import { syncSeats } from './seatReservation.service.js';
+import { startOfCampusDay } from '../utils/campusDate.js';
+import { neutraliseFormula } from '../utils/csv.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 // List extra-hours financial records with search and filter (#98-#101)
@@ -25,12 +28,14 @@ export async function listFinancialRecords(filters = {}, actor) {
 
   if (fromDate || toDate) {
     const dateFilter = {};
-    if (fromDate) dateFilter.$gte = new Date(fromDate);
-    if (toDate) {
-      const end = new Date(toDate);
-      end.setHours(23, 59, 59, 999);
-      dateFilter.$lte = end;
+    const start = fromDate ? startOfCampusDay(fromDate) : null;
+    const end = toDate ? startOfCampusDay(toDate, 1) : null;
+    if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
+      throw new BadRequestError('The date range is not valid.');
     }
+    if (start && end && start >= end) throw new BadRequestError('The start date must not be after the end date.');
+    if (start) dateFilter.$gte = start;
+    if (end) dateFilter.$lt = end;
     paymentQuery.createdAt = dateFilter;
     chargeQuery.createdAt = dateFilter;
   }
@@ -298,18 +303,27 @@ export async function refundOrCancelCharge(requestId, { reason }, actor) {
     request.revokedAt = new Date();
     await request.save({ session });
 
-    // Revoke any unapplied schedule additions linked to this extraHoursRequest
+    // Revoke any unapplied schedule additions linked to this extraHoursRequest, giving back their seats.
+    // A processed schedule has already applied them, so it must be reopened first.
     const schedule = await Schedule.findOne({
       student: request.student,
       term: request.term,
     }).session(session);
 
-    if (schedule && schedule.entries) {
-      const remainingEntries = schedule.entries.filter(
+    if (schedule?.entries?.length) {
+      const previous = schedule.toObject().entries;
+      const remainingEntries = previous.filter(
         (entry) => String(entry.extraHoursRequest ?? '') !== String(request._id)
       );
-      if (remainingEntries.length !== schedule.entries.length) {
+      if (remainingEntries.length !== previous.length) {
+        if (schedule.processedAt) {
+          throw new ConflictError('Reopen the student\'s processed schedule before reversing these extra hours.');
+        }
+        await syncSeats(previous, remainingEntries, session);
         schedule.entries = remainingEntries;
+        // The contents changed, so a schedule already shared with the student returns to Draft.
+        schedule.readyForReviewAt = null;
+        schedule.readyForReviewBy = null;
         await schedule.save({ session });
       }
     }
@@ -330,7 +344,7 @@ export async function exportFinancialRecords(filters = {}, actor) {
 
   const escapeCsv = (str) => {
     if (str == null) return '';
-    const text = String(str);
+    const text = neutraliseFormula(str);
     if (text.includes(',') || text.includes('"') || text.includes('\n')) {
       return `"${text.replace(/"/g, '""')}"`;
     }

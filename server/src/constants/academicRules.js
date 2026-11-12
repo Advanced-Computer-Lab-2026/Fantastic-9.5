@@ -105,6 +105,9 @@ export const EXTRA_HOUR_KINDS = ['repeated', 'new'];
 export const EXTRA_HOUR_PRICES_PIASTRES = { repeated: 100000, new: 80000 };
 export const EXTRA_HOURS_MAX_TOTAL_HOURS = 34;
 export const EXTRA_HOURS_MAX_ABOVE_ALLOWANCE = 3; // for students not graduating within a year
+// Semesters 1–2 have no standard allowance in the requirements; extra-hours checks start from this base.
+// TEAM: confirm with the course staff.
+export const EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS = 18;
 export const EXTRA_HOURS_SETTLEMENT_OPTIONS = ['payNow', 'deferred'];
 export const PAYMENT_METHODS = ['wallet', 'gateway'];
 export const PAYMENT_ATTEMPT_STATUSES = ['pending', 'succeeded', 'failed', 'cancelled'];
@@ -123,6 +126,9 @@ export const UNIVERSITY_TIMEZONE = 'Africa/Cairo';
 export const ADVISING_REMINDER_LEAD_HOURS = [72, 24];
 export const ADVISING_REMINDER_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 export const ADVISING_REMINDER_PREVIEW_STUDENTS = 5;
+
+// #118: the probation warning evaluation runs on its own; it is idempotent per student and term.
+export const PROBATION_WARNING_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 // Graduation plans (#103–#107). Credit-hour limits apply to each planned term; they are the
 // student's standard allowance unless a separately approved limit exists for that term.

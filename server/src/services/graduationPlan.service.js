@@ -6,9 +6,11 @@ import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { Course } from '../models/Course.js';
 import { CourseRecord } from '../models/CourseRecord.js';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
+import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { GraduationPlan } from '../models/GraduationPlan.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import {
+  EXTRA_HOURS_MAX_TOTAL_HOURS,
   GRADUATION_ELECTIVES_REQUIRED,
   GRADUATION_PLAN_MAX_TERMS,
   PROBATION_CREDIT_HOUR_REDUCTION,
@@ -16,6 +18,7 @@ import {
   TERM_SEASONS,
 } from '../constants/academicRules.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
+import { allowanceFor } from './advisingSchedule.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { notifyCoordinators } from './notification.service.js';
 
@@ -43,7 +46,7 @@ export async function requireActiveAdvisor(actor) {
 
 async function findAdvisingStudent(studentId) {
   const profile = await StudentProfile.findOne({ user: studentId })
-    .select('user studentId studentType major currentSemester academicStanding')
+    .select('user studentId studentType major currentSemester academicStanding gpa')
     .populate({ path: 'user', match: { role: 'student' }, select: 'fullName email' })
     .lean();
   if (!profile?.user) throw new NotFoundError('We could not find that student. Return to the student directory.');
@@ -53,16 +56,30 @@ async function findAdvisingStudent(studentId) {
   return profile;
 }
 
-// Sprint 2 extra-hours approvals attach here: return term key ('2026/2027:spring') → approved
-// credit-hour limit for this student. Until those requests exist, every term uses the standard limit.
-async function getApprovedCreditLimits() {
-  return new Map();
+// Approved extra hours raise the limit of the term they were approved for: the standard allowance plus the
+// approved hours, never above the university maximum. Term key ('2026/2027:spring') → limit.
+async function getApprovedCreditLimits(studentId, standardHours) {
+  if (standardHours == null) return new Map();
+  const approved = await ExtraHoursRequest.find({
+    student: studentId, decision: 'approved', withdrawnAt: null, cancelledAt: null, revokedAt: null,
+  }).select('term totalHours').populate('term', 'academicYear season').lean();
+  const limits = new Map();
+  for (const request of approved) {
+    if (!request.term) continue;
+    const key = termKey(request.term);
+    limits.set(key, Math.min(EXTRA_HOURS_MAX_TOTAL_HOURS, (limits.get(key) ?? standardHours) + request.totalHours));
+  }
+  return limits;
 }
 
-function creditLimitFor(term, standing, approvedLimits) {
+// The student's own standard allowance (semester-based, reduced on probation) applies to Winter and Spring.
+// The requirements give Summer no allowance, so it keeps its configured limit.
+function creditLimitFor(term, profile, approvedLimits) {
   const approved = approvedLimits.get(termKey(term));
   if (approved) return { creditLimit: approved, approvedLimit: true };
-  const reduction = standing === 'probation' ? PROBATION_CREDIT_HOUR_REDUCTION : 0;
+  const { allowedHours } = allowanceFor(profile);
+  if (allowedHours != null && term.season !== 'summer') return { creditLimit: allowedHours, approvedLimit: false };
+  const reduction = profile.academicStanding === 'probation' ? PROBATION_CREDIT_HOUR_REDUCTION : 0;
   return { creditLimit: Math.max(STANDARD_TERM_CREDIT_HOURS[term.season] - reduction, 0), approvedLimit: false };
 }
 
@@ -83,7 +100,7 @@ export async function planningContext(studentId) {
       .lean(),
     ExitExamRequest.find({ student: studentId, decision: 'approved' }).select('course reason decidedAt').lean(),
     findCurrentTerm(),
-    getApprovedCreditLimits(studentId),
+    getApprovedCreditLimits(studentId, allowanceFor(profile).allowedHours),
   ]);
   if (!referenceTerm) {
     throw new ConflictError('No academic term exists yet. Ask an Administrator to create the current term before planning.');
@@ -112,7 +129,7 @@ export async function planningContext(studentId) {
   const firstIndex = termIndex(referenceTerm) + 1;
   const availableTerms = Array.from({ length: GRADUATION_PLAN_MAX_TERMS }, (_, offset) => {
     const term = termAt(firstIndex + offset);
-    return { ...term, ...creditLimitFor(term, profile.academicStanding, approvedLimits) };
+    return { ...term, ...creditLimitFor(term, profile, approvedLimits) };
   });
 
   return {
@@ -394,9 +411,20 @@ export async function listPendingPlans(actor) {
   const plans = await GraduationPlan.find({ submittedAt: { $ne: null }, decision: null })
     .populate('student', 'fullName email').populate('createdBy', 'fullName email')
     .sort({ submittedAt: 1 }).lean();
+  const courses = await Course.find({ _id: { $in: plans.flatMap((plan) => plan.terms.flatMap((term) => term.courses)) } })
+    .select('code name creditHours').lean();
+  const courseById = new Map(courses.map((course) => [String(course._id), course]));
   return {
     plans: plans.map((plan) => ({
       ...planView(plan),
+      // Course codes for the review screen; `terms[].courses` keeps the plain IDs.
+      termDetails: plan.terms.map((term) => ({
+        academicYear: term.academicYear, season: term.season,
+        courses: term.courses.map((id) => {
+          const course = courseById.get(String(id));
+          return { id: String(id), code: course?.code ?? 'Unavailable', name: course?.name ?? '', creditHours: course?.creditHours ?? 0 };
+        }),
+      })),
       student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email } : null,
       advisor: plan.createdBy ? { id: String(plan.createdBy._id), fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
     })),

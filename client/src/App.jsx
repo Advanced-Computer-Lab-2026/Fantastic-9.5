@@ -23,6 +23,8 @@ import { PendingWorkPage } from './pages/PendingWorkPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
 import { GraduationPlanPage } from './pages/GraduationPlanPage.jsx';
 import { ExtraHoursFinancePage } from './pages/ExtraHoursFinancePage.jsx';
+import { ReviewsPage } from './pages/ReviewsPage.jsx';
+import { CalendarPage } from './pages/CalendarPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { notifications: NotificationsPage };
@@ -104,6 +106,12 @@ function AppRoutes() {
   }
   if (['coordinator', 'admin'].includes(user.role) && page === 'extraHoursFinance') {
     return <ExtraHoursFinancePage key={user.id} />;
+  }
+  if (user.role === 'coordinator' && page === 'reviews') {
+    return <ReviewsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && page.split('?')[0] === 'calendar') {
+    return <CalendarPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role === 'coordinator' && page === 'pendingWork') {
     return <PendingWorkPage key={user.id} onBack={() => setPage('dashboard')} />;

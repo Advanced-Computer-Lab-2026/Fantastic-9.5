@@ -20,8 +20,10 @@ export async function planExtraHoursActivation(request, session) {
   const term = await AcademicTerm.findById(request.term).select('season').session(session).lean();
   if (!term) throw new ConflictError('The approved academic term is no longer available. Contact your Advisor.');
   const schedule = await Schedule.findOne({ student: request.student, term: request.term }).session(session).lean();
-  if (schedule && (schedule.template || schedule.processedAt || schedule.readyForReviewAt)) {
-    throw new ConflictError('Your schedule is no longer a draft. Ask your Advisor to review it before activating extra hours.');
+  // A schedule shared for review returns to Draft when the approved courses join it (as with an approved
+  // mandatory-course removal), so settlement can never dead-end behind it. A processed one must be reopened.
+  if (schedule && (schedule.template || schedule.processedAt)) {
+    throw new ConflictError('Your schedule is already processed. Ask your Advisor to reopen it before activating extra hours.');
   }
   const courseIds = request.items.map((item) => item.course);
   const additions = await CourseOffering.find({ term: request.term, isPublished: true, course: { $in: courseIds },
@@ -68,8 +70,9 @@ export async function activateExtraHours(request, plan, guard, session) {
     await Schedule.create([{ student: request.student, term: request.term, entries, lastUpdatedBy: request.student }], { session });
     return;
   }
-  const updated = await Schedule.updateOne({ _id: schedule._id, readyForReviewAt: null, processedAt: null,
+  const updated = await Schedule.updateOne({ _id: schedule._id, processedAt: null,
     ...versionFilter(schedule.__v ?? 0) }, { $push: { entries: { $each: entries } },
-    $set: { lastUpdatedBy: request.student }, $inc: { __v: 1 } }, { session, runValidators: true });
+    $set: { lastUpdatedBy: request.student, readyForReviewAt: null, readyForReviewBy: null }, $inc: { __v: 1 } },
+  { session, runValidators: true });
   if (!updated.matchedCount) throw new ConflictError('The draft schedule changed. Reload the request before continuing.');
 }

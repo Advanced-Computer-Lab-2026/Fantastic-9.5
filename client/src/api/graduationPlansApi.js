@@ -48,3 +48,13 @@ export function submitGraduationPlanApi(planId, expectedVersion) {
     method: 'POST', body: JSON.stringify({ expectedVersion }),
   });
 }
+
+// #113: the Coordinator's pending plans and decision.
+export function getPendingPlansApi(signal) {
+  return request('/api/graduation-plans/pending', { signal, cache: 'no-store' });
+}
+
+export function decidePlanApi(planId, decision) {
+  return request(`/api/graduation-plans/${encodeURIComponent(planId)}/decision`,
+    { method: 'PATCH', body: JSON.stringify(decision) });
+}

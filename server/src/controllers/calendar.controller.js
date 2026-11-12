@@ -6,8 +6,18 @@ export function startOAuth(req, res) {
 }
 
 export async function callback(req, res) {
-  const result = await calendarService.completeOAuth({ provider: req.params.provider, code: req.query.code, state: req.query.state });
-  res.redirect(`${process.env.CLIENT_URL ?? 'http://localhost:5173'}/#calendar?connected=${encodeURIComponent(result.user)}`);
+  const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173';
+  try {
+    await calendarService.completeOAuth({ provider: req.params.provider, code: req.query.code, state: req.query.state });
+    res.redirect(`${clientUrl}/#calendar?status=connected`);
+  } catch {
+    // The browser is mid-redirect, so a JSON error would strand the student on a blank page.
+    res.redirect(`${clientUrl}/#calendar?status=failed`);
+  }
+}
+
+export async function status(req, res) {
+  sendSuccess(res, await calendarService.getCalendarStatus(req.user));
 }
 
 export async function sync(req, res) {

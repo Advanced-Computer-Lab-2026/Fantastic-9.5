@@ -51,6 +51,8 @@ UNIVERSITY_NEXT_INSTALLMENT_DUE_DATE=YYYY-MM-DD
 GOOGLE_CALENDAR_CLIENT_ID=your_google_oauth_client_id
 GOOGLE_CALENDAR_CLIENT_SECRET=your_google_oauth_client_secret
 CALENDAR_OAUTH_REDIRECT_URI=http://localhost:4000/api/calendar/oauth/google/callback
+# Student calendar page: GET /api/calendar/status, GET /api/calendar/oauth/google, POST /api/calendar/sync.
+# Re-syncing replaces earlier events. Probation warnings also run automatically every 6 hours (PROBATION_WARNING_CHECK_INTERVAL_MS).
 SERVER_URL=http://localhost:4000
 ```
 

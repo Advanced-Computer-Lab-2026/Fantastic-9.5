@@ -30,3 +30,13 @@ export function getExitExamOptionsApi(studentId, signal) {
 export function requestExitExamApi(exitExamRequest) {
   return request('/api/exit-exam-requests', { method: 'POST', body: JSON.stringify(exitExamRequest) });
 }
+
+// #109: the Coordinator's pending requests and decision.
+export function getPendingExitExamsApi(signal) {
+  return request('/api/exit-exam-requests/pending', { signal, cache: 'no-store' });
+}
+
+export function decideExitExamApi(requestId, decision) {
+  return request(`/api/exit-exam-requests/${encodeURIComponent(requestId)}/decision`,
+    { method: 'PATCH', body: JSON.stringify(decision) });
+}

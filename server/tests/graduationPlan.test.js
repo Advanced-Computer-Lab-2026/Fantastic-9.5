@@ -55,7 +55,7 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
   await t.test('probation lowers every term limit', async (t) => {
     const state = graduationPlanFixture(t); state.profiles[0].academicStanding = 'probation';
     const { data } = (await request({ method: 'GET', path: optionsPath() })).body;
-    assert.deepEqual(data.terms.slice(0, 2).map((term) => term.creditLimit), [28, 6]);
+    assert.deepEqual(data.terms.slice(0, 2).map((term) => term.creditLimit), [26, 6]);
   });
 
   await t.test('creates a private draft plan in calendar order', async (t) => {
@@ -101,7 +101,7 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     plan.terms.pop();
     const result = await request({ body: plan });
     assert.equal(result.status, 400);
-    assert.ok(mentions(result, "Spring 2026/2027 has 32 credit hours, above this student's limit of 28"));
+    assert.ok(mentions(result, "Spring 2026/2027 has 32 credit hours, above this student's limit of 26"));
     assert.equal(GraduationPlan.create.mock.callCount(), 0);
   });
 
@@ -224,4 +224,19 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
       assert.equal(GraduationPlan.create.mock.callCount(), 0);
     });
   }
+
+  await t.test('the pending list and decisions belong to Coordinators, not Advisors (#113)', async (t) => {
+    graduationPlanFixture(t);
+    const chain = (rows) => { const q = { populate: () => q, sort: () => q, select: () => q, lean: async () => rows }; return q; };
+    t.mock.method(GraduationPlan, 'find', () => chain([]));
+    assert.equal((await request({ method: 'GET', path: '/api/graduation-plans/pending', actor: ids.advisor })).status, 403);
+    assert.equal((await request({ method: 'GET', path: '/api/graduation-plans/pending', actor: ids.student })).status, 403);
+    const coordinator = await request({ method: 'GET', path: '/api/graduation-plans/pending', actor: ids.coordinator });
+    assert.equal(coordinator.status, 200);
+    assert.deepEqual(coordinator.body.data.plans, []);
+    const decision = { method: 'PATCH', path: '/api/graduation-plans/64b000000000000000000001/decision',
+      body: { decision: 'rejected', responseNote: 'x', expectedVersion: 0 } };
+    assert.equal((await request({ ...decision, actor: ids.advisor })).status, 403);
+    assert.notEqual((await request({ ...decision, actor: ids.coordinator })).status, 403);
+  });
 });

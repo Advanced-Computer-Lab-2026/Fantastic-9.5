@@ -110,6 +110,7 @@ test('Requirement 118 probation warning emails (isolated database mocks)', async
 		assert.match(email.subject, /2026\/2027 winter and 2026\/2027 spring/);
 		assert.ok(email.text.includes('Dear Malak Ashraf'));
 		assert.ok(email.text.includes('two consecutive semesters'));
+		assert.ok(email.text.includes('exposed to termination from the university'));
 	});
 
 	await t.test('rerunning the evaluation never sends duplicate warnings', async (t) => {

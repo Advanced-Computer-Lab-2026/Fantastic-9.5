@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
+import { SwapRequest } from '../src/models/SwapRequest.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { ids } from './helpers/templateFixture.js';
 import { completionIds, alternateCsenEntry, mathEntry, swapCompletionFixture } from './helpers/swapCompletionFixture.js';
@@ -46,6 +47,18 @@ test('User story 37 completing an eligible open whole-schedule swap (isolated tr
     assert.ok(s.request.statusChangedAt);
     assert.deepEqual(seatCounts(s), [20, 12, 3, 2], 'seat totals survive the exchange');
     assert.equal(seatCounts(s)[0], 20, 'the full lecture seat is released before its new claim (release-first order)');
+  });
+
+  await t.test('the completing student\'s own open request is withdrawn with the swap', async (t) => {
+    const s = swapCompletionFixture(t);
+    const r = await requestFactory(s)();
+    assert.equal(r.status, 200);
+    const withdrawal = SwapRequest.updateOne.mock.calls
+      .map((call) => call.arguments).find(([, update]) => update.$set?.status === 'withdrawn');
+    assert.ok(withdrawal, 'a withdrawal write was issued in the transaction');
+    assert.equal(String(withdrawal[0].student), String(s.actor._id));
+    assert.equal(withdrawal[0].status, 'open');
+    assert.ok(withdrawal[2].session);
   });
 
   await t.test('registered subjects never change for either student', async (t) => {

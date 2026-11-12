@@ -35,7 +35,10 @@ export function eventDescription(model, fields) {
       break;
     case 'ExtraHoursPayment': if (['succeeded','failed'].includes(fields.status)) return 'Your extra-hours payment ' + fields.status; break;
     case 'DeferredCharge': if (fields.status === 'outstanding') return 'Your charge was deferred to the next installment'; break;
-    case 'ExtraHoursReversal': if (fields.kind === 'refund') return 'Your extra-hours payment was refunded'; break;
+    case 'ExtraHoursReversal':
+      if (fields.kind === 'refund') return 'Your extra-hours payment was refunded';
+      if (fields.kind === 'deferredCancellation') return 'Your deferred extra-hours charge was cancelled';
+      break;
   }
   return null;
 }

@@ -5,6 +5,8 @@ import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
 import { SCHEDULE_ACTIVITY_ACTIONS } from '../constants/academicRules.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
+import { startOfCampusDay } from '../utils/campusDate.js';
+import { neutraliseFormula } from '../utils/csv.js';
 
 const PAGE_SIZE = 25;
 const STAFF_FIELDS = 'fullName email role';
@@ -59,7 +61,6 @@ function present(entry, studentIds) {
 }
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // #124 filters (action type, inclusive date range) and #125 search (student ID, or staff name / GUC email).
 async function applyFilters(query, { action, from, to, search }) {
@@ -68,8 +69,9 @@ async function applyFilters(query, { action, from, to, search }) {
     query.action = action;
   }
   if (from || to) {
-    const start = from ? new Date(`${from}T00:00:00.000Z`) : null;
-    const end = to ? new Date(new Date(`${to}T00:00:00.000Z`).getTime() + DAY_MS) : null;
+    // Days are campus days (Africa/Cairo), so an entry at 00:30 Cairo time belongs to that day.
+    const start = from ? startOfCampusDay(from) : null;
+    const end = to ? startOfCampusDay(to, 1) : null;
     if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
       throw new BadRequestError('The date range is not valid.');
     }
@@ -123,7 +125,7 @@ export async function exportScheduleActivity({ studentUserId, ...filters }) {
   const profiles = await StudentProfile.find({ user: { $in: entries.map((entry) => entry.student._id) } }).select('user studentId').lean();
   const studentIds = new Map(profiles.map((profile) => [String(profile.user), profile.studentId]));
   const rows = entries.map((entry) => present(entry, studentIds));
-  const escape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const escape = (value) => `"${neutraliseFormula(value).replaceAll('"', '""')}"`;
   const header = ['Student ID', 'Student', 'Action', 'Schedule version', 'Staff member', 'Staff email', 'Role', 'Term', 'Performed at', 'Reopening reason'];
   const lines = rows.map((row) => [
     row.studentId, row.studentName, row.action, row.scheduleVersion, row.staff.fullName, row.staff.email,

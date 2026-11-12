@@ -56,6 +56,8 @@ function warningMessage(student, previousTerm, term) {
 	const title = `GUC advising system: probation warning for ${semesters}`;
 	const text = `Dear ${student.fullName},\n\n`
 		+ `You have remained on academic probation for two consecutive semesters: ${semesters}.\n\n`
+		+ 'If you do not leave probation in the following semester, you may be exposed to termination '
+		+ 'from the university.\n\n'
 		+ 'Please contact your advisor as soon as possible to discuss your study plan '
 		+ 'and how to return to good academic standing.';
 	return { title, text };
@@ -75,10 +77,16 @@ async function deliverWarning(student, previousTerm, term) {
 
 const ALREADY_EVALUATED = 'already evaluated for this semester';
 
+// Manual run by staff (a safe repeat of the automatic one: the register keeps it idempotent).
 export async function runProbationWarningEvaluation(actor) {
 	if (actor?.role !== 'coordinator' && actor?.role !== 'admin') {
 		throw new ForbiddenError('Only Coordinators and Administrators can run the probation warning evaluation.');
 	}
+	return evaluateProbationWarnings();
+}
+
+// Also called by the scheduled worker, which has no signed-in user.
+export async function evaluateProbationWarnings() {
 	const term = await findCurrentTerm();
 	if (!term) {
 		throw new NotFoundError('No academic term exists yet. Ask an administrator to create terms first.');

@@ -66,7 +66,7 @@ export async function sandboxWebhook(req, res) {
 export async function getOptions(req, res) {
   const { studentId } = req.params;
   const termId = req.query.termId;
-  const options = await extraHoursService.getStudentEligibility(studentId, termId);
+  const options = await extraHoursService.getOptionsForStaff(studentId, termId, req.user);
   sendSuccess(res, options);
 }
 
@@ -74,7 +74,7 @@ export async function getOptions(req, res) {
 export async function previewPricing(req, res) {
   const { studentId } = req.params;
   const { courseIds } = req.body;
-  const preview = await extraHoursService.calculateItemizedPricing(studentId, courseIds);
+  const preview = await extraHoursService.previewPricingForStaff(studentId, courseIds, req.user);
   sendSuccess(res, preview);
 }
 

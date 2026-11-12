@@ -6,6 +6,7 @@ import { Course } from '../../src/models/Course.js';
 import { CourseRecord } from '../../src/models/CourseRecord.js';
 import { ExitExamRequest } from '../../src/models/ExitExamRequest.js';
 import { GraduationPlan } from '../../src/models/GraduationPlan.js';
+import { ExtraHoursRequest } from '../../src/models/ExtraHoursRequest.js';
 
 export const ids = {
   student: '640000000000000000000001', normal: '640000000000000000000002',
@@ -57,7 +58,7 @@ export function graduationPlanFixture(t) {
   const state = {
     users, courses, byCode, records,
     profiles: [
-      { user: ids.student, studentId: '64-101', studentType: 'advising', major: 'CS', currentSemester: 7, academicStanding: 'good' },
+      { user: ids.student, studentId: '64-101', studentType: 'advising', major: 'CS', currentSemester: 4, academicStanding: 'good' },
       { user: ids.normal, studentId: '64-102', studentType: 'normal', major: 'CS', currentSemester: 3, academicStanding: 'good' },
     ],
     advisorProfiles: [{ user: ids.advisor, removedAt: null }, { user: ids.otherAdvisor, removedAt: null },
@@ -83,6 +84,8 @@ export function graduationPlanFixture(t) {
   const examMatches = (exam, filter) => exam.student === String(filter.student)
     && (!filter.course || String(exam.course) === String(filter.course))
     && (!('decision' in filter) || (filter.decision?.$in ? filter.decision.$in.includes(exam.decision) : exam.decision === filter.decision));
+  // Approved extra-hours limits (none unless a test adds some).
+  t.mock.method(ExtraHoursRequest, 'find', () => query(state.approvedExtraHours ?? []));
   t.mock.method(ExitExamRequest, 'find', (filter) => query(state.exams.filter((exam) => examMatches(exam, filter))));
   t.mock.method(ExitExamRequest, 'exists', async (filter) => (state.exams.some((exam) => examMatches(exam, filter)) ? { _id: 'x' } : null));
   t.mock.method(ExitExamRequest, 'create', async (doc) => {

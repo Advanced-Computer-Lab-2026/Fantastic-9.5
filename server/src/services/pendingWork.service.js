@@ -3,6 +3,7 @@
 import { StudentProfile } from '../models/StudentProfile.js';
 import { Schedule } from '../models/Schedule.js';
 import { SwapRequest } from '../models/SwapRequest.js';
+import { ScheduleActivity } from '../models/ScheduleActivity.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
@@ -82,15 +83,18 @@ export async function getPendingWork({ groupBy = 'studentType' } = {}) {
   const userIds = valid.map((profile) => profile.user._id);
   const inTerm = { student: { $in: userIds }, term: term._id };
 
-  const [schedules, swaps, slotChanges, removals, extraHours, exitExams, plans] = await Promise.all([
+  const [schedules, swaps, slotChanges, removals, extraHours, exitExams, plans, activity] = await Promise.all([
     Schedule.find(inTerm).lean(),
     SwapRequest.find(inTerm).sort({ createdAt: -1 }).lean(),
     SlotChangeRequest.find({ ...inTerm, status: 'pending' }).lean(),
     MandatoryCourseRemovalRequest.find({ ...inTerm, decision: null }).lean(),
-    ExtraHoursRequest.find({ ...inTerm, withdrawnAt: null, cancelledAt: null }).lean(),
+    ExtraHoursRequest.find({ ...inTerm, withdrawnAt: null, cancelledAt: null, revokedAt: null }).lean(),
     ExitExamRequest.find({ student: { $in: userIds }, decision: null }).lean(),
     GraduationPlan.find({ student: { $in: userIds }, submittedAt: { $ne: null }, decision: null }).select('student submittedAt').lean(),
+    ScheduleActivity.find(inTerm).sort({ createdAt: -1 }).select('student action').lean(),
   ]);
+  const latestAction = new Map();
+  for (const entry of activity) if (!latestAction.has(String(entry.student))) latestAction.set(String(entry.student), entry.action);
   const scheduleOf = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
   const latestSwap = new Map();
   for (const swap of swaps) if (!latestSwap.has(String(swap.student))) latestSwap.set(String(swap.student), swap);
@@ -107,8 +111,15 @@ export async function getPendingWork({ groupBy = 'studentType' } = {}) {
       slotChanges: slotOf.get(key), removals: removalOf.get(key), extraHours: extras.filter((r) => !r.decision),
       exitExams: exitOf.get(key), plans: planOf.get(key),
     });
-    const paymentChoice = extras.some((r) => r.decision === 'approved' && !r.settlementOption);
-    const status = deriveStatus(profile, scheduleOf.get(key), { swap: latestSwap.get(key), pending, paymentChoice });
+    // The same settlement and reopening inputs as the student's advising details (#59), so both views agree.
+    const approved = extras.filter((r) => r.decision === 'approved');
+    const status = deriveStatus(profile, scheduleOf.get(key), {
+      swap: latestSwap.get(key), pending,
+      paymentChoice: approved.some((r) => !r.activatedAt),
+      deferred: approved.some((r) => r.activatedAt && r.settlementOption === 'deferred'),
+      settled: approved.some((r) => r.activatedAt),
+      reopened: latestAction.get(key) === 'reopened',
+    });
     return {
       userId: key,
       studentId: profile.studentId,

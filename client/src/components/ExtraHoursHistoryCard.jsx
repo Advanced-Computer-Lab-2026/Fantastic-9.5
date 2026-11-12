@@ -13,6 +13,7 @@ export function ExtraHoursHistoryCard({
     'Awaiting Payment Choice': 'badge-butter',
     'Refunded': 'badge-cream-deep',
     'Cancelled': 'badge-coral',
+    'Failed': 'badge-coral',
     'Rejected': 'badge-coral',
     'Withdrawn': 'badge-cream-deep',
   }[request.derivedStatus] || 'badge-cream-deep';

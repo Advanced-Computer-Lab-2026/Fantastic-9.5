@@ -19,8 +19,11 @@ function requestView(request) {
     status: statusOf(request),
     responseNote: request.responseNote ?? null,
     requestedBy: request.requestedBy?.fullName ? { fullName: request.requestedBy.fullName, email: request.requestedBy.email } : null,
+    student: request.student?.fullName ? { id: String(request.student._id), fullName: request.student.fullName, email: request.student.email } : null,
     createdAt: request.createdAt,
     decidedAt: request.decidedAt ?? null,
+    // Sent back with a decision (#109) so a stale tab cannot overwrite a newer one.
+    version: request.__v ?? 0,
   };
 }
 

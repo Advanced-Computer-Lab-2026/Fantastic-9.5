@@ -117,7 +117,7 @@ test('Story 91 pay-now payments (isolated database and gateway)', async (t) => {
     assert.match((await pay()).error.message, /published offering/);
     s.db.offerings[0].isPublished = true;
     s.db.schedules[0].processedAt = new Date().toISOString();
-    assert.match((await pay()).error.message, /no longer a draft/);
+    assert.match((await pay()).error.message, /already processed/);
     s.db.schedules[0].processedAt = null;
     s.db.offerings[1].course.creditHours = 34;
     assert.match((await pay()).error.message, /credit-hour limit/);

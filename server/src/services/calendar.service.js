@@ -86,6 +86,61 @@ export async function completeOAuth({ provider, code, state }) {
   return { user };
 }
 
+function calendarConfigured(provider) {
+  const config = providerConfig[provider];
+  return Boolean(config?.clientId() && config.clientSecret());
+}
+
+// What the student's calendar page shows: whether sign-in is available, the link and the last sync.
+export async function getCalendarStatus(actor) {
+  assertStudent(actor);
+  const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google' })
+    .select('status lastSyncedAt lastSyncError syncedEvents').lean();
+  return {
+    provider: 'google',
+    available: calendarConfigured('google'),
+    connected: connection?.status === 'connected',
+    status: connection?.status ?? null,
+    lastSyncedAt: connection?.lastSyncedAt ?? null,
+    lastSyncError: connection?.lastSyncError ?? null,
+    syncedEvents: connection?.syncedEvents?.length ?? 0,
+  };
+}
+
+// Google access tokens last about an hour: renew with the refresh token instead of failing the sync.
+async function freshAccessToken(connection) {
+  const stillValid = connection.tokenExpiresAt && connection.tokenExpiresAt.getTime() - Date.now() > 60 * 1000;
+  if (stillValid || !connection.tokenExpiresAt) return decrypt(connection.accessToken);
+  const config = providerConfig[connection.provider];
+  if (!connection.refreshToken) {
+    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { status: 'error', lastSyncError: 'Calendar access expired. Reconnect your calendar.' } });
+    throw new BadRequestError('Your calendar access expired. Reconnect your calendar and try again.');
+  }
+  const response = await fetch(config.token, {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: config.clientId(), client_secret: config.clientSecret(),
+      refresh_token: decrypt(connection.refreshToken), grant_type: 'refresh_token' }),
+  });
+  const token = await response.json().catch(() => ({}));
+  if (!response.ok || !token.access_token) {
+    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { status: 'revoked', lastSyncError: 'Calendar access was revoked. Reconnect your calendar.' } });
+    throw new BadRequestError('Calendar access was revoked. Reconnect your calendar and try again.');
+  }
+  await CalendarConnection.updateOne({ _id: connection._id }, { $set: {
+    accessToken: encrypt(token.access_token), tokenExpiresAt: new Date(Date.now() + (token.expires_in ?? 3600) * 1000) } });
+  return token.access_token;
+}
+
+// A re-sync replaces the events of the previous one, so the calendar never shows a class twice.
+async function removeEvent(accessToken, eventId) {
+  const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`,
+    { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
+  // 404 and 410 mean the student already deleted it themselves.
+  if (!response.ok && ![404, 410].includes(response.status)) {
+    throw new BadRequestError('The calendar provider could not replace the earlier events. Try again.');
+  }
+}
+
 function datesBetween(start, end) {
   const dates = [];
   for (let date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) dates.push(new Date(date));
@@ -107,26 +162,42 @@ async function providerCreate(accessToken, event) {
 
 export async function syncCalendar(actor) {
   assertStudent(actor);
-  const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google', status: 'connected' }).select('+accessToken').lean();
+  const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google', status: 'connected' })
+    .select('+accessToken +refreshToken').lean();
   if (!connection) throw new NotFoundError('Connect a calendar before syncing your schedule.');
   const term = await findCurrentTerm();
   const schedule = term && await Schedule.findOne({ student: actor.id, term: term._id, processedAt: { $ne: null } }).lean();
   if (!term || !schedule) throw new BadRequestError('Only a processed schedule can be synchronized.');
   const entries = await resolveScheduleEntries(schedule.entries, await loadOfferings(schedule.entries));
-  const accessToken = decrypt(connection.accessToken);
+  const accessToken = await freshAccessToken(connection);
+
+  // Earlier events go first; whatever is removed is forgotten right away so a failure cannot leave stale ids.
+  const remaining = [...(connection.syncedEvents ?? [])];
+  while (remaining.length) {
+    await removeEvent(accessToken, remaining[0].providerEventId);
+    remaining.shift();
+    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents: remaining } });
+  }
+
   const syncedEvents = [];
-  for (const course of entries.courses) for (const group of course.groups) for (const session of group.sessions) {
-    const firstDate = datesBetween(term.teachingStartDate, term.teachingEndDate)
-      .find((date) => date.getUTCDay() === dayIndex[session.day]);
-    if (!firstDate) continue;
-    const start = `${localDate(firstDate)}T${hhmm(session.startMinute)}`;
-    const end = `${localDate(firstDate)}T${hhmm(session.endMinute)}`;
-    const until = `${localDate(term.teachingEndDate).replaceAll('-', '')}T235959Z`;
-    const eventId = await providerCreate(accessToken, { summary: `${course.code} - ${course.name}`,
-      description: `${group.type} | ${course.code} - ${course.name}${course.instructors.length ? ` | Instructor: ${course.instructors.join(', ')}` : ''}`,
-      location: session.room, recurrence: [`RRULE:FREQ=WEEKLY;UNTIL=${until}`],
-      start: { dateTime: start, timeZone: UNIVERSITY_TIMEZONE }, end: { dateTime: end, timeZone: UNIVERSITY_TIMEZONE } });
-    syncedEvents.push({ offering: course.offering, slot: group.id, providerEventId: eventId });
+  try {
+    for (const course of entries.courses) for (const group of course.groups) for (const session of group.sessions) {
+      const firstDate = datesBetween(term.teachingStartDate, term.teachingEndDate)
+        .find((date) => date.getUTCDay() === dayIndex[session.day]);
+      if (!firstDate) continue;
+      const start = `${localDate(firstDate)}T${hhmm(session.startMinute)}`;
+      const end = `${localDate(firstDate)}T${hhmm(session.endMinute)}`;
+      const until = `${localDate(term.teachingEndDate).replaceAll('-', '')}T235959Z`;
+      const eventId = await providerCreate(accessToken, { summary: `${course.code} - ${course.name}`,
+        description: `${group.type} | ${course.code} - ${course.name}${course.instructors.length ? ` | Instructor: ${course.instructors.join(', ')}` : ''}`,
+        location: session.room, recurrence: [`RRULE:FREQ=WEEKLY;UNTIL=${until}`],
+        start: { dateTime: start, timeZone: UNIVERSITY_TIMEZONE }, end: { dateTime: end, timeZone: UNIVERSITY_TIMEZONE } });
+      syncedEvents.push({ offering: course.offering, slot: group.id, providerEventId: eventId });
+    }
+  } catch (error) {
+    // Keep the events that were created so the next sync replaces them instead of duplicating them.
+    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents, lastSyncError: error.message } });
+    throw error;
   }
   await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents, lastSyncedAt: new Date(), lastSyncError: null } });
   return { provider: connection.provider, syncedEvents: syncedEvents.length, lastSyncedAt: new Date() };

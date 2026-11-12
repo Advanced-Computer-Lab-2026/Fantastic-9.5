@@ -9,12 +9,16 @@ import { Course } from '../models/Course.js';
 import { CourseRecord } from '../models/CourseRecord.js';
 import { Schedule } from '../models/Schedule.js';
 import { Notification } from '../models/Notification.js';
+import { AcademicTerm } from '../models/AcademicTerm.js';
+import { CourseOffering } from '../models/CourseOffering.js';
+import { notifyCoordinators } from './notification.service.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { allowanceFor } from './advisingSchedule.service.js';
 import {
   EXTRA_HOUR_PRICES_PIASTRES,
   EXTRA_HOURS_MAX_TOTAL_HOURS,
   EXTRA_HOURS_MAX_ABOVE_ALLOWANCE,
+  EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS,
   PROBATION_GPA_THRESHOLD,
   REQUEST_DECISIONS,
 } from '../constants/academicRules.js';
@@ -33,7 +37,19 @@ export function deriveRequestStatus(request, payment = null, charge = null, reve
   // Approved
   if (payment?.status === 'succeeded') return 'Paid';
   if (charge?.status === 'outstanding') return 'Deferred to Next Installment';
+  // The latest gateway attempt ended without payment; the student can retry it (#93).
+  if (payment?.status === 'failed') return 'Failed';
+  if (payment?.status === 'cancelled') return 'Cancelled';
   return 'Awaiting Payment Choice';
+}
+
+// Extra hours exist only for advising students (#83); any role allowed by the route may then act.
+export async function assertStaffAccess(studentId) {
+  const profile = await StudentProfile.findOne({ user: studentId }).select('studentType').lean();
+  if (!profile) throw new NotFoundError('Student profile not found.');
+  if (profile.studentType !== 'advising') {
+    throw new BadRequestError('Extra hours are available only for advising students.');
+  }
 }
 
 // Student eligibility & credit allowance snapshot (#83)
@@ -63,7 +79,7 @@ export async function getStudentEligibility(studentId, termId) {
     0
   );
 
-  const baseAllowance = allowedHours ?? 18;
+  const baseAllowance = allowedHours ?? EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS;
   const maxAllowedTotalHours = isGraduatingWithinYear
     ? EXTRA_HOURS_MAX_TOTAL_HOURS
     : Math.min(EXTRA_HOURS_MAX_TOTAL_HOURS, baseAllowance + EXTRA_HOURS_MAX_ABOVE_ALLOWANCE);
@@ -79,6 +95,58 @@ export async function getStudentEligibility(studentId, termId) {
     maxAllowedTotalHours,
     maxExtraHours,
   };
+}
+
+export async function getOptionsForStaff(studentId, termId, actor) {
+  await assertStaffAccess(studentId);
+  const term = termId ? { _id: termId } : await findCurrentTerm();
+  if (!term) throw new BadRequestError('Active academic term is required.');
+  return getStudentEligibility(studentId, term._id);
+}
+
+export async function previewPricingForStaff(studentId, courseIds, actor) {
+  await assertStaffAccess(studentId);
+  if (!Array.isArray(courseIds) || !courseIds.length) throw new BadRequestError('Choose at least one course.');
+  return calculateItemizedPricing(studentId, courseIds);
+}
+
+// Hour limits (#83): the schedule after the request may not exceed the university maximum, nor
+// (unless the student graduates within a year) the standard allowance plus the permitted extra.
+function assertWithinHourLimits(eligibility, totalHours) {
+  const resultingTotal = eligibility.currentScheduleHours + totalHours;
+  if (resultingTotal > EXTRA_HOURS_MAX_TOTAL_HOURS) {
+    throw new BadRequestError(
+      `Total hours (${resultingTotal}) would exceed the absolute university maximum of ${EXTRA_HOURS_MAX_TOTAL_HOURS} hours.`
+    );
+  }
+  if (!eligibility.isGraduatingWithinYear && resultingTotal > eligibility.maxAllowedTotalHours) {
+    throw new BadRequestError(
+      `A student not graduating within one year may add at most ${EXTRA_HOURS_MAX_ABOVE_ALLOWANCE} hours above the standard allowance (${eligibility.maxAllowedTotalHours} hours in total).`
+    );
+  }
+}
+
+// The requested courses must be real offerings the student can still take this term.
+async function assertCoursesRequestable(studentId, term, courseIds, profile) {
+  const offerings = await CourseOffering.find({
+    term: term._id, isPublished: true, course: { $in: courseIds },
+    eligibleGroups: { $elemMatch: { major: profile.major, semester: { $lte: profile.currentSemester } } },
+  }).populate('course', 'code offeringSeasons').lean();
+  const offered = new Map(offerings.filter((item) => item.course?.offeringSeasons.includes(term.season))
+    .map((item) => [String(item.course._id), item.course.code]));
+  const missing = courseIds.filter((id) => !offered.has(String(id)));
+  if (missing.length) {
+    throw new BadRequestError('Every requested course needs a published offering for this term that suits the student. Reload the course list.');
+  }
+  const [records, schedule] = await Promise.all([
+    CourseRecord.find({ student: studentId, course: { $in: courseIds }, status: { $in: ['passed', 'current'] } }).select('course').lean(),
+    Schedule.findOne({ student: studentId, term: term._id }).populate('entries.offering', 'course').lean(),
+  ]);
+  const scheduled = new Set((schedule?.entries ?? []).map((entry) => String(entry.offering?.course)));
+  const blocked = [...new Set([...records.map((record) => String(record.course)), ...courseIds.filter((id) => scheduled.has(String(id)))])];
+  if (blocked.length) {
+    throw new ConflictError(`${blocked.map((id) => offered.get(id) ?? 'A course').join(', ')} is already passed, in progress or in the draft schedule.`);
+  }
 }
 
 // Price calculation for candidate courses (#83)
@@ -138,7 +206,8 @@ export async function requestExtraHours(studentId, { termId, courseIds }, actor)
     throw new BadRequestError('A course can appear only once in a request.');
   }
 
-  const term = termId ? { _id: termId } : await findCurrentTerm();
+  await assertStaffAccess(studentId);
+  const term = termId ? await AcademicTerm.findById(termId).select('season').lean() : await findCurrentTerm();
   if (!term) throw new BadRequestError('Active academic term is required.');
 
   const eligibility = await getStudentEligibility(studentId, term._id);
@@ -159,21 +228,9 @@ export async function requestExtraHours(studentId, { termId, courseIds }, actor)
     throw new ConflictError('An open extra-hours request already exists for this student in this term.');
   }
 
+  await assertCoursesRequestable(studentId, term, uniqueCourseIds, eligibility.profile);
   const { items, totalHours, totalAmount } = await calculateItemizedPricing(studentId, uniqueCourseIds);
-
-  // Check hour limits
-  const resultingTotal = eligibility.currentScheduleHours + totalHours;
-  if (resultingTotal > EXTRA_HOURS_MAX_TOTAL_HOURS) {
-    throw new BadRequestError(
-      `Total hours (${resultingTotal}) would exceed the absolute university maximum of ${EXTRA_HOURS_MAX_TOTAL_HOURS} hours.`
-    );
-  }
-
-  if (!eligibility.isGraduatingWithinYear && totalHours > EXTRA_HOURS_MAX_ABOVE_ALLOWANCE) {
-    throw new BadRequestError(
-      `A student not graduating within one year may add at most ${EXTRA_HOURS_MAX_ABOVE_ALLOWANCE} hours above the standard allowance.`
-    );
-  }
+  assertWithinHourLimits(eligibility, totalHours);
 
   const request = await ExtraHoursRequest.create({
     student: studentId,
@@ -194,6 +251,14 @@ export async function requestExtraHours(studentId, { termId, courseIds }, actor)
     },
   });
 
+  // #120 the Coordinator decides next.
+  await notifyCoordinators({
+    title: 'Extra-hours request needs review',
+    message: `${actor.fullName} requested ${request.totalHours} extra credit hours for a student.`,
+    related: { kind: 'extraHoursRequest', item: request._id },
+    dedupeKey: `extraHoursRequest:${request._id}`,
+  });
+
   return request;
 }
 
@@ -211,7 +276,7 @@ export async function decideExtraHoursRequest(requestId, { decision, decisionNot
     throw new BadRequestError('A response note is required with the decision (#87).');
   }
 
-  const request = await ExtraHoursRequest.findById(requestId);
+  const request = await ExtraHoursRequest.findById(requestId).lean();
   if (!request) throw new NotFoundError('Extra-hours request not found.');
 
   if (request.withdrawnAt) {
@@ -222,30 +287,44 @@ export async function decideExtraHoursRequest(requestId, { decision, decisionNot
     throw new ConflictError('This extra-hours request has already been decided.');
   }
 
-  request.decision = decision;
-  request.decisionNote = decisionNote.trim();
-  request.decidedBy = actor.id;
-  request.decidedAt = new Date();
+  const changes = {
+    decision,
+    decisionNote: decisionNote.trim(),
+    decidedBy: actor.id,
+    decidedAt: new Date(),
+  };
 
-  await request.save();
+  if (decision === 'approved') {
+    // Approval confirms the eligibility rules and the itemized cost as they stand now (#87).
+    const eligibility = await getStudentEligibility(request.student, request.term);
+    if (eligibility.isProbation) {
+      throw new ConflictError('This student is on probation and cannot receive extra hours. Reject the request.');
+    }
+    const priced = await calculateItemizedPricing(request.student, request.items.map((item) => item.course));
+    assertWithinHourLimits(eligibility, priced.totalHours);
+    changes.items = priced.items.map(({ course, hours, kind, unitPrice, subtotal }) => ({ course, hours, kind, unitPrice, subtotal }));
+    changes.totalHours = priced.totalHours;
+    changes.totalAmount = priced.totalAmount;
+  }
 
-  // Notify the requesting advisor and student
-  await Notification.create([
-    {
-      recipient: request.requestedBy,
-      title: `Extra hours request ${decision}`,
-      message: `The extra-hours request for ${request.totalHours} hours was ${decision}. Note: ${request.decisionNote}`,
-      related: { kind: 'extraHoursRequest', item: request._id },
-    },
-    {
-      recipient: request.student,
-      title: `Extra hours request ${decision}`,
-      message: `Your extra-hours request for ${request.totalHours} hours was ${decision} by the Coordinator.`,
-      related: { kind: 'extraHoursRequest', item: request._id },
-    },
-  ]);
+  // Only the first decision can win when two Coordinators act at once.
+  const decided = await ExtraHoursRequest.findOneAndUpdate(
+    { _id: requestId, decision: null, withdrawnAt: null },
+    { $set: changes },
+    { new: true, runValidators: true },
+  );
+  if (!decided) throw new ConflictError('This extra-hours request has already been decided.');
 
-  return request;
+  // The requesting Advisor is told here. The student's notice comes from the student-event worker (#117),
+  // so sending one here as well would show it twice.
+  await Notification.create({
+    recipient: decided.requestedBy,
+    title: `Extra hours request ${decision}`,
+    message: `The extra-hours request for ${decided.totalHours} hours was ${decision}. Note: ${decided.decisionNote}`,
+    related: { kind: 'extraHoursRequest', item: decided._id },
+  });
+
+  return decided;
 }
 
 // #95 View status and history of extra-hours requests for a student
@@ -254,6 +333,7 @@ export async function getExtraHoursRequests(studentId, actor) {
   if (actor.role === 'student' && String(actor.id) !== String(studentId)) {
     throw new ForbiddenError('Students may view only their own extra-hours requests.');
   }
+  if (actor.role === 'advisor') await assertStaffAccess(studentId);
 
   const requests = await ExtraHoursRequest.find({ student: studentId })
     .populate('term', 'academicYear season')
@@ -366,6 +446,21 @@ export async function cancelApprovedRequest(requestId, reason, actor) {
   request.cancelledBy = actor.id;
   request.cancelReason = (reason ?? 'Cancelled by staff').trim();
   await request.save();
+
+  // #120 a paid or deferred charge on a cancelled request still has to be refunded or cancelled.
+  const [paid, deferred] = await Promise.all([
+    ExtraHoursPayment.exists({ request: request._id, status: 'succeeded' }),
+    DeferredCharge.exists({ request: request._id, status: 'outstanding' }),
+  ]);
+  if (paid || deferred) {
+    await notifyCoordinators({
+      title: 'Extra-hours reversal needs action',
+      message: paid ? 'A cancelled extra-hours request has a paid charge that needs a refund.'
+        : 'A cancelled extra-hours request has a deferred charge that needs to be cancelled.',
+      related: { kind: 'extraHoursRequest', item: request._id },
+      dedupeKey: `extraHoursReversal:${request._id}`,
+    });
+  }
 
   return request;
 }

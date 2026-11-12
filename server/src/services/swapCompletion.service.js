@@ -121,6 +121,10 @@ export async function completeSwapRequest(input, actor) {
       throw new ConflictError('The study groups could not be updated. The whole-schedule swap was cancelled.');
     }
 
+    // The completing student's own open request names a group they just left, so it is withdrawn with the swap.
+    await SwapRequest.updateOne({ student: actor.id, term: term._id, status: 'open', _id: { $ne: request._id } },
+      { $set: { status: 'withdrawn', statusChangedAt: now, statusChangedBy: actor.id }, $inc: { __v: 1 } }, { session });
+
     // Completed only after the entire exchange succeeded; the status condition
     // lets exactly one concurrent completion win (rules 6, 9, 10).
     const completed = await SwapRequest.updateOne({ _id: request._id, status: 'open' },
