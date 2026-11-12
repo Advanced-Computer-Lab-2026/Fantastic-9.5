@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { ADVISING_REASON_LABELS } from '../utils/advisingReasons.js';
 
@@ -58,7 +59,8 @@ export function AdvisingStudentDetailsPanel({
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
-        Loading advising student details...
+        <p style={{ margin: '0 0 4px' }}>Loading advising student details...</p>
+        <LoadingState label="Loading advising student details…" rows={3} />
       </section>
     );
   }

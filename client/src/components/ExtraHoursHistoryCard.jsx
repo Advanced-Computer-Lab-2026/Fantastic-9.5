@@ -74,7 +74,16 @@ export function ExtraHoursHistoryCard({
       </div>
 
       {request.decision && (
-        <div className="card-blush" style={{ padding: '10px 14px', borderRadius: 'var(--radius-input)', fontSize: '13px', marginTop: '10px' }}>
+        <div
+          className={request.decision === 'approved' ? undefined : 'card-blush'}
+          style={{
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-input)',
+            fontSize: '13px',
+            marginTop: '10px',
+            ...(request.decision === 'approved' ? { background: '#dcefdc', border: '1px solid #9ccc9c' } : {}),
+          }}
+        >
           <div style={{ fontWeight: 600, marginBottom: '2px' }}>
             Coordinator Decision: <span style={{ textTransform: 'capitalize' }}>{request.decision}</span>
             {request.decidedAt ? ` on ${new Date(request.decidedAt).toLocaleDateString()}` : ''}

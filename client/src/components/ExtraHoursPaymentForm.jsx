@@ -7,6 +7,8 @@ import { ExtraHoursDocument } from './ExtraHoursDocument.jsx';
 
 export function ExtraHoursPaymentForm({ request, money }) {
   const [method, setMethod] = useState('');
+  const [showOptions, setShowOptions] = useState(false);
+  const [showReceipt, setShowReceipt] = useState(false);
   const { confirm, dialogProps } = useConfirm();
   const { details, loading, busy, error, reload, submit, retry, cancel } = useExtraHoursPayment(request._id);
   const amount = money(details?.amount ?? request.totalAmount);
@@ -34,8 +36,8 @@ export function ExtraHoursPaymentForm({ request, money }) {
   }
 
   if (loading) return <LoadingState label="Loading payment options…" />;
-  return <section className="extra-hours-choice-result" aria-label="Pay now">
-    <h3>Pay now</h3>
+  return <section className="extra-hours-choice-result" aria-label="Payment">
+    <h3>{details?.activated ? 'Payment' : 'Pay now'}</h3>
     {error && <div className="alert-error" role="alert">
       <p>{error}</p><button type="button" className="btn-ghost" disabled={busy} onClick={reload}>Reload payment options</button>
     </div>}
@@ -62,18 +64,23 @@ export function ExtraHoursPaymentForm({ request, money }) {
       {details.canCancel && <button className="btn-ghost" type="button" disabled={busy} onClick={cancelCheckout}>Cancel sandbox checkout</button>}
     </div>}
     {stale && <p role="status">The approved request changed. Use Reload requests to review its latest courses and cost.</p>}
-    {details?.canStart && !stale && <>
+    {details?.canStart && !stale && !showOptions && <div className="form-actions">
+      <button className="btn-primary" type="button" onClick={() => setShowOptions(true)}>Pay now · {amount}</button>
+    </div>}
+    {details?.canStart && !stale && showOptions && <>
       <form onSubmit={pay}>
         <fieldset className="form-section" disabled={busy}>
           <legend>Choose how to pay {amount}</legend>
           <div className="extra-hours-choices">
-            <label className="extra-hours-choice">
+            <label className="extra-hours-choice" aria-disabled={!walletReady}
+              style={!walletReady ? { opacity: 0.5, filter: 'grayscale(1)', cursor: 'not-allowed' } : undefined}>
               <input type="radio" name="payment-method" value="wallet" checked={method === 'wallet'} disabled={!walletReady}
                 onChange={() => setMethod('wallet')} required />
               <span><strong>My wallet</strong><span>Available balance: {money(details.balance)}.
-                {!walletReady && ' The full amount is required.'}</span></span>
+                {!walletReady && ' Insufficient balance: the full amount is required.'}</span></span>
             </label>
-            <label className="extra-hours-choice">
+            <label className="extra-hours-choice" aria-disabled={!details.gatewayAvailable}
+              style={!details.gatewayAvailable ? { opacity: 0.5, filter: 'grayscale(1)', cursor: 'not-allowed' } : undefined}>
               <input type="radio" name="payment-method" value="gateway" checked={method === 'gateway'} disabled={!details.gatewayAvailable}
                 onChange={() => setMethod('gateway')} required />
               <span><strong>Stripe sandbox</strong><span>{details.gatewayAvailable
@@ -84,10 +91,15 @@ export function ExtraHoursPaymentForm({ request, money }) {
         </fieldset>
         <div className="form-actions"><button className="btn-primary" type="submit" disabled={!methodReady || busy}>
           {method === 'gateway' ? 'Continue to Stripe sandbox' : 'Review wallet payment'}
-        </button></div>
+        </button>
+        <button className="btn-ghost" type="button" disabled={busy} onClick={() => { setShowOptions(false); setMethod(''); }}>Close</button></div>
       </form>
     </>}
-    {details?.payment?.status === 'succeeded' && <ExtraHoursDocument requestId={request._id} />}
+    {details?.payment?.status === 'succeeded' && <>
+      <div className="form-actions"><button className="btn-ghost" type="button" aria-expanded={showReceipt}
+        onClick={() => setShowReceipt((value) => !value)}>{showReceipt ? 'Hide receipt' : 'View payment receipt'}</button></div>
+      {showReceipt && <ExtraHoursDocument requestId={request._id} />}
+    </>}
     <ConfirmDialog {...dialogProps} />
     {busy && <p role="status">Checking payment…</p>}
   </section>;

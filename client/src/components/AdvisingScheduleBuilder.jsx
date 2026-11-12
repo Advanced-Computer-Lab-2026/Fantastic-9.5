@@ -86,7 +86,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
                 className="btn-ghost btn-sm"
                 onClick={() => setRequestModalOpen(true)}
               >
-                + Request Extra Hours (#83)
+                + Request Extra Hours
               </button>
             )}
           </div>

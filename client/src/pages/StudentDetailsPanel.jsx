@@ -1,6 +1,7 @@
 import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
 import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
@@ -57,7 +58,8 @@ export function StudentDetailsPanel({
     return (
       <section className="card student-detail-state" aria-live="polite">
         <BackLink label={backLabel} onClick={onBack} />
-        Loading student details...
+        <p style={{ margin: '20px 0 4px' }}>Loading student details...</p>
+        <LoadingState label="Loading student details…" rows={3} />
       </section>
     );
   }

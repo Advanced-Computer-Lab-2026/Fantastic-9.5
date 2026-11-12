@@ -27,7 +27,7 @@ const providerConfig = {
     token: 'https://oauth2.googleapis.com/token',
     clientId: () => process.env.GOOGLE_CALENDAR_CLIENT_ID,
     clientSecret: () => process.env.GOOGLE_CALENDAR_CLIENT_SECRET,
-    scope: 'https://www.googleapis.com/auth/calendar.events',
+    scope: 'https://www.googleapis.com/auth/calendar.events openid email',
   },
 };
 
@@ -66,6 +66,12 @@ function userFromState(state) {
   return userId;
 }
 
+// The id_token arrives straight from Google's token endpoint over TLS, so its payload can be read without re-verifying.
+function emailFromIdToken(idToken) {
+  try { return JSON.parse(Buffer.from(String(idToken).split('.')[1], 'base64url').toString('utf8')).email ?? undefined; }
+  catch { return undefined; }
+}
+
 export async function completeOAuth({ provider, code, state }) {
   const user = userFromState(state);
   const config = providerConfig[provider];
@@ -80,7 +86,7 @@ export async function completeOAuth({ provider, code, state }) {
   await CalendarConnection.findOneAndUpdate(
     { user, provider },
     { user, provider, accessToken: encrypt(token.access_token), refreshToken: token.refresh_token ? encrypt(token.refresh_token) : undefined,
-      tokenExpiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : null, scopes: [config.scope], status: 'connected', lastSyncError: null },
+      tokenExpiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : null, scopes: config.scope.split(' '), accountEmail: emailFromIdToken(token.id_token), status: 'connected', lastSyncError: null },
     { upsert: true, new: true, runValidators: true },
   );
   return { user };
@@ -95,12 +101,13 @@ function calendarConfigured(provider) {
 export async function getCalendarStatus(actor) {
   assertStudent(actor);
   const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google' })
-    .select('status lastSyncedAt lastSyncError syncedEvents').lean();
+    .select('status accountEmail lastSyncedAt lastSyncError syncedEvents').lean();
   return {
     provider: 'google',
     available: calendarConfigured('google'),
     connected: connection?.status === 'connected',
     status: connection?.status ?? null,
+    accountEmail: connection?.accountEmail ?? null,
     lastSyncedAt: connection?.lastSyncedAt ?? null,
     lastSyncError: connection?.lastSyncError ?? null,
     syncedEvents: connection?.syncedEvents?.length ?? 0,
@@ -201,4 +208,20 @@ export async function syncCalendar(actor) {
   }
   await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents, lastSyncedAt: new Date(), lastSyncError: null } });
   return { provider: connection.provider, syncedEvents: syncedEvents.length, lastSyncedAt: new Date() };
+}
+
+// Disconnecting removes the events this app added (best effort: the student may already have deleted
+// them or revoked access), revokes the Google token, then forgets the connection.
+export async function disconnectCalendar(actor) {
+  assertStudent(actor);
+  const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google' })
+    .select('+accessToken +refreshToken').lean();
+  if (!connection) return { disconnected: true };
+  try {
+    const accessToken = await freshAccessToken(connection);
+    for (const event of connection.syncedEvents ?? []) await removeEvent(accessToken, event.providerEventId).catch(() => {});
+    await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(accessToken)}`, { method: 'POST' }).catch(() => {});
+  } catch { /* access already expired or revoked: nothing more to clean up remotely */ }
+  await CalendarConnection.deleteOne({ _id: connection._id });
+  return { disconnected: true };
 }

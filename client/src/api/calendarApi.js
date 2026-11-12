@@ -9,3 +9,4 @@ async function request(endpoint, options = {}) {
 export const getCalendarStatusApi = (signal) => request('/api/calendar/status', { signal, cache: 'no-store' });
 export const syncCalendarApi = () => request('/api/calendar/sync', { method: 'POST' });
 export const GOOGLE_CALENDAR_CONNECT_URL = '/api/calendar/oauth/google';
+export const disconnectCalendarApi = () => request('/api/calendar/connection', { method: 'DELETE' });

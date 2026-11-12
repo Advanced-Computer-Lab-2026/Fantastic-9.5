@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getCalendarStatusApi, syncCalendarApi } from '../api/calendarApi.js';
+import { disconnectCalendarApi, getCalendarStatusApi, syncCalendarApi } from '../api/calendarApi.js';
 
 export function useCalendar() {
   const [state, setState] = useState({ status: null, loading: true, error: '' });
@@ -25,5 +25,13 @@ export function useCalendar() {
     setReloadKey((value) => value + 1);
   }, []);
 
-  return { ...state, syncing, message, sync, reload: () => setReloadKey((value) => value + 1) };
+  const disconnect = useCallback(async () => {
+    setSyncing(true); setMessage('');
+    try { await disconnectCalendarApi(); setMessage('Google Calendar was disconnected.'); }
+    catch (error) { setMessage(error.message); }
+    setSyncing(false);
+    setReloadKey((value) => value + 1);
+  }, []);
+
+  return { ...state, syncing, message, sync, disconnect, reload: () => setReloadKey((value) => value + 1) };
 }

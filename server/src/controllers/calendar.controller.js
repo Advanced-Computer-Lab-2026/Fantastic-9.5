@@ -23,3 +23,7 @@ export async function status(req, res) {
 export async function sync(req, res) {
   sendSuccess(res, await calendarService.syncCalendar(req.user));
 }
+
+export async function disconnect(req, res) {
+  sendSuccess(res, await calendarService.disconnectCalendar(req.user));
+}
