@@ -63,7 +63,7 @@ Code quality is graded, so architecture matters. Follow these strictly.
 5. **Validate input** at the route/controller boundary before it reaches a service. Never pass `req.body` straight into a Mongoose query.
 6. **Auth:** JWT in an `httpOnly` cookie, never `localStorage`. Protected routes use the auth middleware and read the user from `req.user` — never trust a user ID or role sent in the request body. Check role/ownership before any write.
 7. **Every page handles loading, error, and empty states**, not just the happy path.
-8. **Styling:** follow the [Design System — Tessera](#design-system--tessera) below. Define its tokens once as CSS variables in `index.css` and use them in components — never hardcode colors, radii, shadows or fonts — and make pages work on mobile and desktop.
+8. **Styling:** follow the [Design System — Meridian](#design-system--meridian) below. Define its tokens once as CSS variables in `index.css` and use them in components — never hardcode colors, radii, shadows or fonts — and make pages work on mobile and desktop.
 9. **Naming:** files `camelCase.js` on the server (`user.service.js`, `user.controller.js`, `user.routes.js`), models `PascalCase.js` (`User.js`), React components `PascalCase.jsx`, hooks `useX.js`.
 10. **Secrets stay in `server/.env`** (never committed). If you add an env var, add it to the `.env` list in the README.
 11. **Don't add new npm packages without checking with the team.**
@@ -135,72 +135,86 @@ server/src/
 
 Create these folders as you need them — don't dump logic into `App.jsx` or `app.js`.
 
-## Design System — Tessera
+## Design System — Meridian
 
-Visual reference for all UI, taken from the Behance project [Tessera](https://www.behance.net/gallery/256001367/Tessera). Warm cream canvas, flat colour tiles (sage, butter, coral, blush) and one deep aubergine ink for text and filled buttons. Crisp small radii, soft warm shadows, geometric display type with mono micro-labels. Every value below is defined once as a CSS variable in `client/src/index.css` (rule 8) — use the variables, never hardcode.
+Visual reference for all UI. One source colour (indigo) expanded into a tonal scale, on a cool off-white canvas with deep navy ink and a dark navigation. Green, amber, red and rose are state colours only. Soft medium radii, cool low shadows, mono micro-labels for badges and table headers. Every value below is defined once as a CSS variable in `client/src/index.css` (rule 8) — use the variables, never hardcode. (Meridian replaced the earlier Tessera theme; token names were kept so pages did not have to change.)
 
 ```css
 :root {
-  /* Palette */
-  --ink: #2b2130;         /* text, filled buttons, dark surfaces */
-  --plum: #4a2c3e;        /* hover on ink fills, dark feature backdrops */
-  --sage: #bcd9c8;        /* success / active state, primary tint card */
-  --butter: #f6d56a;      /* highlight badges, active nav link, hover tint */
-  --coral: #e8563f;       /* ONE emphasis word per headline, danger, destructive */
-  --blush: #ecd9d4;       /* warm tint card, soft notices */
-  --cream: #f7f2ea;       /* page canvas */
-  --paper: #fffdf9;       /* card surfaces */
-  --cream-deep: #efe8dc;  /* neutral badges */
-  --line: #e4dccf;        /* 1px borders, dividers */
-  --line-strong: #d3c9ba; /* input borders */
-  --muted: #6e6270;       /* secondary text */
-  --faint: #756977;       /* labels */
+  /* Primary */
+  --accent: #4f46e5;        /* primary buttons, links, current item, focus, headline emphasis */
+  --accent-strong: #4038c7; /* hover on accent fills, accent text on tints */
+  --accent-soft: #eef0fe;   /* hover tint, selected rows, focus ring */
+  --accent-line: #c9cdfb;   /* border of selected / accent-tinted surfaces */
+
+  /* Neutrals */
+  --ink: #15182d;           /* text, dark surfaces (navigation, login panel) */
+  --plum: #252a4a;          /* raised surface on ink (nav hover, dividers on ink) */
+  --on-ink / --on-ink-muted /* text on ink and accent fills */
+  --cream: #f5f6fa;         /* page canvas */
+  --paper: #ffffff;         /* card surfaces */
+  --cream-deep: #eceef5;    /* neutral badges, table headers */
+  --line: #e2e5ee;  --line-strong: #cbd0de;   /* borders, input borders */
+  --muted: #5a6079; --faint: #666c86;         /* secondary text, labels */
+  --scrim                   /* backdrop behind dialogs */
+
+  /* State */
+  --sage / --sage-strong      /* success, active (tint / marker) */
+  --butter / --butter-strong  /* highlight, counts */
+  --blush / --blush-strong    /* soft notices */
+  --coral: #e5484d;           /* danger, destructive */
   --success-ink / --success-bg / --danger-ink / --danger-bg   /* alert text + fills */
 
   /* Type */
-  --font-display: 'Outfit', ...;  --font-ui: 'Inter', ...;  --font-mono: 'DM Mono', ...;
+  --font-display: 'Plus Jakarta Sans', ...;  --font-ui: 'Inter', ...;  --font-mono: 'DM Mono', ...;
 
-  /* Radius */  --radius-badge: 4px; --radius-btn: 8px; --radius-input: 8px; --radius-card: 14px; --radius-feature: 18px; --radius-mockup: 24px;
-  /* Shadow */  --shadow-warm, --shadow-deep, --shadow-nav, --shadow-btn
-  /* Spacing */ --space-1…--space-8 (4, 8, 12, 16, 24, 32, 48, 64px); --content-max: 1200px; --nav-height: 64px; --z-nav
+  /* Radius */  --radius-badge: 6px; --radius-btn: 10px; --radius-input: 10px; --radius-card: 16px; --radius-feature: 20px; --radius-mockup: 24px;
+  /* Shadow */  --shadow-warm (cards), --shadow-deep (dialogs, drawers), --shadow-nav, --shadow-btn
+  /* Spacing */ --space-1…--space-8 (4, 8, 12, 16, 24, 32, 48, 64px); --content-max: 1200px; --sidebar-width: 240px; --nav-height (60px top bar, 0 where the nav is a sidebar); --z-nav
 }
 ```
 
-**Legacy names:** `--navy`, `--mint`, `--slate`, `--graphite`, `--canvas`, `--snow`, `--cloud`, `--stone` and `--radius-pill` still work as aliases of the tokens above, so older pages keep rendering. Use the Tessera names in new code. `--dawn` and `--font-hand` (Caveat) were removed.
+**Legacy names:** `--navy`, `--mint`, `--slate`, `--graphite`, `--canvas`, `--snow`, `--cloud`, `--stone` and `--radius-pill` still work as aliases of the tokens above. `.coral-text` is still the class for the one emphasised headline phrase, but it now renders in `--accent`; `--coral` itself is for danger only.
 
-**Fonts:** Outfit, Inter and DM Mono load through the Google Fonts `<link>` in `client/index.html` (not an npm package, see rule 11).
+**Fonts:** Plus Jakarta Sans, Inter and DM Mono load through the Google Fonts `<link>` in `client/index.html` (not an npm package, see rule 11).
 
 **Type**
-- Headlines and section titles: `--font-display`, weight 500, letter-spacing `-.02em`, line-height 1.1. Never use it below 24px, nor for body text, buttons, nav links or form labels.
+- Headlines and section titles: `--font-display`, weight 700, letter-spacing `-.025em`, line-height 1.15. Never use it below 24px, nor for body text, buttons, nav links or form labels.
 - UI and body: Inter, letter-spacing `-.01em`, line-height 1.55, body 16px, small 14px.
-- Micro-labels (form labels, badges, eyebrows, hints such as `.handwritten`): `--font-mono`, 11–13px, letter-spacing `.04–.06em`. Uppercase is for these only.
+- Form labels (`.form-label`): Inter 13px, weight 600, `--muted`, sentence case.
+- Micro-labels (badges, table headers, eyebrows, hints such as `.handwritten`): `--font-mono`, 11–13px, letter-spacing `.04–.06em`. Uppercase is for these only.
 
-**Layout:** content max-width `--content-max` (1200px) with 24px side padding; spacing follows the 8px scale (`--space-*`). Pages already reserve room for the top nav through `body:has(.site-nav)` — don't add top offsets of your own, and don't add bottom padding for navigation.
+**Layout:** content max-width `--content-max` (1200px) with 24px side padding (40px from 1440px); spacing follows the 8px scale (`--space-*`). `body:has(.site-nav)` already reserves the sidebar width (desktop) or the top bar height (below 1200px) — don't add offsets of your own. For sticky elements use `top: calc(var(--nav-height) + …)`; it resolves to 0 beside the sidebar.
 
 **Components**
-- **Navigation:** `Navbar.jsx` + `Navbar.css`. A fixed top bar, `--nav-height` tall, cream with a 1px `--line` bottom border: logo mark + wordmark + role badge on the left; page links, the user's email and a **Log Out** primary button on the right. Links are plain text; hover is `--cream-deep`; the current page (`aria-current="page"`) is `--butter`. At 1280px and below the links collapse behind a menu button (`aria-expanded` / `aria-controls`) that opens a dropdown panel; Escape, an outside click, following a link or a route change closes it. The link set is the same on every page (current one highlighted); role links live in the `ROLE_LINKS` / `STUDENT_LINKS` tables in `Navbar.jsx`, so add new pages there. Every sub-page starts with the shared `BackLink` component (`← Back to …`), never a custom back button. Hidden when printing.
-- **Primary button:** `--ink` fill, cream text, Inter 15px weight 500, padding 12px 22px, `--radius-btn`, hover `--plum`. Ghost button: transparent, 1px ink border, hover `--butter`. Quick button: `--sage` fill.
+- **Navigation:** `Navbar.jsx` + `Navbar.css`, on `--ink`. From 1200px it is a fixed left sidebar (`--sidebar-width`): logo and wordmark, then every page link in a column, then the account block (initials, name, role, email) and **Log Out** at the bottom. Below 1200px it is a fixed top bar (`--nav-height`) with a menu button (`aria-expanded` / `aria-controls`) that opens the same links and account block as a panel; Escape, an outside click, following a link or a route change closes it. Hover is `--plum`; the current page (`aria-current="page"`) is an `--accent` fill. The link set is the same on every page; role links live in the `ROLE_LINKS` / `STUDENT_LINKS` tables in `Navbar.jsx`, so add new pages there. Every sub-page starts with the shared `BackLink` component (`← Back to …`, a quiet text link), never a custom back button. Hidden when printing.
+- **Primary button:** `--accent` fill, white text, Inter 15px weight 600, `--radius-btn`, hover `--accent-strong`. Ghost button: `--paper`, 1px `--line-strong` border, hover `--accent-soft`. Quick button: `--accent-soft` fill. Destructive: `.btn-danger` / `.btn-danger-solid` in `--coral`.
 - **Cards:** `--paper`, `--radius-card`, 1px `--line` border, `--shadow-warm`, 24px padding. Tinted variants `.card-sage`, `.card-blush`, `.card-butter` (no border) for highlighted tiles.
 - **Badges:** `--radius-badge`, mono 11px uppercase. Sage = success/active, butter = highlight/count, cream-deep = neutral.
-- **Inputs:** `--radius-input`, 1px `--line-strong` border; focus = ink border + 3px `--sage` ring. Visible `:focus-visible` outline (2px ink) is global.
+- **Inputs:** `--radius-input`, 1px `--line-strong` border; focus = accent border + 3px `--accent-soft` ring. Visible `:focus-visible` outline (2px accent) is global.
 - **Alerts:** `.alert-error` (coral border, `--danger-bg`) and `.alert-success` (sage border, `--success-bg`).
 - **List rows:** 1px `--line` border, `--radius-input`, 12px padding, 14px text, tabular numbers for times and amounts.
+- **Timetable:** blocks are tinted by session type (lecture sage, tutorial butter, lab blush) with a matching `*-strong` bar on the left.
 
-- **Page shell:** every routed page is `<div className="page"><Navbar /><main className="page-main">`, then `BackLink`, then `PageHeader` (optional badge, h1 with one coral word, one-line subtitle, primary action on the right; full width on phones). Title sizes come from `--fs-h1` / `--fs-h2`; sub-section titles (`h3`/`h4`) use the UI font. Don't write per-page heading or padding CSS.
-- **Data tables:** use `.data-table` inside `.data-table-wrap`, put `data-label` on each cell and the always-visible Edit / Delete / Open buttons in a `td.row-actions` (`btn-ghost btn-sm`, destructive `btn-danger btn-sm`). Below 720px rows stack as labelled blocks, so nothing scrolls sideways. Master lists use `.pick-row`.
+- **Page shell:** every routed page is `<div className="page"><Navbar /><main className="page-main">`, then `BackLink`, then `PageHeader` (optional badge, h1 with one accent phrase, one-line subtitle, primary action on the right; full width on phones). Title sizes come from `--fs-h1` / `--fs-h2`; sub-section titles (`h3`/`h4`) use the UI font. Don't write per-page heading or padding CSS.
+- **Sign-in:** `LoginPage.jsx` + `LoginPage.css`: an ink brand panel beside the form on desktop, stacked above it on phones.
+- **Spacing rhythm:** `index.css` sets it once at zero specificity: stacked cards and sections sit 24px apart, a title sits 4px above its description and 16px above the content it introduces. Don't add per-page margins between cards or under headings; inside a grid or flex container use `gap` (`--space-5` between cards).
+- **Table surfaces:** a `.data-table-wrap` outside a card is its own paper surface with a full-width header band; inside a padded `.card` the header is a rounded band; in a full-bleed `.admin-table-card` the outer cells align with the card heading. The actions cell stays a table cell (right-aligned), never `display: flex`.
+- **Data tables:** use `.data-table` inside `.data-table-wrap`, put `data-label` on each cell and the always-visible Edit / Delete / Open buttons in a `td.row-actions` (`btn-ghost btn-sm`, destructive `btn-danger btn-sm`). The header row is `--cream-deep`; rows highlight on hover. Use `.cell-ref` for long machine references (they wrap) and `.cell-nowrap` for names and amounts. Below 960px rows stack as labelled blocks, so nothing scrolls sideways. Master lists use `.pick-row` (accent tint and bar when selected).
+- **Page sections:** `SectionTabs` are underline tabs; the current one has an accent underline.
 - **Confirmations:** never `window.confirm`. Use `useConfirm()` + `ConfirmDialog` (state the consequence, destructive confirm is `--coral`). Modals are for short confirmations only; long forms get a page.
 - **Filters:** search + the 2 most-used filters in a toolbar, everything else in `FilterDrawer` ("All filters", Clear all, Show N results; side sheet on desktop, bottom sheet on phones), active filters as `FilterChips`. See `StudentSearchFilters`.
 - **States:** `LoadingState` (skeleton rows), `EmptyState` (what happened + next step + action button), `.alert-error` / `.alert-success` for results. A failed request must show an error state with Try again, never an empty-results message.
 - **Forms:** group fields in `fieldset.form-section` (legend + `.form-grid`), real `.form-label`s, example placeholders and `.form-hint`, one `btn-primary` in `.form-actions`.
 
 **Do**
-- Keep ink as the carrier of the UI; one coral phrase per headline; sage only for state; butter for highlight/active.
-- Use `--cream` page with `--paper` cards, never the reverse. Tinted tiles may sit on cream.
+- Keep accent for the one primary action per area, the current item and one headline phrase; sage only for state; butter for highlight/counts; coral only for danger.
+- Use the `--cream` page with `--paper` cards, never the reverse. Tinted tiles may sit on the canvas.
 
 **Don't**
-- Don't add accent colours (no green CTA, no blue buttons) and don't hardcode hex values in components.
-- Don't use pure black fills or cold black shadows; borders stay 1px `--line` / `--line-strong`.
-- Don't put the nav back at the bottom of the screen or render a second nav inside a page.
+- Don't add a second brand colour and don't hardcode hex values in components.
+- Don't use pure black fills or heavy black shadows; borders stay 1px `--line` / `--line-strong`.
+- Don't put navigation at the bottom of the screen or render a second nav inside a page.
 
 ## UI/UX Guidelines
 

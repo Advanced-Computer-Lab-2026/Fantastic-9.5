@@ -268,7 +268,7 @@ Mandatory-course removal requests and Coordinator decisions (#64/#69) are availa
 
 ## Advising schedule review, processing and reopening (requirements #80–#82)
 
-Advisors and Coordinators open an advising student in the **Student directory → Build schedule** tab. Advisors may act only on their currently assigned students; Coordinators may act on any advising student. The existing Tessera controls show validation issues, outstanding processing decisions, confirmations, feedback and recovery when another session changes the schedule.
+Advisors and Coordinators open an advising student in the **Student directory → Build schedule** tab. Advisors may act only on their currently assigned students; Coordinators may act on any advising student. The existing shared controls show validation issues, outstanding processing decisions, confirmations, feedback and recovery when another session changes the schedule.
 
 - **Mark Ready for Student Review (#80)** revalidates all required courses and lecture, tutorial and lab groups. Blocking issues prevent sharing. Ready schedules are read-only in the builder and visible through the student's existing **My schedule** view.
 - **Process schedule (#81)** revalidates the schedule and blocks on Pending slot-change requests, undecided mandatory-removal or extra-hours requests, an unresolved extra-hours payment choice, or unconfirmed settlement. A valid unprocessed schedule can be finalized directly or after review. Processing enables the existing student download/print controls and closes pre-processing slot-change eligibility.

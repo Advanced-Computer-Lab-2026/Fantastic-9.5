@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
+import './LoginPage.css';
 
 export function LoginPage() {
   const { login, requestPasswordReset, resetPassword } = useAuth();
@@ -90,44 +91,36 @@ export function LoginPage() {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-header">
-        <h1>
-          GUC Schedule <span className="coral-text">Portal</span>
-        </h1>
-        <p className="handwritten">Log in to manage schedules & options &rarr;</p>
-      </div>
-
-      <div className="card login-card">
-        {/* Tab Switcher */}
-        <div className="tab-switcher">
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'login' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('login');
-              setLoginError('');
-            }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'reset' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('reset');
-              setResetError('');
-              setResetSuccess('');
-            }}
-          >
-            Reset Password (OTP)
-          </button>
+    <div className="login-page">
+      <aside className="login-aside">
+        <div className="login-brand">
+          <svg className="login-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="2" y="2" width="9" height="12" rx="1.5" />
+            <rect x="13" y="2" width="9" height="7" rx="1.5" />
+            <rect x="2" y="16" width="9" height="6" rx="1.5" />
+            <rect x="13" y="11" width="9" height="11" rx="1.5" />
+          </svg>
+          <span>GUC Schedule</span>
         </div>
+        <div className="login-pitch">
+          <h1>Your semester, <span className="login-emphasis">in one place.</span></h1>
+          <p>Schedules, advising, course offerings and requests for the German University in Cairo.</p>
+        </div>
+        <p className="login-note">Accounts are created by the university. Use your GUC email to sign in.</p>
+      </aside>
 
+      <main className="login-main">
+      <div className="login-card">
+        <div className="login-header">
+          <h2>{activeTab === 'login' ? 'Sign in' : 'Reset your password'}</h2>
+          <p>{activeTab === 'login'
+            ? 'Enter your GUC email and password to continue.'
+            : 'We email a one-time code to your GUC address.'}</p>
+        </div>
         {/* Tab 1: Sign In Form */}
         {activeTab === 'login' && (
           <form onSubmit={handleLoginSubmit}>
-            {loginError && <div className="alert-error">{loginError}</div>}
+            {loginError && <div className="alert-error" role="alert">{loginError}</div>}
 
             <div className="form-group">
               <label htmlFor="loginEmail" className="form-label">GUC Email Address</label>
@@ -135,7 +128,8 @@ export function LoginPage() {
                 id="loginEmail"
                 type="email"
                 className="form-input"
-                placeholder="name@guc.edu.eg or name@student.guc.edu.eg"
+                placeholder="name@student.guc.edu.eg"
+                autoComplete="username"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 required
@@ -148,7 +142,8 @@ export function LoginPage() {
                 id="loginPassword"
                 type="password"
                 className="form-input"
-                placeholder="Enter password"
+                placeholder="Your password"
+                autoComplete="current-password"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 required
@@ -162,14 +157,37 @@ export function LoginPage() {
             >
               {loginLoading ? 'Signing In...' : 'Sign In'}
             </button>
+
+            <button
+              type="button"
+              className="link-small"
+              onClick={() => {
+                setActiveTab('reset');
+                setResetError('');
+                setResetSuccess('');
+              }}
+            >
+              Forgot password?
+            </button>
           </form>
         )}
 
         {/* Tab 2: Password Reset (OTP) */}
         {activeTab === 'reset' && (
           <div>
-            {resetError && <div className="alert-error">{resetError}</div>}
-            {resetSuccess && <div className="alert-success">{resetSuccess}</div>}
+            {resetError && <div className="alert-error" role="alert">{resetError}</div>}
+            <button
+              type="button"
+              className="link-small link-small-back"
+              onClick={() => {
+                setActiveTab('login');
+                setLoginError('');
+                setResetStep(1);
+              }}
+            >
+              &larr; Back to sign in
+            </button>
+            {resetSuccess && <div className="alert-success" role="status">{resetSuccess}</div>}
 
             {resetStep === 1 ? (
               <form onSubmit={handleRequestOtpSubmit}>
@@ -207,6 +225,8 @@ export function LoginPage() {
                     type="text"
                     className="form-input"
                     placeholder="123456"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     required
@@ -248,77 +268,7 @@ export function LoginPage() {
         )}
       </div>
 
-      <style>{`
-        .login-container {
-          min-height: 100vh;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          padding: 40px 20px;
-        }
-
-        .login-header {
-          text-align: center;
-          margin-bottom: 24px;
-        }
-
-        .login-header h1 {
-          font-size: 42px;
-          margin-bottom: 8px;
-        }
-
-        .login-card {
-          width: 100%;
-          max-width: 480px;
-        }
-
-        .tab-switcher {
-          display: flex;
-          gap: 8px;
-          background-color: var(--line);
-          padding: 4px;
-          border-radius: var(--radius-btn);
-          margin-bottom: 20px;
-        }
-
-        .tab-btn {
-          flex: 1;
-          background: transparent;
-          border: none;
-          padding: 8px 12px;
-          font-family: var(--font-ui);
-          font-size: 14px;
-          font-weight: 500;
-          color: var(--muted);
-          border-radius: var(--radius-btn);
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .tab-btn.active {
-          background-color: var(--paper);
-          color: var(--ink);
-          box-shadow: var(--shadow-btn);
-        }
-
-        .w-full {
-          width: 100%;
-        }
-
-        .reset-instruction {
-          font-size: 14px;
-          color: var(--muted);
-          margin-bottom: 16px;
-        }
-
-        .reset-action-buttons {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          margin-top: 16px;
-        }
-      `}</style>
+      </main>
     </div>
   );
 }

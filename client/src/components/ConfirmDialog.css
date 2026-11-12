@@ -6,7 +6,7 @@
   border-radius: var(--radius-card);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: var(--shadow-warm);
+  box-shadow: var(--shadow-deep);
 }
 
 .confirm-dialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }

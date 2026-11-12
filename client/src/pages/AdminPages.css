@@ -1,8 +1,12 @@
 .admin-section-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
 .admin-section-heading h2, .admin-form-card h2 { margin-bottom: var(--space-4); }
 .admin-section-heading h2 { margin-bottom: 0; }
-.admin-form-card, .admin-table-card { margin-bottom: 20px; }
+.admin-form-card, .admin-table-card { margin-bottom: var(--space-5); }
 .admin-table-card { padding: 0; overflow: hidden; }
+/* Full-bleed table: the header band spans the card and the outer cells line up with the heading. */
+.admin-table-card .data-table th { border-radius: 0; }
+.admin-table-card .data-table :is(th, td):first-child { padding-left: var(--space-5); }
+.admin-table-card .data-table :is(th, td):last-child { padding-right: var(--space-5); }
 .admin-table-card .admin-section-heading { padding: var(--space-5) var(--space-5) 0; }
 .admin-state { padding: 0 var(--space-5) var(--space-4); color: var(--muted); }
 .pagination { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 20px; }

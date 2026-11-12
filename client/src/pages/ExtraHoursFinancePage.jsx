@@ -133,10 +133,10 @@ export function ExtraHoursFinancePage() {
         <PageHeader
           badge={<span className="badge badge-butter">Coordinator & Administrator</span>}
           title={<>Extra Hours <span className="coral-text">Finance</span></>}
-          subtitle="View transactions, process wallet refunds, cancel deferred charges and export records (#98–#102, #127)."
+          subtitle="View transactions, process wallet refunds, cancel deferred charges and export records."
           actions={
             <button type="button" className="btn-primary" onClick={handleExport}>
-              📥 Export to CSV (#127)
+              Export to CSV
             </button>
           }
         />
@@ -239,22 +239,20 @@ export function ExtraHoursFinancePage() {
               <tbody>
                 {records.map((r) => (
                   <tr key={r.id}>
-                    <td data-label="Reference" style={{ fontFamily: 'var(--font-mono)', fontSize: '13px' }}>
+                    <td data-label="Reference" className="cell-ref">
                       {r.reference}
                     </td>
                     <td data-label="Date">
                       {new Date(r.date).toLocaleDateString()}
                     </td>
                     <td data-label="Student">
-                      <strong>{r.student.fullName}</strong>
-                      <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                        ID: {r.student.studentId}
-                      </div>
+                      <strong className="cell-nowrap">{r.student.fullName}</strong>
+                      <small className="cell-nowrap">ID: {r.student.studentId}</small>
                     </td>
                     <td data-label="Settlement Option" style={{ textTransform: 'capitalize' }}>
                       {r.settlementOption}
                     </td>
-                    <td data-label="Amount" style={{ fontWeight: 600 }}>
+                    <td data-label="Amount" className="cell-nowrap" style={{ fontWeight: 600 }}>
                       {r.amountEgp.toFixed(2)} EGP
                     </td>
                     <td data-label="Status">
@@ -267,7 +265,7 @@ export function ExtraHoursFinancePage() {
                           className="btn-danger btn-sm"
                           onClick={() => handleRefund(r)}
                         >
-                          Refund to Wallet (#102)
+                          Refund to Wallet
                         </button>
                       )}
                       {r.canCancel && (
@@ -276,7 +274,7 @@ export function ExtraHoursFinancePage() {
                           className="btn-ghost btn-sm"
                           onClick={() => handleCancelCharge(r)}
                         >
-                          Cancel Charge (#102)
+                          Cancel Charge
                         </button>
                       )}
                       {r.reversal && (
