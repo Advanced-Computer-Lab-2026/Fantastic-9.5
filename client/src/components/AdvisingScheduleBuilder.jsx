@@ -9,6 +9,7 @@ import { ExtraHoursRequestModal } from './ExtraHoursRequestModal.jsx';
 import { ExtraHoursDecisionModal } from './ExtraHoursDecisionModal.jsx';
 import { ExtraHoursHistoryCard } from './ExtraHoursHistoryCard.jsx';
 import { AdvisingScheduleWorkflow } from './AdvisingScheduleWorkflow.jsx';
+import { StudentPreferencesSection } from './StudentPreferencesSection.jsx';
 import { useAdvisingScheduleDraft } from '../hooks/useAdvisingScheduleDraft.js';
 import { useDraftValidation } from '../hooks/useDraftValidation.js';
 import { useInstantSearch } from '../hooks/useInstantSearch.js';
@@ -69,14 +70,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
     {draft.notice && <p className="alert-success" role="status">{draft.notice}</p>}
     {!data?.term ? <p className="student-muted">No academic term is configured. Ask an Administrator to set up a term.</p> : <>
       <p className="student-muted">{data.term.season} {data.term.academicYear}{editable ? ' · selections save to this student’s draft.' : ''}</p>
-      {data.preference ? <div className="student-detail-list"><h4>Student scheduling preferences</h4>
-        {data.preference.items.length ? <ol>{data.preference.items.map((item, index) => <li key={`${item.kind}-${index}`}>
-          {item.kind === 'preferredGroup' ? `Preferred ${item.course?.code ?? 'course'} group ${item.groupNumber}` :
-            item.day ? `${item.kind.replace(/([A-Z])/g, ' $1')} · ${item.day}` : item.kind.replace(/([A-Z])/g, ' $1')}
-        </li>)}</ol> : <p className="student-muted">No ranked preferences were submitted.</p>}
-        {data.preference.note && <p>{data.preference.note}</p>}
-      </div> : <p className="student-muted">{editable || !data.schedule
-        ? 'No preferences were submitted; schedule creation can continue.' : 'No scheduling preferences were submitted.'}</p>}
+      <StudentPreferencesSection studentId={studentId} />
       {!data.schedule ? <button className="btn-primary" type="button" disabled={draft.saving} onClick={draft.start}>
         {draft.saving ? 'Opening draft…' : 'Create draft schedule'}
       </button> : <>
