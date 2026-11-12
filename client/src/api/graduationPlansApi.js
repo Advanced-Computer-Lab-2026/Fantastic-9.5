@@ -58,3 +58,8 @@ export function decidePlanApi(planId, decision) {
   return request(`/api/graduation-plans/${encodeURIComponent(planId)}/decision`,
     { method: 'PATCH', body: JSON.stringify(decision) });
 }
+
+// #110: submitted plans with their status (Advisor: the ones I submitted, Coordinator: all).
+export function getSubmittedPlansApi(signal) {
+  return request('/api/graduation-plans/submitted', { signal, cache: 'no-store' });
+}

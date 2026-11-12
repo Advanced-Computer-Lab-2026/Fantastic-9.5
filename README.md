@@ -187,6 +187,13 @@ Advisors open an advising student in the student directory, choose the **Plannin
 
 `npm test` in `server/` covers these rules with isolated database mocks.
 
+## Submitted graduation plans (requirement #110)
+
+Advisors and Coordinators open **Graduation plans** in the navigation to see submitted plans and their status (**Awaiting decision** or **Accepted**). A Coordinator sees every submitted plan; an Advisor sees the plans they submitted plus their own plans the Coordinator rejected (status **Rejected**, with the Coordinator's note and a **Revise plan** button that opens the plan to edit and resubmit). Other private drafts are never listed, and a rejected plan is not listed for the Coordinator until it is resubmitted. An Advisor also gets an **Exit exams** tab listing their own exit-exam requests with status and the Coordinator's note; a rejected one has a **Revise request** button that opens the plan page on its Exit exam tab (`#graduationPlan/<studentId>?tab=exitExam`) to send a new request. Otherwise the Advisor's page is read-only. A Coordinator chooses **Review** on a plan awaiting a decision (#113) and accepts it, or rejects it and returns it to its Advisor as a draft, with a required response note; the **Exit exams** tab lists pending exit-exam requests to approve or reject with a required note (#109). Advisors see the Coordinator's note on the returned plan, the accepted plan and the exit-exam request. There is no separate Reviews page.
+
+- `GET /api/exit-exam-requests/mine` (Advisor) returns `{ requests }` with each request's `status` and `responseNote`.
+- `GET /api/graduation-plans/submitted` returns `{ plans }` (newest submission first) for an active Advisor or a Coordinator; each plan has `status`, `student`, `advisor`, `submittedAt`, `decisionNote`, `decidedAt` and `termDetails` with course codes.
+
 ## Exit-exam requests (requirement #108)
 
 On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.

@@ -125,6 +125,31 @@ test('Requirement 108 request an exit exam (isolated database mocks)', async (t)
       assert.equal(ExitExamRequest.exists.mock.callCount(), 0);
     });
   }
+  await t.test('an Advisor lists only their own requests with status and the Coordinator note', async (t) => {
+    const state = graduationPlanFixture(t);
+    const rows = [
+      { _id: '690000000000000000000002', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, course: state.byCode['MATH 301'],
+        requestedBy: { fullName: 'Amr Talaat', email: 'a@x' }, reason, reasonType: 'noValidPlacement', decision: 'rejected',
+        responseNote: 'Try the Spring term', decidedAt: new Date('2026-03-02'), createdAt: new Date('2026-03-01'), __v: 1 },
+    ];
+    const filters = [];
+    t.mock.method(ExitExamRequest, 'find', (filter) => {
+      filters.push(filter);
+      const q = { populate: () => q, sort: () => q, lean: async () => rows };
+      return q;
+    });
+    const path = '/api/exit-exam-requests/mine';
+    for (const actor of [ids.coordinator, ids.student, ids.removedAdvisor]) {
+      assert.equal((await call({ method: 'GET', path, actor })).status, 403);
+    }
+    assert.equal(filters.length, 0);
+    const result = await call({ method: 'GET', path });
+    assert.equal(result.status, 200);
+    assert.deepEqual(filters[0], { requestedBy: ids.advisor });
+    assert.deepEqual(result.body.data.requests.map((item) => [item.status, item.responseNote, item.student.id]),
+      [['rejected', 'Try the Spring term', ids.student]]);
+  });
+
   await t.test('rejects a malformed student id in options', async (t) => {
     graduationPlanFixture(t);
     assert.equal((await call({ method: 'GET', path: '/api/exit-exam-requests/students/not-an-id' })).status, 400);

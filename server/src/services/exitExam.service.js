@@ -100,6 +100,15 @@ export async function requestExitExam({ student, course, reasonType, reason }, a
   }
 }
 
+// The Advisor's own requests with their status and the Coordinator's response, so a rejected one can be revisited.
+export async function listMyExitExams(actor) {
+  await requireActiveAdvisor(actor);
+  const requests = await ExitExamRequest.find({ requestedBy: actor.id })
+    .populate('student', 'fullName email').populate('course', 'code name')
+    .populate('requestedBy', 'fullName email').sort({ createdAt: -1 }).lean();
+  return { requests: requests.map(requestView) };
+}
+
 export async function listPendingExitExams(actor) {
   if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can review exit-exam requests.');
   const requests = await ExitExamRequest.find({ decision: null })
@@ -116,6 +125,9 @@ export async function decideExitExam({ requestId, decision, responseNote, expect
     { new: true, runValidators: true },
   ).populate('student', 'fullName email').populate('course', 'code name')
     .populate('requestedBy', 'fullName email').lean();
-  if (!request) throw new ConflictError('This exit-exam request was already decided or changed. Reload it before continuing.');
+  if (!request) {
+    if (!await ExitExamRequest.exists({ _id: requestId })) throw new NotFoundError('We could not find this exit-exam request.');
+    throw new ConflictError('This exit-exam request was already decided or changed. Reload it before continuing.');
+  }
   return { request: requestView(request) };
 }

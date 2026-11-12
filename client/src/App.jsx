@@ -23,7 +23,7 @@ import { PendingWorkPage } from './pages/PendingWorkPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
 import { GraduationPlanPage } from './pages/GraduationPlanPage.jsx';
 import { ExtraHoursFinancePage } from './pages/ExtraHoursFinancePage.jsx';
-import { ReviewsPage } from './pages/ReviewsPage.jsx';
+import { SubmittedPlansPage } from './pages/SubmittedPlansPage.jsx';
 import { CalendarPage } from './pages/CalendarPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -64,9 +64,9 @@ function AppRoutes() {
       onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
   }
   if (user.role === 'advisor' && page.startsWith('graduationPlan/')) {
-    const planStudentId = page.slice('graduationPlan/'.length);
+    const [planStudentId, query] = page.slice('graduationPlan/'.length).split('?');
     return <GraduationPlanPage key={`${user.id}:${planStudentId}`} studentId={planStudentId}
-      onBack={() => setPage('students')} />;
+      initialTab={new URLSearchParams(query).get('tab') ?? ''} onBack={() => setPage('students')} />;
   }
   if (user.role === 'coordinator' && page === 'advisors') {
     return <AdvisorManagementPage key={user.id} />;
@@ -107,8 +107,8 @@ function AppRoutes() {
   if (['coordinator', 'admin'].includes(user.role) && page === 'extraHoursFinance') {
     return <ExtraHoursFinancePage key={user.id} />;
   }
-  if (user.role === 'coordinator' && page === 'reviews') {
-    return <ReviewsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  if (['advisor', 'coordinator'].includes(user.role) && page === 'submittedPlans') {
+    return <SubmittedPlansPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role === 'student' && page.split('?')[0] === 'calendar') {
     return <CalendarPage key={user.id} onBack={() => setPage('dashboard')} />;

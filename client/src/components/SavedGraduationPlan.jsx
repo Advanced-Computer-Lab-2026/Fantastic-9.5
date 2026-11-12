@@ -16,12 +16,16 @@ const CONFIRMATIONS = {
 
 // The Advisor's saved plan. A draft lists what it still lacks (#106) and can be edited (#104),
 // deleted (#105) or, once complete, submitted (#107) after an in-page confirmation. A submitted
-// plan is read-only while it awaits the Coordinator's decision.
+// plan is read-only while it awaits the Coordinator's decision, and after it is accepted. A plan the
+// Coordinator rejected comes back as a draft with the Coordinator's note (#113).
 export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onSubmit, onReload, busy, error }) {
   const [confirming, setConfirming] = useState('');
   const byId = new Map(courses.map((course) => [course.id, course]));
   const examCourse = courses.find((course) => course.approvedExitExam?.id === plan.exitExamRequest);
   const complete = !plan.issues.length;
+  const accepted = plan.decision === 'accepted';
+  const returned = plan.decision === 'rejected' && !plan.submittedAt;
+  const decisionNote = accepted || returned ? plan.decisionNote : null;
   const confirmation = CONFIRMATIONS[confirming];
 
   async function confirm() {
@@ -32,13 +36,17 @@ export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onSubmit,
   return <section className="card plan-section" aria-labelledby="saved-plan-heading">
     <div className="plan-section-heading">
       <h2 id="saved-plan-heading">{plan.submittedAt ? 'Submitted graduation plan' : 'Saved graduation plan'}</h2>
-      <span className={`badge ${plan.submittedAt ? 'badge-butter' : 'badge-cloud'}`}>
-        {plan.submittedAt ? 'Awaiting Coordinator decision' : 'Private draft'}</span>
+      <span className={`badge ${accepted ? 'badge-mint' : plan.submittedAt ? 'badge-butter' : 'badge-cloud'}`}>
+        {accepted ? 'Accepted' : plan.submittedAt ? 'Awaiting Coordinator decision' : 'Private draft'}</span>
     </div>
-    {plan.submittedAt
-      ? <p className="plan-muted">Submitted {new Date(plan.submittedAt).toLocaleString()}. The plan is read-only while it awaits
-        the Coordinator’s decision.</p>
-      : <p className="plan-muted">Only you can see this draft. Saved {new Date(plan.updatedAt).toLocaleString()}.</p>}
+    {accepted
+      ? <p className="plan-muted">Accepted {new Date(plan.decidedAt).toLocaleString()}. The plan is read-only.</p>
+      : plan.submittedAt
+        ? <p className="plan-muted">Submitted {new Date(plan.submittedAt).toLocaleString()}. The plan is read-only while it awaits
+          the Coordinator’s decision.</p>
+        : <p className="plan-muted">Only you can see this draft. Saved {new Date(plan.updatedAt).toLocaleString()}.</p>}
+    {decisionNote && <p className={returned ? 'plan-notice plan-alert' : 'plan-muted'} role="status">
+      <strong>{returned ? 'Returned by the Coordinator: ' : 'Coordinator’s note: '}</strong>{decisionNote}</p>}
     {!plan.submittedAt && (complete
       ? <p className="plan-complete" role="status">Every remaining course is planned. This draft is ready to submit.</p>
       : <div className="plan-todo" role="status" id="plan-todo">

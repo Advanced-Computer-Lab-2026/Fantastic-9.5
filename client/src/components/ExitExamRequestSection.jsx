@@ -64,6 +64,7 @@ export function ExitExamRequestSection({ exitExam }) {
       <div><strong>{request.course.code}</strong> · {REASONS[request.reasonType]}
         <span className={`badge ${STATUS_BADGES[request.status]}`}>{request.status}</span></div>
       <p>{request.reason}</p>
+      {request.responseNote && <p className="plan-muted"><strong>Coordinator’s note:</strong> {request.responseNote}</p>}
       <span className="plan-muted">Requested {request.requestedBy ? `by ${request.requestedBy.fullName} ` : ''}
         on {new Date(request.createdAt).toLocaleString()}</span>
     </li>)}</ul>}
