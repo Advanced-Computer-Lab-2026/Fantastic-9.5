@@ -1,35 +1,33 @@
-import { InstantSearch } from './InstantSearch.jsx';
-
-function Filter({ label, value, onChange, allLabel, options }) {
+// Search box and filters for the course catalogue; "Show" opens the results table.
+export function CourseSearchFilters({ filters, onChange, onClear, onShow }) {
   return (
-    <label className="form-group">
-      <span className="form-label">{label}</span>
-      <select className="form-input" value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">{allLabel}</option>
-        {options.map((option) => <option key={option}>{option}</option>)}
-      </select>
-    </label>
-  );
-}
-
-// Search box and filters for the course catalogue. The page lists the matching courses right
-// below, updating on every typed letter or filter change.
-export function CourseSearchFilters({ filters, onChange, onClear, total, loading }) {
-  const active = ['type', 'faculty', 'season'].filter((key) => filters[key]).length + (filters.search ? 1 : 0);
-  return (
-    <section className="catalogue-filters" aria-label="Search and filter courses">
-      <InstantSearch label="Search code or name" placeholder="Code or name, e.g. CSEN 503"
-        value={filters.search} onChange={(value) => onChange('search', value)}
-        summary={loading ? 'Searching…' : `${total} ${total === 1 ? 'course matches' : 'courses match'}`} />
-      <Filter label="Course type" value={filters.type} onChange={(value) => onChange('type', value)}
-        allLabel="All types" options={['core', 'elective', 'huma']} />
-      <Filter label="Major" value={filters.faculty} onChange={(value) => onChange('faculty', value)}
-        allLabel="All majors" options={['CS', 'DMET']} />
-      <Filter label="Offering season" value={filters.season} onChange={(value) => onChange('season', value)}
-        allLabel="All seasons" options={['winter', 'spring', 'summer']} />
-      <button type="button" className="btn-ghost catalogue-clear" onClick={onClear} disabled={active === 0}>
-        Clear filters{active > 0 ? ` (${active})` : ''}
-      </button>
+    <section className="card admin-form-card" aria-label="Search and filter courses">
+      <h2>Search courses</h2>
+      <div className="catalogue-filters catalogue-filters-card">
+        <input className="form-input" type="search" placeholder="Search code or name" aria-label="Search code or name"
+          value={filters.search} onChange={(e) => onChange('search', e.target.value)} />
+        <select className="form-input" aria-label="Course type" value={filters.type} onChange={(e) => onChange('type', e.target.value)}>
+          <option value="">All types</option>
+          <option>core</option>
+          <option>elective</option>
+          <option>huma</option>
+        </select>
+        <select className="form-input" aria-label="Major" value={filters.faculty} onChange={(e) => onChange('faculty', e.target.value)}>
+          <option value="">All majors</option>
+          <option>CS</option>
+          <option>DMET</option>
+        </select>
+        <select className="form-input" aria-label="Offering season" value={filters.season} onChange={(e) => onChange('season', e.target.value)}>
+          <option value="">All seasons</option>
+          <option>winter</option>
+          <option>spring</option>
+          <option>summer</option>
+        </select>
+      </div>
+      <div className="admin-form-actions">
+        <button type="button" className="btn-ghost" onClick={onClear}>Clear filters</button>
+        <button type="button" className="btn-primary" onClick={onShow}>Show</button>
+      </div>
     </section>
   );
 }

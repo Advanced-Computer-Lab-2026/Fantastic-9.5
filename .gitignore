@@ -1,6 +1,5 @@
 node_modules/
 .env
-hi.env
 dist/
 .DS_Store
 server/src/seed/

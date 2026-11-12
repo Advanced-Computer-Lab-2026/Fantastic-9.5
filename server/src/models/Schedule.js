@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { BACHELOR_PROJECT_SEASONS } from '../constants/academicRules.js';
 import { scheduleEntrySchema, uniqueBy } from './sharedSchemas.js';
 
 const { ObjectId } = mongoose.Schema.Types;
@@ -20,17 +19,6 @@ const scheduleSchema = new mongoose.Schema(
     entries: {
       type: [scheduleEntrySchema],
       validate: uniqueBy((e) => String(e.offering), 'A course can appear only once in a schedule'),
-    },
-    // Bachelor project added by an Advisor or Coordinator (#60); absent when the student has none.
-    // Its extra courses are entries with extraHoursRequest set.
-    bachelorProject: {
-      type: new mongoose.Schema(
-        {
-          season: { type: String, enum: BACHELOR_PROJECT_SEASONS, required: true },
-          addedBy: { type: ObjectId, ref: 'User', required: true },
-        },
-        { _id: false, timestamps: { createdAt: 'addedAt', updatedAt: false } }
-      ),
     },
     readyForReviewAt: { type: Date, default: null },
     readyForReviewBy: { type: ObjectId, ref: 'User', default: null },

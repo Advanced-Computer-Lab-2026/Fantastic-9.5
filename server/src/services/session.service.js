@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { SESSION_TTL_SECONDS } from '../config/session.js';
+import { MAILBOX_SESSION_TTL_SECONDS } from '../constants/mailboxSecurity.js';
 import { UnauthorizedError } from '../utils/errors.js';
 
 function secret() {
@@ -17,6 +18,20 @@ export function signSessionToken(userId) {
 // Throws JsonWebTokenError / TokenExpiredError; the central error handler maps both to 401.
 export function verifySessionToken(token) {
   return jwt.verify(token, secret());
+}
+
+// Dev mailbox token: carries the unlocked address and a purpose claim so it can never
+// be used as a normal session token (those carry only `sub`).
+export function signMailboxToken(email) {
+  return jwt.sign({ mailbox: email, purpose: 'mailbox' }, secret(), { expiresIn: MAILBOX_SESSION_TTL_SECONDS });
+}
+
+export function verifyMailboxToken(token) {
+  const payload = jwt.verify(token, secret());
+  if (payload.purpose !== 'mailbox' || typeof payload.mailbox !== 'string') {
+    throw new UnauthorizedError('Unlock the mailbox with your security question.');
+  }
+  return payload.mailbox;
 }
 
 // Loads the user behind a session and rejects deactivated accounts (#10), so a

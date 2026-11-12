@@ -1,24 +1,20 @@
 import { useState } from 'react';
-import { BackLink } from './BackLink.jsx';
-import { EmptyState } from './EmptyState.jsx';
 import { OfferingEditForm } from './OfferingEditForm.jsx';
 import { capitalize, timeLabel } from '../utils/scheduleFormat.js';
 
 function SummaryItem({ label, value }) {
-  return <div className="summary-item"><dt className="form-label">{label}</dt><dd>{value}</dd></div>;
+  return <div className="summary-item"><span>{label}</span><strong>{value}</strong></div>;
 }
 
 // One offering with all of its lecture, tutorial and lab groups, plus publish / edit / delete actions.
-// Publishing is the primary action while unpublished; once published it steps back to secondary.
-export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot, onDelete, onClose }) {
+export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot, onDelete }) {
   const [editing, setEditing] = useState(false);
 
   if (!offering) {
     return (
-      <section className="offering-detail offering-detail-empty">
-        <EmptyState title="Select an offering">
-          Choose a course from the list to inspect its groups and capacity, publish it or edit it.
-        </EmptyState>
+      <section className="detail-panel">
+        <div className="empty-detail"><span className="empty-mark">--</span><h2>Select an offering</h2>
+          <p>Choose a course from the list to inspect its groups and capacity.</p></div>
       </section>
     );
   }
@@ -26,67 +22,64 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
   const seated = offering.slots.reduce((total, slot) => total + slot.assignedCount, 0);
 
   return (
-    <section className="card offering-detail" aria-labelledby="offering-detail-title">
-      <BackLink label="offerings" className="offering-close" onClick={onClose} />
-      <div className="offering-detail-header">
+    <section className="detail-panel" aria-labelledby="offering-detail-title">
+      <div className="detail-header">
         <div>
-          <span className="form-label">Offering details</span>
+          <p className="eyebrow">Offering details</p>
           <h2 id="offering-detail-title">{offering.course.code}</h2>
-          <p className="text-muted">{offering.course.name}</p>
+          <p className="course-title">{offering.course.name}</p>
         </div>
-        <span className={`badge ${offering.isPublished ? 'badge-mint' : 'badge-butter'}`}>
-          {offering.isPublished ? 'published' : 'unpublished'}
-        </span>
+        <div className="detail-actions">
+          <span className={`publication large ${offering.isPublished ? 'published' : 'unpublished'}`}>
+            {offering.isPublished ? 'published' : 'unpublished'}
+          </span>
+          <button className="text-button" type="button" onClick={() => onPublication(offering, !offering.isPublished)}>
+            {offering.isPublished ? 'Unpublish offering' : 'Publish offering'}
+          </button>
+          <button className="text-button" type="button" onClick={() => setEditing(true)}>Edit offering</button>
+          <button className="danger-button" type="button" onClick={() => onDelete(offering)}>Delete offering</button>
+        </div>
       </div>
 
-      <div className="offering-actions">
-        <button className={offering.isPublished ? 'btn-ghost' : 'btn-primary'} type="button"
-          onClick={() => onPublication(offering, !offering.isPublished)}>
-          {offering.isPublished ? 'Unpublish offering' : 'Publish offering'}
-        </button>
-        <button className="btn-ghost" type="button" onClick={() => setEditing(true)}>Edit offering</button>
-        <button className="btn-danger" type="button" onClick={() => onDelete(offering)}>Delete offering</button>
-      </div>
-
-      {!offering.isPublished && <p className="alert-error">This offering is unpublished and cannot be used for scheduling.</p>}
-
-      <dl className="summary-grid">
+      <div className="summary-grid">
         <SummaryItem label="Academic year" value={offering.term.academicYear} />
         <SummaryItem label="Term" value={capitalize(offering.term.season)} />
         <SummaryItem label="Credit hours" value={`${offering.course.creditHours} · ${offering.course.type}`} />
         <SummaryItem label="Eligible groups" value={offering.eligibleGroups.map((group) => `${group.major} sem ${group.semester}`).join(', ') || 'None'} />
         <SummaryItem label="Instructor(s)" value={offering.instructors.join(', ') || 'Unassigned'} />
         <SummaryItem label="Assigned students" value={String(seated)} />
-      </dl>
+      </div>
 
       {editing && <OfferingEditForm offering={offering} onSave={onSave} onCancel={() => setEditing(false)} />}
 
-      <div className="offering-slots-heading">
-        <h3>Assigned groups</h3>
-        <span className="text-muted">{offering.slots.length} {offering.slots.length === 1 ? 'group' : 'groups'}</span>
+      <div className="slot-heading">
+        <div><p className="eyebrow">Weekly timetable</p><h3>Assigned groups</h3></div>
+        <span>{offering.slots.length} groups</span>
       </div>
-      <div className="data-table-wrap">
-        <table className="data-table">
-          <thead><tr><th>Type</th><th>Group</th><th>Meetings</th><th>Room</th><th>Seats</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+      <div className="slot-table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>Group</th><th>Meetings</th><th>Room</th><th>Capacity</th><th>Assigned</th><th>Remaining</th><th /></tr></thead>
           <tbody>
             {offering.slots.map((slot) => (
               <tr key={slot._id}>
-                <td data-label="Type"><span className="badge badge-cloud">{slot.type}</span></td>
-                <td data-label="Group">G{slot.groupNumber}</td>
-                <td data-label="Meetings">{slot.sessions.map((item) => `${capitalize(item.day)} ${timeLabel(item.startMinute)}–${timeLabel(item.endMinute)}`).join(' · ')}</td>
-                <td data-label="Room">{[...new Set(slot.sessions.map((item) => item.room))].join(', ')}</td>
-                <td data-label="Seats"><strong>{slot.remainingCapacity}</strong> left · {slot.assignedCount} of {slot.capacity} taken</td>
-                <td className="row-actions">
-                  <button className="btn-ghost btn-sm" type="button" onClick={() => setEditing(true)}
-                    aria-label={`Edit ${slot.type} group ${slot.groupNumber}`}>Edit</button>
-                  <button className="btn-danger btn-sm" type="button" onClick={() => onDeleteSlot(offering, slot)}
-                    aria-label={`Delete ${slot.type} group ${slot.groupNumber}`}>Delete</button>
+                <td><span className={`type-mark ${slot.type}`}>{slot.type}</span></td>
+                <td>G{slot.groupNumber}</td>
+                <td>{slot.sessions.map((item) => `${capitalize(item.day)} ${timeLabel(item.startMinute)}–${timeLabel(item.endMinute)}`).join(' · ')}</td>
+                <td>{[...new Set(slot.sessions.map((item) => item.room))].join(', ')}</td>
+                <td>{slot.capacity}</td>
+                <td>{slot.assignedCount}</td>
+                <td className="remaining">{slot.remainingCapacity}</td>
+                <td>
+                  <button className="row-edit" type="button" onClick={() => setEditing(true)}>Edit</button>
+                  <button className="row-delete" type="button" onClick={() => onDeleteSlot(offering, slot)}>Delete</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {!offering.isPublished && <div className="warning">This offering is unpublished and cannot be used for scheduling.</div>}
     </section>
   );
 }

@@ -1,7 +1,5 @@
-import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
 import { SelectableList } from '../components/SelectableList.jsx';
 import { TemplateWeekPreview } from '../components/TemplateWeekPreview.jsx';
 import { useGroupAssignment } from '../hooks/useGroupAssignment.js';
@@ -10,15 +8,17 @@ import './ScheduleTemplatePage.css';
 export function GroupAssignmentPage({ studentId, onBack }) {
   const assignment = useGroupAssignment(studentId);
   const { data, selected, loading, error, saving, saveError, notice } = assignment;
-  return <div className="page template-page">
+  return <div className="template-page">
     <Navbar />
-    <main className="page-main template-main">
+    <main className="template-main">
       <BackLink label="student directory" disabled={saving} onClick={onBack} />
-      <PageHeader badge={<span className="badge badge-mint">Coordinator</span>}
-        title={<>Assign a <span className="coral-text">study group</span></>}
-        subtitle="Choose a published template, review its meetings, then assign the student’s processed schedule." />
+      <header className="template-header">
+        <span className="badge badge-mint">Coordinator</span>
+        <h1>Assign a <span className="coral-text">study group</span></h1>
+        <p>Choose a published template, review its meetings, then assign the student’s processed schedule.</p>
+      </header>
       {notice && <p className="alert-success" role="status">{notice}</p>}
-      {loading && <LoadingState label="Loading available groups…" />}
+      {loading && <p className="template-empty" role="status">Loading available groups…</p>}
       {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
         <button type="button" className="btn-ghost" onClick={assignment.refresh}>Try again</button></section>}
       {!loading && !error && data && <>

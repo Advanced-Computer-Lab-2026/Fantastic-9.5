@@ -1,24 +1,10 @@
-import { useInstantSearch } from '../hooks/useInstantSearch.js';
-import { searchSummary } from '../utils/search.js';
-import { InstantSearch } from './InstantSearch.jsx';
-
-const COURSE_NOUN = { singular: 'course', plural: 'courses' };
-const offeringFields = (offering) => [offering.course.code, offering.course.name];
-
 function timeLabel(minute) {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
-// Searching only hides rows: a course that is already selected keeps its groups while hidden.
 export function TemplateCoursePicker({ offerings, entries, onToggle, onSlotChange }) {
-  const { query, setQuery, results } = useInstantSearch(offerings, offeringFields);
-  return <>
-    <InstantSearch className="template-course-search" label="Search courses" placeholder="Course code or title, e.g. CSEN 503"
-      value={query} onChange={setQuery}
-      summary={`${searchSummary(query, results.length, offerings.length, COURSE_NOUN)} · ${entries.length} selected`} />
-    {results.length === 0 && <p className="template-muted">No course matches “{query.trim()}”.</p>}
-    <div className="template-course-list">
-    {results.map((offering) => {
+  return <div className="template-course-list">
+    {offerings.map((offering) => {
       const entry = entries.find((item) => item.offering === offering._id);
       const usable = offering.isAvailable !== false && offering.requiredSlotTypes.length > 0 && offering.requiredSlotTypes.every((type) =>
         offering.slots.some((slot) => slot.type === type && slot.sessions.length > 0));
@@ -53,6 +39,5 @@ export function TemplateCoursePicker({ offerings, entries, onToggle, onSlotChang
         </div>}
       </article>;
     })}
-    </div>
-  </>;
+  </div>;
 }

@@ -54,16 +54,16 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
     <div className="slot-card" key={isNew ? `new-${slot.type}-${slot.groupNumber}` : slot._id}>
       <div className="slot-card-heading">
         <strong>{capitalize(slot.type)} group {slot.groupNumber}{isNew ? ' (new)' : ''}</strong>
-        {!isNew && <span className="text-muted">{slot.assignedCount} students assigned</span>}
+        {!isNew && <span className="form-hint">{slot.assignedCount} students assigned</span>}
       </div>
       <div className="edit-grid">
         {isNew && (
-          <label className="form-group"><span className="form-label">Group number</span>
-            <input className="form-input" type="number" min="1" required value={slot.groupNumber} onChange={(event) => onChange({ groupNumber: Number(event.target.value) })} />
+          <label>Group number
+            <input type="number" min="1" required value={slot.groupNumber} onChange={(event) => onChange({ groupNumber: Number(event.target.value) })} />
           </label>
         )}
-        <label className="form-group"><span className="form-label">Maximum capacity</span>
-          <input className="form-input" type="number" min={isNew ? 1 : Math.max(1, slot.assignedCount)} required value={slot.capacity}
+        <label>Maximum capacity
+          <input type="number" min={isNew ? 1 : Math.max(1, slot.assignedCount)} required value={slot.capacity}
             onChange={(event) => onChange({ capacity: event.target.value })} />
         </label>
       </div>
@@ -72,14 +72,14 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
   );
 
   return (
-    <form className="offering-edit" onSubmit={submit}>
-      <div className="offering-step-heading">
-        <div><span className="form-label">Edit offering</span><h3>{offering.course.code} · {offering.term.academicYear}</h3></div>
-        <button className="btn-ghost" type="button" onClick={onCancel}>Cancel</button>
+    <form className="edit-panel offering-edit" onSubmit={submit}>
+      <div className="edit-panel-heading">
+        <div><p className="eyebrow">Edit offering</p><h3>{offering.course.code} · {offering.term.academicYear}</h3></div>
+        <button className="quiet-button" type="button" onClick={onCancel}>Cancel</button>
       </div>
 
-      <label className="form-group"><span className="form-label">Instructor(s)</span>
-        <input className="form-input" value={instructors} onChange={(event) => setInstructors(event.target.value)} placeholder="e.g. Dr. Amr Talaat, Dr. Sara Nabil" />
+      <label>Instructor(s)
+        <input value={instructors} onChange={(event) => setInstructors(event.target.value)} placeholder="Comma separated names" />
       </label>
       <fieldset className="group-fieldset">
         <legend>Eligible major and semester groups</legend>
@@ -98,12 +98,12 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
           <h4>{capitalize(type)} groups</h4>
           {slots.filter((slot) => slot.type === type).map((slot) => renderSlot(slot, (patch) => patchSlot(slot._id, patch), false))}
           {added.map((slot, index) => (slot.type === type ? renderSlot(slot, (patch) => patchAdded(index, patch), true) : null))}
-          <button type="button" className="btn-ghost btn-sm" onClick={() => addGroup(type)}>Add another {type} group</button>
+          <button type="button" className="text-button" onClick={() => addGroup(type)}>Add another {type} group</button>
         </section>
       ))}
 
-      <p className="text-muted">Deleting a group is done from the table below. Seats already assigned are never reset by an edit.</p>
-      <button className="btn-primary offering-save" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save offering'}</button>
+      <p className="form-hint">Deleting a group is done from the table below. Seats already assigned are never reset by an edit.</p>
+      <button className="save-button" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save offering'}</button>
     </form>
   );
 }
