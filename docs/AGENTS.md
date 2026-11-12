@@ -394,6 +394,21 @@ Design every state of a flow, e.g., booking:
 
 ---
 
+### 7. Avoiding AI Slop
+
+Based on Maya Brennan's ["How to de-slopify your designs"](https://uxdesign.cc/how-to-de-slopify-your-designs-4c40c57c1dc9) (UX Collective). Slop is UI built from familiar parts combined by formula instead of decision. In this repo Tessera is the style reference, so these rules back it up; they never override it.
+
+- **Name the tells, then fix each one.** Don't ship or add any of these: stock layouts (hero + three feature cards + generic stats), glassmorphism or `backdrop-filter` frosted panels, gradient or glowing buttons, emoji used as icons, neon borders or glows on dark backgrounds, and excess visual density (extra badges, dividers, decorative icons, filler copy).
+- **Remove before you add.** Delete elements that carry no information first. Fewer, clearer elements beat more polish.
+- **Be specific about color, type, icons and imagery.** In the app, use Tessera tokens only (rule 8). For anything outside it (a slide, a one-off mockup, a README graphic), state an explicit palette as hex values, one distinctive font instead of a default, flat colors instead of gradients, and no shadows unless the reference has them.
+- **Icons:** use one open-source set, preferably [Lucide](https://lucide.dev), at one size and stroke. Never emoji. Adding the package needs team sign-off (rule 11).
+- **Use real imagery** (real photos, screenshots or data) over generic illustrations or decorative blobs. Use only open-licensed sources such as Unsplash.
+- **Follow the reference exactly.** When given a style reference, a Figma file or a screenshot, reproduce it as given; don't "improve" it back toward defaults. When choosing a new style, prefer digital, geometric ones (flat, grid-based, pixel-art) over organic, hand-drawn ones, which AI reproduces badly.
+- **Don't copy other people's work.** Reference open-source libraries and general direction; never recreate another designer's or product's work without permission.
+- **No vague passes.** If a design is called "AI-looking", "janky" or "not modern", never answer with a general "make it less AI" restyle. Name the specific tells you see, fix each one, and list what you changed.
+
+---
+
 ### Quick Checklist
 
 - [ ] User, goal, and journey stated before designing
@@ -407,6 +422,7 @@ Design every state of a flow, e.g., booking:
 - [ ] Row actions visible and keyboard/touch accessible
 - [ ] Default, loading, success, and error/conflict states designed
 - [ ] Layout adapted (not just resized) for mobile
+- [ ] No slop tells (glass panels, glowing gradients, emoji icons, neon-on-dark, filler elements)
 - [ ] Options compared, one AI suggestion challenged, and real flows tested
 
 ## Commands
