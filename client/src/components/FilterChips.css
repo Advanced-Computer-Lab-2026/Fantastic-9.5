@@ -13,5 +13,5 @@
   font-size: 12px;
   cursor: pointer;
 }
-.filter-chip:hover { background: var(--butter); }
+.filter-chip:hover { background: var(--accent-soft); }
 .filter-clear { padding: 0; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; color: var(--ink); }

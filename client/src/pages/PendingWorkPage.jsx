@@ -28,7 +28,7 @@ export function PendingWorkPage({ onBack }) {
             ? `Workflow status, blocking step and open requests for ${data.term.academicYear} ${data.term.season}. Statuses are derived automatically.`
             : 'Workflow status, blocking step and open requests. Statuses are derived automatically.'} />
         <div role="group" aria-label="Group by" className="activity-pager"
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginBottom: 'var(--space-5)' }}>
+          style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 'var(--space-2)', marginBottom: 'var(--space-5)' }}>
           {GROUPINGS.map((option) => (
             <button key={option.value} type="button" aria-pressed={groupBy === option.value}
               className={groupBy === option.value ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}

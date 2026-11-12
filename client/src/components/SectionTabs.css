@@ -2,29 +2,31 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
   border-bottom: 1px solid var(--line);
 }
 
 .section-tab {
-  padding: 10px 16px;
+  padding: 10px 14px;
   margin-bottom: -1px;
   background: transparent;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--radius-btn) var(--radius-btn) 0 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-badge) var(--radius-badge) 0 0;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--ink);
+  color: var(--muted);
   cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
-.section-tab:hover { background: var(--cream-deep); }
+.section-tab:hover { color: var(--ink); border-bottom-color: var(--line-strong); }
 
 .section-tab[aria-current="page"] {
-  background: var(--paper);
-  border-color: var(--line);
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
 }
 
 /* Tabs are stages of one page: scroll sideways on phones instead of wrapping into rows. */
