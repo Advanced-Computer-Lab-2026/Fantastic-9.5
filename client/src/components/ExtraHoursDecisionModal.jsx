@@ -115,7 +115,7 @@ export function ExtraHoursDecisionModal({
         .modal-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(43, 33, 48, 0.4);
+          background: var(--scrim);
           backdrop-filter: blur(2px);
           display: flex;
           align-items: center;

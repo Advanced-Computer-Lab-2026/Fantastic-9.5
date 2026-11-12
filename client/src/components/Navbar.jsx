@@ -47,8 +47,16 @@ const ROLE_LABELS = {
   student: 'Student',
 };
 
-// Top navigation bar. On narrow screens the links collapse behind a menu button; the menu
-// closes on Escape, on an outside click and whenever the page (hash route) changes.
+// First and last initials for the account avatar, e.g. "Mona Saleh" -> "MS".
+function initials(fullName = '') {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '?';
+  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
+}
+
+// Site navigation: a sidebar from 1200px, a top bar below it. On narrow screens the links
+// collapse behind a menu button; the menu closes on Escape, on an outside click and whenever
+// the page (hash route) changes.
 export function Navbar() {
   const { user, logout } = useAuth();
   const page = useAppPage();
@@ -105,7 +113,6 @@ export function Navbar() {
             <rect x="13" y="11" width="9" height="11" rx="1.5" />
           </svg>
           <span className="site-nav-name">GUC Schedule</span>
-          <span className="badge badge-mint site-nav-role">{roleLabel}</span>
         </div>
 
         <button
@@ -134,8 +141,15 @@ export function Navbar() {
           </nav>
 
           <div className="site-nav-account">
-            <span className="site-nav-email" title={user.email}>{user.email}</span>
-            <button type="button" onClick={logout} className="btn-primary site-nav-logout">
+            <div className="site-nav-user">
+              <span className="site-nav-avatar" aria-hidden="true">{initials(user.fullName)}</span>
+              <span className="site-nav-identity">
+                <span className="site-nav-user-name">{user.fullName}</span>
+                <span className="site-nav-role">{roleLabel}</span>
+                <span className="site-nav-email" title={user.email}>{user.email}</span>
+              </span>
+            </div>
+            <button type="button" onClick={logout} className="site-nav-logout">
               Log Out
             </button>
           </div>

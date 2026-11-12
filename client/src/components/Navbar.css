@@ -1,25 +1,22 @@
-/* Top navigation bar (Tessera). Colours, fonts, radii and spacing come from tokens in index.css. */
+/* Site navigation (Meridian). A dark sidebar from 1200px; a top bar with a menu below that.
+   Colours, fonts, radii and spacing come from tokens in index.css. */
 .site-nav {
   position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  height: var(--nav-height);
+  bottom: 0;
+  width: var(--sidebar-width);
   z-index: var(--z-nav);
-  background-color: var(--cream);
-  border-bottom: 1px solid var(--line);
-  box-shadow: var(--shadow-nav);
+  background-color: var(--ink);
+  color: var(--on-ink);
 }
 
 .site-nav-inner {
-  max-width: var(--content-max);
   height: 100%;
-  margin: 0 auto;
-  padding: 0 var(--space-5);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-3) var(--space-4);
 }
 
 .site-nav-brand {
@@ -28,100 +25,158 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  color: var(--ink);
+  padding: 0 var(--space-2);
+  color: var(--on-ink);
 }
 
 .site-nav-mark {
   width: 26px;
   height: 26px;
   flex: none;
-  fill: currentColor;
+  fill: var(--accent-line);
 }
 
 .site-nav-name {
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.site-nav-role {
-  white-space: nowrap;
-}
-
-/* Desktop layout: links and account sit inline on the right. */
 .site-nav-menu {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-5);
+  flex-direction: column;
   flex: 1;
-  min-width: 0;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.site-nav-menu > nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .site-nav-links {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
+  flex-direction: column;
+  gap: 2px;
   list-style: none;
 }
 
-.site-nav-menu > nav {
-  flex-shrink: 0;
-}
-
 .site-nav-link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  padding: 8px 10px;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 8px 12px;
   border-radius: var(--radius-btn);
   font-size: 14px;
   font-weight: 500;
-  color: var(--ink);
+  color: var(--on-ink-muted);
   text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .site-nav-link:hover {
-  background-color: var(--cream-deep);
+  background-color: var(--plum);
+  color: var(--on-ink);
 }
 
 .site-nav-link[aria-current="page"] {
-  background-color: var(--butter);
+  background-color: var(--accent);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+.site-nav :focus-visible {
+  outline-color: var(--on-ink);
 }
 
 .nav-notification-count {
-  margin-left: 8px;
-  padding: 1px 6px;
+  padding: 1px 7px;
 }
 
+/* Account block: who is signed in, then the way out. */
 .site-nav-account {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2) 0;
+  border-top: 1px solid var(--plum);
+}
+
+.site-nav-user {
+  display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
 }
 
-.site-nav-email {
-  display: block;
-  flex: 1 1 auto;
+.site-nav-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--plum);
+  color: var(--on-ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.site-nav-identity {
+  display: grid;
   min-width: 0;
-  max-width: 220px;
+  line-height: 1.35;
+}
+
+.site-nav-user-name,
+.site-nav-email {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.site-nav-user-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.site-nav-role {
   font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-line);
+}
+
+.site-nav-email {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--on-ink-muted);
 }
 
 .site-nav-logout {
-  flex-shrink: 0;
+  min-height: 40px;
   padding: 8px 16px;
-  font-size: 13px;
-  white-space: nowrap;
+  border: 1px solid var(--plum);
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--on-ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.site-nav-logout:hover {
+  background-color: var(--plum);
 }
 
 /* The menu button only exists on small screens. */
@@ -132,14 +187,14 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--plum);
   border-radius: var(--radius-btn);
-  color: var(--ink);
+  color: var(--on-ink);
   cursor: pointer;
 }
 
 .site-nav-toggle:hover {
-  background-color: var(--cream-deep);
+  background-color: var(--plum);
 }
 
 .site-nav-toggle-bars,
@@ -171,13 +226,24 @@
 .site-nav-toggle[aria-expanded="true"] .site-nav-toggle-bars::before { transform: translateY(6px) rotate(45deg); }
 .site-nav-toggle[aria-expanded="true"] .site-nav-toggle-bars::after { transform: translateY(-6px) rotate(-45deg); }
 
-@media (max-width: 1900px) {
-  .site-nav-email { display: none; }
-}
+/* Below 1200px: a top bar; the links and account open as a panel under it. */
+@media (max-width: 1199.98px) {
+  .site-nav {
+    bottom: auto;
+    right: 0;
+    width: auto;
+    height: var(--nav-height);
+  }
 
-/* Mobile: links collapse into a dropdown panel under the bar. */
-@media (max-width: 1640px) {
-  .site-nav-inner { padding: 0 var(--space-4); }
+  .site-nav-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
+  }
+
+  .site-nav-brand { padding: 0; }
   .site-nav-toggle { display: inline-flex; }
 
   .site-nav-menu {
@@ -186,53 +252,27 @@
     top: 100%;
     left: 0;
     right: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-4);
     max-height: calc(100vh - var(--nav-height));
     overflow-y: auto;
-    padding: var(--space-3) var(--space-4) var(--space-5);
-    background-color: var(--cream);
-    border-bottom: 1px solid var(--line);
-    box-shadow: var(--shadow-warm);
+    padding: var(--space-3) var(--space-3) var(--space-5);
+    background-color: var(--ink);
+    border-top: 1px solid var(--plum);
+    box-shadow: var(--shadow-deep);
   }
 
   .site-nav-menu.is-open { display: flex; }
-
-  .site-nav-links {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-  }
+  .site-nav-menu > nav { flex: none; overflow: visible; }
 
   .site-nav-link {
     min-height: 44px;
-    padding: 10px 12px;
     font-size: 15px;
   }
 
-  .site-nav-account {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line);
-  }
-
-  .site-nav-email {
-    display: block;
-    max-width: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+  .site-nav-email { white-space: normal; overflow-wrap: anywhere; }
   .site-nav-logout { min-height: 44px; }
-}
-
-@media (max-width: 420px) {
-  .site-nav-role { display: none; }
 }
 
 @media print {
   .site-nav { display: none; }
-  body:has(.site-nav) { padding-top: 0; }
+  body:has(.site-nav) { padding-top: 0; padding-left: 0; }
 }
