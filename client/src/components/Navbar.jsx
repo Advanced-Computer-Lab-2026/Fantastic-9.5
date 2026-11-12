@@ -15,6 +15,7 @@ const ROLE_LINKS = {
     { page: 'catalogue', label: 'Catalogue' },
     { page: 'courseOfferings', label: 'Course offerings' },
     { page: 'scheduleActivity', label: 'Schedule history' },
+    { page: 'extraHoursFinance', label: 'Extra hours finance' },
   ],
   coordinator: [
     STUDENT_DIRECTORY_LINK,
@@ -22,6 +23,7 @@ const ROLE_LINKS = {
     { page: 'advisors', label: 'Advisors' },
     { page: 'pendingWork', label: 'Pending work' },
     { page: 'scheduleActivity', label: 'Schedule history' },
+    { page: 'extraHoursFinance', label: 'Extra hours finance' },
   ],
   advisor: [STUDENT_DIRECTORY_LINK],
 };
