@@ -3,6 +3,7 @@
 // The Coordinator's decision is a later story; an approved request lets a graduation plan leave the
 // course unassigned (#103, #107). All business logic and database access lives here.
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
+import { StudentProfile } from '../models/StudentProfile.js';
 import { planningContext, requireActiveAdvisor } from './graduationPlan.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { notifyCoordinators } from './notification.service.js';
@@ -106,6 +107,17 @@ export async function listMyExitExams(actor) {
   const requests = await ExitExamRequest.find({ requestedBy: actor.id })
     .populate('student', 'fullName email').populate('course', 'code name')
     .populate('requestedBy', 'fullName email').sort({ createdAt: -1 }).lean();
+  return { requests: requests.map(requestView) };
+}
+
+// #115: an advising student's own exit-exam requests (submitted for them by an Advisor) with their status and, once
+// decided, the Coordinator's response.
+export async function listExitExamsForStudent(actor) {
+  if (actor?.role !== 'student') throw new ForbiddenError('Only students can view exit-exam requests submitted for them.');
+  const profile = await StudentProfile.findOne({ user: actor.id }).select('studentType').lean();
+  if (profile?.studentType !== 'advising') throw new ForbiddenError('Exit-exam requests are available only to advising students.');
+  const requests = await ExitExamRequest.find({ student: actor.id })
+    .populate('course', 'code name').populate('requestedBy', 'fullName email').sort({ createdAt: -1 }).lean();
   return { requests: requests.map(requestView) };
 }
 

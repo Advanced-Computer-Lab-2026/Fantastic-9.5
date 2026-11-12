@@ -200,6 +200,10 @@ An advising student opens **Graduation plan** in the navigation to see their acc
 
 - `GET /api/graduation-plans/mine` (advising students only) returns `{ plan }`, or `{ plan: null }`.
 
+The same page has an **Exit exam** tab (requirement #115) listing the exit-exam requests an Advisor submitted for the student, each with its status (**Awaiting decision**, **Approved** or **Rejected**), the Advisor's reason and, once decided, the Coordinator's response and date. Students cannot create or change requests.
+
+- `GET /api/exit-exam-requests/me` (advising students only) returns `{ requests }`, newest first.
+
 ## Exit-exam requests (requirement #108)
 
 On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.

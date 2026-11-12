@@ -17,6 +17,11 @@ export async function listMyExitExams(req, res) {
   sendSuccess(res, await exitExamService.listMyExitExams(req.user));
 }
 
+export async function listExitExamsForStudent(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await exitExamService.listExitExamsForStudent(req.user));
+}
+
 export async function listPendingExitExams(req, res) {
   sendSuccess(res, await exitExamService.listPendingExitExams(req.user));
 }
