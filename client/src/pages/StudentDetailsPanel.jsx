@@ -20,7 +20,6 @@ const DETAIL_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'builder', label: 'Build schedule' },
-  { id: 'planning', label: 'Planning' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
   { id: 'activity', label: 'Schedule activity' },
@@ -83,8 +82,9 @@ export function StudentDetailsPanel({
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
   const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
   const canManage = canOpenAcademicHistory && (user.role === 'coordinator' || student.assignedAdvisor?.id === user.id);
-  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory)
-    && (item.id !== 'activity' || canViewActivity)
+  // Mandatory courses, removal requests, slot requests and the graduation plan live with the schedule builder.
+  const inBuilder = tab === 'builder' && !isAdmin;
+  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'activity' || canViewActivity)
     && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
 
   return (
@@ -204,10 +204,10 @@ export function StudentDetailsPanel({
           <ScheduleActivityTable key={student.userId} studentId={student.userId} />
         </section>}
       {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} onChanged={onScheduleChanged} />}
-        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection key={removalRevision} studentId={student.userId} />}
-        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={student.userId} studentId={student.userId}
+        {inBuilder && canOpenAcademicHistory && <MandatoryCoursesSection key={removalRevision} studentId={student.userId} />}
+        {inBuilder && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={student.userId} studentId={student.userId}
           onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
-        {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
+        {inBuilder && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
           <h3>Graduation plan</h3>
           <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
           <div className="student-detail-footer">
@@ -271,7 +271,7 @@ export function StudentDetailsPanel({
       </div>
 
       {['profile', 'schedule'].includes(tab) && student.studentType === 'advising' && <AdvisingInformation key={student.userId} student={student.userId} canEdit={canManage && tab === 'profile'} />}
-      {tab === 'planning' && canManage && <SlotRequestReview key={student.userId} student={student.userId} />}
+      {inBuilder && canManage && <SlotRequestReview key={student.userId} student={student.userId} />}
       {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">
           <div>
