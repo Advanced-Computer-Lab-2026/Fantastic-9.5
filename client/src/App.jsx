@@ -22,6 +22,7 @@ import { ScheduleActivityPage } from './pages/ScheduleActivityPage.jsx';
 import { PendingWorkPage } from './pages/PendingWorkPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
 import { GraduationPlanPage } from './pages/GraduationPlanPage.jsx';
+import { MyGraduationPlanPage } from './pages/MyGraduationPlanPage.jsx';
 import { ExtraHoursFinancePage } from './pages/ExtraHoursFinancePage.jsx';
 import { SubmittedPlansPage } from './pages/SubmittedPlansPage.jsx';
 import { CalendarPage } from './pages/CalendarPage.jsx';
@@ -62,6 +63,9 @@ function AppRoutes() {
     return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
       backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
       onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
+  }
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'myGraduationPlan') {
+    return <MyGraduationPlanPage key={user.id} />;
   }
   if (user.role === 'advisor' && page.startsWith('graduationPlan/')) {
     const [planStudentId, query] = page.slice('graduationPlan/'.length).split('?');

@@ -34,6 +34,11 @@ export async function listSubmittedPlans(req, res) {
   sendSuccess(res, await graduationPlanService.listSubmittedPlans(req.user));
 }
 
+export async function getMyAcceptedPlan(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await graduationPlanService.getMyAcceptedPlan(req.user));
+}
+
 export async function decidePlan(req, res) {
   sendSuccess(res, await graduationPlanService.decidePlan(req.validated, req.user));
 }

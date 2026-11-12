@@ -37,6 +37,7 @@ const STUDENT_LINKS = {
     { page: 'extraHours', label: 'Extra hours' },
     { page: 'calendar', label: 'Calendar' },
     { page: 'academicHistory', label: 'Academic history' },
+    { page: 'myGraduationPlan', label: 'Graduation plan' },
   ],
 };
 

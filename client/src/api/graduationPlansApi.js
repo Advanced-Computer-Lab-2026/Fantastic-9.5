@@ -63,3 +63,8 @@ export function decidePlanApi(planId, decision) {
 export function getSubmittedPlansApi(signal) {
   return request('/api/graduation-plans/submitted', { signal, cache: 'no-store' });
 }
+
+// #114: my own accepted graduation plan (null until the Coordinator accepts one).
+export function getMyGraduationPlanApi(signal) {
+  return request('/api/graduation-plans/mine', { signal, cache: 'no-store' });
+}

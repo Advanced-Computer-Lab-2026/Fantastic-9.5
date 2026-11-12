@@ -194,6 +194,12 @@ Advisors and Coordinators open **Graduation plans** in the navigation to see sub
 - `GET /api/exit-exam-requests/mine` (Advisor) returns `{ requests }` with each request's `status` and `responseNote`.
 - `GET /api/graduation-plans/submitted` returns `{ plans }` (newest submission first) for an active Advisor or a Coordinator; each plan has `status`, `student`, `advisor`, `submittedAt`, `decisionNote`, `decidedAt` and `termDetails` with course codes.
 
+## My graduation plan (requirement #114)
+
+An advising student opens **Graduation plan** in the navigation to see their accepted plan: each term with its courses and credit hours, who prepared it, when it was accepted, and the failed course (if any) covered by an approved exit exam. The plan appears only after the Coordinator accepted it. Drafts, plans awaiting a decision and rejected plans are never shown, and neither is the Coordinator's response note, which is addressed to the Advisor. Until then the page says no accepted plan exists yet.
+
+- `GET /api/graduation-plans/mine` (advising students only) returns `{ plan }`, or `{ plan: null }`.
+
 ## Exit-exam requests (requirement #108)
 
 On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.

@@ -458,6 +458,37 @@ export async function listSubmittedPlans(actor) {
   };
 }
 
+// #114: an advising student's own graduation plan, only once the Coordinator accepted it. Drafts, plans awaiting a
+// decision and rejected plans are never shown, and neither is the Coordinator's response note (it is for the Advisor).
+export async function getMyAcceptedPlan(actor) {
+  if (actor?.role !== 'student') throw new ForbiddenError('Only students can view their own graduation plan.');
+  const profile = await StudentProfile.findOne({ user: actor.id }).select('studentType').lean();
+  if (profile?.studentType !== 'advising') throw new ForbiddenError('Graduation plans are available only to advising students.');
+  const plan = await GraduationPlan.findOne({ student: actor.id, decision: 'accepted', submittedAt: { $ne: null } })
+    .populate('createdBy', 'fullName email').sort({ decidedAt: -1 }).lean();
+  if (!plan) return { plan: null };
+  const courses = await Course.find({ _id: { $in: plan.terms.flatMap((term) => term.courses) } }).select('code name creditHours').lean();
+  const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  const exitExam = plan.exitExamRequest
+    ? await ExitExamRequest.findById(plan.exitExamRequest).populate('course', 'code name').lean() : null;
+  return {
+    plan: {
+      id: String(plan._id),
+      acceptedAt: plan.decidedAt,
+      advisor: plan.createdBy ? { fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
+      terms: plan.terms.map((term) => {
+        const termCourses = term.courses.map((id) => {
+          const course = courseById.get(String(id));
+          return { id: String(id), code: course?.code ?? 'Unavailable', name: course?.name ?? '', creditHours: course?.creditHours ?? 0 };
+        });
+        return { academicYear: term.academicYear, season: term.season, courses: termCourses,
+          creditHours: termCourses.reduce((sum, course) => sum + course.creditHours, 0) };
+      }),
+      exitExamCourse: exitExam?.course?.code ? { code: exitExam.course.code, name: exitExam.course.name } : null,
+    },
+  };
+}
+
 export async function decidePlan({ planId, decision, responseNote, expectedVersion }, actor) {
   if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can decide graduation plans.');
   const now = new Date();
