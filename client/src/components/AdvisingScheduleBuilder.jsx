@@ -5,11 +5,12 @@ import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { WeekCalendar } from './WeekCalendar.jsx';
 import { AdvisingDraftCourses } from './AdvisingDraftCourses.jsx';
 import { AdvisingSlotPicker } from './AdvisingSlotPicker.jsx';
-import { AdvisingValidationPanel } from './AdvisingValidationPanel.jsx';
 import { ExtraHoursRequestModal } from './ExtraHoursRequestModal.jsx';
 import { ExtraHoursDecisionModal } from './ExtraHoursDecisionModal.jsx';
 import { ExtraHoursHistoryCard } from './ExtraHoursHistoryCard.jsx';
+import { AdvisingScheduleWorkflow } from './AdvisingScheduleWorkflow.jsx';
 import { useAdvisingScheduleDraft } from '../hooks/useAdvisingScheduleDraft.js';
+import { useDraftValidation } from '../hooks/useDraftValidation.js';
 import { useInstantSearch } from '../hooks/useInstantSearch.js';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useExtraHours } from '../hooks/useExtraHours.js';
@@ -25,9 +26,9 @@ function draftMeetings(entries) {
     groups: course.requiredSlotTypes.filter((type) => course.slots[type]).map((type) => ({ type, ...course.slots[type] })) })));
 }
 
-export function AdvisingScheduleBuilder({ studentId }) {
+export function AdvisingScheduleBuilder({ studentId, onChanged }) {
   const { user } = useAuth();
-  const draft = useAdvisingScheduleDraft(studentId);
+  const draft = useAdvisingScheduleDraft(studentId, onChanged);
   const { confirm, dialogProps } = useConfirm();
   const [mandatoryOverride, setMandatoryOverride] = useState(null);
   const [pickerCourseId, setPickerCourseId] = useState(null);
@@ -35,6 +36,8 @@ export function AdvisingScheduleBuilder({ studentId }) {
   const [decisionModalRequest, setDecisionModalRequest] = useState(null);
   const data = draft.data;
   const extraHours = useExtraHours(studentId, data?.term?.id ?? data?.term?._id);
+  const validation = useDraftValidation(studentId, data?.schedule?.version);
+  const editable = data?.schedule && !data.schedule.readyForReviewAt && !data.schedule.processedAt;
   const eligibleSearch = useInstantSearch(data?.eligibleCourses ?? [], courseSearchFields);
   const entries = data?.schedule?.entries ?? [];
   // Until the user changes the ticks, every selected and available mandatory course is ticked.
@@ -60,21 +63,26 @@ export function AdvisingScheduleBuilder({ studentId }) {
     <h3>Advising schedule builder</h3>
     {draft.error && <div className="alert-error" role="alert">
       <p>{draft.error}</p>
+      {draft.errorDetails?.length > 0 && <ul>{draft.errorDetails.map((message, index) => <li key={index}>{message}</li>)}</ul>}
       <button type="button" className="btn-ghost btn-sm" onClick={draft.reload}>Reload draft</button>
     </div>}
     {draft.notice && <p className="alert-success" role="status">{draft.notice}</p>}
     {!data?.term ? <p className="student-muted">No academic term is configured. Ask an Administrator to set up a term.</p> : <>
-      <p className="student-muted">{data.term.season} {data.term.academicYear} · selections save to this student’s draft.</p>
+      <p className="student-muted">{data.term.season} {data.term.academicYear}{editable ? ' · selections save to this student’s draft.' : ''}</p>
       {data.preference ? <div className="student-detail-list"><h4>Student scheduling preferences</h4>
         {data.preference.items.length ? <ol>{data.preference.items.map((item, index) => <li key={`${item.kind}-${index}`}>
           {item.kind === 'preferredGroup' ? `Preferred ${item.course?.code ?? 'course'} group ${item.groupNumber}` :
             item.day ? `${item.kind.replace(/([A-Z])/g, ' $1')} · ${item.day}` : item.kind.replace(/([A-Z])/g, ' $1')}
         </li>)}</ol> : <p className="student-muted">No ranked preferences were submitted.</p>}
         {data.preference.note && <p>{data.preference.note}</p>}
-      </div> : <p className="student-muted">No preferences were submitted; schedule creation can continue.</p>}
+      </div> : <p className="student-muted">{editable || !data.schedule
+        ? 'No preferences were submitted; schedule creation can continue.' : 'No scheduling preferences were submitted.'}</p>}
       {!data.schedule ? <button className="btn-primary" type="button" disabled={draft.saving} onClick={draft.start}>
         {draft.saving ? 'Opening draft…' : 'Create draft schedule'}
       </button> : <>
+        <AdvisingScheduleWorkflow key={data.schedule.id} schedule={data.schedule} status={data.workflowStatus}
+          validation={validation} saving={draft.saving} confirm={confirm} onReady={draft.markReady}
+          onProcess={draft.process} onReopen={draft.reopen} onReload={draft.reload} />
         <section className="student-detail-list">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <h4 style={{ margin: 0 }}>Credit-hour summary</h4>
@@ -118,12 +126,12 @@ export function AdvisingScheduleBuilder({ studentId }) {
             </div>
           )}
         </section>
-        <section className="student-detail-list"><h4>Mandatory courses</h4>
+        {editable && <><section className="student-detail-list"><h4>Mandatory courses</h4>
           {data.mandatoryCourses.length ? <>
             {data.mandatoryCourses.map((course) => <label className="student-history-row" key={course.courseId}>
-              <input type="checkbox" checked={mandatoryIds.includes(course.courseId)} onChange={(event) => setMandatoryOverride(event.target.checked
+              <input type="checkbox" disabled={draft.saving || course.extraHours} checked={course.extraHours || mandatoryIds.includes(course.courseId)} onChange={(event) => setMandatoryOverride(event.target.checked
                 ? [...mandatoryIds, course.courseId] : mandatoryIds.filter((id) => id !== course.courseId))} />
-              <strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours</span>
+              <strong>{course.code}</strong><span>{course.name} · {course.creditHours} hours{course.extraHours && ' · Extra hours'}</span>
             </label>)}
             <button type="button" className="btn-primary" disabled={draft.saving} onClick={async () => {
               if (await draft.selectMandatory(mandatoryIds)) setMandatoryOverride(null);
@@ -141,18 +149,17 @@ export function AdvisingScheduleBuilder({ studentId }) {
               <button type="button" className="btn-ghost" disabled={draft.saving} onClick={() => draft.addCourse(course.courseId)}>Add course</button>
             </div>) : <p className="student-muted">No eligible courses match this search.</p>}
           </> : <p className="student-muted">There are no other eligible published courses for this term.</p>}
-        </section>
-        <section className="student-detail-list"><h4>Draft courses and groups</h4>
-          <AdvisingDraftCourses entries={entries} activeCourseId={pickerCourse?.courseId} saving={draft.saving}
+        </section></>}
+        <section className="student-detail-list"><h4>{editable ? 'Draft courses and groups' : 'Schedule courses and groups'}</h4>
+          <AdvisingDraftCourses entries={entries} activeCourseId={editable ? pickerCourse?.courseId : null} saving={draft.saving} readOnly={!editable}
             onChooseGroups={(course) => setPickerCourseId(course.courseId)} onRemoveCourse={removeCourse} onRemoveSlot={removeSlot} />
-          {pickerCourse && <AdvisingSlotPicker key={pickerCourse.courseId} studentId={studentId} course={pickerCourse}
+          {editable && pickerCourse && <AdvisingSlotPicker key={pickerCourse.courseId} studentId={studentId} course={pickerCourse}
             version={data.schedule.version} saving={draft.saving} onSave={draft.assignSlots} onClose={() => setPickerCourseId(null)} />}
         </section>
         {entries.some((course) => course.requiredSlotTypes.some((type) => course.slots[type])) && <section className="student-detail-list">
           <h4>Weekly timetable</h4>
           <WeekCalendar meetings={draftMeetings(entries)} weekDays={WEEK_DAYS} />
         </section>}
-        <AdvisingValidationPanel studentId={studentId} version={data.schedule.version} />
       </>}
     </>}
     <ExtraHoursRequestModal

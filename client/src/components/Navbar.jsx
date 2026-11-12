@@ -33,6 +33,7 @@ const STUDENT_LINKS = {
     { page: 'schedule', label: 'My schedule' },
     { page: 'preferences', label: 'Preferences' },
     { page: 'wallet', label: 'Wallet' },
+    { page: 'extraHours', label: 'Extra hours' },
     { page: 'academicHistory', label: 'Academic history' },
   ],
 };
@@ -131,7 +132,7 @@ export function Navbar() {
           </nav>
 
           <div className="site-nav-account">
-            <span className="site-nav-email">{user.email}</span>
+            <span className="site-nav-email" title={user.email}>{user.email}</span>
             <button type="button" onClick={logout} className="btn-primary site-nav-logout">
               Log Out
             </button>

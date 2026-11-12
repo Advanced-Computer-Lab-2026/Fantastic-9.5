@@ -1,3 +1,4 @@
+import { validateProjectCourses } from './bachelorProject.service.js';
 // Advising schedule creation and course selection (#62, #63, #70, #71, #72, #73, #74).
 // Slot assignment (#75-#78) and validation (#79) build on the helpers exported here.
 import mongoose from 'mongoose';
@@ -13,7 +14,7 @@ import { StudentProfile } from '../models/StudentProfile.js';
 import { CREDIT_HOUR_ALLOWANCES, PROBATION_ALLOWANCE_REDUCTION_RATE, PROBATION_GPA_THRESHOLD, SLOT_TYPES } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { requiredSlotTypes } from '../utils/scheduleEntries.js';
-import { findCurrentTerm } from './scheduleWorkflow.service.js';
+import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { syncSeats } from './seatReservation.service.js';
 
 async function loadStudent(studentId, actor, session = null) {
@@ -76,6 +77,8 @@ async function buildView(profile, term, schedule, session = null) {
   const passed = new Set(records.filter((record) => record.status === 'passed').map((record) => String(record.course)));
   const current = new Set(records.filter((record) => record.status === 'current' && !passed.has(String(record.course))).map((record) => String(record.course)));
   const scheduledOfferingIds = new Set((schedule?.entries ?? []).map((entry) => String(entry.offering)));
+  const extraHoursOfferingIds = new Set((schedule?.entries ?? []).filter((entry) => entry.extraHoursRequest)
+    .map((entry) => String(entry.offering)));
   const byCourse = new Map(offerings.map((offering) => [String(offering.course._id), offering]));
   const selectedById = new Map(selectedOfferings.map((offering) => [String(offering._id), offering]));
   const selected = (schedule?.entries ?? []).map((entry) => {
@@ -104,12 +107,14 @@ async function buildView(profile, term, schedule, session = null) {
     const course = offering?.course;
     return course
       ? [{ courseId: id, offeringId: String(offering._id), code: course.code, name: course.name, creditHours: course.creditHours,
-        selected: scheduledOfferingIds.has(String(offering._id)) }] : [];
+        selected: scheduledOfferingIds.has(String(offering._id)), extraHours: extraHoursOfferingIds.has(String(offering._id)) }] : [];
   }).sort((a, b) => a.code.localeCompare(b.code));
   return {
     student: { id: String(profile.user), major: profile.major, currentSemester: profile.currentSemester, academicStanding: profile.academicStanding, gpa: profile.gpa ?? null },
     term: { id: String(term._id), academicYear: term.academicYear, season: term.season },
-    schedule: schedule ? { id: String(schedule._id), entries: selected, version: schedule.__v ?? 0, updatedAt: schedule.updatedAt } : null,
+    ...getWorkflow(profile, schedule),
+    schedule: schedule ? { id: String(schedule._id), entries: selected, version: schedule.__v ?? 0, updatedAt: schedule.updatedAt,
+      readyForReviewAt: schedule.readyForReviewAt ?? null, processedAt: schedule.processedAt ?? null } : null,
     preference: preference ? { items: preference.items, note: preference.note ?? '', updatedAt: preference.updatedAt } : null,
     mandatoryCourses, eligibleCourses,
     creditHours: { selected: selectedHours, standardAllowed: standardHours, allowed: allowedHours, extra: extraHours,
@@ -134,9 +139,9 @@ export async function getContext(studentId, actor, session = null) {
   return { profile, term, schedule: await scheduleQuery.lean() };
 }
 
-export async function getDraft(studentId, actor) {
-  const { profile, term, schedule } = await getContext(studentId, actor);
-  return buildView(profile, term, schedule);
+export async function getDraft(studentId, actor, session = null) {
+  const { profile, term, schedule } = await getContext(studentId, actor, session);
+  return buildView(profile, term, schedule, session);
 }
 
 export async function createDraft(studentId, actor) {
@@ -167,6 +172,7 @@ export async function saveEntries(studentId, actor, expectedVersion, mutate) {
       if ((current.__v ?? 0) !== expectedVersion) throw new ConflictError('This draft changed in another session. Reload it and try again.');
       const mandatory = await mandatoryIds(studentId, term._id, session);
       const updatedEntries = await mutate({ profile, term, schedule: current, mandatory, session });
+      if (current.bachelorProject) await validateProjectCourses(updatedEntries, profile, term._id, session);
       await syncSeats(current.entries, updatedEntries, session);
       const updated = await Schedule.findOneAndUpdate({ _id: current._id, __v: current.__v ?? 0, readyForReviewAt: null, processedAt: null },
         { $set: { entries: updatedEntries, lastUpdatedBy: actor.id }, $inc: { __v: 1 } }, { new: true, runValidators: true, session });
@@ -190,10 +196,13 @@ export async function selectMandatoryCourses(studentId, courseIds, expectedVersi
       .map((item) => [String(item.course._id), item]));
     if (courseIds.some((id) => !mandatory.has(id) || !available.has(id))) throw new BadRequestError('A selected course is no longer mandatory or has no published offering for this student and term. Reload the mandatory list.');
     const currentOfferings = await CourseOffering.find({ _id: { $in: schedule.entries.map((entry) => entry.offering) } }).select('course').session(session).lean();
-    const retained = schedule.entries.filter((entry) => !mandatory.has(String(currentOfferings.find((offering) => String(offering._id) === String(entry.offering))?.course)));
+    const retained = schedule.entries.filter((entry) => entry.extraHoursRequest
+      || !mandatory.has(String(currentOfferings.find((offering) => String(offering._id) === String(entry.offering))?.course)));
+    const retainedIds = new Set(retained.map((entry) => String(entry.offering)));
     // Keep the existing entry (and its assigned slots) for mandatory courses that stay selected.
-    const additions = courseIds.map((id) => schedule.entries.find((entry) => String(entry.offering) === String(available.get(id)._id))
-      ?? { offering: available.get(id)._id });
+    const additions = courseIds.filter((id) => !retainedIds.has(String(available.get(id)._id)))
+      .map((id) => schedule.entries.find((entry) => String(entry.offering) === String(available.get(id)._id))
+        ?? { offering: available.get(id)._id });
     const all = [...retained, ...additions];
     const allOfferings = await CourseOffering.find({ _id: { $in: all.map((entry) => entry.offering) } }).populate('course', 'creditHours').session(session).lean();
     const total = hoursForEntries(all, new Map(allOfferings.map((item) => [String(item._id), item])));

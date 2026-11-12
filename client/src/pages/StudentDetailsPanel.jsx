@@ -1,9 +1,12 @@
+import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
+import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
+import { MandatoryCourseRemovalSection } from '../components/MandatoryCourseRemovalSection.jsx';
 import { StudentPreferencesSection } from '../components/StudentPreferencesSection.jsx';
 import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
 import { useAuth } from '../hooks/useAuth.js';
@@ -46,10 +49,12 @@ export function StudentDetailsPanel({
   onViewSchedule,
   onAdvisorAssigned,
   onRefresh,
+  onScheduleChanged,
 }) {
   const { user } = useAuth();
   // In-page section; resets to Profile when a different student is opened (the panel remounts).
   const [tab, setTab] = useState('profile');
+  const [removalRevision, setRemovalRevision] = useState(0);
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
@@ -78,6 +83,7 @@ export function StudentDetailsPanel({
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
   const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
+  const canManage = canOpenAcademicHistory && (user.role === 'coordinator' || student.assignedAdvisor?.id === user.id);
   const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory)
     && (item.id !== 'activity' || canViewActivity)
     && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
@@ -128,9 +134,6 @@ export function StudentDetailsPanel({
             <DetailItem label="Study group">
               {student.studyGroup ?? "Not assigned"}
             </DetailItem>
-            <DetailItem label="Advising reason">
-              {student.advisingReason}
-            </DetailItem>
             <DetailItem label="Assigned advisor">
               {student.assignedAdvisor?.fullName}
             </DetailItem>
@@ -158,12 +161,14 @@ export function StudentDetailsPanel({
                 ? `${student.currentTerm.season} ${student.currentTerm.academicYear}`
                 : "No academic term configured"}
             </DetailItem>
+            {student.studentType !== 'advising' && <>
             <DetailItem label="Workflow status">
               {student.workflowStatus}
             </DetailItem>
             <DetailItem label="Blocking step">
               {student.blockingStep}
             </DetailItem>
+            </>}
             <DetailItem label="Last update">
               {formatDate(student.lastUpdatedAt)}
             </DetailItem>
@@ -199,9 +204,11 @@ export function StudentDetailsPanel({
           <h3>Schedule processing and reopening history</h3>
           <ScheduleActivityTable key={student.userId} studentId={student.userId} />
         </section>}
-      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} />}
+      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} onChanged={onScheduleChanged} />}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
-        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
+        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection key={removalRevision} studentId={student.userId} />}
+        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={student.userId} studentId={student.userId}
+          onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
         {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
           <h3>Graduation plan</h3>
           <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
@@ -265,6 +272,8 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
+      {['profile', 'schedule'].includes(tab) && student.studentType === 'advising' && <AdvisingInformation key={student.userId} student={student.userId} canEdit={canManage && tab === 'profile'} />}
+      {tab === 'planning' && canManage && <SlotRequestReview key={student.userId} student={student.userId} />}
       {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">
           <div>

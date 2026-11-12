@@ -22,7 +22,10 @@ export function useStudentDetails() {
     setSelectedUserId(userId); setStudent(null); setLoading(true); setError('');
   }
   function close() { setSelectedUserId(''); setStudent(null); setError(''); }
-  function refresh() { setLoading(true); setError(''); setRequestKey((key) => key + 1); }
+  function refresh({ background = false } = {}) {
+    if (!background) setLoading(true);
+    setError(''); setRequestKey((key) => key + 1);
+  }
 
   return { selectedUserId, student, loading, error, open, close, refresh, setStudent };
 }
