@@ -4,7 +4,8 @@
 // course unassigned (#103, #107). All business logic and database access lives here.
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
 import { planningContext, requireActiveAdvisor } from './graduationPlan.service.js';
-import { BadRequestError, ConflictError } from '../utils/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { notifyCoordinators } from './notification.service.js';
 
 const statusOf = (request) => request.decision ?? 'pending';
 
@@ -16,6 +17,7 @@ function requestView(request) {
     reasonType: request.reasonType ?? 'other',
     reason: request.reason,
     status: statusOf(request),
+    responseNote: request.responseNote ?? null,
     requestedBy: request.requestedBy?.fullName ? { fullName: request.requestedBy.fullName, email: request.requestedBy.email } : null,
     createdAt: request.createdAt,
     decidedAt: request.decidedAt ?? null,
@@ -81,10 +83,36 @@ export async function requestExitExam({ student, course, reasonType, reason }, a
   if (await ExitExamRequest.exists({ student, course, decision: { $in: [null, 'approved'] } })) throw duplicate;
   try {
     const created = await ExitExamRequest.create({ student, course, reasonType, reason, requestedBy: actor.id });
+    await notifyCoordinators({
+      title: 'Exit-exam request needs review',
+      message: `${actor.fullName} submitted an exit-exam request for ${candidate.code}.`,
+      related: { kind: 'exitExamRequest', item: created._id },
+      dedupeKey: `exitExamRequest:${created._id}`,
+    });
     return { request: requestView({ ...created.toObject?.() ?? created, course: candidate,
       requestedBy: { fullName: actor.fullName, email: actor.email } }) };
   } catch (error) {
     if (error.code === 11000) throw duplicate;
     throw error;
   }
+}
+
+export async function listPendingExitExams(actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can review exit-exam requests.');
+  const requests = await ExitExamRequest.find({ decision: null })
+    .populate('student', 'fullName email').populate('course', 'code name')
+    .populate('requestedBy', 'fullName email').sort({ createdAt: 1 }).lean();
+  return { requests: requests.map(requestView) };
+}
+
+export async function decideExitExam({ requestId, decision, responseNote, expectedVersion }, actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can decide exit-exam requests.');
+  const request = await ExitExamRequest.findOneAndUpdate(
+    { _id: requestId, decision: null, __v: expectedVersion },
+    { $set: { decision, responseNote, decidedBy: actor.id, decidedAt: new Date() }, $inc: { __v: 1 } },
+    { new: true, runValidators: true },
+  ).populate('student', 'fullName email').populate('course', 'code name')
+    .populate('requestedBy', 'fullName email').lean();
+  if (!request) throw new ConflictError('This exit-exam request was already decided or changed. Reload it before continuing.');
+  return { request: requestView(request) };
 }

@@ -3,6 +3,12 @@ import { TERM_SEASONS } from '../constants/academicRules.js';
 import { nonEmpty, uniqueBy } from './sharedSchemas.js';
 
 const { ObjectId } = mongoose.Schema.Types;
+const decisionSchema = new mongoose.Schema({
+  decision: { type: String, enum: ['accepted', 'rejected'], required: true },
+  note: { type: String, required: true, trim: true, maxlength: 1000 },
+  decidedBy: { type: ObjectId, ref: 'User', required: true },
+  decidedAt: { type: Date, required: true },
+}, { _id: false });
 
 // One upcoming term of a plan. Terms are identified by academic year and season rather than an
 // AcademicTerm ref, because future terms usually do not exist as AcademicTerm documents yet.
@@ -32,9 +38,20 @@ const graduationPlanSchema = new mongoose.Schema(
     // Set when an approved exit exam replaces the one failed course left out of the plan.
     exitExamRequest: { type: ObjectId, ref: 'ExitExamRequest', default: null },
     submittedAt: { type: Date, default: null },
+    decision: { type: String, enum: ['accepted', 'rejected'], default: null },
+    decisionNote: { type: String, trim: true, maxlength: 1000, default: null },
+    decidedBy: { type: ObjectId, ref: 'User', default: null },
+    decidedAt: { type: Date, default: null },
+    decisionHistory: { type: [decisionSchema], default: [] },
   },
   { timestamps: true }
 );
+
+graduationPlanSchema.pre('validate', function () {
+  if (this.decision && (!this.decisionNote || !this.decidedBy || !this.decidedAt)) {
+    this.invalidate('decision', 'A graduation-plan decision must record a note, Coordinator and time');
+  }
+});
 
 // One unsubmitted plan per Advisor and student; submitted plans are kept as history.
 graduationPlanSchema.index(

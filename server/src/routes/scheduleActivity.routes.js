@@ -7,6 +7,8 @@ const router = Router();
 
 router.use(requireAuth, requireRole('coordinator', 'admin'));
 router.get('/', scheduleActivityController.listScheduleActivity);
+router.get('/export', scheduleActivityController.exportScheduleActivity);
 router.get('/students/:studentId', scheduleActivityController.listStudentScheduleActivity);
+router.get('/students/:studentId/export', scheduleActivityController.exportStudentScheduleActivity);
 
 export default router;

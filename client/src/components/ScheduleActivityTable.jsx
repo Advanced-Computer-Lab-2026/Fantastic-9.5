@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useScheduleActivity } from '../hooks/useScheduleActivity.js';
+import { exportScheduleActivityApi } from '../api/scheduleActivityApi.js';
 import { EmptyState } from './EmptyState.jsx';
 import { FilterChips } from './FilterChips.jsx';
 import { InstantSearch } from './InstantSearch.jsx';
@@ -15,9 +16,24 @@ const formatDateTime = (value) => new Date(value).toLocaleString();
 // (the student column is then redundant and hidden); without it, every advising student's.
 export function ScheduleActivityTable({ studentId = '' }) {
   const { data, error, loading, page, setPage, reload, filters, setFilters } = useScheduleActivity(studentId);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const exportRows = async () => {
+    setExporting(true); setExportError('');
+    try {
+      const blob = await exportScheduleActivityApi({ studentId, filters });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'schedule-activity.csv'; link.click();
+      URL.revokeObjectURL(url);
+    } catch (exportFailure) {
+      setExportError(exportFailure.message);
+    } finally { setExporting(false); }
+  };
   return (
     <>
-      <ActivityFilters filters={filters} onApply={setFilters} studentId={studentId} total={data?.total} loading={loading} />
+      <ActivityFilters filters={filters} onApply={setFilters} studentId={studentId} total={data?.total} loading={loading}
+        onExport={exportRows} exporting={exporting} exportError={exportError} />
       <ActivityResults {...{ studentId, data, error, loading, page, setPage, reload }} filtered={Object.values(filters).some(Boolean)} />
     </>
   );
@@ -29,7 +45,7 @@ const formatDay = (value) => new Date(`${value}T00:00:00`).toLocaleDateString();
 
 // #124 action type and date range; #125 search by student ID or staff name / GUC email. Selects and dates
 // apply at once; typing waits briefly so the history is not reloaded on every letter.
-function ActivityFilters({ filters, onApply, studentId, total, loading }) {
+function ActivityFilters({ filters, onApply, studentId, total, loading, onExport, exporting, exportError }) {
   const [search, setSearch] = useState(filters.search);
 
   useEffect(() => {
@@ -75,6 +91,10 @@ function ActivityFilters({ filters, onApply, studentId, total, loading }) {
         </label>
       </div>
       <FilterChips chips={chips} summary={summary} onClear={clear} />
+      <button type="button" className="btn-primary btn-sm" onClick={onExport} disabled={exporting}>
+        {exporting ? 'Exporting…' : 'Export displayed history'}
+      </button>
+      {exportError && <p className="alert-error" role="alert">{exportError}</p>}
     </section>
   );
 }

@@ -24,3 +24,11 @@ export async function deletePlan(req, res) {
 export async function submitPlan(req, res) {
   sendSuccess(res, await graduationPlanService.submitPlan(req.params.planId, req.validated.expectedVersion, req.user));
 }
+
+export async function listPendingPlans(req, res) {
+  sendSuccess(res, await graduationPlanService.listPendingPlans(req.user));
+}
+
+export async function decidePlan(req, res) {
+  sendSuccess(res, await graduationPlanService.decidePlan(req.validated, req.user));
+}

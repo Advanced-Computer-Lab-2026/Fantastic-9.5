@@ -17,6 +17,7 @@ import {
 } from '../constants/academicRules.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { notifyCoordinators } from './notification.service.js';
 
 // Winter, Spring and Summer follow each other inside one academic year (TERM_SEASONS order).
 function termIndex({ academicYear, season }) {
@@ -218,6 +219,8 @@ function planView(plan, issues = []) {
     terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String) })),
     exitExamRequest: plan.exitExamRequest ? String(plan.exitExamRequest) : null,
     submittedAt: plan.submittedAt ?? null, createdAt: plan.createdAt, updatedAt: plan.updatedAt,
+    decision: plan.decision ?? null, decisionNote: plan.decisionNote ?? null,
+    decidedAt: plan.decidedAt ?? null,
     // Sent back on update (#104) so a stale tab cannot overwrite a newer save.
     version: plan.__v ?? 0,
   };
@@ -368,12 +371,57 @@ export async function submitPlan(planId, expectedVersion, actor) {
     { requireComplete: true });
   const plan = await GraduationPlan.findOneAndUpdate(
     { _id: planId, createdBy: actor.id, submittedAt: null, ...versionMatch(expectedVersion) },
-    { $set: { exitExamRequest: fields.exitExamRequest, submittedAt: new Date() }, $inc: { __v: 1 } },
+    { $set: { exitExamRequest: fields.exitExamRequest, submittedAt: new Date(), decision: null, decisionNote: null, decidedBy: null, decidedAt: null }, $inc: { __v: 1 } },
     { new: true, runValidators: true },
   ).lean();
-  if (plan) return { plan: planView(plan) };
+  if (plan) {
+    await notifyCoordinators({
+      title: 'Graduation plan needs review',
+      message: `${actor.fullName} submitted a graduation plan for review.`,
+      related: { kind: 'graduationPlan', item: plan._id },
+      dedupeKey: `graduationPlan:${plan._id}:${plan.submittedAt.toISOString()}`,
+    });
+    return { plan: planView(plan) };
+  }
 
   const latest = await GraduationPlan.findById(planId).select('submittedAt').lean();
   if (!latest) throw notFound;
   throw latest.submittedAt ? submitted : stale;
+}
+
+export async function listPendingPlans(actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can review graduation plans.');
+  const plans = await GraduationPlan.find({ submittedAt: { $ne: null }, decision: null })
+    .populate('student', 'fullName email').populate('createdBy', 'fullName email')
+    .sort({ submittedAt: 1 }).lean();
+  return {
+    plans: plans.map((plan) => ({
+      ...planView(plan),
+      student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email } : null,
+      advisor: plan.createdBy ? { id: String(plan.createdBy._id), fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
+    })),
+  };
+}
+
+export async function decidePlan({ planId, decision, responseNote, expectedVersion }, actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can decide graduation plans.');
+  const now = new Date();
+  const update = decision === 'rejected'
+    ? {
+      $set: { submittedAt: null, decision, decisionNote: responseNote, decidedBy: actor.id, decidedAt: now },
+      $push: { decisionHistory: { decision, note: responseNote, decidedBy: actor.id, decidedAt: now } },
+      $inc: { __v: 1 },
+    }
+    : {
+      $set: { decision, decisionNote: responseNote, decidedBy: actor.id, decidedAt: now },
+      $push: { decisionHistory: { decision, note: responseNote, decidedBy: actor.id, decidedAt: now } },
+      $inc: { __v: 1 },
+    };
+  const plan = await GraduationPlan.findOneAndUpdate(
+    { _id: planId, submittedAt: { $ne: null }, decision: null, __v: expectedVersion },
+    update,
+    { new: true, runValidators: true },
+  ).populate('student', 'fullName email').populate('createdBy', 'fullName email').lean();
+  if (!plan) throw new ConflictError('This graduation plan was already decided or changed. Reload it before continuing.');
+  return { plan: { ...planView(plan), student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName } : null } };
 }

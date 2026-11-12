@@ -5,6 +5,8 @@ import { Schedule } from '../models/Schedule.js';
 import { SwapRequest } from '../models/SwapRequest.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
+import { ExitExamRequest } from '../models/ExitExamRequest.js';
+import { GraduationPlan } from '../models/GraduationPlan.js';
 import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
 import { findCurrentTerm, deriveStatus } from './scheduleWorkflow.service.js';
 import { PENDING_WORK_GROUPINGS } from '../constants/academicRules.js';
@@ -15,6 +17,8 @@ const REQUEST_LABELS = {
   slotChange: 'Slot change',
   mandatoryCourseRemoval: 'Mandatory course removal',
   extraHours: 'Extra hours',
+  exitExam: 'Exit exam',
+  graduationPlan: 'Graduation plan',
 };
 const NO_REQUEST = 'none';
 const NO_ADVISOR = 'unassigned';
@@ -30,11 +34,13 @@ const byStudent = (docs) => {
 };
 
 // Requests still waiting for staff action, newest first.
-function awaitingAction({ slotChanges = [], removals = [], extraHours = [] }) {
+function awaitingAction({ slotChanges = [], removals = [], extraHours = [], exitExams = [], plans = [] }) {
   return [
     ...slotChanges.map((r) => ({ type: 'slotChange', submittedAt: r.createdAt })),
     ...removals.map((r) => ({ type: 'mandatoryCourseRemoval', submittedAt: r.createdAt })),
     ...extraHours.map((r) => ({ type: 'extraHours', submittedAt: r.createdAt })),
+    ...exitExams.map((r) => ({ type: 'exitExam', submittedAt: r.createdAt })),
+    ...plans.map((r) => ({ type: 'graduationPlan', submittedAt: r.submittedAt })),
   ].sort((a, b) => b.submittedAt - a.submittedAt)
     .map((item) => ({ ...item, label: REQUEST_LABELS[item.type] }));
 }
@@ -76,12 +82,14 @@ export async function getPendingWork({ groupBy = 'studentType' } = {}) {
   const userIds = valid.map((profile) => profile.user._id);
   const inTerm = { student: { $in: userIds }, term: term._id };
 
-  const [schedules, swaps, slotChanges, removals, extraHours] = await Promise.all([
+  const [schedules, swaps, slotChanges, removals, extraHours, exitExams, plans] = await Promise.all([
     Schedule.find(inTerm).lean(),
     SwapRequest.find(inTerm).sort({ createdAt: -1 }).lean(),
     SlotChangeRequest.find({ ...inTerm, status: 'pending' }).lean(),
     MandatoryCourseRemovalRequest.find({ ...inTerm, decision: null }).lean(),
     ExtraHoursRequest.find({ ...inTerm, withdrawnAt: null, cancelledAt: null }).lean(),
+    ExitExamRequest.find({ student: { $in: userIds }, decision: null }).lean(),
+    GraduationPlan.find({ student: { $in: userIds }, submittedAt: { $ne: null }, decision: null }).select('student submittedAt').lean(),
   ]);
   const scheduleOf = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
   const latestSwap = new Map();
@@ -89,12 +97,15 @@ export async function getPendingWork({ groupBy = 'studentType' } = {}) {
   const slotOf = byStudent(slotChanges);
   const removalOf = byStudent(removals);
   const extraOf = byStudent(extraHours);
+  const exitOf = byStudent(exitExams);
+  const planOf = byStudent(plans);
 
   const rows = valid.map((profile) => {
     const key = String(profile.user._id);
     const extras = extraOf.get(key) ?? [];
     const pending = awaitingAction({
       slotChanges: slotOf.get(key), removals: removalOf.get(key), extraHours: extras.filter((r) => !r.decision),
+      exitExams: exitOf.get(key), plans: planOf.get(key),
     });
     const paymentChoice = extras.some((r) => r.decision === 'approved' && !r.settlementOption);
     const status = deriveStatus(profile, scheduleOf.get(key), { swap: latestSwap.get(key), pending, paymentChoice });

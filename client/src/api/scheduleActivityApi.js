@@ -13,3 +13,12 @@ export function getScheduleActivityApi({ studentId, page, filters = {} }, signal
   const base = studentId ? `/api/schedule-activity/students/${encodeURIComponent(studentId)}` : '/api/schedule-activity';
   return request(`${base}?${params}`, { signal, cache: 'no-store' });
 }
+
+export async function exportScheduleActivityApi({ studentId, filters = {} }) {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  const base = studentId ? `/api/schedule-activity/students/${encodeURIComponent(studentId)}/export` : '/api/schedule-activity/export';
+  const response = await fetch(`${base}?${params}`, { credentials: 'include' });
+  if (!response.ok) throw new Error('Could not export schedule history.');
+  return response.blob();
+}
