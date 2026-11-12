@@ -5,7 +5,6 @@ import { CourseRecord } from '../../src/models/CourseRecord.js';
 import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { Schedule } from '../../src/models/Schedule.js';
 import { AdvisorAssignment } from '../../src/models/AdvisorAssignment.js';
-import { AdvisorProfile } from '../../src/models/AdvisorProfile.js';
 
 export const ids = {
   student: '640000000000000000000001', other: '640000000000000000000002',
@@ -69,8 +68,5 @@ export function academicHistoryFixture(t) {
   t.mock.method(Schedule, 'find', () => query([]));
   t.mock.method(Schedule, 'findOne', () => query(null));
   t.mock.method(AdvisorAssignment, 'find', () => query([]));
-  // Advisors still in the advising system (offered in the directory's Advisor filter).
-  t.mock.method(AdvisorProfile, 'find', () => query(users.filter((user) => user.role === 'advisor')
-    .map((user) => ({ user, removedAt: null }))));
   return state;
 }

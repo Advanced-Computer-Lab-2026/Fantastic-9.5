@@ -1,32 +1,28 @@
 import { BackLink } from '../components/BackLink.jsx';
-import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Navbar } from '../components/Navbar.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
 import { useAdvisorManagement } from '../hooks/useAdvisorManagement.js';
-import { useConfirm } from '../hooks/useConfirm.js';
 import './AdvisorManagementPage.css';
 
 export function AdvisorManagementPage() {
-  const { confirm, dialogProps } = useConfirm();
   const { email, validEmail, advisor, loading, error, saveError, notice, saving,
     notification, changeEmail, refresh, changeMembership } = useAdvisorManagement();
 
-  async function handleMembershipChange() {
-    if (advisor.isInAdvisingSystem && !(await confirm({
-      title: `Remove ${advisor.fullName}?`,
-      message: 'They leave the advising system. Their current student assignments and previous schedule activity will be kept.',
-      confirmLabel: 'Remove advisor', cancelLabel: 'Keep advisor', destructive: true,
-    }))) return;
+  function handleMembershipChange() {
+    if (advisor.isInAdvisingSystem && !window.confirm(
+      `Remove ${advisor.fullName} from the advising system? Their current student assignments and previous schedule activity will be kept.`,
+    )) return;
     changeMembership();
   }
 
   return (
-    <div className="page advisor-page">
+    <div className="advisor-page">
       <Navbar />
-      <main className="page-main advisor-main">
+      <main className="advisor-main">
         <BackLink href="#home" />
-        <PageHeader title={<>Manage <span className="coral-text">advisors</span></>}
-          subtitle="Add or remove advising membership using an existing advisor’s GUC email." />
+        <header className="advisor-heading">
+          <h1>Manage <span className="coral-text">advisors</span></h1>
+          <p>Add or remove advising membership using an existing advisor’s GUC email.</p>
+        </header>
 
         <section className="card advisor-management" aria-label="Advisor lookup and membership" aria-busy={loading || saving}>
           <label className="form-label" id="advisor-email-label" htmlFor="advisor-email">Advisor’s GUC email</label>
@@ -50,7 +46,7 @@ export function AdvisorManagementPage() {
             <button type="button" className="btn-ghost" onClick={refresh} disabled={loading || saving}>Look up again</button>
           </div>}
           {notice && <p className="advisor-notice" role="status">{notice}</p>}
-          {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app.</p>}
+          {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app and in their mailbox.</p>}
           {notification?.status === 'failed' && <p className="advisor-hint" role="status">The membership change is saved, but {advisor.fullName} could not be notified.</p>}
 
           {advisor && <section className="advisor-result" aria-labelledby="advisor-name">
@@ -90,7 +86,6 @@ export function AdvisorManagementPage() {
             </div>
           </section>}
         </section>
-        <ConfirmDialog {...dialogProps} />
       </main>
     </div>
   );

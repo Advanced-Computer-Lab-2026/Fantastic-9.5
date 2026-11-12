@@ -1,20 +1,20 @@
 .schedule-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .schedule-summary-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .schedule-summary-item p { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
-.schedule-note { background: var(--blush); border: 1px solid var(--line-strong); border-radius: var(--radius-input); padding: 12px 16px; font-size: 14px; margin: 12px 0 0; }
+.schedule-note { background: var(--blush); border: 1px solid var(--stone); border-radius: var(--radius-input); padding: 12px 16px; font-size: 14px; margin: 12px 0 0; }
 
 /* #32 registered courses beside #33 course details */
 .schedule-courses { display: grid; gap: 20px; align-items: start; }
 .schedule-courses-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .schedule-courses > .card { margin-bottom: 0; }
 .schedule-total { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.schedule-credits { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.schedule-credits { font-size: 13px; color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .course-details h2 { margin: 4px 0; }
 .course-groups { display: grid; gap: 12px; margin-top: 16px; }
-.course-group { border: 1px solid var(--line); border-radius: var(--radius-input); padding: 12px; }
+.course-group { border: 1px solid var(--cloud); border-radius: var(--radius-input); padding: 12px; }
 .course-group h3 { font-family: var(--font-ui); font-size: 14px; font-weight: 600; letter-spacing: 0; margin-bottom: 8px; }
 .course-group ul { list-style: none; display: grid; gap: 6px; }
-.course-group li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.course-group li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; color: var(--slate); font-variant-numeric: tabular-nums; }
 
 /* #34 swap groups */
 .swap-codes { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -24,18 +24,18 @@
 .schedule-export .alert-success, .schedule-export .alert-error { margin: 16px 0 0; }
 .schedule-page .print-only { display: none; }
 .schedule-print-header h1 { font-size: 28px; margin: 6px 0; }
-.schedule-print-header p { font-size: 12px; color: var(--muted); }
+.schedule-print-header p { font-size: 12px; color: var(--slate); }
 .schedule-print-table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
-.schedule-print-table th { text-align: left; font-size: 10px; font-weight: 500; letter-spacing: 0.042em; text-transform: uppercase; color: var(--faint); }
-.schedule-print-table th, .schedule-print-table td { border-bottom: 1px solid var(--line-strong); padding: 6px 8px; vertical-align: top; }
-.schedule-print-table td span { display: block; color: var(--muted); }
+.schedule-print-table th { text-align: left; font-size: 10px; font-weight: 500; letter-spacing: 0.042em; text-transform: uppercase; color: var(--graphite); }
+.schedule-print-table th, .schedule-print-table td { border-bottom: 1px solid var(--stone); padding: 6px 8px; vertical-align: top; }
+.schedule-print-table td span { display: block; color: var(--slate); }
 .schedule-print-table tfoot td { font-weight: 600; border-bottom: 0; }
 
 @media (max-width: 900px) {
   .schedule-courses-open { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .course-group li { grid-template-columns: 1fr; gap: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); }
+  .course-group li { grid-template-columns: 1fr; gap: 0; padding-bottom: 6px; border-bottom: 1px solid var(--stone); }
   .schedule-export .template-section-heading { flex-direction: column; align-items: stretch; }
   .schedule-export-buttons { justify-content: stretch; }
   .schedule-export-buttons button { flex: 1 1 100%; }
@@ -44,7 +44,7 @@
 /* Printed copy: landscape A4 with the header, the week grid and the course table only. */
 @page schedule-sheet { size: A4 landscape; margin: 12mm; }
 @media print {
-  body:has(.schedule-page) { background: var(--paper); }
+  body:has(.schedule-page) { background: var(--snow); }
   .schedule-page { page: schedule-sheet; padding: 0; min-height: 0; }
   .schedule-page .site-nav, .schedule-page .no-print { display: none !important; }
   .schedule-page .print-only { display: block; }

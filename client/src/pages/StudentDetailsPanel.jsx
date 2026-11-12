@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
-import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
 import { StudentPreferencesSection } from '../components/StudentPreferencesSection.jsx';
-import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
 function formatDate(value) {
@@ -17,11 +15,9 @@ function formatDate(value) {
 const DETAIL_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'schedule', label: 'Schedule' },
-  { id: 'builder', label: 'Build schedule' },
   { id: 'planning', label: 'Planning' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
-  { id: 'activity', label: 'Schedule activity' },
 ];
 
 function DetailItem({ label, children }) {
@@ -76,11 +72,7 @@ export function StudentDetailsPanel({
   const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising';
 
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
-  // Schedule activity (#123) is for coordinators and administrators, on advising students.
-  const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
-  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'planning' || canOpenAcademicHistory)
-    && (item.id !== 'activity' || canViewActivity)
-    && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
+  const visibleTabs = DETAIL_TABS.filter((item) => item.id !== 'planning' || canOpenAcademicHistory);
 
   return (
     <section className="student-detail-view">
@@ -195,20 +187,8 @@ export function StudentDetailsPanel({
           )}
         </section>}
 
-        {tab === 'activity' && canViewActivity && <section className="card student-detail-section">
-          <h3>Schedule processing and reopening history</h3>
-          <ScheduleActivityTable key={student.userId} studentId={student.userId} />
-        </section>}
-      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
         {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
-        {tab === 'planning' && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
-          <h3>Graduation plan</h3>
-          <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
-          <div className="student-detail-footer">
-            <a className="btn-primary directory-page-link" href={`#graduationPlan/${student.userId}`}>Open graduation plan</a>
-          </div>
-        </section>}
 
         {tab === 'history' && <section className="card student-detail-section">
           <h3>Academic history</h3>
@@ -277,7 +257,7 @@ export function StudentDetailsPanel({
           </div>
           <button
             type="button"
-            className={student.isActive ? "btn-danger" : "btn-primary"}
+            className={student.isActive ? "btn-ghost" : "btn-primary"}
             onClick={onToggleAccount}
             disabled={updating}
           >

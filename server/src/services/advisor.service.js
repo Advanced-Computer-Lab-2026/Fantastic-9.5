@@ -30,8 +30,8 @@ function advisorDetails(user, profile) {
   };
 }
 
-// #13: the advisor is told in the app with an in-app notification (no email is sent).
-// Best effort — it must never undo or fail the
+// #13: the advisor is told in the app. The notification also appears in the dev mailbox
+// as an email, so no real email is sent. Best effort — it must never undo or fail the
 // membership change.
 async function notifyMembership(user, profile) {
   const event = profile.removedAt == null ? 'added' : 'removed';

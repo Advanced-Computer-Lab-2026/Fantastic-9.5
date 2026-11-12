@@ -1,6 +1,6 @@
 .advisor-assignment { margin-bottom: 20px; }
-.advisor-assignment-current { margin-bottom: 20px; color: var(--muted); font-size: 14px; }
-.advisor-assignment-current strong { color: var(--ink); }
+.advisor-assignment-current { margin-bottom: 20px; color: var(--slate); font-size: 14px; }
+.advisor-assignment-current strong { color: var(--navy); }
 .advisor-assignment-current span,
 .advisor-assignment-selected span { display: block; overflow-wrap: anywhere; }
 .advisor-assignment form { display: grid; grid-template-columns: minmax(0, 680px) auto; gap: 12px 20px; }
@@ -8,14 +8,14 @@
 .advisor-assignment select { display: block; width: 100%; margin-top: 8px; }
 .advisor-assignment-selected { font-weight: 500; }
 .advisor-assignment :is(.advisor-assignment-selected, #advisor-assignment-hint) { grid-column: 1 / -1; }
-.advisor-assignment-selected span { font-size: 14px; font-weight: 400; color: var(--muted); }
+.advisor-assignment-selected span { font-size: 14px; font-weight: 400; color: var(--slate); }
 .advisor-assignment-actions { display: flex; flex-wrap: wrap; gap: 12px; grid-column: 2; grid-row: 1; align-self: end; }
 .advisor-assignment button { min-height: 44px; }
 .advisor-assignment :is(button, select):disabled { opacity: .6; cursor: not-allowed; }
-.advisor-assignment :is(button, select, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.advisor-assignment-error { color: var(--ink); background: var(--blush); padding: 16px; border-radius: var(--radius-input); margin-bottom: 16px; }
+.advisor-assignment :is(button, select, a):focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
+.advisor-assignment-error { color: var(--navy); background: var(--blush); padding: 16px; border-radius: var(--radius-input); margin-bottom: 16px; }
 .advisor-assignment-error button { margin-top: 12px; }
-.advisor-assignment a { color: var(--ink); text-underline-offset: 3px; }
+.advisor-assignment a { color: var(--navy); text-underline-offset: 3px; }
 @media (max-width: 960px) {
   .advisor-assignment form { grid-template-columns: minmax(0, 1fr); }
   .advisor-assignment-actions { grid-column: auto; grid-row: auto; margin-top: 8px; }

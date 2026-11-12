@@ -1,5 +1,0 @@
-.instant-search { display: grid; gap: var(--space-2); }
-.instant-search-field { display: flex; flex-direction: column; gap: var(--space-2); }
-.instant-search-field .form-input { width: 100%; }
-.instant-search-summary { margin: 0; color: var(--muted); font-size: 13px; }
-.instant-search-card { margin-bottom: var(--space-4); }

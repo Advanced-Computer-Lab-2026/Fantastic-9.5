@@ -1,4 +1,3 @@
-import { LoadingState } from './LoadingState.jsx';
 import { ProfileDetails } from './ProfileDetails.jsx';
 import { useProfile } from '../hooks/useProfile.js';
 import '../pages/ProfilePage.css';
@@ -7,7 +6,7 @@ import '../pages/ProfilePage.css';
 // Shared by the dashboard and the "My profile" page so the two always match.
 export function ProfileContent() {
   const { profile, loading, error, retry } = useProfile();
-  if (loading) return <LoadingState label="Loading your profile…" rows={4} />;
+  if (loading) return <section className="card" role="status">Loading your profile…</section>;
   if (error) {
     return (
       <section className="card">

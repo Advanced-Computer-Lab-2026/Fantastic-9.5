@@ -1,8 +1,6 @@
-import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
 import { RegisteredCoursesList } from '../components/RegisteredCoursesList.jsx';
@@ -33,16 +31,18 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
   const schedule = data?.schedule;
   const selectedCourse = schedule?.courses.find((course) => course.offering === selectedId);
 
-  return <div className="page template-page schedule-page">
+  return <div className="template-page schedule-page">
     <Navbar />
-    <main className="page-main template-main">
+    <main className="template-main">
       <BackLink label={backLabel} onClick={onBack} />
-      <PageHeader className="no-print" badge={<span className="badge badge-mint">{own ? 'My schedule' : 'Student schedule'}</span>}
-        title={own ? <>My weekly <span className="coral-text">schedule</span></>
-          : <>{student ? `${student.fullName}’s` : 'Student’s'} weekly <span className="coral-text">schedule</span></>}
-        subtitle="Course codes, lecture, tutorial and lab times and rooms for the current term. Days without classes are marked as days off." />
+      <header className="template-header no-print">
+        <span className="badge badge-mint">{own ? 'My schedule' : 'Student schedule'}</span>
+        <h1>{own ? <>My weekly <span className="coral-text">schedule</span></>
+          : <>{student ? `${student.fullName}’s` : 'Student’s'} weekly <span className="coral-text">schedule</span></>}</h1>
+        <p>Course codes, lecture, tutorial and lab times and rooms for the current term. Days without classes are marked as days off.</p>
+      </header>
 
-      {loading && <LoadingState label="Loading schedule…" rows={4} />}
+      {loading && <p className="template-empty" role="status">Loading schedule…</p>}
       {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
         <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
 

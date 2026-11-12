@@ -4,17 +4,15 @@ import { CatalogueCourseDetails } from '../components/CatalogueCourseDetails.jsx
 import { CourseForm } from '../components/CourseForm.jsx';
 import { CourseImportPanel } from '../components/CourseImportPanel.jsx';
 import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
-import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { CourseTable } from '../components/CourseTable.jsx';
 import { Navbar } from '../components/Navbar.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
-import { useConfirm } from '../hooks/useConfirm.js';
 import './AdminPages.css';
 
 const TABS = [
   { id: 'search', label: 'Search courses' },
+  { id: 'all', label: 'All courses' },
   { id: 'form', label: 'Add / edit course' },
   { id: 'import', label: 'Bulk import' },
 ];
@@ -22,10 +20,9 @@ const blank = { code: '', name: '', creditHours: '', type: 'core', major: 'CS', 
 const noFilters = { search: '', type: '', faculty: '', season: '' };
 const PAGE_SIZE = 20;
 
-// Catalogue sections: "search" (filters with the matching courses listed live below), "form" (add / edit one course) and "import" (CSV). The filters
-// survive switching sections.
+// Catalogue sections: "search" (filters) -> "results" (table), "all" (unfiltered table),
+// "form" (add / edit one course) and "import" (CSV). The filters survive switching sections.
 export function CataloguePage() {
-  const { confirm, dialogProps } = useConfirm();
   const [view, setView] = useState('search');
   const [filters, setFilters] = useState(noFilters);
   const [page, setPage] = useState(1);
@@ -34,13 +31,14 @@ export function CataloguePage() {
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState('');
   const [selected, setSelected] = useState(null);
+  const [detailsOrigin, setDetailsOrigin] = useState('all');
   const [file, setFile] = useState(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const showsTable = view === 'search';
-  const query = { ...filters, page, limit: PAGE_SIZE };
+  const showsTable = view === 'results' || view === 'all';
+  const query = { ...(view === 'all' ? noFilters : filters), page, limit: PAGE_SIZE };
   const queryKey = JSON.stringify({ query, reload });
   const loading = showsTable && loaded.key !== queryKey;
 
@@ -78,10 +76,11 @@ export function CataloguePage() {
   }
   function open(course) {
     setSelected(course);
+    setDetailsOrigin(view);
     goTo('details');
   }
   function reset() { setEditingId(''); setForm(blank); }
-  function cancelEdit() { reset(); goTo('search'); }
+  function cancelEdit() { reset(); goTo('all'); }
 
   async function submit(event) {
     event.preventDefault();
@@ -98,11 +97,11 @@ export function CataloguePage() {
       setNotice(editingId ? 'Course updated.' : 'Course created.');
       reset();
       setReload((key) => key + 1);
-      goTo('search', true);
+      goTo('all', true);
     } catch (requestError) { setError(requestError.message); }
   }
   async function remove(course) {
-    if (!(await confirm({ title: `Delete ${course.code}?`, message: `${course.name} will be removed from the catalogue. This cannot be undone.`, confirmLabel: 'Delete course', cancelLabel: 'Keep course', destructive: true }))) return;
+    if (!window.confirm(`Delete ${course.code}? This cannot be undone.`)) return;
     try {
       await deleteCourseApi(course._id);
       setNotice('Course deleted.');
@@ -119,41 +118,47 @@ export function CataloguePage() {
       setNotice(`${data.rows} course rows imported successfully.`);
       setFile(null);
       setReload((key) => key + 1);
-      goTo('search', true);
+      goTo('all', true);
     } catch (requestError) { setError(requestError.message); } finally { setImporting(false); }
   }
 
   const shownError = error || (showsTable && !loading ? loaded.error : '');
 
   return (
-    <div className="page admin-page"><Navbar /><main className="page-main admin-main">
+    <div className="admin-page"><Navbar /><main className="admin-main">
       <BackLink href="#home" />
-      <PageHeader badge={<span className="badge badge-mint">Administrator</span>}
-        title={<>Course <span className="coral-text">catalogue</span></>}
-        subtitle="Manage the catalogue used by course offerings and schedules." />
-      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'details' ? 'search' : view} onChange={goTo} />
+      <div className="admin-heading"><div>
+        <span className="badge badge-mint">Administrator</span>
+        <h1>Course <span className="coral-text">catalogue</span></h1>
+        <p>Manage the catalogue used by course offerings and schedules.</p>
+      </div></div>
+      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'results' ? 'search' : view === 'details' ? detailsOrigin === 'results' ? 'search' : detailsOrigin : view} onChange={goTo} />
       {shownError && <p className="alert-error" role="alert">{shownError}</p>}
       {notice && <p className="alert-success" role="status">{notice}</p>}
 
       {view === 'search' && (
+        <CourseSearchFilters filters={filters} onChange={updateFilter}
+          onClear={() => { setFilters(noFilters); setPage(1); }} onShow={() => goTo('results')} />
+      )}
+      {view === 'results' && (
         <>
-          <CourseSearchFilters filters={filters} onChange={updateFilter} total={loaded.data.total} loading={loading}
-            onClear={() => { setFilters(noFilters); setPage(1); }} />
+          <BackLink label="search" onClick={() => goTo('search')} />
           <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
-            failed={Boolean(loaded.error)} onRetry={() => setReload((key) => key + 1)}
-            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove}
-            emptyAction={<button type="button" className="btn-primary" onClick={() => { setFilters(noFilters); setPage(1); }}>Clear filters</button>} />
+            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
         </>
       )}
+      {view === 'all' && (
+        <CourseTable title="All courses" result={loaded.data} loading={loading} page={page}
+          onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove} />
+      )}
       {view === 'details' && selected && (
-        <CatalogueCourseDetails course={selected} backLabel="search results"
-          onBack={() => goTo('search')} onEdit={edit} />
+        <CatalogueCourseDetails course={selected} backLabel={detailsOrigin === 'results' ? 'results' : 'all courses'}
+          onBack={() => goTo(detailsOrigin)} onEdit={edit} />
       )}
       {view === 'form' && (
         <CourseForm form={form} editing={Boolean(editingId)} onChange={setForm} onSubmit={submit} onCancel={cancelEdit} />
       )}
       {view === 'import' && <CourseImportPanel file={file} importing={importing} onFile={setFile} onImport={importFile} />}
-      <ConfirmDialog {...dialogProps} />
     </main></div>
   );
 }

@@ -27,4 +27,3 @@ export const deleteOfferingApi = (offeringId) => request(`/${id(offeringId)}`, {
 export const addSlotApi = (offeringId, body) => request(`/${id(offeringId)}/slots`, send('POST', body));
 export const updateSlotApi = (offeringId, slotId, body) => request(`/${id(offeringId)}/slots/${id(slotId)}`, send('PATCH', body));
 export const deleteSlotApi = (offeringId, slotId) => request(`/${id(offeringId)}/slots/${id(slotId)}`, { method: 'DELETE' });
-export const duplicateOfferingsApi = (sourceTermId, targetTermId) => request('/duplicate', send('POST', { sourceTermId, targetTermId }));

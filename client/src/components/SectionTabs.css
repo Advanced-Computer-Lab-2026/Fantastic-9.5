@@ -26,9 +26,3 @@
   background: var(--paper);
   border-color: var(--line);
 }
-
-/* Tabs are stages of one page: scroll sideways on phones instead of wrapping into rows. */
-@media (max-width: 640px) {
-  .section-tabs { flex-wrap: nowrap; overflow-x: auto; }
-  .section-tab { flex-shrink: 0; white-space: nowrap; }
-}

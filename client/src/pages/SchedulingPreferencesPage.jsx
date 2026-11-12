@@ -1,8 +1,6 @@
-import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
 import { PreferenceItemEditor } from '../components/PreferenceItemEditor.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useSchedulingPreferences } from '../hooks/useSchedulingPreferences.js';
@@ -19,12 +17,13 @@ export function SchedulingPreferencesPage({ onBack }) {
   const [tab, setTab] = useState('preferences');
   const { data, items, note, loading, error, saving, saveError, notice, canEdit } = preferences;
   const locked = saving || !canEdit;
-  return <div className="page preferences-page"><Navbar /><main className="page-main preferences-main">
+  return <div className="preferences-page"><Navbar /><main className="preferences-main">
     <BackLink disabled={saving} onClick={onBack} />
-    <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
-      title={<>Your scheduling <span className="coral-text">preferences</span></>}
-      subtitle="Share what works for you. Rank your requests with the most important first." />
-    {loading && <LoadingState label="Loading your preferences…" />}
+    <header className="preferences-header"><span className="badge badge-butter">Advising student</span>
+      <h1>Your scheduling <span className="coral-text">preferences</span></h1>
+      <p>Share what works for you. Rank your requests with the most important first.</p>
+    </header>
+    {loading && <p className="preference-empty" role="status">Loading your preferences…</p>}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={preferences.reload}>Try again</button></section>}
     {!loading && !error && data && <>
