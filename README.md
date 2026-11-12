@@ -46,6 +46,12 @@ STRIPE_TEST_WEBHOOK_SECRET=whsec_your_sandbox_endpoint_secret
 
 # Official next university installment due date for extra hours (#92), in Cairo
 UNIVERSITY_NEXT_INSTALLMENT_DUE_DATE=YYYY-MM-DD
+
+# Google Calendar OAuth (#116)
+GOOGLE_CALENDAR_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CALENDAR_CLIENT_SECRET=your_google_oauth_client_secret
+CALENDAR_OAUTH_REDIRECT_URI=http://localhost:4000/api/calendar/oauth/google/callback
+SERVER_URL=http://localhost:4000
 ```
 
 `SMTP_HOST` and `MAIL_FROM` are required to send email; `SMTP_PORT` defaults to 587 (port 465 uses implicit TLS, override with `SMTP_SECURE=true|false`), and `SMTP_USER`/`SMTP_PASS` are only needed when the server requires a login. Emails go to each account's own login address, so use real addresses for any account you want to test with. Without these settings, requesting a password reset returns a "not set up" error and probation warnings are only delivered in-app. A free SMTP sandbox such as Mailtrap or a Gmail app password works for development.

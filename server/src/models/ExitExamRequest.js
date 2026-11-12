@@ -14,11 +14,21 @@ const exitExamRequestSchema = new mongoose.Schema(
     reason: { type: String, required: true, trim: true, maxlength: 1000 },
     requestedBy: { type: ObjectId, ref: 'User', required: true },
     decision: { type: String, enum: EXIT_EXAM_DECISIONS, default: null },
+    responseNote: { type: String, trim: true, maxlength: 1000, default: null },
     decidedAt: { type: Date, default: null },
     decidedBy: { type: ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );
+
+exitExamRequestSchema.pre('validate', function () {
+  if (this.decision && (!this.decidedBy || !this.decidedAt)) {
+    this.invalidate('decision', 'A decision must record who decided and when');
+  }
+  if (this.decision && !this.responseNote) {
+    this.invalidate('responseNote', 'A response note is required with the decision');
+  }
+});
 
 exitExamRequestSchema.index({ student: 1, course: 1, decision: 1 });
 // At most one pending request per student and course, even under concurrent submissions.

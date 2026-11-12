@@ -103,3 +103,16 @@ export function validateSubmitPlan(req, res, next) {
   req.validated = { expectedVersion: req.body.expectedVersion };
   next();
 }
+
+export function validatePlanDecision(req, res, next) {
+  req.params.planId = objectId(req.params.planId, 'Open a valid submitted graduation plan.');
+  onlyKeys(req.body, ['decision', 'responseNote', 'expectedVersion'], 'Submit only the decision, response note and plan version.');
+  if (!['accepted', 'rejected'].includes(req.body.decision)) throw new BadRequestError('Choose accept or reject.');
+  const responseNote = typeof req.body.responseNote === 'string' ? req.body.responseNote.trim() : '';
+  if (!responseNote || responseNote.length > 1000) throw new BadRequestError('A response note of up to 1000 characters is required.');
+  if (!Number.isSafeInteger(req.body.expectedVersion) || req.body.expectedVersion < 0) {
+    throw new BadRequestError('Reload the plan before deciding it.');
+  }
+  req.validated = { planId: req.params.planId, decision: req.body.decision, responseNote, expectedVersion: req.body.expectedVersion };
+  next();
+}

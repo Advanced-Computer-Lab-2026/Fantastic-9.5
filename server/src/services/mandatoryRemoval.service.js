@@ -7,6 +7,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { getContext } from './advisingSchedule.service.js';
 import { removalEligibility } from './mandatoryRemovalEligibility.service.js';
 import { syncSeats } from './seatReservation.service.js';
+import { notifyCoordinators } from './notification.service.js';
 
 function checkReason(eligibility, courseId, reasonType, conflictingCourse) {
   const course = eligibility.courses.find((item) => item.courseId === String(courseId));
@@ -48,7 +49,7 @@ async function inTransaction(action) {
 
 export async function requestRemoval(studentId, input, actor) {
   if (actor.role !== 'advisor') throw new ForbiddenError('Only an assigned Advisor can request a mandatory-course removal.');
-  return inTransaction(async (session) => {
+  const result = await inTransaction(async (session) => {
     const { profile, term, schedule } = await getContext(studentId, actor, session);
     if (schedule?.processedAt) throw new ConflictError('Reopen the processed schedule before requesting a removal.');
     checkReason(await removalEligibility(profile, term, schedule, session), input.courseId, input.reasonType, input.conflictingCourse);
@@ -63,11 +64,18 @@ export async function requestRemoval(studentId, input, actor) {
     } else {
       await Schedule.create([{ student: studentId, term: term._id, entries: [], lastUpdatedBy: actor.id }], { session });
     }
-    await MandatoryCourseRemovalRequest.create([{ student: studentId, course: input.courseId, term: term._id, requestedBy: actor.id,
+    const [created] = await MandatoryCourseRemovalRequest.create([{ student: studentId, course: input.courseId, term: term._id, requestedBy: actor.id,
       reasonType: input.reasonType, conflictingCourse: input.conflictingCourse ?? null, reason: input.reason,
       reasonCategory: ['makeup1', 'makeup2'].includes(input.reasonType) ? 'incorrectDesignation' : 'deferral' }], { session });
-    return getRemovalContext(studentId, actor, session);
+    return { context: await getRemovalContext(studentId, actor, session), requestId: created._id };
   });
+  await notifyCoordinators({
+    title: 'Mandatory-course removal needs review',
+    message: `${actor.fullName} submitted a mandatory-course removal request.`,
+    related: { kind: 'mandatoryCourseRemovalRequest', item: result.requestId },
+    dedupeKey: `mandatoryCourseRemovalRequest:${result.requestId}`,
+  });
+  return result.context;
 }
 
 export async function decideRemoval(studentId, requestId, input, actor) {

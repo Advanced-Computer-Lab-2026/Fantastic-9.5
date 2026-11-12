@@ -11,3 +11,11 @@ export async function getExitExamOptions(req, res) {
 export async function requestExitExam(req, res) {
   sendSuccess(res, await exitExamService.requestExitExam(req.validated, req.user), 201);
 }
+
+export async function listPendingExitExams(req, res) {
+  sendSuccess(res, await exitExamService.listPendingExitExams(req.user));
+}
+
+export async function decideExitExam(req, res) {
+  sendSuccess(res, await exitExamService.decideExitExam(req.validated, req.user));
+}

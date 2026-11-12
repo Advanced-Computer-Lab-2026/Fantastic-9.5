@@ -113,3 +113,21 @@ export async function listScheduleActivity({ studentUserId, page = 1, ...filters
 
   return { items: entries.map((entry) => present(entry, studentIds)), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
+
+export async function exportScheduleActivity({ studentUserId, ...filters }) {
+  const query = { student: { $in: await studentIdsOf({ studentType: 'advising' }) } };
+  if (studentUserId) query.student = studentUserId;
+  await applyFilters(query, filters);
+  const entries = await ScheduleActivity.find(query).sort({ createdAt: -1, _id: -1 })
+    .populate('student', 'fullName').populate('performedBy', STAFF_FIELDS).populate('term', 'academicYear season').lean();
+  const profiles = await StudentProfile.find({ user: { $in: entries.map((entry) => entry.student._id) } }).select('user studentId').lean();
+  const studentIds = new Map(profiles.map((profile) => [String(profile.user), profile.studentId]));
+  const rows = entries.map((entry) => present(entry, studentIds));
+  const escape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const header = ['Student ID', 'Student', 'Action', 'Schedule version', 'Staff member', 'Staff email', 'Role', 'Term', 'Performed at', 'Reopening reason'];
+  const lines = rows.map((row) => [
+    row.studentId, row.studentName, row.action, row.scheduleVersion, row.staff.fullName, row.staff.email,
+    row.staff.role, row.term ? `${row.term.season} ${row.term.academicYear}` : '', row.performedAt, row.reopenReason,
+  ].map(escape).join(','));
+  return [header.map(escape).join(','), ...lines].join('\r\n');
+}

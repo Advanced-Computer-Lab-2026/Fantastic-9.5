@@ -25,6 +25,7 @@ export function validateExitExamRequest(req, res, next) {
     || Object.keys(body).some((key) => !['student', 'course', 'reasonType', 'reason'].includes(key))) {
     throw new BadRequestError('Submit only the student, the failed course and why it cannot be placed.');
   }
+
   if (!EXIT_EXAM_REASONS.includes(body.reasonType)) {
     throw new BadRequestError('Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term.');
   }
@@ -38,5 +39,20 @@ export function validateExitExamRequest(req, res, next) {
     reasonType: body.reasonType,
     reason,
   };
+  next();
+}
+
+export function validateExitExamDecision(req, res, next) {
+  if (!mongoose.isObjectIdOrHexString(req.params.requestId)) throw new BadRequestError('Choose a valid exit-exam request.');
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some((key) => !['decision', 'responseNote', 'expectedVersion'].includes(key))) {
+    throw new BadRequestError('Submit only the decision, response note and request version.');
+  }
+  if (!['approved', 'rejected'].includes(body.decision)) throw new BadRequestError('Choose approve or reject.');
+  const responseNote = typeof body.responseNote === 'string' ? body.responseNote.trim() : '';
+  if (!responseNote || responseNote.length > 1000) throw new BadRequestError('A response note of up to 1000 characters is required.');
+  if (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) throw new BadRequestError('Reload the request before deciding it.');
+  req.validated = { requestId: req.params.requestId, decision: body.decision, responseNote, expectedVersion: body.expectedVersion };
   next();
 }
