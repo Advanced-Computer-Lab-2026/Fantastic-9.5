@@ -1,0 +1,105 @@
+export function ExtraHoursHistoryCard({
+  request,
+  userRole,
+  onOpenDecision,
+  onOpenCancel,
+}) {
+  if (!request) return null;
+
+  const statusBadgeClass = {
+    'Paid': 'badge-sage',
+    'Deferred to Next Installment': 'badge-sage',
+    'Pending Coordinator Review': 'badge-butter',
+    'Awaiting Payment Choice': 'badge-butter',
+    'Refunded': 'badge-cream-deep',
+    'Cancelled': 'badge-coral',
+    'Failed': 'badge-coral',
+    'Rejected': 'badge-coral',
+    'Withdrawn': 'badge-cream-deep',
+  }[request.derivedStatus] || 'badge-cream-deep';
+
+  const isUndecided = !request.decision && !request.withdrawnAt;
+  const isApproved = request.decision === 'approved';
+
+  return (
+    <div className="card extra-hours-card" style={{ marginBottom: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--line)', paddingBottom: '12px', marginBottom: '12px' }}>
+        <div>
+          <span className={`badge ${statusBadgeClass}`}>{request.derivedStatus}</span>
+          <h4 style={{ margin: '6px 0 2px 0', fontSize: '16px' }}>
+            {request.totalHours} Extra Credit Hours · {request.totalAmountEgp} EGP
+          </h4>
+          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+            Requested on {new Date(request.createdAt).toLocaleDateString()}
+            {request.term ? ` · ${request.term.season} ${request.term.academicYear}` : ''}
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px' }}>
+          {isUndecided && (userRole === 'coordinator' || userRole === 'admin') && (
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              onClick={() => onOpenDecision?.(request)}
+            >
+              Review & Decide
+            </button>
+          )}
+          {isApproved && !request.cancelledAt && (userRole === 'coordinator' || userRole === 'admin') && (
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              onClick={() => onOpenCancel?.(request)}
+            >
+              Cancel Request
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: '12px' }}>
+        <span className="form-label" style={{ display: 'block', marginBottom: '6px' }}>Requested Courses & Cost</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
+          {(request.items ?? []).map((item) => (
+            <div key={item.courseId} style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--cream)', padding: '6px 10px', borderRadius: 'var(--radius-input)' }}>
+              <span>
+                <strong>{item.code}</strong> — {item.name} ({item.hours} hrs · <em style={{ color: item.kind === 'repeated' ? 'var(--coral)' : 'inherit' }}>{item.kind}</em>)
+              </span>
+              <span>
+                {item.hours} × {item.unitPriceEgp} EGP = <strong>{item.subtotalEgp} EGP</strong>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {request.decision && (
+        <div
+          className={request.decision === 'approved' ? undefined : 'card-blush'}
+          style={{
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-input)',
+            fontSize: '13px',
+            marginTop: '10px',
+            ...(request.decision === 'approved' ? { background: '#dcefdc', border: '1px solid #9ccc9c' } : {}),
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: '2px' }}>
+            Coordinator Decision: <span style={{ textTransform: 'capitalize' }}>{request.decision}</span>
+            {request.decidedAt ? ` on ${new Date(request.decidedAt).toLocaleDateString()}` : ''}
+          </div>
+          <div style={{ color: 'var(--ink)' }}>
+            <em>"{request.decisionNote}"</em>
+          </div>
+        </div>
+      )}
+
+      {request.reversal && (
+        <div style={{ padding: '8px 12px', background: 'var(--cream-deep)', borderRadius: 'var(--radius-input)', fontSize: '12px', marginTop: '10px' }}>
+          <strong>Reversal Audit ({request.reversal.kind}):</strong> {request.reversal.amountEgp} EGP reversed by {request.reversal.performedBy} on {new Date(request.reversal.date ?? request.reversal.createdAt).toLocaleDateString()}.
+          {request.reversal.reason && <span> Reason: {request.reversal.reason}</span>}
+        </div>
+      )}
+    </div>
+  );
+}

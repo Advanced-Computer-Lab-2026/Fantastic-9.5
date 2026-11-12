@@ -16,7 +16,7 @@ export function preferenceFixture(t) {
     profile: { _id: ids.other, user: ids.user, studentId: '64-12345', studentType: 'advising', major: 'CS', currentSemester: 3,
       faculty: 'MET', academicStanding: 'probation', advisingReason: 'probation' },
     terms: [{ _id: ids.term, academicYear: '2026/2027', season: 'winter', termStartDate: new Date('2026-09-01'),
-      termEndDate: new Date('2027-01-31'), advisingDeadline: new Date('2026-11-01T20:00:00Z') }],
+      termEndDate: new Date('2027-01-31'), advisingDeadline: new Date(Date.now() + 86_400_000) }],
     offerings: [{ _id: ids.offering, term: ids.term, isPublished: true, eligibleGroups: [{ major: 'CS', semester: 1 }],
       course: { _id: ids.course, code: 'CSEN 102', name: 'Introduction to Computer Science' },
       slots: [{ groupNumber: 1, capacity: 20, assignedCount: 20 }, { groupNumber: 2, capacity: 20, assignedCount: 0 }] }],

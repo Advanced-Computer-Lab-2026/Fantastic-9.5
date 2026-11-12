@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { ADVISING_REASON_LABELS } from '../utils/advisingReasons.js';
 
@@ -58,7 +59,8 @@ export function AdvisingStudentDetailsPanel({
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
-        Loading advising student details...
+        <p style={{ margin: '0 0 4px' }}>Loading advising student details...</p>
+        <LoadingState label="Loading advising student details…" rows={3} />
       </section>
     );
   }
@@ -201,15 +203,15 @@ export function AdvisingStudentDetailsPanel({
               </p>
               <ol style={{ paddingLeft: '20px', margin: 0 }}>
                 {preferenceItems.map((item, index) => (
-                  <li key={index} style={{ marginBottom: '8px', color: 'var(--navy)', fontSize: '14px' }}>
+                  <li key={index} style={{ marginBottom: '8px', color: 'var(--ink)', fontSize: '14px' }}>
                     <strong>Priority {index + 1}:</strong> {formatPreferenceItem(item)}
                   </li>
                 ))}
               </ol>
               {preferenceNote && (
-                <div style={{ marginTop: '16px', padding: '12px', background: 'var(--blush)', borderRadius: 'var(--radius-input)', border: '1px solid var(--cloud)' }}>
+                <div style={{ marginTop: '16px', padding: '12px', background: 'var(--blush)', borderRadius: 'var(--radius-input)', border: '1px solid var(--line)' }}>
                   <span className="form-label">Student note:</span>
-                  <p style={{ margin: '4px 0 0', color: 'var(--navy)', fontSize: '14px' }}>{preferenceNote}</p>
+                  <p style={{ margin: '4px 0 0', color: 'var(--ink)', fontSize: '14px' }}>{preferenceNote}</p>
                 </div>
               )}
             </div>
@@ -230,8 +232,8 @@ export function AdvisingStudentDetailsPanel({
               <p className="student-muted" style={{ marginBottom: '14px' }}>
                 Courses with failed or unattended attempts and no subsequent passing grade:
               </p>
-              <div className="directory-table-scroll">
-                <table className="directory-table" style={{ minWidth: '600px' }}>
+              <div className="data-table-wrap">
+                <table className="data-table">
                   <thead>
                     <tr>
                       <th>Course Code</th>
@@ -244,11 +246,11 @@ export function AdvisingStudentDetailsPanel({
                     {mandatoryList.map((course) => (
                       <tr key={course.courseId}>
                         <td><strong>{course.code}</strong></td>
-                        <td>{course.name}</td>
-                        <td>{course.creditHours} hrs</td>
-                        <td>
+                        <td data-label="Course name">{course.name}</td>
+                        <td data-label="Credit hours">{course.creditHours} hrs</td>
+                        <td data-label="Attempt history">
                           {course.records.map((r, i) => (
-                            <span key={i} className="badge badge-cloud" style={{ marginRight: '6px', marginBottom: '2px', display: 'inline-block' }}>
+                            <span key={i} className="badge badge-cloud attempt-badge">
                               {r.academicYear} ({r.sitting}) · {r.status} {r.grade ? `(${r.grade})` : ''}
                             </span>
                           ))}

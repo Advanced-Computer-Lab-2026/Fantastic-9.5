@@ -1,9 +1,14 @@
+import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
+import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
+import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
+import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
-import { StudentPreferencesSection } from '../components/StudentPreferencesSection.jsx';
+import { MandatoryCourseRemovalSection } from '../components/MandatoryCourseRemovalSection.jsx';
+import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 
 function formatDate(value) {
@@ -15,9 +20,10 @@ function formatDate(value) {
 const DETAIL_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'schedule', label: 'Schedule' },
-  { id: 'planning', label: 'Planning' },
+  { id: 'builder', label: 'Build schedule' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
+  { id: 'activity', label: 'Schedule activity' },
 ];
 
 function DetailItem({ label, children }) {
@@ -42,15 +48,18 @@ export function StudentDetailsPanel({
   onViewSchedule,
   onAdvisorAssigned,
   onRefresh,
+  onScheduleChanged,
 }) {
   const { user } = useAuth();
   // In-page section; resets to Profile when a different student is opened (the panel remounts).
   const [tab, setTab] = useState('profile');
+  const [removalRevision, setRemovalRevision] = useState(0);
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
         <BackLink label={backLabel} onClick={onBack} />
-        Loading student details...
+        <p style={{ margin: '20px 0 4px' }}>Loading student details...</p>
+        <LoadingState label="Loading student details…" rows={3} />
       </section>
     );
   }
@@ -72,7 +81,13 @@ export function StudentDetailsPanel({
   const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising';
 
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
-  const visibleTabs = DETAIL_TABS.filter((item) => item.id !== 'planning' || canOpenAcademicHistory);
+  // Schedule activity (#123) is for coordinators and administrators, on advising students.
+  const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
+  const canManage = canOpenAcademicHistory && (user.role === 'coordinator' || student.assignedAdvisor?.id === user.id);
+  // Mandatory courses, removal requests, slot requests and the graduation plan live with the schedule builder.
+  const inBuilder = tab === 'builder' && !isAdmin;
+  const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'activity' || canViewActivity)
+    && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
 
   return (
     <section className="student-detail-view">
@@ -120,9 +135,6 @@ export function StudentDetailsPanel({
             <DetailItem label="Study group">
               {student.studyGroup ?? "Not assigned"}
             </DetailItem>
-            <DetailItem label="Advising reason">
-              {student.advisingReason}
-            </DetailItem>
             <DetailItem label="Assigned advisor">
               {student.assignedAdvisor?.fullName}
             </DetailItem>
@@ -150,12 +162,14 @@ export function StudentDetailsPanel({
                 ? `${student.currentTerm.season} ${student.currentTerm.academicYear}`
                 : "No academic term configured"}
             </DetailItem>
+            {student.studentType !== 'advising' && <>
             <DetailItem label="Workflow status">
               {student.workflowStatus}
             </DetailItem>
             <DetailItem label="Blocking step">
               {student.blockingStep}
             </DetailItem>
+            </>}
             <DetailItem label="Last update">
               {formatDate(student.lastUpdatedAt)}
             </DetailItem>
@@ -187,8 +201,21 @@ export function StudentDetailsPanel({
           )}
         </section>}
 
-        {tab === 'planning' && canOpenAcademicHistory && <StudentPreferencesSection studentId={student.userId} />}
-        {tab === 'planning' && canOpenAcademicHistory && <MandatoryCoursesSection studentId={student.userId} />}
+        {tab === 'activity' && canViewActivity && <section className="card student-detail-section">
+          <h3>Schedule processing and reopening history</h3>
+          <ScheduleActivityTable key={student.userId} studentId={student.userId} />
+        </section>}
+      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={student.userId} studentId={student.userId} onChanged={onScheduleChanged} />}
+        {inBuilder && canOpenAcademicHistory && <MandatoryCoursesSection key={removalRevision} studentId={student.userId} />}
+        {inBuilder && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={student.userId} studentId={student.userId}
+          onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
+        {inBuilder && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
+          <h3>Graduation plan</h3>
+          <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
+          <div className="student-detail-footer">
+            <a className="btn-primary directory-page-link" href={`#graduationPlan/${student.userId}`}>Open graduation plan</a>
+          </div>
+        </section>}
 
         {tab === 'history' && <section className="card student-detail-section">
           <h3>Academic history</h3>
@@ -245,6 +272,8 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
+      {['profile', 'schedule'].includes(tab) && student.studentType === 'advising' && <AdvisingInformation key={student.userId} student={student.userId} canEdit={canManage && tab === 'profile'} />}
+      {inBuilder && canManage && <SlotRequestReview key={student.userId} student={student.userId} />}
       {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">
           <div>
@@ -257,7 +286,7 @@ export function StudentDetailsPanel({
           </div>
           <button
             type="button"
-            className={student.isActive ? "btn-ghost" : "btn-primary"}
+            className={student.isActive ? "btn-danger" : "btn-primary"}
             onClick={onToggleAccount}
             disabled={updating}
           >

@@ -13,11 +13,17 @@ import scheduleRoutes from "./routes/schedule.routes.js";
 import preferenceRoutes from "./routes/preference.routes.js";
 import walletRoutes from "./routes/wallet.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
-import devMailboxRoutes from "./routes/devMailbox.routes.js";
+import scheduleActivityRoutes from "./routes/scheduleActivity.routes.js";
+import pendingWorkRoutes from "./routes/pendingWork.routes.js";
+import graduationPlanRoutes from "./routes/graduationPlan.routes.js";
+import exitExamRoutes from "./routes/exitExam.routes.js";
+import calendarRoutes from "./routes/calendar.routes.js";
+import extraHoursRoutes, { extraHoursWebhookRoutes } from "./routes/extraHours.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use("/api/extra-hours", extraHoursWebhookRoutes);
 app.use(express.json());
 app.use(cookieParser());
 
@@ -35,7 +41,12 @@ app.use("/api/schedules", scheduleRoutes);
 app.use("/api/preferences", preferenceRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/notifications", notificationRoutes);
-app.use("/api/dev-mailbox", devMailboxRoutes);
+app.use("/api/schedule-activity", scheduleActivityRoutes);
+app.use("/api/pending-work", pendingWorkRoutes);
+app.use("/api/graduation-plans", graduationPlanRoutes);
+app.use("/api/exit-exam-requests", exitExamRoutes);
+app.use("/api/calendar", calendarRoutes);
+app.use("/api/extra-hours", extraHoursRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

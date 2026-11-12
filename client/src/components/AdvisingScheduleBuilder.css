@@ -1,0 +1,90 @@
+/* Advising draft courses, group picker and validation (#72, #75-#79). */
+.advising-draft-courses { display: grid; gap: 12px; }
+
+.advising-draft-course {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  padding: 12px 16px;
+}
+.advising-draft-course.is-active { border-color: var(--ink); }
+
+.advising-draft-course-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.advising-draft-course-head .badge { margin-left: 8px; }
+.advising-draft-course-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.advising-draft-course-head .advising-draft-course-actions { margin-top: 0; }
+
+.advising-draft-slots { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.advising-draft-slots li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.advising-slot-type { min-width: 72px; color: var(--faint); font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; }
+
+.advising-slot-picker {
+  margin-top: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--cream);
+  padding: 12px 16px;
+}
+.advising-slot-group { border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.advising-slot-group legend { font-weight: 600; margin-bottom: 4px; }
+.advising-slot-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 14px;
+}
+.advising-slot-option input { margin-top: 3px; }
+.advising-slot-option.is-blocked { cursor: not-allowed; opacity: 0.7; }
+.advising-slot-warning { color: var(--danger-ink); }
+
+.advising-validation-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.advising-validation-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
+.advising-badge-blocking { background-color: var(--danger-bg); color: var(--danger-ink); }
+
+.advising-workflow {
+  border-block: 1px solid var(--line);
+  padding-block: var(--space-5);
+  margin-top: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+.advising-workflow-heading,
+.advising-workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.advising-workflow-heading { justify-content: space-between; }
+.advising-workflow .advising-workflow-heading h4 { margin: 0; }
+.advising-workflow > .student-detail-list { margin: 0; padding: 0; border: 0; }
+.advising-workflow p { max-width: 75ch; }
+.advising-workflow > button { justify-self: start; }
+.advising-processing-blockers {
+  background: var(--cream-deep);
+  border-radius: var(--radius-input);
+  padding: var(--space-4);
+  font-size: 14px;
+}
+.advising-processing-blockers ul,
+.advising-schedule-builder .alert-error ul { padding-left: var(--space-5); }
+.advising-processing-blockers p { margin-top: var(--space-2); }
+.advising-reopen-form { display: grid; gap: var(--space-2); max-width: 640px; }
+.advising-reopen-form textarea { width: 100%; resize: vertical; }
+
+@media (max-width: 600px) {
+  .advising-workflow-actions { align-items: stretch; flex-direction: column; }
+  .advising-workflow-actions button { width: 100%; }
+  .advising-workflow-heading .badge { white-space: normal; }
+}

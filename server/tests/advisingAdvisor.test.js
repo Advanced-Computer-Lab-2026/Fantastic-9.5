@@ -9,7 +9,9 @@ import { AcademicTerm } from '../src/models/AcademicTerm.js';
 import { Schedule } from '../src/models/Schedule.js';
 import { CourseRecord } from '../src/models/CourseRecord.js';
 import { AdvisorAssignment } from '../src/models/AdvisorAssignment.js';
+import { AdvisorProfile } from '../src/models/AdvisorProfile.js';
 import { SchedulingPreference } from '../src/models/SchedulingPreference.js';
+import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemovalRequest.js';
 
 function query(read) {
   const chain = {
@@ -30,6 +32,7 @@ const course1Id = '300000000000000000000001';
 const course2Id = '300000000000000000000002';
 
 function setupFixture(t) {
+  t.mock.method(MandatoryCourseRemovalRequest, 'find', () => query(() => []));
   const state = {
     role: 'advisor',
     active: true,
@@ -38,6 +41,11 @@ function setupFixture(t) {
       { _id: otherAdvisorId, role: 'advisor', isActive: true, fullName: 'Mona Saleh', email: 'mona.saleh@guc.edu.eg' },
       { _id: advisingStudentId, role: 'student', isActive: true, fullName: 'Omar Khaled', email: 'omar.khaled@student.guc.edu.eg' },
       { _id: normalStudentId, role: 'student', isActive: true, fullName: 'Malak Ashraf', email: 'malak.ashraf@student.guc.edu.eg' },
+    ],
+    // Advising-system membership (#11-#13): removedAt set = removed advisor.
+    memberships: [
+      { user: advisorId, removedAt: null },
+      { user: otherAdvisorId, removedAt: null },
     ],
     profiles: [
       {
@@ -153,6 +161,14 @@ function setupFixture(t) {
     }) ?? null;
   }));
 
+  t.mock.method(AdvisorProfile, 'find', (filter) => query(() => state.memberships
+    .filter((membership) => filter?.removedAt !== null || membership.removedAt == null)
+    .map((membership) => ({
+      ...membership,
+      user: state.users.find((user) => String(user._id) === String(membership.user)
+        && user.role === 'advisor' && user.isActive) ?? null,
+    }))));
+
   t.mock.method(AcademicTerm, 'find', () => query(() => state.terms));
   t.mock.method(AcademicTerm, 'findOne', () => query(() => state.terms[0] ?? null));
   t.mock.method(AcademicTerm, 'findById', (id) => query(() => state.terms.find((t) => String(t._id) === String(id)) ?? null));
@@ -166,6 +182,7 @@ function setupFixture(t) {
   }));
 
   t.mock.method(AdvisorAssignment, 'find', () => query(() => []));
+  t.mock.method(MandatoryCourseRemovalRequest, 'find', () => query(() => state.approvedRemovals ?? []));
 
   t.mock.method(SchedulingPreference, 'findOne', (filter) => query(() => {
     return state.preferences.find((p) => String(p.student) === String(filter.student) && String(p.term) === String(filter.term)) ?? null;
@@ -214,6 +231,39 @@ test('Advisor advising student features (#50, #51, #52, #53, #58, #61)', async (
     assert.equal(student.workflowStatus, 'Not Started');
     assert.equal(student.blockingStep, 'Advisor schedule creation');
     assert.ok(student.lastUpdatedAt);
+  });
+
+  await t.test('#52 advisor filter lists every advisor still in the advising system', async (t) => {
+    const state = setupFixture(t);
+    // Both advisors are offered, including one with no advisees, so an advisor can pick themselves.
+    for (const path of ['/api/students/advising', '/api/students']) {
+      const active = await request(path);
+      assert.equal(active.status, 200);
+      assert.deepEqual(active.data.filterOptions.advisors.map((advisor) => advisor.fullName), ['Amr Talaat', 'Mona Saleh']);
+    }
+
+    // Removing an advisor keeps the student's advisor and history but drops the filter option.
+    state.memberships[0].removedAt = new Date();
+    for (const path of ['/api/students/advising', '/api/students']) {
+      const removed = await request(path);
+      assert.equal(removed.status, 200);
+      assert.deepEqual(removed.data.filterOptions.advisors.map((advisor) => advisor.fullName), ['Mona Saleh']);
+      assert.equal(removed.data.students.length, 1);
+      assert.equal(removed.data.students[0].assignedAdvisor.fullName, 'Amr Talaat');
+    }
+  });
+
+  await t.test('#50 an advisor can list and open advising students assigned to other advisors', async (t) => {
+    setupFixture(t);
+    const list = await request('/api/students/advising', { user: otherAdvisorId });
+    assert.equal(list.status, 200);
+    assert.equal(list.data.students.length, 1);
+    assert.equal(list.data.students[0].assignedAdvisor.fullName, 'Amr Talaat');
+    const filtered = await request(`/api/students/advising?assignedAdvisor=${advisorId}`, { user: otherAdvisorId });
+    assert.equal(filtered.data.students.length, 1);
+    const details = await request(`/api/students/advising/${advisingStudentId}`, { user: otherAdvisorId });
+    assert.equal(details.status, 200);
+    assert.equal(details.data.fullName, 'Omar Khaled');
   });
 
   await t.test('#51 search advising students by studentId, fullName, or email', async (t) => {
@@ -272,6 +322,14 @@ test('Advisor advising student features (#50, #51, #52, #53, #58, #61)', async (
     assert.equal(r.data.mandatoryCourses[0].code, 'CSEN 102');
     assert.equal(r.data.mandatoryCourses[0].records.length, 1);
     assert.equal(r.data.mandatoryCourses[0].records[0].status, 'failed');
+  });
+
+  await t.test('#61 excludes courses with an approved removal', async (t) => {
+    const state = setupFixture(t);
+    state.approvedRemovals = [{ course: course1Id }];
+    const r = await request(`/api/students/advising/${advisingStudentId}/mandatory-courses`);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.data.mandatoryCourses, []);
   });
 
   await t.test('#58 advisor/coordinator view student preferences in priority order', async (t) => {

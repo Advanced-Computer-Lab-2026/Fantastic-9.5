@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Notification } from '../models/Notification.js';
+import { User } from '../models/User.js';
 import { NotFoundError } from '../utils/errors.js';
 
 const pageSize = 20;
@@ -16,8 +17,21 @@ function toNotification(notification) {
 }
 
 // Creates an in-app notification (#5) for one recipient; callers decide when it matters.
-export async function createNotification({ recipient, title, message }) {
-  return Notification.create({ recipient, title, message });
+export async function createNotification({ recipient, title, message, related = null, dedupeKey }) {
+  if (!dedupeKey) return Notification.create({ recipient, title, message, related });
+  return Notification.findOneAndUpdate(
+    { recipient, ...(dedupeKey ? { dedupeKey } : {}) },
+    { $setOnInsert: { recipient, title, message, related, ...(dedupeKey ? { dedupeKey } : {}) } },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+}
+
+export async function notifyCoordinators({ title, message, related, dedupeKey }) {
+  if (mongoose.connection.readyState !== 1) return { notified: 0 };
+  const coordinators = await User.find({ role: 'coordinator', isActive: true }).select('_id').lean();
+  await Promise.all(coordinators.map(({ _id: recipient }) => createNotification({
+    recipient, title, message, related, dedupeKey: `${dedupeKey}:${recipient}`,
+  })));
 }
 
 export async function listNotifications(userId, page = 1, status = 'all') {

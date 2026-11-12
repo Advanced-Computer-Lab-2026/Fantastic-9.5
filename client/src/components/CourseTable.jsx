@@ -1,39 +1,57 @@
-// Catalogue results table with paging; used by both the search results and the "All courses" tab.
-export function CourseTable({ title, result, loading, page, onPage, onOpen, onEdit, onDelete }) {
+import { EmptyState } from './EmptyState.jsx';
+import { LoadingState } from './LoadingState.jsx';
+
+// Catalogue search results table with paging.
+// Edit and Delete are always visible; `emptyAction` is the next step when nothing matches.
+export function CourseTable({ title, result, loading, page, onPage, onOpen, onEdit, onDelete, emptyAction, failed, onRetry }) {
   return (
     <section className="card admin-table-card">
       <div className="admin-section-heading">
         <h2>{title}</h2>
-        <span className="directory-count">{result.total} courses</span>
+        <span className="text-muted">{result.total} {result.total === 1 ? 'course' : 'courses'}</span>
       </div>
-      {loading ? <p className="admin-state">Loading catalogue...</p>
-        : result.items.length === 0 ? <p className="admin-state">No courses match the current filters.</p>
-          : (
-            <div className="admin-table-scroll">
-              <table className="admin-table">
-                <thead>
-                  <tr><th>Code</th><th>Name</th><th>Type</th><th>Major / semester</th><th>Seasons</th><th /></tr>
-                </thead>
-                <tbody>
-                  {result.items.map((course) => (
-                    <tr key={course._id}>
-                      <td>
-                        <button type="button" className="course-code-link" onClick={() => onOpen(course)}>{course.code}</button>
-                      </td>
-                      <td>{course.name}<br /><small>{course.creditHours} credit hours</small></td>
-                      <td><span className="badge badge-cloud">{course.type}</span></td>
-                      <td>{course.curriculum?.map((item) => `${item.major} · ${item.semester}`).join(', ')}</td>
-                      <td>{course.offeringSeasons?.join(', ')}</td>
-                      <td>
-                        <button type="button" className="btn-ghost table-action" onClick={() => onEdit(course)}>Edit</button>
-                        <button type="button" className="btn-danger" onClick={() => onDelete(course)}>Delete</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+      {loading ? <div className="admin-state"><LoadingState label="Loading catalogue…" rows={5} /></div>
+        : failed ? (
+          <div className="admin-state">
+            <EmptyState title="Couldn't load the catalogue"
+              action={<button type="button" className="btn-primary" onClick={onRetry}>Try again</button>}>
+              The server did not answer, so the list may be out of date. Check your connection and try again.
+            </EmptyState>
+          </div>
+        ) : result.items.length === 0 ? (
+          <div className="admin-state">
+            <EmptyState title="No courses match" action={emptyAction}>
+              Nothing in the catalogue fits the current search and filters. Change them, or add the course you need.
+            </EmptyState>
+          </div>
+        ) : (
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr><th>Code</th><th>Name</th><th>Type</th><th>Major / semester</th><th>Seasons</th><th><span className="visually-hidden">Actions</span></th></tr>
+              </thead>
+              <tbody>
+                {result.items.map((course) => (
+                  <tr key={course._id}>
+                    <td>
+                      <button type="button" className="link-button" onClick={() => onOpen(course)}>{course.code}</button>
+                    </td>
+                    <td data-label="Name">{course.name}<br /><small>{course.creditHours} credit hours</small></td>
+                    <td data-label="Type"><span className="badge badge-cloud">{course.type}</span></td>
+                    <td data-label="Major / semester">{course.curriculum?.map((item) => `${item.major} · ${item.semester}`).join(', ')}</td>
+                    <td data-label="Seasons">{course.offeringSeasons?.join(', ')}</td>
+                    <td className="row-actions">
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => onEdit(course)}
+                        aria-label={`Edit ${course.code}`}>Edit</button>
+                      <button type="button" className="btn-danger btn-sm" onClick={() => onDelete(course)}
+                        aria-label={`Delete ${course.code}`}>Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       {result.pages > 1 && (
         <div className="pagination">
           <button type="button" className="btn-ghost" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>

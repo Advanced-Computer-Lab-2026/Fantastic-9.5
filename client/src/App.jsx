@@ -3,7 +3,6 @@ import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
-import { MailboxPage } from './pages/MailboxPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { StudentDirectoryPage } from './pages/StudentDirectoryPage.jsx';
@@ -12,13 +11,20 @@ import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectory
 import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
+import { ExtraHoursPage } from './pages/ExtraHoursPage.jsx';
 import { StudentSchedulePage } from './pages/StudentSchedulePage.jsx';
 import { SwapGroupsPage } from './pages/SwapGroupsPage.jsx';
 import { TermsPage } from './pages/TermsPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
 import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
 import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
+import { ScheduleActivityPage } from './pages/ScheduleActivityPage.jsx';
+import { PendingWorkPage } from './pages/PendingWorkPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
+import { GraduationPlanPage } from './pages/GraduationPlanPage.jsx';
+import { ExtraHoursFinancePage } from './pages/ExtraHoursFinancePage.jsx';
+import { ReviewsPage } from './pages/ReviewsPage.jsx';
+import { CalendarPage } from './pages/CalendarPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { notifications: NotificationsPage };
@@ -36,25 +42,13 @@ function AppRoutes() {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        fontFamily: 'var(--font-ui)',
-        color: 'var(--navy)',
-      }}>
-        <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
-          <span className="badge badge-mint" style={{ marginBottom: '12px' }}>Loading</span>
-          <p>Connecting to GUC Scheduling System...</p>
+      <div className="app-loading">
+        <div className="card">
+          <span className="badge badge-mint">Loading</span>
+          <p role="status">Connecting to GUC Scheduling System…</p>
         </div>
       </div>
     );
-  }
-
-  // Public dev mailbox: reachable without a session, e.g. #mailbox/name@student.guc.edu.eg
-  if (page === 'mailbox' || page.startsWith('mailbox/')) {
-    return <MailboxPage initialEmail={decodeURIComponent(page.slice('mailbox/'.length))} />;
   }
 
   if (!user) return <LoginPage />;
@@ -69,11 +63,19 @@ function AppRoutes() {
       backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
       onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
   }
+  if (user.role === 'advisor' && page.startsWith('graduationPlan/')) {
+    const planStudentId = page.slice('graduationPlan/'.length);
+    return <GraduationPlanPage key={`${user.id}:${planStudentId}`} studentId={planStudentId}
+      onBack={() => setPage('students')} />;
+  }
   if (user.role === 'coordinator' && page === 'advisors') {
     return <AdvisorManagementPage key={user.id} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
     return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && /^extraHours(?:\/[a-f\d]{24})?$/i.test(page)) {
+    return <ExtraHoursPage key={`${user.id}:${page}`} initialRequestId={page.split('/')[1]} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
     return <SchedulingPreferencesPage key={user.id} onBack={() => setPage('dashboard')} />;
@@ -98,6 +100,21 @@ function AppRoutes() {
     return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
       templateId={page === 'editTemplate' ? templateId : ''}
       backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+  }
+  if (['coordinator', 'admin'].includes(user.role) && page === 'scheduleActivity') {
+    return <ScheduleActivityPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (['coordinator', 'admin'].includes(user.role) && page === 'extraHoursFinance') {
+    return <ExtraHoursFinancePage key={user.id} />;
+  }
+  if (user.role === 'coordinator' && page === 'reviews') {
+    return <ReviewsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'student' && page.split('?')[0] === 'calendar') {
+    return <CalendarPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'coordinator' && page === 'pendingWork') {
+    return <PendingWorkPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role === 'admin' && page === 'courseOfferings') {
     return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;

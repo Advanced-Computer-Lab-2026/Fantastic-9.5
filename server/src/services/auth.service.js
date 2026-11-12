@@ -3,7 +3,7 @@ import { User } from '../models/User.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { PasswordResetOtp } from '../models/PasswordResetOtp.js';
-import { deliverToDevMailbox } from './devMailbox.service.js';
+import { sendEmail, maskEmail } from './email.service.js';
 import { signSessionToken, findActiveUser } from './session.service.js';
 import {
   UnauthorizedError,
@@ -62,22 +62,27 @@ export async function requestPasswordReset(email) {
   const otpHash = await bcrypt.hash(otpCode, 10);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-  await PasswordResetOtp.create({
+  const otpDoc = await PasswordResetOtp.create({
     user: user._id,
     otpHash,
     expiresAt,
   });
 
-  await deliverToDevMailbox({
-    to: user.email,
-    userId: user._id,
-    kind: 'password_reset_otp',
-    subject: 'Your GUC password reset code',
-    text: `Your one-time password is ${otpCode}. It expires in 10 minutes. If you did not request it, ignore this message.`,
-  });
+  // The OTP goes to the account's own (login) email address over SMTP. If delivery
+  // fails the code is discarded so the user is never left with an unreachable OTP.
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: 'Your GUC password reset code',
+      text: `Your one-time password is ${otpCode}. It expires in 10 minutes. If you did not request it, ignore this message.`,
+    });
+  } catch (error) {
+    await PasswordResetOtp.deleteOne({ _id: otpDoc._id });
+    throw error;
+  }
 
   return {
-    message: `OTP code sent to ${user.email}.`,
+    message: `OTP code sent to ${maskEmail(user.email)}.`,
   };
 }
 

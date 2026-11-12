@@ -1,0 +1,37 @@
+.filter-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(420px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-warm);
+}
+
+.filter-drawer[open] { display: flex; flex-direction: column; }
+.filter-drawer::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.filter-drawer-head, .filter-drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+.filter-drawer-head { border-bottom: 1px solid var(--line); }
+.filter-drawer-foot { border-top: 1px solid var(--line); }
+.filter-drawer-foot .btn-primary { flex: 1; }
+.filter-drawer-body { flex: 1; overflow-y: auto; padding: var(--space-5); }
+.filter-drawer-body .form-group { margin-bottom: var(--space-4); }
+.filter-drawer-body .form-input { width: 100%; }
+
+@media (max-width: 640px) {
+  .filter-drawer {
+    inset: auto 0 0 0;
+    width: 100vw;
+    height: auto;
+    max-height: 85dvh;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+}

@@ -25,8 +25,17 @@ export const ACADEMIC_STANDINGS = ['good', 'probation'];
 // Request kinds an advising student can have waiting for approval. The request records themselves
 // arrive in Sprint 2; the directory filter is wired to them through getPendingRequestTypes (student.service.js).
 export const PENDING_REQUEST_TYPES = ['slotChange', 'mandatoryCourseRemoval', 'extraHours', 'exitExam', 'graduationPlan'];
+// Pending-work dashboard (#122) groupings.
+export const PENDING_WORK_GROUPINGS = ['studentType', 'requestType', 'advisor'];
 export const ADVISING_REASONS = ['probation', 'failedOrUnattended', 'transfer', 'undeclaredMajor'];
 export const ENROLLMENT_STATUSES = ['active', 'inactive'];
+
+// Whole-schedule swap request lifecycle (#35). Only 'open' requests are active; the other
+// statuses keep history for the workflow status (#6).
+export const SWAP_REQUEST_STATUSES = ['open', 'completed', 'withdrawn', 'expired'];
+
+// Schedule activity history (#123): staff actions on an advising schedule that are recorded automatically.
+export const SCHEDULE_ACTIVITY_ACTIONS = ['processed', 'reopened'];
 
 export const TERM_SEASONS = ['winter', 'spring', 'summer'];
 export const TRANSCRIPT_SITTINGS = ['winter', 'spring', 'summer', 'makeup1', 'makeup2'];
@@ -62,3 +71,77 @@ export const SCHEDULE_STATUSES = {
   readyForReview: 'Ready for Student Review',
   processed: 'Processed',
 };
+
+// ---- Sprint 2 models ------------------------------------------------------------------------
+// Decision on a request that has none until staff respond (null = pending). Shared by
+// mandatory-course removal (#69) and extra-hours (#87) requests.
+export const REQUEST_DECISIONS = ['approved', 'rejected'];
+
+// Advising-student slot-change requests (#40–#48).
+export const SLOT_CHANGE_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
+
+// Mandatory-course removal (#64): an incorrect mandatory designation (first/second makeup
+// eligibility) or deferral (more than 157 completed hours, restricted CS/Math/Physics pairs).
+export const MANDATORY_REMOVAL_REASON_CATEGORIES = ['incorrectDesignation', 'deferral'];
+export const MANDATORY_REMOVAL_REASON_TYPES = ['makeup1', 'makeup2', 'completedHours', 'restrictedPair'];
+export const MANDATORY_REMOVAL_DEFERRAL_HOURS = 157;
+export const SECOND_MAKEUP_MAX_FAILED_COURSES = 2;
+export const MANDATORY_REMOVAL_SUBJECT_PREFIXES = ['CSEN', 'MATH', 'PHYS'];
+
+// Credit-hour allowance (#59). Semesters 1–2 are not specified by the requirements.
+export const CREDIT_HOUR_ALLOWANCES = [
+  { fromSemester: 3, toSemester: 4, hours: 34 },
+  { fromSemester: 5, toSemester: 6, hours: 30 },
+  { fromSemester: 7, toSemester: 7, hours: 28 },
+  { fromSemester: 8, toSemester: MAX_SEMESTER, hours: 24 },
+];
+// Probation students get 25% fewer hours (decimals rounded up) and can never receive extra hours.
+// On the German scale probation is a GPA of 3.7 or worse (numerically 3.7 or above).
+export const PROBATION_GPA_THRESHOLD = 3.7;
+export const PROBATION_ALLOWANCE_REDUCTION_RATE = 0.25;
+
+// Extra-hours requests (#83–#102). Prices are integer piastres per credit hour.
+export const EXTRA_HOUR_KINDS = ['repeated', 'new'];
+export const EXTRA_HOUR_PRICES_PIASTRES = { repeated: 100000, new: 80000 };
+export const EXTRA_HOURS_MAX_TOTAL_HOURS = 34;
+export const EXTRA_HOURS_MAX_ABOVE_ALLOWANCE = 3; // for students not graduating within a year
+// Semesters 1–2 have no standard allowance in the requirements; extra-hours checks start from this base.
+// TEAM: confirm with the course staff.
+export const EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS = 18;
+export const EXTRA_HOURS_SETTLEMENT_OPTIONS = ['payNow', 'deferred'];
+export const PAYMENT_METHODS = ['wallet', 'gateway'];
+export const PAYMENT_ATTEMPT_STATUSES = ['pending', 'succeeded', 'failed', 'cancelled'];
+export const DEFERRED_CHARGE_STATUSES = ['outstanding', 'cancelled'];
+export const REVERSAL_KINDS = ['refund', 'deferredCancellation'];
+
+// Bachelor project (#60) is taken in Winter or Spring.
+export const BACHELOR_PROJECT_SEASONS = ['winter', 'spring'];
+
+// Calendar sync (#116).
+export const CALENDAR_PROVIDERS = ['google', 'microsoft'];
+export const CALENDAR_CONNECTION_STATUSES = ['connected', 'revoked', 'error'];
+export const UNIVERSITY_TIMEZONE = 'Africa/Cairo';
+
+// #121: operational defaults; the requirement specifies no lead times.
+export const ADVISING_REMINDER_LEAD_HOURS = [72, 24];
+export const ADVISING_REMINDER_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+export const ADVISING_REMINDER_PREVIEW_STUDENTS = 5;
+
+// #118: the probation warning evaluation runs on its own; it is idempotent per student and term.
+export const PROBATION_WARNING_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+// Graduation plans (#103–#107). Credit-hour limits apply to each planned term; they are the
+// student's standard allowance unless a separately approved limit exists for that term.
+// TEAM: confirm these numbers with the course staff; every check reads them from here.
+export const STANDARD_TERM_CREDIT_HOURS = { winter: 34, spring: 34, summer: 12 };
+export const PROBATION_CREDIT_HOUR_REDUCTION = 6;
+// Elective I and II in semesters 9 and 10 of the MET/DMET curriculum.
+export const GRADUATION_ELECTIVES_REQUIRED = 4;
+// How many upcoming Winter/Spring/Summer terms a plan may use (four academic years).
+export const GRADUATION_PLAN_MAX_TERMS = 12;
+
+// Exit-exam requests (#108). No decision means the request is still pending.
+export const EXIT_EXAM_DECISIONS = ['approved', 'rejected'];
+
+// Why a failed course cannot be repeated before graduation (#108).
+export const EXIT_EXAM_REASONS = ['notOffered', 'noValidPlacement', 'other'];
