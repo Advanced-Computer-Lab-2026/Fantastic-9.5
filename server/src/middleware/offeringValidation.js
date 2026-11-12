@@ -138,3 +138,13 @@ export function validateOfferingParams(req, res, next) {
   }
   next();
 }
+
+export function validateDuplication(req, res, next) {
+  const { sourceTermId, targetTermId } = req.body ?? {};
+  const errors = [];
+  if (!isId(sourceTermId)) errors.push('Choose the term to copy offerings from.');
+  if (!isId(targetTermId)) errors.push('Choose the term to copy offerings into.');
+  reject(errors);
+  req.body = { sourceTermId, targetTermId };
+  next();
+}

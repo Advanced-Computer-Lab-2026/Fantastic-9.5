@@ -1,3 +1,4 @@
+import { LoadingState } from './LoadingState.jsx';
 import { useTranscript } from '../hooks/useTranscript.js';
 import { resultLabels, sittingLabels } from '../utils/academicLabels.js';
 
@@ -13,7 +14,7 @@ export function TranscriptPanel({ studentId, academicYears, academicYear, onYear
         <select className="form-input" value={academicYear} disabled={downloading} onChange={(event) => onYearChange(event.target.value)}>
           {academicYears.map((year) => <option key={year} value={year}>{year}</option>)}
         </select></label>
-      {loading && <p className="academic-empty" role="status">Loading transcript…</p>}
+      {loading && <LoadingState label="Loading transcript…" rows={2} />}
       {error && <div role="alert"><p className="alert-error">{error}</p>
         <button type="button" className="btn-ghost" onClick={retry}>Retry transcript</button></div>}
       {downloadError && <p className="alert-error" role="alert">{downloadError} Try downloading again.</p>}

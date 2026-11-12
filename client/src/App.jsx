@@ -3,7 +3,6 @@ import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
-import { MailboxPage } from './pages/MailboxPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { StudentDirectoryPage } from './pages/StudentDirectoryPage.jsx';
@@ -18,7 +17,11 @@ import { TermsPage } from './pages/TermsPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
 import { AdvisorManagementPage } from './pages/AdvisorManagementPage.jsx';
 import { AcademicHistoryPage } from './pages/AcademicHistoryPage.jsx';
+import { ScheduleActivityPage } from './pages/ScheduleActivityPage.jsx';
+import { PendingWorkPage } from './pages/PendingWorkPage.jsx';
 import { CourseOfferingsPage } from './pages/CourseOfferingsPage.jsx';
+import { GraduationPlanPage } from './pages/GraduationPlanPage.jsx';
+import { ExtraHoursFinancePage } from './pages/ExtraHoursFinancePage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { notifications: NotificationsPage };
@@ -36,25 +39,13 @@ function AppRoutes() {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '100vh',
-        fontFamily: 'var(--font-ui)',
-        color: 'var(--navy)',
-      }}>
-        <div className="card" style={{ textAlign: 'center', padding: '32px' }}>
-          <span className="badge badge-mint" style={{ marginBottom: '12px' }}>Loading</span>
-          <p>Connecting to GUC Scheduling System...</p>
+      <div className="app-loading">
+        <div className="card">
+          <span className="badge badge-mint">Loading</span>
+          <p role="status">Connecting to GUC Scheduling System…</p>
         </div>
       </div>
     );
-  }
-
-  // Public dev mailbox: reachable without a session, e.g. #mailbox/name@student.guc.edu.eg
-  if (page === 'mailbox' || page.startsWith('mailbox/')) {
-    return <MailboxPage initialEmail={decodeURIComponent(page.slice('mailbox/'.length))} />;
   }
 
   if (!user) return <LoginPage />;
@@ -68,6 +59,11 @@ function AppRoutes() {
     return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
       backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
       onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
+  }
+  if (user.role === 'advisor' && page.startsWith('graduationPlan/')) {
+    const planStudentId = page.slice('graduationPlan/'.length);
+    return <GraduationPlanPage key={`${user.id}:${planStudentId}`} studentId={planStudentId}
+      onBack={() => setPage('students')} />;
   }
   if (user.role === 'coordinator' && page === 'advisors') {
     return <AdvisorManagementPage key={user.id} />;
@@ -98,6 +94,15 @@ function AppRoutes() {
     return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
       templateId={page === 'editTemplate' ? templateId : ''}
       backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+  }
+  if (['coordinator', 'admin'].includes(user.role) && page === 'scheduleActivity') {
+    return <ScheduleActivityPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (['coordinator', 'admin'].includes(user.role) && page === 'extraHoursFinance') {
+    return <ExtraHoursFinancePage key={user.id} />;
+  }
+  if (user.role === 'coordinator' && page === 'pendingWork') {
+    return <PendingWorkPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role === 'admin' && page === 'courseOfferings') {
     return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;
