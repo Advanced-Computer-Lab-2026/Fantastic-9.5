@@ -11,6 +11,19 @@
   margin: 0;
 }
 
+.finance-filter-card {
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.finance-alert {
+  margin-bottom: var(--space-4);
+}
+
+.finance-amount {
+  font-weight: 600;
+}
+
 .finance-hint {
   margin: 0 0 var(--space-3);
   color: var(--muted);

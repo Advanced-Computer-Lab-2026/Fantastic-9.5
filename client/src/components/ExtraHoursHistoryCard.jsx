@@ -81,11 +81,13 @@ export function ExtraHoursHistoryCard({
             borderRadius: 'var(--radius-input)',
             fontSize: '13px',
             marginTop: '10px',
-            ...(request.decision === 'approved' ? { background: '#dcefdc', border: '1px solid #9ccc9c' } : {}),
+            ...(request.decision === 'approved'
+              ? { background: 'var(--success-bg)', border: '1px solid var(--sage-strong)' }
+              : {}),
           }}
         >
           <div style={{ fontWeight: 600, marginBottom: '2px' }}>
-            Coordinator Decision: <span style={{ textTransform: 'capitalize' }}>{request.decision}</span>
+            Coordinator Decision: <span className="text-capitalize">{request.decision}</span>
             {request.decidedAt ? ` on ${new Date(request.decidedAt).toLocaleDateString()}` : ''}
           </div>
           <div style={{ color: 'var(--ink)' }}>

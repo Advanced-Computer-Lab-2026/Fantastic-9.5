@@ -157,11 +157,11 @@ export function ExtraHoursFinancePage() {
           }
         />
 
-        {error && <div className="alert-error" style={{ marginBottom: '16px' }}>{error}</div>}
-        {successMessage && <div className="alert-success" style={{ marginBottom: '16px' }}>{successMessage}</div>}
+        {error && <div className="alert-error finance-alert">{error}</div>}
+        {successMessage && <div className="alert-success finance-alert">{successMessage}</div>}
 
         {/* Filter bar */}
-        <div className="card" style={{ padding: '16px', marginBottom: '20px' }}>
+        <div className="card finance-filter-card">
           <div className="finance-filters">
             <div className="form-group">
               <label htmlFor="search" className="form-label">Search</label>
@@ -276,10 +276,10 @@ export function ExtraHoursFinancePage() {
                         <strong className="cell-nowrap">{r.student.fullName}</strong>
                         <small className="cell-nowrap">ID: {r.student.studentId}</small>
                       </td>
-                      <td data-label="Settlement Option" style={{ textTransform: 'capitalize' }}>
+                      <td data-label="Settlement Option" className="text-capitalize">
                         {r.settlementOption}
                       </td>
-                      <td data-label="Amount" className="cell-nowrap" style={{ fontWeight: 600 }}>
+                      <td data-label="Amount" className="cell-nowrap finance-amount">
                         {r.amountEgp.toFixed(2)} EGP
                       </td>
                       <td data-label="Status">
@@ -309,9 +309,9 @@ export function ExtraHoursFinancePage() {
                           </button>
                         )}
                         {r.reversal && (
-                          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                          <small>
                             Reversed ({r.reversal.kind})
-                          </span>
+                          </small>
                         )}
                       </td>
                     </tr>;

@@ -403,6 +403,8 @@ h3, h4 {
 .badge-cloud { background-color: var(--cream-deep); }
 /* Danger badge: the danger tint pair, so a failed or cancelled record reads as danger. */
 .badge-coral { background-color: var(--danger-bg); color: var(--danger-ink); }
+/* Typography utility: a stored lowercase status shown as a word. */
+.text-capitalize { text-transform: capitalize; }
 
 /* Alerts */
 .alert-error {
