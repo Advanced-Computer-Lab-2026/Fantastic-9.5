@@ -246,6 +246,18 @@ On the **Open swap requests** tab, a normal student completes an eligible reques
 - The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
 - The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).
 
+## My whole-schedule swap request history (requirement #38)
+
+On the swap page, the **Request history** tab lists every whole-schedule swap request the signed-in normal student submitted, with the group they were in when they asked for it, the groups they wanted and the status of the request. The statuses are Open, Completed, Withdrawn and Expired.
+
+- `GET /api/schedules/me/swap-request-history` returns the student's own requests, newest first and across terms. The session user is the only source of identity: no student, request or term identifier is accepted, and unknown query filters are rejected like on the other read endpoints.
+- Each entry carries the status and its label (`Open`, `Completed`, `Withdrawn`, `Expired`), the term, the submission date, the date the status changed, the group at submission, the desired group numbers and — for a completed request — the group the student moved into.
+- The partner is never identified: `completedWith` and `statusChangedBy` stay on the server, exactly like the anonymous matching view of requirement #36.
+- Closed requests are history and are never hard-deleted. An empty history is a successful empty result with guidance, not an error.
+- Completing a request (requirement #37) records the partner and the group the requester moved into, so a completed request can show its group details later.
+
+Run `npm test` in `server/` — `tests/swapHistory.test.js` covers the ownership filter, the four statuses and their labels, the group details, the anonymity of the partner, the empty history and the access rules with isolated mocks that never touch the database.
+
 ## Advising deadline reminders (requirement #121)
 
 Advisors and Coordinators receive reminders in the existing **Notifications** inbox while advising schedules remain open. No new screen, npm package, SMTP setting or manually triggered endpoint is required. `server.js` starts the reminder worker after MongoDB connects and the HTTP server starts listening; it checks immediately and hourly while the backend is running, stops when the HTTP server closes, skips overlapping checks and retries failures at the next check.

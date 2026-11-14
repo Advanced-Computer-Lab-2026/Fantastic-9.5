@@ -2,6 +2,7 @@ import * as scheduleService from '../services/schedule.service.js';
 import * as scheduleViewService from '../services/scheduleView.service.js';
 import * as scheduleSwapService from '../services/scheduleSwap.service.js';
 import * as swapRequestService from '../services/swapRequest.service.js';
+import * as swapHistoryService from '../services/swapHistory.service.js';
 import * as swapCandidatesService from '../services/swapCandidates.service.js';
 import * as swapCompletionService from '../services/swapCompletion.service.js';
 import { sendSuccess } from '../utils/response.js';
@@ -32,6 +33,11 @@ export async function createSwapRequest(req, res) {
 
 export async function withdrawSwapRequest(req, res) {
   sendSuccess(res, await swapRequestService.withdrawSwapRequest(req.user));
+}
+
+// #38: the student's own whole-schedule swap requests, their group details and statuses.
+export async function getMySwapRequestHistory(req, res) {
+  sendSuccess(res, await swapHistoryService.getMySwapRequestHistory(req.user));
 }
 
 export async function getSwapCandidates(req, res) {
