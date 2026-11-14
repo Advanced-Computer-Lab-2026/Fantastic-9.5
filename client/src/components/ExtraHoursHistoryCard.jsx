@@ -7,16 +7,16 @@ export function ExtraHoursHistoryCard({
   if (!request) return null;
 
   const statusBadgeClass = {
-    'Paid': 'badge-sage',
-    'Deferred to Next Installment': 'badge-sage',
+    'Paid': 'badge-mint',
+    'Deferred to Next Installment': 'badge-mint',
     'Pending Coordinator Review': 'badge-butter',
     'Awaiting Payment Choice': 'badge-butter',
-    'Refunded': 'badge-cream-deep',
-    'Cancelled': 'badge-coral',
+    'Refunded': 'badge-cloud',
+    'Cancelled': 'badge-cloud',
     'Failed': 'badge-coral',
     'Rejected': 'badge-coral',
-    'Withdrawn': 'badge-cream-deep',
-  }[request.derivedStatus] || 'badge-cream-deep';
+    'Withdrawn': 'badge-cloud',
+  }[request.derivedStatus] || 'badge-cloud';
 
   const isUndecided = !request.decision && !request.withdrawnAt;
   const isApproved = request.decision === 'approved';

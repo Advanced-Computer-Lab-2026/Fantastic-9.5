@@ -67,7 +67,7 @@ export function ExtraHoursDecisionModal({
                   checked={decision === 'approved'}
                   onChange={() => setDecision('approved')}
                 />
-                <span className="badge badge-sage">Approve Request</span>
+                <span className="badge badge-mint">Approve Request</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                 <input
@@ -77,7 +77,7 @@ export function ExtraHoursDecisionModal({
                   checked={decision === 'rejected'}
                   onChange={() => setDecision('rejected')}
                 />
-                <span className="badge badge-coral" style={{ color: 'var(--coral)' }}>Reject Request</span>
+                <span className="badge badge-coral">Reject Request</span>
               </label>
             </div>
           </div>

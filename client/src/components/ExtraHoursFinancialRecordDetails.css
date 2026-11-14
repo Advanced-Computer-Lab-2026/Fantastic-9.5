@@ -1,0 +1,59 @@
+/* #101 The details of one extra-hours financial record: facts, request items and audit. */
+
+.finance-detail {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.finance-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.finance-detail-heading h2 {
+  margin: 0;
+}
+
+.finance-detail h3 {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.finance-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.finance-fact dt {
+  margin-bottom: 2px;
+}
+
+.finance-fact dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.finance-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.finance-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .finance-detail-actions > .btn-danger {
+    flex: 1 1 100%;
+  }
+}

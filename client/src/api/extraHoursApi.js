@@ -80,6 +80,12 @@ export async function getFinancialRecordsApi(params = {}) {
   return request(`/api/extra-hours/finance/records${qs}`);
 }
 
+// #101 The complete details of one extra-hours financial record, addressed by its
+// type ('payment' or 'deferred') and its own id.
+export async function getFinancialRecordDetailsApi(recordType, recordId, signal) {
+  return request(`/api/extra-hours/finance/records/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
+}
+
 // #102 Refund paid charge or cancel deferred charge
 export async function refundOrCancelFinancialRecordApi(requestId, payload) {
   return request(`/api/extra-hours/finance/${requestId}/refund-or-cancel`, {

@@ -187,6 +187,18 @@ Advisors open an advising student in the student directory, choose the **Plannin
 
 `npm test` in `server/` covers these rules with isolated database mocks.
 
+## Extra-hours financial record details (requirement #101)
+
+On the **Extra Hours Finance** page, a Coordinator or Administrator selects a record from the filtered list and opens its complete details below the list. The selected row stays highlighted, the list filters and the CSV export are untouched, and refund or cancellation stay explicit row actions that never open the details.
+
+- `GET /api/extra-hours/finance/records/:recordType/:recordId` returns the details of one record. The type is `payment` or `deferred`; nothing else is accepted and unknown query filters are rejected.
+- The details show the record reference, date, amount in piastres and EGP, the stored and derived status, the settlement option, the student, the term, the request behind the record with its requested courses, hours, snapshotted prices and subtotals, the requesting Advisor, the Coordinator decision with its note and decider, the payment attempt or the deferred installment, and the reversal audit with the staff member who performed it.
+- The record is addressed by its own type and id, so no student or staff identity is accepted from the client. Reading a record never changes it, and the snapshotted prices are never recalculated.
+- A refunded payment shows its reversal and can no longer be refunded; an outstanding deferred charge can still be cancelled.
+- The status shown is derived the same way as in the list: a reversal turns a succeeded payment into `refunded`, and a cancelled charge into `cancelled`.
+
+Run `npm test` in `server/` — `tests/extraHoursFinanceDetails.test.js` covers the Coordinator and Administrator access, the payment and deferred-charge details, the request items and staff, the reversal, the missing, malformed and unsupported records, and the refusal of every other role.
+
 ## Exit-exam requests (requirement #108)
 
 On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.
