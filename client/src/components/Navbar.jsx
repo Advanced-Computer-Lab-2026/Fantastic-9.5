@@ -22,11 +22,12 @@ const ROLE_LINKS = {
     { page: 'templates', label: 'Templates' },
     { page: 'advisors', label: 'Advisors' },
     { page: 'pendingWork', label: 'Pending work' },
+    { page: 'slotRequests', label: 'Slot changes' },
     { page: 'reviews', label: 'Reviews' },
     { page: 'scheduleActivity', label: 'Schedule history' },
     { page: 'extraHoursFinance', label: 'Extra hours finance' },
   ],
-  advisor: [STUDENT_DIRECTORY_LINK],
+  advisor: [STUDENT_DIRECTORY_LINK, { page: 'slotRequests', label: 'Slot changes' }],
 };
 const STUDENT_LINKS = {
   normal: [{ page: 'schedule', label: 'My schedule' }, { page: 'swapGroups', label: 'Swap groups' }, { page: 'calendar', label: 'Calendar' }],
