@@ -23,7 +23,8 @@ const swapRequestSchema = new mongoose.Schema(
       },
     },
     // Set on completion (#37): the student who completed the swap and the group the requester moved
-    // to, so #38 can show completed-swap group details. Never exposed to the partner (#36).
+    // into (the completing student's group before the exchange), so #38 can show completed-swap
+    // group details. Never exposed to the partner (#36).
     completedWith: { type: ObjectId, ref: 'User' },
     newGroupNumber: { type: Number, min: 1 },
     status: { type: String, enum: SWAP_REQUEST_STATUSES, default: 'open' },

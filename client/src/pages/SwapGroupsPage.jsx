@@ -5,6 +5,7 @@ import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
+import { SwapRequestHistory } from '../components/SwapRequestHistory.jsx';
 import { WeekCalendar } from '../components/WeekCalendar.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useSwapRequest } from '../hooks/useSwapRequest.js';
@@ -24,9 +25,10 @@ function deadlineLabel(deadline) {
   return `${date.toLocaleDateString()}${date < new Date() ? ' (passed)' : ''}`;
 }
 
-// #34 eligible swap groups plus the #35 whole-schedule swap request and the #36
-// open swap requests from other students. The current group and schedule stay
-// read-only; the destination groups are multi-selectable.
+// #34 eligible swap groups plus the #35 whole-schedule swap request, the #36
+// open swap requests from other students and the #38 history of my own requests.
+// The current group and schedule stay read-only; the destination groups are
+// multi-selectable.
 export function SwapGroupsPage({ onBack }) {
   const [tab, setTab] = useState('request');
   const {
@@ -49,6 +51,7 @@ export function SwapGroupsPage({ onBack }) {
       <SectionTabs label="Swap page sections" active={tab} onChange={setTab} tabs={[
         { id: 'request', label: 'Your swap request' },
         { id: 'open', label: 'Open swap requests' },
+        { id: 'history', label: 'Request history' },
       ]} />
 
       {tab === 'request' && <SwapRequestSection data={data} groups={groups} selected={selected}
@@ -57,6 +60,7 @@ export function SwapGroupsPage({ onBack }) {
         deadlinePassed={deadlinePassed} activeRequest={activeRequest} refresh={refresh} toggle={toggle}
         selectPreview={selectPreview} submit={submit} withdraw={withdraw} />}
       {tab === 'open' && <SwapCandidatesSection />}
+      {tab === 'history' && <SwapRequestHistory onSubmitRequest={() => setTab('request')} />}
     </main>
   </div>;
 }

@@ -16,14 +16,21 @@ function sameCodes(left, right) {
   return left.size === right.size && [...left].every((code) => right.has(code));
 }
 
-// Loads the student profile (normal students only) and the current term. The schedule
-// is optional: callers decide how an unassigned schedule is presented.
-export async function loadSwapContext(actor) {
+// The whole-schedule swap gate: the student must have a profile and be a normal
+// student. Every swap flow starts here, so the rule lives in one place.
+export async function loadNormalStudentProfile(actor) {
   const profile = await StudentProfile.findOne({ user: actor.id }).lean();
   if (!profile) throw new NotFoundError('We could not find your student profile. Contact the Coordinator.');
   if (profile.studentType !== 'normal') {
     throw new ForbiddenError('Whole-schedule swaps are only available to normal students.');
   }
+  return profile;
+}
+
+// Loads the student profile (normal students only) and the current term. The schedule
+// is optional: callers decide how an unassigned schedule is presented.
+export async function loadSwapContext(actor) {
+  const profile = await loadNormalStudentProfile(actor);
   const term = await findCurrentTerm();
   const schedule = term ? await Schedule.findOne({ student: actor.id, term: term._id }).lean() : null;
   return { profile, term, schedule };

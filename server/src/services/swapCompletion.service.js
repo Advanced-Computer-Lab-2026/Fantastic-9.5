@@ -113,6 +113,9 @@ export async function completeSwapRequest(input, actor) {
     }
 
     // Both study groups swap only after every seat and schedule write succeeded.
+    // The requester moves into the completing student's old group, so it is
+    // captured before the exchange rewrites either profile (#38 group details).
+    const requesterNewGroupNumber = profile.studyGroup;
     const swapped = await StudentProfile.updateOne({ _id: profile._id },
       { $set: { studyGroup: requesterProfile.studyGroup }, $inc: { __v: 1 } }, { session });
     const requesterSwapped = await StudentProfile.updateOne({ _id: requesterProfile._id },
@@ -126,9 +129,16 @@ export async function completeSwapRequest(input, actor) {
       { $set: { status: 'withdrawn', statusChangedAt: now, statusChangedBy: actor.id }, $inc: { __v: 1 } }, { session });
 
     // Completed only after the entire exchange succeeded; the status condition
-    // lets exactly one concurrent completion win (rules 6, 9, 10).
+    // lets exactly one concurrent completion win (rules 6, 9, 10). `completedWith`
+    // and `newGroupNumber` are recorded for the requester's own history (#38);
+    // they are never exposed in the matching view (#36).
+    const completionDetails = { completedWith: actor.id };
+    if (Number.isSafeInteger(requesterNewGroupNumber) && requesterNewGroupNumber >= 1) {
+      completionDetails.newGroupNumber = requesterNewGroupNumber;
+    }
     const completed = await SwapRequest.updateOne({ _id: request._id, status: 'open' },
-      { $set: { status: 'completed', statusChangedAt: now, statusChangedBy: actor.id }, $inc: { __v: 1 } },
+      { $set: { status: 'completed', statusChangedAt: now, statusChangedBy: actor.id, ...completionDetails },
+        $inc: { __v: 1 } },
       { session });
     if (completed.modifiedCount !== 1) {
       throw new ConflictError('This swap request was completed by someone else. Reload the open requests.');
