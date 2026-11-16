@@ -307,6 +307,15 @@ Run `node --test tests/advisingDeadlineReminder.test.js test/notification.test.j
 
 Mandatory-course removal requests and Coordinator decisions (#64/#69) are available on an advising student's **Planning** tab. Advisors submit a structured basis and a reason; Coordinators provide a response note and approve or reject. Approval removes the course and its seats from the unprocessed schedule atomically. A Ready schedule returns to a private Draft for review. The #60 bachelor-project workflow remains separate; its owner should read [the dependency and integration handoff](docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md). Restricted-pair requests name the other course and require explicit Coordinator verification because the requirements do not enumerate exact pairs.
 
+## Searching slot-change and removal requests (requirements #44 and #66)
+
+Both request lists have a search box that updates the results as you type (the server is asked once typing pauses). Search is case-insensitive and every typed word must match, in any order, so `khaled omar` and `CSEN 301` work.
+
+- **Slot changes (#44):** Advisors and Coordinators open **Slot changes** and search by student ID, student name or course code. The search combines with the #45 filters and the Advisor's own-students scope, shows as a removable chip, and **Clear all** clears it. `GET /api/slot-change-requests?search=…`.
+- **Course removals (#66):** Coordinators open **Course removals** to see every mandatory-course removal request (the #65 list, newest first, with derived status) and search by student ID, course code, or the requesting Advisor's name or GUC email. A student's name is not searched, as the requirement does not list it. The list is read-only; decisions stay on the student's **Planning** tab, and filters (#67) and request details (#68) extend the same page. `GET /api/mandatory-course-removals?search=…&page=1` is Coordinator-only and accepts no other parameters.
+
+Run `node --test tests/requestSearch.test.js` from `server/` for isolated tests (mocked models, no database).
+
 ## Advising schedule review, processing and reopening (requirements #80–#82)
 
 Advisors and Coordinators open an advising student in the **Student directory → Build schedule** tab. Advisors may act only on their currently assigned students; Coordinators may act on any advising student. The existing shared controls show validation issues, outstanding processing decisions, confirmations, feedback and recovery when another session changes the schedule.

@@ -1,16 +1,19 @@
 import { FilterChips } from './FilterChips.jsx';
+import { InstantSearch } from './InstantSearch.jsx';
 import { EMPTY_SLOT_REQUEST_FILTERS } from '../hooks/useSlotChangeRequests.js';
 import { SLOT_REQUEST_STATUS_LABELS, formatDay } from '../utils/slotRequestFormat.js';
 import './SlotRequests.css';
 
-// #45: filter slot-change requests by status, Advisor, course and submission date. Every control applies
-// at once; `options` (advisors and courses that have requests) come with the list response.
-export function SlotRequestFilters({ filters, onChange, options, total, loading }) {
+// #44 search by student ID, student name or course code; #45 filter by status, Advisor, course and
+// submission date. Every control applies at once; `options` (advisors and courses that have requests)
+// come with the list response.
+export function SlotRequestFilters({ filters, onChange, search, onSearch, options, total, loading }) {
   const setFilter = (name, value) => onChange({ ...filters, [name]: value });
   const advisorName = options?.advisors.find((advisor) => advisor.id === filters.advisor)?.fullName ?? 'Selected advisor';
   const course = options?.courses.find((item) => item.id === filters.course);
 
   const chips = [];
+  if (search.trim()) chips.push({ key: 'search', label: `Search: ${search.trim()}`, onRemove: () => onSearch('') });
   if (filters.status) chips.push({ key: 'status', label: `Status: ${SLOT_REQUEST_STATUS_LABELS[filters.status]}`, onRemove: () => setFilter('status', '') });
   if (filters.advisor) chips.push({ key: 'advisor', label: `Advisor: ${advisorName}`, onRemove: () => setFilter('advisor', '') });
   if (filters.course) chips.push({ key: 'course', label: `Course: ${course?.code ?? 'Selected course'}`, onRemove: () => setFilter('course', '') });
@@ -18,7 +21,9 @@ export function SlotRequestFilters({ filters, onChange, options, total, loading 
   if (filters.to) chips.push({ key: 'to', label: `To: ${formatDay(filters.to)}`, onRemove: () => setFilter('to', '') });
   const summary = loading || total == null ? 'Loading requests…' : `${total} ${total === 1 ? 'request matches' : 'requests match'}`;
 
-  return <section className="slot-request-filters" aria-label="Filter slot-change requests">
+  return <section className="slot-request-filters" aria-label="Search and filter slot-change requests">
+    <InstantSearch className="slot-request-search" label="Search requests" value={search} onChange={onSearch}
+      placeholder="Student ID, student name or course code, e.g. 64-12345 or CSEN 301" />
     <div className="slot-request-filter-bar">
       <label className="form-group">
         <span className="form-label">Status</span>
@@ -52,6 +57,6 @@ export function SlotRequestFilters({ filters, onChange, options, total, loading 
           onChange={(event) => setFilter('to', event.target.value)} />
       </label>
     </div>
-    <FilterChips chips={chips} summary={summary} onClear={() => onChange(EMPTY_SLOT_REQUEST_FILTERS)} />
+    <FilterChips chips={chips} summary={summary} onClear={() => { onSearch(''); onChange(EMPTY_SLOT_REQUEST_FILTERS); }} />
   </section>;
 }

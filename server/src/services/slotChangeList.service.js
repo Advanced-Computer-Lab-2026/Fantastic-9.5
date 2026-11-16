@@ -1,8 +1,9 @@
-// Advising-student slot-change requests for staff: the list (#43), its filters (#45) and a selected
+// Advising-student slot-change requests for staff: the list (#43), its search (#44), its filters (#45) and a selected
 // request's details (#46). An Advisor sees requests of the students currently assigned to them and
 // a Coordinator sees all of them (same rule as slotChange.service.js). Deciding a request (#48) and
 // comparing alternatives (#47) stay in slotChange.service.js.
 import mongoose from 'mongoose';
+import { Course } from '../models/Course.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { StudentProfile } from '../models/StudentProfile.js';
@@ -10,6 +11,7 @@ import { User } from '../models/User.js';
 import { SLOT_CHANGE_STATUSES } from '../constants/academicRules.js';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { startOfCampusDay } from '../utils/campusDate.js';
+import { matchEveryWord } from '../utils/search.js';
 
 const PAGE_SIZE = 20;
 
@@ -44,6 +46,20 @@ async function filterQuery({ status, advisor, course, from, to }) {
     query.createdAt = { ...(start && { $gte: start }), ...(end && { $lt: end }) };
   }
   return query;
+}
+
+// #44 one search word matches the student's ID, the student's name or the course code.
+async function searchCondition(pattern) {
+  const [profiles, students, courses] = await Promise.all([
+    StudentProfile.find({ studentId: pattern }).select('user').lean(),
+    User.find({ role: 'student', fullName: pattern }).select('_id').lean(),
+    Course.find({ code: pattern }).select('_id').lean(),
+  ]);
+  const offerings = courses.length ? await CourseOffering.find({ course: { $in: courses.map((course) => course._id) } }).select('_id').lean() : [];
+  return { $or: [
+    { student: { $in: [...profiles.map((profile) => profile.user), ...students.map((student) => student._id)] } },
+    { offering: { $in: offerings.map((offering) => offering._id) } },
+  ] };
 }
 
 const REQUEST_POPULATE = [
@@ -98,11 +114,12 @@ async function filterOptions(scope) {
   };
 }
 
-// #43 / #45: one page of requests, newest first, with the filter options.
+// #43 / #44 / #45: one page of requests, newest first, with the filter options.
 export async function listRequests(filters, actor) {
   requireStaff(actor);
   const scope = await scopeOf(actor);
-  const query = { ...scope, ...(await filterQuery(filters)) };
+  const [conditions, search] = await Promise.all([filterQuery(filters), matchEveryWord(filters.search, searchCondition)]);
+  const query = { ...scope, ...conditions, ...search };
   const page = filters.page ?? 1;
   const [total, requests, options] = await Promise.all([
     SlotChangeRequest.countDocuments(query),

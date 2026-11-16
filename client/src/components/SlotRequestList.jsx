@@ -6,7 +6,7 @@ import { componentLabel, formatDateTime, SLOT_REQUEST_STATUS_BADGES, SLOT_REQUES
 export function SlotRequestList({ data, loading, error, filtered, page, onPage, onSelect, onRetry }) {
   const items = (data?.items ?? []).map((request) => ({ ...request, _id: request.id }));
   const empty = filtered
-    ? <EmptyState title="No matching requests">No slot-change requests match the current filters. Widen or clear them to see more.</EmptyState>
+    ? <EmptyState title="No matching requests">No slot-change requests match the current search and filters. Check the student ID or course code, or clear them to see more.</EmptyState>
     : <EmptyState title="No slot-change requests yet">Requests appear here when an advising student asks to change a lecture, tutorial or lab group.</EmptyState>;
   return <>
     <SelectableList items={items} loading={loading} error={error} onRetry={onRetry} onSelect={onSelect}

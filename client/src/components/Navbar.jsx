@@ -24,6 +24,7 @@ const ROLE_LINKS = {
     { page: 'pendingWork', label: 'Pending work' },
     { page: 'submittedPlans', label: 'Graduation plans' },
     { page: 'slotRequests', label: 'Slot changes' },
+    { page: 'removalRequests', label: 'Course removals' },
     { page: 'scheduleActivity', label: 'Schedule history' },
     { page: 'extraHoursFinance', label: 'Extra hours finance' },
   ],

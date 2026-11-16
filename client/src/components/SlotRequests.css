@@ -1,5 +1,6 @@
 /* Slot-change request list, filters and details (#43, #45, #46). */
 .slot-request-filters { margin-bottom: var(--space-2); }
+.slot-request-search { margin-bottom: var(--space-4); }
 .slot-request-filter-bar {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

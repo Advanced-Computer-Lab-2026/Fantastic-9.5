@@ -26,6 +26,7 @@ import { MyGraduationPlanPage } from './pages/MyGraduationPlanPage.jsx';
 import { ExtraHoursFinancePage } from './pages/ExtraHoursFinancePage.jsx';
 import { SubmittedPlansPage } from './pages/SubmittedPlansPage.jsx';
 import { SlotRequestsPage } from './pages/SlotRequestsPage.jsx';
+import { MandatoryRemovalRequestsPage } from './pages/MandatoryRemovalRequestsPage.jsx';
 import { CalendarPage } from './pages/CalendarPage.jsx';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -117,6 +118,9 @@ function AppRoutes() {
   }
   if (['coordinator', 'advisor'].includes(user.role) && page === 'slotRequests') {
     return <SlotRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  }
+  if (user.role === 'coordinator' && page === 'removalRequests') {
+    return <MandatoryRemovalRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (user.role === 'student' && page.split('?')[0] === 'calendar') {
     return <CalendarPage key={user.id} onBack={() => setPage('dashboard')} />;
