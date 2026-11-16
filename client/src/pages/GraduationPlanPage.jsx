@@ -22,12 +22,12 @@ const STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rej
 
 // #103–#107 graduation plan and #108 exit exam for one advising student, split into tabs: Plan
 // (summary or saved plan), Remaining courses and Electives while building, and Exit exam.
-export function GraduationPlanPage({ studentId, onBack }) {
+export function GraduationPlanPage({ studentId, initialTab = '', onBack }) {
   const { data, loading, error, refresh, savePlan, deletePlan, submitPlan, saving, saveError, saved, clearFeedback } = useGraduationPlan(studentId);
   const exitExam = useExitExamRequests(studentId);
   const [assignments, setAssignments] = useState({});
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState('');
+  const [tab, setTab] = useState(initialTab);
 
   const allCourses = data ? [...data.requiredCourses, ...data.electiveOptions] : [];
   const building = Boolean(data && (!data.plan || editing));

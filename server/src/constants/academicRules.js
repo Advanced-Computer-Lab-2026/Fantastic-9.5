@@ -34,6 +34,15 @@ export const ENROLLMENT_STATUSES = ['active', 'inactive'];
 // statuses keep history for the workflow status (#6).
 export const SWAP_REQUEST_STATUSES = ['open', 'completed', 'withdrawn', 'expired'];
 
+// User-facing labels for the swap request statuses (#38). The stored status stays
+// lowercase; only the presentation is capitalised here.
+export const SWAP_REQUEST_STATUS_LABELS = {
+  open: 'Open',
+  completed: 'Completed',
+  withdrawn: 'Withdrawn',
+  expired: 'Expired',
+};
+
 // Schedule activity history (#123): staff actions on an advising schedule that are recorded automatically.
 export const SCHEDULE_ACTIVITY_ACTIONS = ['processed', 'reopened'];
 

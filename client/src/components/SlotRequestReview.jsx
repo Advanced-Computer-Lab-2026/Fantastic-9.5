@@ -5,7 +5,7 @@ import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 const time = minute => String(Math.floor(minute / 60)).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
 const describe = slot => 'Group ' + slot.group + ' · ' + slot.sessions.map(s => s.day + ' ' + time(s.startMinute) + '–' + time(s.endMinute) + ' ' + s.room).join(', ');
 
-function Comparison({ id, resolved }) {
+export function Comparison({ id, resolved }) {
   const { data, error, busy, act, refresh } = useAdvisingWork('slot-requests/' + id + '/alternatives');
   const [replacementSlot, choose] = useState('');
   const [responseNote, note] = useState('');

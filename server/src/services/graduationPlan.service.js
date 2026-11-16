@@ -265,8 +265,8 @@ function storedPlanIssues(plan, context) {
   return [...errors, ...incomplete];
 }
 
-// A submitted plan waits for the Coordinator’s decision (#107). TEAM: the decision story should
-// add decision fields to GraduationPlan and narrow this filter to undecided plans.
+// A plan that is submitted: awaiting the Coordinator's decision (#107) or accepted (#113). A rejected plan clears
+// `submittedAt` and is a private draft again. Both submitted states keep the plan read-only and block another plan.
 const AWAITING_DECISION = { submittedAt: { $ne: null } };
 
 const versionMatch = (version) => (version === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: version });
@@ -300,8 +300,12 @@ export async function createPlan(studentId, terms, actor) {
   const context = await planningContext(studentId);
   const draftConflict = new ConflictError('You already have a draft graduation plan for this student. Reload the page to open it.');
   if (await GraduationPlan.exists({ student: studentId, createdBy: actor.id, submittedAt: null })) throw draftConflict;
-  if (await GraduationPlan.exists({ student: studentId, createdBy: actor.id, ...AWAITING_DECISION })) {
-    throw new ConflictError('Your submitted plan for this student is awaiting the Coordinator’s decision, so you cannot start another one yet.');
+  const submittedPlan = await GraduationPlan.findOne({ student: studentId, createdBy: actor.id, ...AWAITING_DECISION })
+    .select('decision').lean();
+  if (submittedPlan) {
+    throw new ConflictError(submittedPlan.decision === 'accepted'
+      ? 'The Coordinator accepted your graduation plan for this student, so it is final and you cannot start another one.'
+      : 'Your submitted plan for this student is awaiting the Coordinator’s decision, so you cannot start another one yet.');
   }
 
   const { fields, issues } = validPlanFields(terms, context);
@@ -406,28 +410,82 @@ export async function submitPlan(planId, expectedVersion, actor) {
   throw latest.submittedAt ? submitted : stale;
 }
 
+// Review rows for a set of plans: course codes per term plus the student and the creating Advisor.
+async function plansWithDetails(plans) {
+  const courses = await Course.find({ _id: { $in: plans.flatMap((plan) => plan.terms.flatMap((term) => term.courses)) } })
+    .select('code name creditHours').lean();
+  const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  return plans.map((plan) => ({
+    ...planView(plan),
+    // Course codes for the review screens; `terms[].courses` keeps the plain IDs.
+    termDetails: plan.terms.map((term) => ({
+      academicYear: term.academicYear, season: term.season,
+      courses: term.courses.map((id) => {
+        const course = courseById.get(String(id));
+        return { id: String(id), code: course?.code ?? 'Unavailable', name: course?.name ?? '', creditHours: course?.creditHours ?? 0 };
+      }),
+    })),
+    student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email } : null,
+    advisor: plan.createdBy ? { id: String(plan.createdBy._id), fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
+  }));
+}
+
 export async function listPendingPlans(actor) {
   if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can review graduation plans.');
   const plans = await GraduationPlan.find({ submittedAt: { $ne: null }, decision: null })
     .populate('student', 'fullName email').populate('createdBy', 'fullName email')
     .sort({ submittedAt: 1 }).lean();
-  const courses = await Course.find({ _id: { $in: plans.flatMap((plan) => plan.terms.flatMap((term) => term.courses)) } })
-    .select('code name creditHours').lean();
-  const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  return { plans: await plansWithDetails(plans) };
+}
+
+// #110: submitted plans and their status. A Coordinator sees every submitted plan. An Advisor sees the plans they
+// submitted plus their own plans the Coordinator rejected: a rejected plan is that Advisor's private draft again, and
+// listing it (status `rejected`, with the note) lets them return to it. Other private drafts never appear.
+export async function listSubmittedPlans(actor) {
+  if (actor?.role === 'advisor') await requireActiveAdvisor(actor);
+  else if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Advisors and Coordinators can view submitted graduation plans.');
+  const filter = actor.role === 'advisor'
+    ? { createdBy: actor.id, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] }
+    : { submittedAt: { $ne: null } };
+  const plans = await GraduationPlan.find(filter)
+    .populate('student', 'fullName email').populate('createdBy', 'fullName email')
+    .sort({ updatedAt: -1 }).lean();
   return {
-    plans: plans.map((plan) => ({
-      ...planView(plan),
-      // Course codes for the review screen; `terms[].courses` keeps the plain IDs.
-      termDetails: plan.terms.map((term) => ({
-        academicYear: term.academicYear, season: term.season,
-        courses: term.courses.map((id) => {
+    plans: (await plansWithDetails(plans)).map((plan) => ({
+      ...plan,
+      status: !plan.submittedAt ? 'rejected' : plan.decision === 'accepted' ? 'accepted' : 'awaiting_decision',
+    })),
+  };
+}
+
+// #114: an advising student's own graduation plan, only once the Coordinator accepted it. Drafts, plans awaiting a
+// decision and rejected plans are never shown, and neither is the Coordinator's response note (it is for the Advisor).
+export async function getMyAcceptedPlan(actor) {
+  if (actor?.role !== 'student') throw new ForbiddenError('Only students can view their own graduation plan.');
+  const profile = await StudentProfile.findOne({ user: actor.id }).select('studentType').lean();
+  if (profile?.studentType !== 'advising') throw new ForbiddenError('Graduation plans are available only to advising students.');
+  const plan = await GraduationPlan.findOne({ student: actor.id, decision: 'accepted', submittedAt: { $ne: null } })
+    .populate('createdBy', 'fullName email').sort({ decidedAt: -1 }).lean();
+  if (!plan) return { plan: null };
+  const courses = await Course.find({ _id: { $in: plan.terms.flatMap((term) => term.courses) } }).select('code name creditHours').lean();
+  const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  const exitExam = plan.exitExamRequest
+    ? await ExitExamRequest.findById(plan.exitExamRequest).populate('course', 'code name').lean() : null;
+  return {
+    plan: {
+      id: String(plan._id),
+      acceptedAt: plan.decidedAt,
+      advisor: plan.createdBy ? { fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
+      terms: plan.terms.map((term) => {
+        const termCourses = term.courses.map((id) => {
           const course = courseById.get(String(id));
           return { id: String(id), code: course?.code ?? 'Unavailable', name: course?.name ?? '', creditHours: course?.creditHours ?? 0 };
-        }),
-      })),
-      student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email } : null,
-      advisor: plan.createdBy ? { id: String(plan.createdBy._id), fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
-    })),
+        });
+        return { academicYear: term.academicYear, season: term.season, courses: termCourses,
+          creditHours: termCourses.reduce((sum, course) => sum + course.creditHours, 0) };
+      }),
+      exitExamCourse: exitExam?.course?.code ? { code: exitExam.course.code, name: exitExam.course.name } : null,
+    },
   };
 }
 
@@ -450,6 +508,9 @@ export async function decidePlan({ planId, decision, responseNote, expectedVersi
     update,
     { new: true, runValidators: true },
   ).populate('student', 'fullName email').populate('createdBy', 'fullName email').lean();
-  if (!plan) throw new ConflictError('This graduation plan was already decided or changed. Reload it before continuing.');
+  if (!plan) {
+    if (!await GraduationPlan.exists({ _id: planId })) throw new NotFoundError('We could not find this graduation plan. It may have been deleted.');
+    throw new ConflictError('This graduation plan was already decided or changed. Reload it before continuing.');
+  }
   return { plan: { ...planView(plan), student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName } : null } };
 }

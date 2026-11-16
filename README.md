@@ -199,6 +199,23 @@ On the **Extra Hours Finance** page, a Coordinator or Administrator selects a re
 
 Run `npm test` in `server/` — `tests/extraHoursFinanceDetails.test.js` covers the Coordinator and Administrator access, the payment and deferred-charge details, the request items and staff, the reversal, the missing, malformed and unsupported records, and the refusal of every other role.
 
+## Submitted graduation plans (requirement #110)
+
+Advisors and Coordinators open **Graduation plans** in the navigation to see submitted plans and their status (**Awaiting decision** or **Accepted**). A Coordinator sees every submitted plan; an Advisor sees the plans they submitted plus their own plans the Coordinator rejected (status **Rejected**, with the Coordinator's note and a **Revise plan** button that opens the plan to edit and resubmit). Other private drafts are never listed, and a rejected plan is not listed for the Coordinator until it is resubmitted. An Advisor also gets an **Exit exams** tab listing their own exit-exam requests with status and the Coordinator's note; a rejected one has a **Revise request** button that opens the plan page on its Exit exam tab (`#graduationPlan/<studentId>?tab=exitExam`) to send a new request. Otherwise the Advisor's page is read-only. A Coordinator chooses **Review** on a plan awaiting a decision (#113) and accepts it, or rejects it and returns it to its Advisor as a draft, with a required response note; the **Exit exams** tab lists pending exit-exam requests to approve or reject with a required note (#109). Advisors see the Coordinator's note on the returned plan, the accepted plan and the exit-exam request. There is no separate Reviews page.
+
+- `GET /api/exit-exam-requests/mine` (Advisor) returns `{ requests }` with each request's `status` and `responseNote`.
+- `GET /api/graduation-plans/submitted` returns `{ plans }` (newest submission first) for an active Advisor or a Coordinator; each plan has `status`, `student`, `advisor`, `submittedAt`, `decisionNote`, `decidedAt` and `termDetails` with course codes.
+
+## My graduation plan (requirement #114)
+
+An advising student opens **Graduation plan** in the navigation to see their accepted plan: each term with its courses and credit hours, who prepared it, when it was accepted, and the failed course (if any) covered by an approved exit exam. The plan appears only after the Coordinator accepted it. Drafts, plans awaiting a decision and rejected plans are never shown, and neither is the Coordinator's response note, which is addressed to the Advisor. Until then the page says no accepted plan exists yet.
+
+- `GET /api/graduation-plans/mine` (advising students only) returns `{ plan }`, or `{ plan: null }`.
+
+The same page has an **Exit exam** tab (requirement #115) listing the exit-exam requests an Advisor submitted for the student, each with its status (**Awaiting decision**, **Approved** or **Rejected**), the Advisor's reason and, once decided, the Coordinator's response and date. Students cannot create or change requests.
+
+- `GET /api/exit-exam-requests/me` (advising students only) returns `{ requests }`, newest first.
+
 ## Exit-exam requests (requirement #108)
 
 On the graduation plan page, the **Exit exam** section lets an Advisor request an exit exam when the student has exactly one remaining failed course (a failed elective does not count). Choose why the course cannot be placed in an upcoming Winter, Spring or Summer term (not offered, no valid placement remains, or other), explain it, and choose **Request exit exam**. The request is pending until the Coordinator decides; earlier requests are listed with their status. A pending or approved request for the same course blocks another.
@@ -257,6 +274,18 @@ On the **Open swap requests** tab, a normal student completes an eligible reques
 - The exchange reuses the #30 seat pattern: both students first release the slots they are leaving, then claim the slots they are taking with `assignedCount < capacity` guards, so even fully booked slots can be exchanged. Both `Schedule` documents swap their entries with version-filtered updates and both `StudentProfile.studyGroup` values are exchanged; registered subjects never change.
 - The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
 - The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).
+
+## My whole-schedule swap request history (requirement #38)
+
+On the swap page, the **Request history** tab lists every whole-schedule swap request the signed-in normal student submitted, with the group they were in when they asked for it, the groups they wanted and the status of the request. The statuses are Open, Completed, Withdrawn and Expired.
+
+- `GET /api/schedules/me/swap-request-history` returns the student's own requests, newest first and across terms. The session user is the only source of identity: no student, request or term identifier is accepted, and unknown query filters are rejected like on the other read endpoints.
+- Each entry carries the status and its label (`Open`, `Completed`, `Withdrawn`, `Expired`), the term, the submission date, the date the status changed, the group at submission, the desired group numbers and — for a completed request — the group the student moved into.
+- The partner is never identified: `completedWith` and `statusChangedBy` stay on the server, exactly like the anonymous matching view of requirement #36.
+- Closed requests are history and are never hard-deleted. An empty history is a successful empty result with guidance, not an error.
+- Completing a request (requirement #37) records the partner and the group the requester moved into, so a completed request can show its group details later.
+
+Run `npm test` in `server/` — `tests/swapHistory.test.js` covers the ownership filter, the four statuses and their labels, the group details, the anonymity of the partner, the empty history and the access rules with isolated mocks that never touch the database.
 
 ## Advising deadline reminders (requirement #121)
 

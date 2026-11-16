@@ -39,6 +39,34 @@ test('Requirement 107 submit a finalized graduation plan (isolated database mock
     assert.equal((await submit(draft, { expectedVersion: 1 })).status, 409);
   });
 
+  await t.test('a plan the Coordinator rejected is corrected and resubmitted, clearing the old decision (#113)', async (t) => {
+    const state = graduationPlanFixture(t); const draft = addDraft(state);
+    Object.assign(draft, { decision: 'rejected', decisionNote: 'Move MATH 301 earlier', decidedBy: ids.coordinator,
+      decidedAt: new Date('2026-03-02'), decisionHistory: [{ decision: 'rejected', note: 'Move MATH 301 earlier' }] });
+    const result = await submit(draft);
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.ok(draft.submittedAt instanceof Date);
+    assert.equal(draft.decision, null);
+    assert.equal(draft.decisionNote, null);
+    assert.equal(draft.decidedAt, null);
+    assert.equal(result.body.data.plan.decision, null);
+    assert.equal(draft.decisionHistory.length, 1);
+  });
+
+  await t.test('an Advisor cannot start another plan once theirs is submitted or accepted', async (t) => {
+    const state = graduationPlanFixture(t); const plan = addDraft(state);
+    plan.submittedAt = new Date('2026-03-01');
+    const create = () => call('/api/graduation-plans', { body: validPlan(state) });
+    const waiting = await create();
+    assert.equal(waiting.status, 409);
+    assert.match(waiting.body.error.message, /awaiting the Coordinator/);
+    plan.decision = 'accepted';
+    const accepted = await create();
+    assert.equal(accepted.status, 409);
+    assert.match(accepted.body.error.message, /accepted your graduation plan/);
+    assert.equal(GraduationPlan.create.mock.callCount(), 0);
+  });
+
   await t.test('an unfinished draft cannot be submitted and lists what is missing', async (t) => {
     const state = graduationPlanFixture(t); const draft = addDraft(state);
     draft.terms = withoutCourse(state, 'CSEN 202');

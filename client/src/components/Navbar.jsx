@@ -22,11 +22,16 @@ const ROLE_LINKS = {
     { page: 'templates', label: 'Templates' },
     { page: 'advisors', label: 'Advisors' },
     { page: 'pendingWork', label: 'Pending work' },
-    { page: 'reviews', label: 'Reviews' },
+    { page: 'submittedPlans', label: 'Graduation plans' },
+    { page: 'slotRequests', label: 'Slot changes' },
     { page: 'scheduleActivity', label: 'Schedule history' },
     { page: 'extraHoursFinance', label: 'Extra hours finance' },
   ],
-  advisor: [STUDENT_DIRECTORY_LINK],
+  advisor: [
+    STUDENT_DIRECTORY_LINK,
+    { page: 'submittedPlans', label: 'Graduation plans' },
+    { page: 'slotRequests', label: 'Slot changes' },
+  ],
 };
 const STUDENT_LINKS = {
   normal: [{ page: 'schedule', label: 'My schedule' }, { page: 'swapGroups', label: 'Swap groups' }, { page: 'calendar', label: 'Calendar' }],
@@ -37,6 +42,7 @@ const STUDENT_LINKS = {
     { page: 'extraHours', label: 'Extra hours' },
     { page: 'calendar', label: 'Calendar' },
     { page: 'academicHistory', label: 'Academic history' },
+    { page: 'myGraduationPlan', label: 'Graduation plan' },
   ],
 };
 

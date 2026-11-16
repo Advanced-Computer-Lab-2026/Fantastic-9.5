@@ -108,6 +108,59 @@
   }
 }
 
+/* #38 my own swap request history: one row per request with its group details. */
+
+.swap-history {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  background: var(--paper);
+}
+
+.swap-history-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.swap-history-head .swap-list-summary {
+  font-size: 14px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.swap-history-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.swap-history-facts dt {
+  margin-bottom: 4px;
+}
+
+.swap-history-facts dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.swap-history-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .swap-history-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 @media (max-width: 720px) {
   .swap-group-row {
     grid-template-columns: 1fr;
