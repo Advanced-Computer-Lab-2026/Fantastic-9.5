@@ -187,6 +187,18 @@ Advisors open an advising student in the student directory, choose the **Plannin
 
 `npm test` in `server/` covers these rules with isolated database mocks.
 
+## Extra-hours financial record details (requirement #101)
+
+On the **Extra Hours Finance** page, a Coordinator or Administrator selects a record from the filtered list and opens its complete details below the list. The selected row stays highlighted, the list filters and the CSV export are untouched, and refund or cancellation stay explicit row actions that never open the details.
+
+- `GET /api/extra-hours/finance/records/:recordType/:recordId` returns the details of one record. The type is `payment` or `deferred`; nothing else is accepted and unknown query filters are rejected.
+- The details show the record reference, date, amount in piastres and EGP, the stored and derived status, the settlement option, the student, the term, the request behind the record with its requested courses, hours, snapshotted prices and subtotals, the requesting Advisor, the Coordinator decision with its note and decider, the payment attempt or the deferred installment, and the reversal audit with the staff member who performed it.
+- The record is addressed by its own type and id, so no student or staff identity is accepted from the client. Reading a record never changes it, and the snapshotted prices are never recalculated.
+- A refunded payment shows its reversal and can no longer be refunded; an outstanding deferred charge can still be cancelled.
+- The status shown is derived the same way as in the list: a reversal turns a succeeded payment into `refunded`, and a cancelled charge into `cancelled`.
+
+Run `npm test` in `server/` — `tests/extraHoursFinanceDetails.test.js` covers the Coordinator and Administrator access, the payment and deferred-charge details, the request items and staff, the reversal, the missing, malformed and unsupported records, and the refusal of every other role.
+
 ## Submitted graduation plans (requirement #110)
 
 Advisors and Coordinators open **Graduation plans** in the navigation to see submitted plans and their status (**Awaiting decision** or **Accepted**). A Coordinator sees every submitted plan; an Advisor sees the plans they submitted plus their own plans the Coordinator rejected (status **Rejected**, with the Coordinator's note and a **Revise plan** button that opens the plan to edit and resubmit). Other private drafts are never listed, and a rejected plan is not listed for the Coordinator until it is resubmitted. An Advisor also gets an **Exit exams** tab listing their own exit-exam requests with status and the Coordinator's note; a rejected one has a **Revise request** button that opens the plan page on its Exit exam tab (`#graduationPlan/<studentId>?tab=exitExam`) to send a new request. Otherwise the Advisor's page is read-only. A Coordinator chooses **Review** on a plan awaiting a decision (#113) and accepts it, or rejects it and returns it to its Advisor as a draft, with a required response note; the **Exit exams** tab lists pending exit-exam requests to approve or reject with a required note (#109). Advisors see the Coordinator's note on the returned plan, the accepted plan and the exit-exam request. There is no separate Reviews page.

@@ -1,4 +1,5 @@
-// Extra-hours financial records, refunds/cancellations (#102), and CSV export (#127)
+// Extra-hours financial records, refunds/cancellations (#102), record details (#101)
+// and CSV export (#127)
 import * as financeService from '../services/extraHoursFinance.service.js';
 import { sendSuccess } from '../utils/response.js';
 
@@ -6,6 +7,12 @@ import { sendSuccess } from '../utils/response.js';
 export async function listRecords(req, res) {
   const records = await financeService.listFinancialRecords(req.query, req.user);
   sendSuccess(res, records);
+}
+
+// #101 Complete details of one extra-hours financial record
+export async function getRecordDetails(req, res) {
+  const { recordType, recordId } = req.params;
+  sendSuccess(res, await financeService.getFinancialRecordDetails(recordType, recordId, req.user));
 }
 
 // #102 Refund a paid charge or cancel an unpaid deferred charge

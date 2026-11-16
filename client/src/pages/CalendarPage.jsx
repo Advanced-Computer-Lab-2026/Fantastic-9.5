@@ -43,7 +43,7 @@ export function CalendarPage({ onBack }) {
             <div className="calendar-card-head">
               <span className="calendar-card-icon" aria-hidden="true">📅</span>
               <h2>Google Calendar</h2>
-              {status.available && <span className={`badge calendar-card-status ${status.connected ? 'badge-mint' : 'badge-cream-deep'}`}>
+              {status.available && <span className={`badge calendar-card-status ${status.connected ? 'badge-mint' : 'badge-cloud'}`}>
                 {status.connected ? 'Connected' : 'Not connected'}</span>}
             </div>
             {!status.available && <p className="calendar-card-lead">Calendar connection is not configured on this server.</p>}

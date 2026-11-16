@@ -7,16 +7,16 @@ export function ExtraHoursHistoryCard({
   if (!request) return null;
 
   const statusBadgeClass = {
-    'Paid': 'badge-sage',
-    'Deferred to Next Installment': 'badge-sage',
+    'Paid': 'badge-mint',
+    'Deferred to Next Installment': 'badge-mint',
     'Pending Coordinator Review': 'badge-butter',
     'Awaiting Payment Choice': 'badge-butter',
-    'Refunded': 'badge-cream-deep',
-    'Cancelled': 'badge-coral',
+    'Refunded': 'badge-cloud',
+    'Cancelled': 'badge-cloud',
     'Failed': 'badge-coral',
     'Rejected': 'badge-coral',
-    'Withdrawn': 'badge-cream-deep',
-  }[request.derivedStatus] || 'badge-cream-deep';
+    'Withdrawn': 'badge-cloud',
+  }[request.derivedStatus] || 'badge-cloud';
 
   const isUndecided = !request.decision && !request.withdrawnAt;
   const isApproved = request.decision === 'approved';
@@ -81,11 +81,13 @@ export function ExtraHoursHistoryCard({
             borderRadius: 'var(--radius-input)',
             fontSize: '13px',
             marginTop: '10px',
-            ...(request.decision === 'approved' ? { background: '#dcefdc', border: '1px solid #9ccc9c' } : {}),
+            ...(request.decision === 'approved'
+              ? { background: 'var(--success-bg)', border: '1px solid var(--sage-strong)' }
+              : {}),
           }}
         >
           <div style={{ fontWeight: 600, marginBottom: '2px' }}>
-            Coordinator Decision: <span style={{ textTransform: 'capitalize' }}>{request.decision}</span>
+            Coordinator Decision: <span className="text-capitalize">{request.decision}</span>
             {request.decidedAt ? ` on ${new Date(request.decidedAt).toLocaleDateString()}` : ''}
           </div>
           <div style={{ color: 'var(--ink)' }}>

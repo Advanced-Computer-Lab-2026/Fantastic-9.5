@@ -5,8 +5,11 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { ExtraHoursFinancialRecordDetails } from '../components/ExtraHoursFinancialRecordDetails.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
+import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
 import * as extraHoursApi from '../api/extraHoursApi.js';
+import './ExtraHoursFinancePage.css';
 
 export function ExtraHoursFinancePage() {
   const [records, setRecords] = useState([]);
@@ -21,6 +24,10 @@ export function ExtraHoursFinancePage() {
   const [status, setStatus] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+
+  // #101 the selected record and its details
+  const [selected, setSelected] = useState(null);
+  const { detail, loading: detailLoading, error: detailError, refresh: refreshDetail } = useFinancialRecordDetails(selected);
 
   const { confirm, dialogProps } = useConfirm();
 
@@ -71,6 +78,10 @@ export function ExtraHoursFinancePage() {
     }
   };
 
+  // The list row carries `requestId`, the detail view carries `request.id`; both
+  // point at the same extra-hours request.
+  const requestIdOf = (record) => record.requestId ?? record.request?.id;
+
   const handleRefund = async (record) => {
     const confirmed = await confirm({
       title: 'Refund Extra-Hours Payment',
@@ -82,11 +93,12 @@ export function ExtraHoursFinancePage() {
 
     try {
       setError('');
-      await extraHoursApi.refundOrCancelFinancialRecordApi(record.requestId, {
+      await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
         reason: 'Refunded by administrator/coordinator',
       });
       setSuccessMessage(`Refund of ${record.amountEgp} EGP successfully credited to student's wallet.`);
       reloadRecords();
+      refreshDetail();
     } catch (err) {
       setError(err.message || 'Failed to refund charge.');
     }
@@ -103,26 +115,30 @@ export function ExtraHoursFinancePage() {
 
     try {
       setError('');
-      await extraHoursApi.refundOrCancelFinancialRecordApi(record.requestId, {
+      await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
         reason: 'Cancelled by administrator/coordinator',
       });
       setSuccessMessage(`Deferred charge of ${record.amountEgp} EGP successfully cancelled.`);
       reloadRecords();
+      refreshDetail();
     } catch (err) {
       setError(err.message || 'Failed to cancel deferred charge.');
     }
   };
 
+  // Only the badge classes that exist in index.css.
   const statusBadge = (s) => {
     const badgeMap = {
-      succeeded: 'badge-sage',
+      succeeded: 'badge-mint',
       outstanding: 'badge-butter',
-      refunded: 'badge-cream-deep',
-      cancelled: 'badge-coral',
+      refunded: 'badge-cloud',
+      cancelled: 'badge-cloud',
       failed: 'badge-coral',
     };
-    return <span className={`badge ${badgeMap[s.toLowerCase()] ?? 'badge-cream-deep'}`}>{s}</span>;
+    return <span className={`badge ${badgeMap[s.toLowerCase()] ?? 'badge-cloud'}`}>{s}</span>;
   };
+
+  const selectRecord = (record) => setSelected({ id: record.id, type: record.type });
 
   return (
     <div className="page">
@@ -141,13 +157,13 @@ export function ExtraHoursFinancePage() {
           }
         />
 
-        {error && <div className="alert-error" style={{ marginBottom: '16px' }}>{error}</div>}
-        {successMessage && <div className="alert-success" style={{ marginBottom: '16px' }}>{successMessage}</div>}
+        {error && <div className="alert-error finance-alert">{error}</div>}
+        {successMessage && <div className="alert-success finance-alert">{successMessage}</div>}
 
         {/* Filter bar */}
-        <div className="card" style={{ padding: '16px', marginBottom: '20px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', alignItems: 'flex-end' }}>
-            <div className="form-group" style={{ margin: 0 }}>
+        <div className="card finance-filter-card">
+          <div className="finance-filters">
+            <div className="form-group">
               <label htmlFor="search" className="form-label">Search</label>
               <input
                 id="search"
@@ -159,7 +175,7 @@ export function ExtraHoursFinancePage() {
               />
             </div>
 
-            <div className="form-group" style={{ margin: 0 }}>
+            <div className="form-group">
               <label htmlFor="settlementOption" className="form-label">Settlement Option</label>
               <select
                 id="settlementOption"
@@ -174,7 +190,7 @@ export function ExtraHoursFinancePage() {
               </select>
             </div>
 
-            <div className="form-group" style={{ margin: 0 }}>
+            <div className="form-group">
               <label htmlFor="status" className="form-label">Status</label>
               <select
                 id="status"
@@ -190,7 +206,7 @@ export function ExtraHoursFinancePage() {
               </select>
             </div>
 
-            <div className="form-group" style={{ margin: 0 }}>
+            <div className="form-group">
               <label htmlFor="fromDate" className="form-label">From Date</label>
               <input
                 id="fromDate"
@@ -201,7 +217,7 @@ export function ExtraHoursFinancePage() {
               />
             </div>
 
-            <div className="form-group" style={{ margin: 0 }}>
+            <div className="form-group">
               <label htmlFor="toDate" className="form-label">To Date</label>
               <input
                 id="toDate"
@@ -216,79 +232,108 @@ export function ExtraHoursFinancePage() {
 
         {/* Data Table */}
         {loading ? (
-          <LoadingState message="Loading financial records..." />
+          <LoadingState label="Loading financial records…" rows={5} />
         ) : records.length === 0 ? (
-          <EmptyState
-            title="No financial records found"
-            message="No extra credit hours payments or deferred charges match your filter criteria."
-          />
+          <EmptyState title="No financial records found">
+            No extra credit hours payments or deferred charges match your filter criteria.
+          </EmptyState>
         ) : (
-          <div className="data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Date</th>
-                  <th>Student</th>
-                  <th>Settlement Option</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th className="row-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((r) => (
-                  <tr key={r.id}>
-                    <td data-label="Reference" className="cell-ref">
-                      {r.reference}
-                    </td>
-                    <td data-label="Date">
-                      {new Date(r.date).toLocaleDateString()}
-                    </td>
-                    <td data-label="Student">
-                      <strong className="cell-nowrap">{r.student.fullName}</strong>
-                      <small className="cell-nowrap">ID: {r.student.studentId}</small>
-                    </td>
-                    <td data-label="Settlement Option" style={{ textTransform: 'capitalize' }}>
-                      {r.settlementOption}
-                    </td>
-                    <td data-label="Amount" className="cell-nowrap" style={{ fontWeight: 600 }}>
-                      {r.amountEgp.toFixed(2)} EGP
-                    </td>
-                    <td data-label="Status">
-                      {statusBadge(r.status)}
-                    </td>
-                    <td data-label="Actions" className="row-actions">
-                      {r.canRefund && (
-                        <button
-                          type="button"
-                          className="btn-danger btn-sm"
-                          onClick={() => handleRefund(r)}
-                        >
-                          Refund to Wallet
-                        </button>
-                      )}
-                      {r.canCancel && (
-                        <button
-                          type="button"
-                          className="btn-ghost btn-sm"
-                          onClick={() => handleCancelCharge(r)}
-                        >
-                          Cancel Charge
-                        </button>
-                      )}
-                      {r.reversal && (
-                        <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                          Reversed ({r.reversal.kind})
-                        </span>
-                      )}
-                    </td>
+          <>
+            <p className="finance-hint">
+              {selected
+                ? 'The selected record is highlighted. Its full details are below the list.'
+                : 'Select a record to see its full details, the request behind it and the reversal audit.'}
+            </p>
+            <div className="data-table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Date</th>
+                    <th>Student</th>
+                    <th>Settlement Option</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th className="row-actions">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {records.map((r) => {
+                    const isSelected = selected?.id === r.id;
+                    return <tr key={r.id} className={isSelected ? 'finance-row-selected' : undefined}
+                      onClick={() => selectRecord(r)}>
+                      <td data-label="Reference" className="cell-ref">
+                        <button type="button" className="link-button"
+                          aria-expanded={isSelected} aria-controls="finance-record-details"
+                          onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
+                          {r.reference}
+                        </button>
+                      </td>
+                      <td data-label="Date">
+                        {new Date(r.date).toLocaleDateString()}
+                      </td>
+                      <td data-label="Student">
+                        <strong className="cell-nowrap">{r.student.fullName}</strong>
+                        <small className="cell-nowrap">ID: {r.student.studentId}</small>
+                      </td>
+                      <td data-label="Settlement Option" className="text-capitalize">
+                        {r.settlementOption}
+                      </td>
+                      <td data-label="Amount" className="cell-nowrap finance-amount">
+                        {r.amountEgp.toFixed(2)} EGP
+                      </td>
+                      <td data-label="Status">
+                        {statusBadge(r.status)}
+                      </td>
+                      <td data-label="Actions" className="row-actions">
+                        <button type="button" className="btn-ghost btn-sm"
+                          onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
+                          View details
+                        </button>
+                        {r.canRefund && (
+                          <button
+                            type="button"
+                            className="btn-danger btn-sm"
+                            onClick={(event) => { event.stopPropagation(); handleRefund(r); }}
+                          >
+                            Refund to Wallet
+                          </button>
+                        )}
+                        {r.canCancel && (
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            onClick={(event) => { event.stopPropagation(); handleCancelCharge(r); }}
+                          >
+                            Cancel Charge
+                          </button>
+                        )}
+                        {r.reversal && (
+                          <small>
+                            Reversed ({r.reversal.kind})
+                          </small>
+                        )}
+                      </td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
+
+        {/* #101 the details of the selected record */}
+        <div id="finance-record-details">
+          {selected && <ExtraHoursFinancialRecordDetails
+            detail={detail}
+            loading={detailLoading}
+            error={detailError}
+            onRetry={refreshDetail}
+            onClose={() => setSelected(null)}
+            onRefund={() => handleRefund(detail)}
+            onCancelCharge={() => handleCancelCharge(detail)}
+          />}
+        </div>
 
         <ConfirmDialog {...dialogProps} />
       </main>

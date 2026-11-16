@@ -1,0 +1,36 @@
+/* #101 Extra-hours finance page: the filter bar, the selected row and the hint. */
+
+.finance-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.finance-filters .form-group {
+  margin: 0;
+}
+
+.finance-filter-card {
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.finance-alert {
+  margin-bottom: var(--space-4);
+}
+
+.finance-amount {
+  font-weight: 600;
+}
+
+.finance-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.data-table tbody tr.finance-row-selected {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}

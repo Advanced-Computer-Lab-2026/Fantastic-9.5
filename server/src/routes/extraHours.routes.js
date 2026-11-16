@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validateSettlementQuery, validateSettlementChoice, validateExtraHoursRequestId,
   validatePaymentStart, validatePaymentCheck, validateGatewayRetry, validateGatewayCancellation,
   validateInstallmentConfirmation } from '../middleware/extraHoursSettlementValidation.js';
+import { validateFinancialRecordParams } from '../middleware/extraHoursFinanceValidation.js';
 import * as extraHoursController from '../controllers/extraHours.controller.js';
 import * as extraHoursFinanceController from '../controllers/extraHoursFinance.controller.js';
 import { getMyRequests, chooseSettlement, paymentOptions, pay, refreshPayment, retryPayment, cancelPayment, installmentOptions,
@@ -15,6 +16,9 @@ const router = Router();
 
 // Staff routes (#83, #87, #95, #98-#102, #127). Registered before the student-only guard below.
 router.get('/finance/records', requireAuth, requireRole('coordinator', 'admin'), extraHoursFinanceController.listRecords);
+// #101 the complete details of one record, addressed by its type and id.
+router.get('/finance/records/:recordType/:recordId', requireAuth, requireRole('coordinator', 'admin'),
+  validateFinancialRecordParams, extraHoursFinanceController.getRecordDetails);
 router.post('/finance/:requestId/refund-or-cancel', requireAuth, requireRole('coordinator', 'admin'), extraHoursFinanceController.refundOrCancel);
 router.get('/finance/export', requireAuth, requireRole('coordinator', 'admin'), extraHoursFinanceController.exportCsv);
 router.get('/students/:studentId/options', requireAuth, requireRole('advisor', 'coordinator', 'admin'), extraHoursController.getOptions);
