@@ -5,7 +5,7 @@ async function request(endpoint, options = {}) {
   return json.data;
 }
 
-// #43 list, #45 filters: status, advisor (user ID), course (course ID) and submission from/to (YYYY-MM-DD).
+// #43 list, #44 search (student ID, student name or course code), #45 filters: status, advisor (user ID), course (course ID) and submission from/to (YYYY-MM-DD).
 export function listSlotChangeRequestsApi({ page, filters = {} }, signal) {
   const params = new URLSearchParams({ page });
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
