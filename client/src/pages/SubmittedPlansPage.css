@@ -1,4 +1,4 @@
-.submitted-plans-scroll { max-width: 100%; overflow-x: auto; padding: 0; }
+.submitted-plans-scroll { max-width: 100%; overflow-x: auto; padding: var(--space-4) calc(var(--j-panel-pad) - var(--space-4)) var(--space-5); }
 .submitted-plans-table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; font-size: 14px; }
 .submitted-plans-table th { font-weight: 500; color: var(--muted); white-space: nowrap; }
 .submitted-plans-table th, .submitted-plans-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }

@@ -2,30 +2,29 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-bottom: var(--space-5);
-  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-4);
 }
 
+/* Pills on the canvas; the current tab is the ink fill. */
 .section-tab {
-  padding: 10px 14px;
-  margin-bottom: -1px;
+  min-height: var(--j-control-sm);
+  padding: 0 22px;
   background: transparent;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--radius-badge) var(--radius-badge) 0 0;
+  border-radius: var(--j-radius-pill);
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--ink);
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.section-tab:hover { color: var(--ink); border-bottom-color: var(--line-strong); }
+.section-tab:hover { background: var(--cream-deep); }
 
 .section-tab[aria-current="page"] {
-  color: var(--accent-strong);
-  border-bottom-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-ink);
   font-weight: 600;
 }
 

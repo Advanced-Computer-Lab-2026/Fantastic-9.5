@@ -74,12 +74,10 @@
 .mandatory-attempt {
   display: inline-flex;
   gap: var(--space-1);
-  padding: 3px 8px;
-  border-radius: var(--radius-badge);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: var(--j-radius-pill);
+  font-size: 12.5px;
+  font-weight: 600;
   background: var(--cream-deep);
   color: var(--ink);
 }
