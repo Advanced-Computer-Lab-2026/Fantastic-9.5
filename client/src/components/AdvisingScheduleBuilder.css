@@ -22,7 +22,7 @@
 
 .advising-draft-slots { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .advising-draft-slots li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.advising-slot-type { min-width: 72px; color: var(--faint); font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; }
+.advising-slot-type { min-width: 72px; color: var(--faint); font-size: 13px; text-transform: capitalize; }
 
 .advising-slot-picker {
   margin-top: 12px;

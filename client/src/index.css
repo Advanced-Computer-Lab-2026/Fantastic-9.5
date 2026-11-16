@@ -1,44 +1,74 @@
 /*
- * Design tokens — "Meridian" system.
- * One source colour (indigo) expanded into a tonal scale, on a cool off-white canvas with a
- * deep navy ink. Green, amber, red and rose are state colours only. Soft medium radii, cool
- * low shadows, mono micro-labels for badges and table headers.
+ * Design tokens — "Journey" system (first built for Pending work, #122, now the whole app).
+ * A cool grey canvas that deepens towards the bottom of the viewport, rounded gradient panels,
+ * near-black ink for text, a deep blue for every selected or primary fill, pill controls, and
+ * Urbanist throughout. Blue and a muted red are the only chromatic accents; green is kept for success.
  * Every colour, font, radius, shadow and spacing value lives here — components use the
  * variables and never hardcode values (AGENTS.md rule 8).
  */
 :root {
-  /* Primary (the one brand colour and its tones) */
-  --accent: #4f46e5;        /* primary buttons, links, current item, focus */
-  --accent-strong: #4038c7; /* hover / pressed on accent fills, accent text on tints */
-  --accent-soft: #eef0fe;   /* hover tint, selected rows, focus ring */
-  --accent-line: #c9cdfb;   /* border of selected / accent-tinted surfaces */
+  /* Journey palette — the source values. */
+  --j-canvas-top: #cfcfd1;
+  --j-canvas-bottom: #b3bfd6;
+  --j-panel-top: #d8d9dc;
+  --j-panel-bottom: #b1c2e0;
+  --j-surface: #e6e8ec;        /* tiles, inputs, nested cards */
+  --j-button: #dddddf;         /* round buttons, hover */
+  --j-ink: #0a0a0b;            /* text, selected and primary fills */
+  --j-ink-hover: #2b2b2e;      /* raised surface on ink */
+  --j-accent: #2b4fa3;         /* deep blue: primary buttons, selected fills, links, focus */
+  --j-accent-hover: #213f86;
+  --j-on-ink: #ffffff;
+  --j-muted: #575e6e;
+  --j-line: #b0bace;           /* table rule, dividers */
+  --j-ring: #9aa4ba;           /* outlined controls */
+  --j-frame: rgb(255 255 255 / 0.45);
+  --j-blue: #7493cf;
+  --j-red: #c25d5d;
+  --j-font: 'Urbanist', ui-sans-serif, system-ui, sans-serif;
+  --j-radius-panel: 40px;
+  --j-radius-card: 34px;
+  --j-radius-tile: 26px;
+  --j-radius-pill: 999px;
+  --j-control: 54px;           /* nav brand row, round back button, toolbar pills */
+  --j-control-sm: 46px;        /* buttons, inputs, nav links */
+  --j-gap: 8px;                /* between the sidebar and the page, and between Journey panels */
+  --j-panel-pad: 40px;
+  /* The panel fill is fixed to the viewport, so panels lower on the screen pick up the cooler tone like the canvas. */
+  --j-panel-fill: linear-gradient(180deg, var(--j-panel-top) 20%, var(--j-panel-bottom) 80%) fixed;
+
+  /* Primary: ink is the one emphasis colour. */
+  --accent: var(--j-accent);       /* primary buttons, links, current item, focus */
+  --accent-strong: var(--j-accent-hover); /* hover / pressed on accent fills, accent text on tints */
+  --accent-soft: #c6d2ea;          /* hover tint, focus ring */
+  --accent-line: var(--j-ring);    /* border of selected / tinted surfaces */
 
   /* Neutrals */
-  --ink: #15182d;          /* text, dark surfaces (navigation) */
-  --plum: #252a4a;         /* raised surface on ink (hover, active nav item) */
-  --on-ink: #ffffff;       /* text on ink and accent fills */
-  --on-ink-muted: #b3b8d6; /* secondary text on ink */
-  --cream: #f5f6fa;        /* page canvas */
-  --paper: #ffffff;        /* card surfaces */
-  --cream-deep: #eceef5;   /* neutral badges, table headers, segmented controls */
-  --line: #e2e5ee;         /* 1px borders, dividers */
-  --line-strong: #cbd0de;  /* input borders, stronger dividers */
-  --muted: #5a6079;        /* secondary text */
-  --faint: #666c86;        /* labels (>= 4.5:1 on the canvas) */
-  --scrim: rgba(21, 24, 45, .45); /* backdrop behind dialogs */
+  --ink: var(--j-ink);
+  --plum: var(--j-ink-hover);  /* raised surface on ink */
+  --on-ink: var(--j-on-ink);
+  --on-ink-muted: #c6cad6;     /* secondary text on ink */
+  --cream: var(--j-canvas-top); /* flat stand-in for the canvas */
+  --paper: var(--j-surface);   /* tiles, inputs, nested cards */
+  --cream-deep: var(--j-button); /* neutral fills, hover */
+  --line: var(--j-line);
+  --line-strong: var(--j-ring);
+  --muted: var(--j-muted);
+  --faint: var(--j-muted);
+  --scrim: rgb(10 10 11 / 0.45); /* backdrop behind dialogs */
 
-  /* State colours (names kept from the previous theme so existing pages keep working) */
-  --sage: #c8ecd8;         /* success / active tint */
-  --sage-strong: #2c9a68;  /* success marker */
-  --butter: #fbe7a1;       /* highlight / count tint */
-  --butter-strong: #c98a06; /* highlight marker */
-  --coral: #e5484d;        /* danger, destructive */
-  --blush: #fbe2e6;        /* soft notice tint */
-  --blush-strong: #d6607a; /* notice marker */
-  --success-ink: #17663f;  /* text on success alerts */
-  --danger-ink: #b3242a;   /* text on error alerts */
-  --danger-bg: #fdeced;
-  --success-bg: #e9f7ef;
+  /* State colours (names kept from the earlier themes so existing pages keep working) */
+  --sage: #c2d8cc;         /* success / active tint */
+  --sage-strong: #4f8a6b;  /* success marker */
+  --butter: #c0cde6;       /* highlight / count tint (the blue accent, softened) */
+  --butter-strong: #5f82c4; /* highlight marker */
+  --coral: var(--j-red);   /* danger, destructive */
+  --blush: #e0cbcc;        /* soft notice tint */
+  --blush-strong: var(--j-red); /* notice marker */
+  --success-ink: #23533b;  /* text on success alerts */
+  --danger-ink: #8f2f2f;   /* text on error alerts */
+  --danger-bg: rgb(194 93 93 / 0.18);
+  --success-bg: rgb(79 138 107 / 0.18);
 
   /* Legacy token names — kept as aliases so existing pages pick up the theme untouched.
      Prefer the names above in new code. */
@@ -51,28 +81,28 @@
   --cloud: var(--line);
   --stone: var(--line-strong);
 
-  /* Type */
-  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; /* headlines only, >= 24px */
-  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;         /* body, forms, tables */
-  --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace; /* eyebrows, badges, hints */
+  /* Type: one family. The three names are kept so existing rules keep working. */
+  --font-display: var(--j-font);
+  --font-ui: var(--j-font);
+  --font-mono: var(--j-font);
 
-  --fs-h1: clamp(28px, 4vw, 36px);  /* page title */
-  --fs-h2: 24px;                    /* section title, never below 24px for the display font */
+  --fs-h1: clamp(28px, 3.2vw, 33px); /* page title */
+  --fs-h2: 20px;                     /* panel title */
 
   /* Radius */
-  --radius-badge: 6px;
-  --radius-btn: 10px;
-  --radius-input: 10px;
-  --radius-card: 16px;
-  --radius-feature: 20px;
-  --radius-mockup: 24px;
-  --radius-pill: var(--radius-btn); /* legacy name */
+  --radius-badge: 10px;                  /* small boxes; chips and badges are pills */
+  --radius-btn: var(--j-radius-pill);
+  --radius-input: var(--j-radius-tile);  /* tiles, notices, list rows */
+  --radius-card: var(--j-radius-card);   /* dialogs, nested cards */
+  --radius-feature: var(--j-radius-panel);
+  --radius-mockup: var(--j-radius-panel);
+  --radius-pill: var(--j-radius-pill);
 
-  /* Shadow */
-  --shadow-warm: 0 1px 2px rgba(21, 24, 45, .05), 0 10px 28px -18px rgba(21, 24, 45, .25); /* cards */
-  --shadow-deep: 0 32px 64px -24px rgba(21, 24, 45, .4); /* dialogs, drawers */
-  --shadow-nav: 0 1px 0 var(--line);
-  --shadow-btn: 0 1px 2px rgba(21, 24, 45, .16);
+  /* Shadow: surfaces are flat; only overlays lift. */
+  --shadow-warm: none;
+  --shadow-deep: 0 32px 64px -24px rgb(10 10 11 / 0.4); /* dialogs, drawers */
+  --shadow-nav: none;
+  --shadow-btn: none;
 
   /* Spacing rhythm (8px grid) and layout */
   --space-1: 4px;
@@ -83,10 +113,14 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
-  --content-max: 1200px;
+  --content-max: 1360px;
   --nav-height: 60px;     /* height of the top bar; 0 where the nav is a sidebar */
-  --sidebar-width: 240px; /* width of the desktop sidebar */
+  --sidebar-width: 232px; /* width of the desktop sidebar */
   --z-nav: 1000;
+}
+
+@media (max-width: 720px) {
+  :root { --j-radius-panel: 28px; --j-radius-card: 26px; --j-panel-pad: 20px; }
 }
 
 /* From 1200px the navigation is a sidebar, so nothing is reserved at the top. */
@@ -102,11 +136,11 @@
 
 body {
   font-family: var(--font-ui);
-  background-color: var(--cream);
+  background: linear-gradient(180deg, var(--j-canvas-top) 0%, var(--j-canvas-bottom) 100%) fixed;
   color: var(--ink);
-  line-height: 1.55;
+  line-height: 1.5;
   font-size: 16px;
-  letter-spacing: -0.01em;
+  font-weight: 500;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -140,16 +174,13 @@ body:has(.site-nav) {
 /* Headings */
 h1, h2 {
   font-family: var(--font-display);
-  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
-h1 { font-size: var(--fs-h1); }
-h2 { font-size: var(--fs-h2); }
+h1 { font-size: var(--fs-h1); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -0.01em; }
 
-/* Sub-section titles are below the 24px display minimum, so they use the UI font. */
 h3, h4 {
   font-family: var(--font-ui);
   font-size: 18px;
@@ -162,7 +193,7 @@ h3, h4 {
 /* Page shell: every routed page uses .page > .page-main, then a PageHeader. */
 .page {
   min-height: 100vh;
-  padding: var(--space-6) var(--space-5) var(--space-8);
+  padding: 20px 20px var(--space-7);
 }
 
 .page-main {
@@ -170,168 +201,115 @@ h3, h4 {
   margin: 0 auto;
 }
 
+/* The heading row: the round back button (BackLink) sits to the left of the title. */
 .page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin: var(--space-5) 0;
+  min-height: var(--j-control);
+  margin: 0 0 20px;
 }
 
 .page-header-text { min-width: 0; }
 .page-header .badge { margin-bottom: var(--space-3); }
 .page-header h1 { overflow-wrap: anywhere; }
-.page-header p { color: var(--muted); font-size: 15px; margin-top: var(--space-2); max-width: 65ch; }
+.page-header p { color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 2px; max-width: 65ch; }
 .page-header-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex-shrink: 0; }
 
-/* Beside the sidebar the page gets wider gutters once there is room for them. */
-@media (min-width: 1440px) {
-  .page { padding: var(--space-6) 40px var(--space-8); }
+/* Beside the sidebar the page starts one panel gap from it and is not centred. */
+@media (min-width: 1200px) {
+  .page { padding: 28px var(--space-6) var(--space-7) var(--j-gap); }
+  .page-main { margin: 0; }
 }
 
 /* Narrow desktops: tighter cells so wide tables still fit beside the sidebar. */
 @media (min-width: 1200px) and (max-width: 1439.98px) {
+  :root { --j-panel-pad: 28px; }
   .data-table th, .data-table td { padding-left: 10px; padding-right: 10px; }
   .data-table { font-size: 13px; }
 }
 
 /* Vertical rhythm, defined once for every page. :where() keeps these at zero specificity, so
-   a page stylesheet can still override them. Stacked surfaces sit 24px apart; a title sits
+   a page stylesheet can still override them. Stacked panels sit one panel gap apart; a title sits
    4px above its own description and 16px above the content it introduces. */
-:where(.card, section, .data-table-wrap, .student-detail-grid, form) + :where(.card) { margin-top: var(--space-5); }
-:where(.card) + :where(section, .data-table-wrap, .student-detail-grid) { margin-top: var(--space-5); }
+:where(.card, section, .data-table-wrap, .student-detail-grid, form) + :where(.card) { margin-top: var(--j-gap); }
+:where(.card) + :where(section, .data-table-wrap, .student-detail-grid) { margin-top: var(--j-gap); }
+:where(.card .card) { margin-top: var(--space-4); }
 :where(h2, h3) + :where(p) { margin-top: var(--space-1); }
 :where(h2, h3) + :where(.data-table-wrap, table, ul, ol, dl, form) { margin-top: var(--space-4); }
 :where(h2, h3) + :where(p) + :where(.data-table-wrap, table, ul, ol, dl, form, .card, div) { margin-top: var(--space-4); }
 :where(.card) > :where(h2, h3):first-child + :where(div) { margin-top: var(--space-4); }
 /* Grids space their own children with gap, so the stacking margin is dropped inside them. */
 :where(.student-detail-grid) > :where(.card) { margin-top: 0; }
-:where(.data-table-wrap) + :where(.pagination) { border-top: 1px solid var(--line); }
+:where(.data-table-wrap) + :where(.pagination) { margin-top: var(--space-3); }
+
+@media (max-width: 720px) {
+  .page { padding: var(--space-4) var(--space-3) 40px; }
+  .page-header h1 { font-size: 28px; }
+}
 
 @media (max-width: 640px) {
-  .page { padding: var(--space-4) var(--space-4) var(--space-7); }
-  .page-header { flex-direction: column; align-items: stretch; }
+  .page-header { flex-direction: column; align-items: stretch; justify-content: center; }
   .page-header-actions > .btn-primary { flex: 1 1 100%; }
 }
 
 /* Secondary text and button rows shared by every page. */
 .text-muted { color: var(--muted); font-size: 14px; }
-.btn-danger {
-  background-color: transparent;
-  color: var(--danger-ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  padding: 10px 18px;
-  border-radius: var(--radius-btn);
-  border: 1px solid var(--coral);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.btn-danger:hover:not(:disabled) { background-color: var(--coral); color: var(--paper); }
-.btn-danger:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-danger-solid {
-  background-color: var(--coral);
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 500;
-  padding: 12px 22px;
-  border-radius: var(--radius-btn);
-  border: none;
-  cursor: pointer;
-}
-.btn-danger-solid:hover:not(:disabled) { background-color: var(--danger-ink); }
-.btn-danger-solid:disabled { opacity: 0.55; cursor: not-allowed; }
-
 /* The one emphasis phrase of a headline (class name kept from the previous theme). */
 .coral-text {
-  color: var(--accent);
+  color: inherit;
 }
 
 /* Mono hint line (was the handwritten note) */
 .handwritten {
-  font-family: var(--font-mono);
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-weight: 500;
   font-size: 13px;
-  letter-spacing: 0.02em;
   color: var(--muted);
   display: inline-block;
 }
 
-/* Buttons */
-.btn-primary {
-  background-color: var(--accent);
-  color: var(--on-ink);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 600;
-  padding: 11px 20px;
-  border-radius: var(--radius-btn);
-  border: none;
-  box-shadow: var(--shadow-btn);
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
+/* Buttons: pills. Primary is an ink fill, ghost and danger are outlined, quick is a small tile. */
+.btn-primary, .btn-ghost, .btn-danger, .btn-danger-solid, .btn-quick {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-strong);
-}
-
-.btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn-ghost {
-  background-color: var(--paper);
+  gap: var(--space-2);
+  min-height: var(--j-control-sm);
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  background-color: transparent;
+  box-shadow: none;
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
-  padding: 10px 18px;
-  border-radius: var(--radius-btn);
-  border: 1px solid var(--line-strong);
-  cursor: pointer;
+  line-height: 1.2;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--accent-strong);
-}
-
-.btn-ghost:disabled {
+.btn-primary:disabled, .btn-ghost:disabled, .btn-danger:disabled, .btn-danger-solid:disabled, .btn-quick:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.btn-quick {
-  background-color: var(--accent-soft);
-  color: var(--accent-strong);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: var(--radius-btn);
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
+.btn-primary { background-color: var(--accent); color: var(--on-ink); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background-color: var(--accent-strong); }
 
-.btn-quick:hover {
-  border-color: var(--accent);
-}
+.btn-ghost { border-color: var(--line-strong); }
+.btn-ghost:hover:not(:disabled) { background-color: var(--cream-deep); }
+
+.btn-quick { min-height: 32px; padding: 0 14px; background-color: var(--paper); font-size: 13px; }
+.btn-quick:hover:not(:disabled) { border-color: var(--line-strong); }
+
+.btn-danger { border-color: var(--coral); color: var(--danger-ink); }
+.btn-danger:hover:not(:disabled) { background-color: var(--coral); color: var(--on-ink); }
+.btn-danger-solid { background-color: var(--coral); color: var(--on-ink); font-weight: 600; }
+.btn-danger-solid:hover:not(:disabled) { background-color: var(--danger-ink); }
 
 /* Inputs */
 .form-group {
@@ -343,25 +321,32 @@ h3, h4 {
 
 .form-label {
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
 }
 
+/* Borderless pill on a panel; the ink border appears on focus. */
 .form-input {
-  font-family: var(--font-ui);
-  font-size: 15px;
-  padding: 11px 14px;
-  border-radius: var(--radius-input);
-  border: 1px solid var(--line-strong);
+  min-height: var(--j-control-sm);
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--j-radius-pill);
   background-color: var(--paper);
   color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.form-input::placeholder { color: var(--faint); opacity: 0.75; }
-.form-input:hover:not(:focus):not(:disabled) { border-color: var(--faint); }
+textarea.form-input { min-height: 112px; padding: 14px 22px; border-radius: var(--j-radius-tile); line-height: 1.5; }
+select[multiple].form-input { padding: 12px; border-radius: var(--j-radius-tile); }
+input[type='file'].form-input { padding: 10px 22px; }
+
+.form-input::placeholder { color: var(--faint); opacity: 0.8; }
+.form-input:hover:not(:focus):not(:disabled) { border-color: var(--line-strong); }
 
 .form-input:focus {
   border-color: var(--accent);
@@ -370,111 +355,108 @@ h3, h4 {
 
 .form-input:disabled { background-color: var(--cream-deep); color: var(--muted); cursor: not-allowed; }
 
-/* Card */
+/* Card: the rounded gradient panel that holds a section. A card inside a card is a flat tile,
+   and inputs on a tile take an outline because they share its fill. */
 .card {
-  background-color: var(--paper);
-  border-radius: var(--radius-card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-warm);
-  padding: 24px;
+  background: var(--j-panel-fill);
+  border-radius: var(--j-radius-panel);
+  border: 0;
+  box-shadow: none;
+  padding: 28px var(--j-panel-pad) 32px;
 }
 
-/* Tinted tiles (opt-in variants of .card) for highlighted summaries */
-.card-sage { background-color: var(--sage); border-color: transparent; }
-.card-blush { background-color: var(--blush); border-color: transparent; }
-.card-butter { background-color: var(--butter); border-color: transparent; }
+.card .card { padding: var(--space-5); border-radius: var(--j-radius-tile); background: var(--paper); }
+.card .card .form-input { border-color: var(--line-strong); }
 
-/* Badges */
+/* Tinted tiles (opt-in variants of .card) for highlighted summaries */
+.card-sage { background: var(--sage); }
+.card-blush { background: var(--blush); }
+.card-butter { background: var(--butter); }
+
+/* Badges: filled pills; the label always carries the meaning. */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
-  border-radius: var(--radius-badge);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--j-radius-pill);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--ink);
 }
 
-.badge-mint { background-color: var(--sage); }
-.badge-butter { background-color: var(--butter); }
-.badge-cloud { background-color: var(--cream-deep); }
-/* Danger badge: the danger tint pair, so a failed or cancelled record reads as danger. */
-.badge-coral { background-color: var(--danger-bg); color: var(--danger-ink); }
+.badge-mint { background-color: var(--paper); }                      /* done, active, role */
+.badge-butter { background-color: var(--j-blue); color: var(--on-ink); } /* in progress, highlighted */
+.badge-cloud { border-color: var(--line-strong); }
+/* On a tile the "done" pill shares the tile's fill, so it takes an outline there. */
+.pick-row .badge-mint, .card .card .badge-mint { border-color: var(--line-strong); }                   /* neutral */
+.badge-coral { background-color: var(--j-red); color: var(--on-ink); }   /* failed, cancelled, pending decision */
 /* Typography utility: a stored lowercase status shown as a word. */
 .text-capitalize { text-transform: capitalize; }
 
-/* Alerts */
-.alert-error {
-  background-color: var(--danger-bg);
-  border: 1px solid var(--coral);
-  color: var(--danger-ink);
-  border-radius: var(--radius-input);
-  padding: 12px 16px;
+/* Alerts: borderless tinted tiles. */
+.alert-error, .alert-success {
+  border: 0;
+  border-radius: var(--j-radius-tile);
+  padding: 14px 20px;
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 500;
   margin-bottom: 16px;
 }
 
-.alert-success {
-  background-color: var(--success-bg);
-  border: 1px solid var(--sage);
-  color: var(--success-ink);
-  border-radius: var(--radius-input);
-  padding: 12px 16px;
-  font-size: 14px;
-  margin-bottom: 16px;
-}
+.alert-error { background-color: var(--danger-bg); }
+.alert-success { background-color: var(--success-bg); }
 
 /* Data tables: one pattern for every list with row actions. Row actions are always visible
    (a .row-actions cell) and below 960px each row becomes a labelled stack, so nothing scrolls
    sideways. Give each <td> a data-label; the first cell may omit it (it is the row's title). */
 .data-table-wrap {
   overflow-x: auto;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  padding: var(--space-4) calc(var(--j-panel-pad) - var(--space-4)) var(--space-5);
+  background: var(--j-panel-fill);
+  border: 0;
+  border-radius: var(--j-radius-panel);
 }
 
 /* Inside a card the card is already the surface. */
-.card .data-table-wrap { background: transparent; border: 0; border-radius: 0; }
+.card .data-table-wrap { padding: 0; background: transparent; border-radius: 0; }
+/* Line the first and last columns up with the panel's own padding. */
+.card .data-table th:first-child, .card .data-table td:first-child { padding-left: 0; }
+.card .data-table th:last-child, .card .data-table td:last-child { padding-right: 0; }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
   font-size: 14px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
+/* No header band: quiet headings over a single rule, then open rows. */
 .data-table th {
-  padding: 10px var(--space-4);
-  background: var(--cream-deep);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--faint);
+  padding: 8px var(--space-4) 14px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
   vertical-align: bottom;
 }
 
 .data-table td {
-  padding: 14px var(--space-4);
-  border-top: 1px solid var(--line);
+  padding: 11px var(--space-4);
   vertical-align: middle;
+  overflow-wrap: break-word;
 }
 
-/* In a padded card the header is a rounded band; on a full-bleed surface it spans the width. */
-.card .data-table th:first-child { border-radius: var(--radius-badge) 0 0 var(--radius-badge); }
-.card .data-table th:last-child { border-radius: 0 var(--radius-badge) var(--radius-badge) 0; }
-.data-table tbody tr:first-child td { border-top: 0; }
-.data-table tbody tr { transition: background-color 0.15s ease; }
-.data-table tbody tr:hover { background: var(--accent-soft); }
-.data-table small { color: var(--muted); }
+.data-table tbody tr:first-child td { padding-top: 18px; }
+.data-table small, .data-table td .text-muted { color: var(--muted); font-size: 13px; font-weight: 400; }
 /* Long machine references wrap inside their cell; names and amounts stay on one line. */
-.data-table .cell-ref { max-width: 26ch; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.data-table .cell-ref { max-width: 26ch; font-size: 13px; overflow-wrap: anywhere; }
 .data-table .cell-nowrap { white-space: nowrap; }
 .data-table small.cell-nowrap { display: block; }
 /* The actions cell stays a table cell so its row line and height match the rest of the row. */
@@ -493,23 +475,21 @@ h3, h4 {
   }
 
   .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
-  .data-table tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+  .data-table tr { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
   .data-table tbody tr:first-child { border-top: 0; }
-  .data-table td { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
+  .data-table td, .data-table tbody tr:first-child td, .card .data-table td:first-child, .card .data-table td:last-child { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
   .data-table td[data-label]::before {
     content: attr(data-label);
     flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--faint);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
     text-align: left;
   }
   .data-table td:not([data-label]):not(.row-actions) { display: block; text-align: left; font-size: 16px; }
   .data-table td.row-actions { justify-content: flex-start; padding-top: var(--space-3); }
   .data-table .row-actions > * + * { margin-left: 0; }
-  .data-table-wrap { border-radius: var(--radius-input); }
+  .data-table-wrap { padding: var(--space-3) var(--j-panel-pad); }
 }
 
 /* Selectable rows (master lists): flat rows, accent tint on hover, accent bar when selected. */
@@ -519,8 +499,8 @@ h3, h4 {
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
+  padding: var(--space-3) 20px;
+  border: 1px solid transparent;
   border-radius: var(--radius-input);
   background: var(--paper);
   color: var(--ink);
@@ -529,14 +509,15 @@ h3, h4 {
   text-align: left;
   cursor: pointer;
 }
-.pick-row:hover { background: var(--accent-soft); border-color: var(--accent-line); }
-.pick-row[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.pick-row:hover { border-color: var(--line-strong); }
+.pick-row[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-ink); }
 .pick-row small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: 13px; }
+.pick-row[aria-pressed="true"] small { color: var(--on-ink-muted); }
 .pick-row:disabled { cursor: not-allowed; opacity: 0.55; }
-.pick-row:disabled:hover { background: var(--paper); }
+.pick-row:disabled:hover { border-color: transparent; }
 
 /* Compact buttons for row actions; declared last so they win over the base button padding. */
-.btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { min-height: 36px; padding: 0 16px; font-size: 13px; }
 
 /* Forms: group fields into labelled sections; the primary action closes the form. */
 .form-section { border: 0; min-width: 0; padding: 0 0 var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--line); }

@@ -124,13 +124,13 @@ export function ExtraHoursDecisionModal({
           padding: 16px;
         }
         .modal-card {
-          background: var(--paper);
+          background: var(--j-panel-top);
           border-radius: var(--radius-card);
           box-shadow: var(--shadow-deep);
-          border: 1px solid var(--line);
+          border: 0;
           width: 100%;
           max-width: 520px;
-          padding: 24px;
+          padding: 28px 32px;
         }
         .modal-header {
           display: flex;

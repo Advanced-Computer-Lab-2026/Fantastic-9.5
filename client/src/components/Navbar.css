@@ -1,4 +1,4 @@
-/* Site navigation (Meridian). A dark sidebar from 1200px; a top bar with a menu below that.
+/* Site navigation (Journey). A light sidebar of pill links on the canvas from 1200px; a top bar with a menu below that.
    Colours, fonts, radii and spacing come from tokens in index.css. */
 .site-nav {
   position: fixed;
@@ -7,16 +7,16 @@
   bottom: 0;
   width: var(--sidebar-width);
   z-index: var(--z-nav);
-  background-color: var(--ink);
-  color: var(--on-ink);
+  background-color: transparent;
+  color: var(--ink);
 }
 
 .site-nav-inner {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--space-3) var(--space-4);
+  gap: 20px;
+  padding: 28px var(--space-4) var(--space-5) var(--space-5);
 }
 
 .site-nav-brand {
@@ -25,22 +25,23 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  min-height: var(--j-control);
   padding: 0 var(--space-2);
-  color: var(--on-ink);
+  color: var(--ink);
 }
 
 .site-nav-mark {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  fill: var(--accent-line);
+  fill: var(--accent);
 }
 
 .site-nav-name {
   font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -70,19 +71,18 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: var(--radius-btn);
+  min-height: var(--j-control-sm);
+  padding: 0 20px;
+  border-radius: var(--j-radius-pill);
   font-size: 14px;
   font-weight: 500;
-  color: var(--on-ink-muted);
+  color: var(--ink);
   text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .site-nav-link:hover {
-  background-color: var(--plum);
-  color: var(--on-ink);
+  background-color: var(--cream-deep);
 }
 
 .site-nav-link[aria-current="page"] {
@@ -91,12 +91,15 @@
   font-weight: 600;
 }
 
-.site-nav :focus-visible {
-  outline-color: var(--on-ink);
-}
-
 .nav-notification-count {
-  padding: 1px 7px;
+  min-width: 20px;
+  height: 20px;
+  justify-content: center;
+  padding: 0 6px;
+  background-color: var(--j-red);
+  color: var(--on-ink);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 /* Account block: who is signed in, then the way out. */
@@ -104,8 +107,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-2) 0;
-  border-top: 1px solid var(--plum);
+  padding: 20px var(--space-2) 0;
+  border-top: 1px solid var(--line);
 }
 
 .site-nav-user {
@@ -120,12 +123,12 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--j-control);
+  height: var(--j-control);
   border-radius: 50%;
-  background-color: var(--plum);
-  color: var(--on-ink);
-  font-size: 13px;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -149,25 +152,22 @@
 }
 
 .site-nav-role {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent-line);
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .site-nav-email {
   font-size: 12px;
-  color: var(--on-ink-muted);
+  color: var(--muted);
 }
 
 .site-nav-logout {
-  min-height: 40px;
-  padding: 8px 16px;
-  border: 1px solid var(--plum);
-  border-radius: var(--radius-btn);
+  min-height: var(--j-control-sm);
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--j-radius-pill);
   background: transparent;
-  color: var(--on-ink);
+  color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
@@ -176,7 +176,7 @@
 }
 
 .site-nav-logout:hover {
-  background-color: var(--plum);
+  background-color: var(--paper);
 }
 
 /* The menu button only exists on small screens. */
@@ -186,15 +186,15 @@
   height: 44px;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 1px solid var(--plum);
-  border-radius: var(--radius-btn);
-  color: var(--on-ink);
+  background: var(--cream-deep);
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
   cursor: pointer;
 }
 
 .site-nav-toggle:hover {
-  background-color: var(--plum);
+  background-color: var(--paper);
 }
 
 .site-nav-toggle-bars,
@@ -233,6 +233,7 @@
     right: 0;
     width: auto;
     height: var(--nav-height);
+    background-color: var(--j-canvas-top);
   }
 
   .site-nav-inner {
@@ -243,7 +244,8 @@
     padding: 0 var(--space-4);
   }
 
-  .site-nav-brand { padding: 0; }
+  .site-nav-brand { min-height: 0; padding: 0; }
+  .site-nav-name { font-size: 21px; }
   .site-nav-toggle { display: inline-flex; }
 
   .site-nav-menu {
@@ -255,21 +257,17 @@
     max-height: calc(100vh - var(--nav-height));
     overflow-y: auto;
     padding: var(--space-3) var(--space-3) var(--space-5);
-    background-color: var(--ink);
-    border-top: 1px solid var(--plum);
+    background-color: var(--j-panel-top);
+    border-top: 1px solid var(--line);
     box-shadow: var(--shadow-deep);
   }
 
   .site-nav-menu.is-open { display: flex; }
   .site-nav-menu > nav { flex: none; overflow: visible; }
 
-  .site-nav-link {
-    min-height: 44px;
-    font-size: 15px;
-  }
+  .site-nav-link { font-size: 15px; }
 
   .site-nav-email { white-space: normal; overflow-wrap: anywhere; }
-  .site-nav-logout { min-height: 44px; }
 }
 
 @media print {
