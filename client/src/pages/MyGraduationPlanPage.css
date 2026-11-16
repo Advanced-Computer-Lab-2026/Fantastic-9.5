@@ -1,0 +1,13 @@
+.my-plan-summary { margin: var(--space-4) 0; color: var(--muted); }
+.my-plan-exam { margin-bottom: var(--space-4); padding: 12px 16px; border-radius: var(--radius-input); background-color: var(--blush); font-size: 14px; }
+.my-plan-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+.my-plan-term { padding: 20px; min-width: 0; }
+.my-plan-term-heading { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
+.my-plan-term-heading h2 { font-size: 24px; }
+.my-plan-term-heading span { font-size: 14px; color: var(--muted); }
+.my-plan-term ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.my-plan-term li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.my-plan-term li span { display: block; font-size: 13px; color: var(--muted); }
+.my-plan-request { margin-bottom: var(--space-3); padding: 20px; }
+.my-plan-request h2 { font-size: 24px; }
+.my-plan-meta { margin: var(--space-2) 0; font-size: 14px; color: var(--muted); }
