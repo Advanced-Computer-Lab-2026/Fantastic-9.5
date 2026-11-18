@@ -34,6 +34,7 @@ router.post('/:requestId/cancel', requireAuth, requireRole('coordinator', 'admin
 // Student settlement and payment routes
 router.use(requireAuth, requireRole('student'));
 router.get('/me', validateSettlementQuery, getMyRequests);
+router.get('/me/history', validateSettlementQuery, extraHoursController.getMyHistory);
 const validateRequest = [validateSettlementQuery, validateExtraHoursRequestId];
 router.put('/:requestId/settlement-choice', ...validateRequest, validateSettlementChoice, chooseSettlement);
 router.get('/:requestId/payment', ...validateRequest, paymentOptions);

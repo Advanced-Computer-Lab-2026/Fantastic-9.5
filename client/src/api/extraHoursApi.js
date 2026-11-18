@@ -141,6 +141,7 @@ async function settlementRequest(path, options = {}) {
 }
 
 export const getMyExtraHoursApi = (signal) => settlementRequest('/me', { signal });
+export const getMyExtraHoursHistoryApi = (signal) => settlementRequest('/me/history', { signal });
 export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion, signal) => settlementRequest(`/${id}/settlement-choice`, {
   method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
 });

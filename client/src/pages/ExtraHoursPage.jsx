@@ -4,16 +4,21 @@ import { BackLink } from '../components/BackLink.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
 import { ExtraHoursSettlementForm } from '../components/ExtraHoursSettlementForm.jsx';
 import { ExtraHoursPaymentForm } from '../components/ExtraHoursPaymentForm.jsx';
 import { ExtraHoursInstallmentForm } from '../components/ExtraHoursInstallmentForm.jsx';
+import { ExtraHoursPaymentHistory } from '../components/ExtraHoursPaymentHistory.jsx';
 import { useExtraHoursSettlement } from '../hooks/useExtraHoursSettlement.js';
 import './ExtraHoursPage.css';
+
+const sections = [{ id: 'requests', label: 'Approved requests' }, { id: 'history', label: 'Payment history' }];
 
 export function ExtraHoursPage({ initialRequestId = '' }) {
   const settlement = useExtraHoursSettlement();
   const { data, loading, error, saving, saveError, reload } = settlement;
   const [selectedId, setSelectedId] = useState(initialRequestId);
+  const [section, setSection] = useState('requests');
   const requests = data?.requests ?? [];
   const selected = requests.find((item) => item._id === selectedId) ?? requests[0];
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
@@ -22,9 +27,11 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
     <BackLink href="#home" />
     <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
       title={<>Extra-hours <span className="coral-text">settlement</span></>}
-      subtitle="Review approved requests, choose when to pay, and download settlement documents."
-      actions={<button type="button" className="btn-ghost" disabled={loading || saving} onClick={reload}>Reload requests</button>} />
-    {loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">
+      subtitle="Review approved requests and see your settlement history."
+      actions={section === 'requests' && <button type="button" className="btn-ghost" disabled={loading || saving} onClick={reload}>Reload requests</button>} />
+    <SectionTabs tabs={sections} active={section} onChange={setSection} label="Extra-hours sections" />
+    {section === 'history' ? <ExtraHoursPaymentHistory />
+      : loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">
       <p className="alert-error" role="alert">{error}</p><button type="button" className="btn-primary" onClick={reload}>Try again</button>
     </section> : data && !requests.length ? <section className="card"><EmptyState title="No approved extra-hours requests"
       action={<button type="button" className="btn-ghost" onClick={reload}>Check again</button>}>

@@ -3,6 +3,7 @@ import { cancelGatewayPayment, checkPayment, getPaymentOptions, handleSandboxPay
   retryGatewayPayment, startPayment } from '../services/extraHoursPayment.service.js';
 import { confirmInstallment, getInstallmentOptions } from '../services/extraHoursInstallment.service.js';
 import { getExtraHoursDocument } from '../services/extraHoursDocument.service.js';
+import { getMyExtraHoursHistory } from '../services/extraHoursStudentHistory.service.js';
 import * as extraHoursService from '../services/extraHours.service.js';
 import { listExtraHoursRequests } from '../services/extraHoursRequestList.service.js';
 import { BadRequestError } from '../utils/errors.js';
@@ -12,6 +13,11 @@ import { SEARCH_MAX_LENGTH } from '../utils/search.js';
 export async function getMyRequests(req, res) {
   res.set('Cache-Control', 'no-store');
   sendSuccess(res, await getMySettlementRequests(req.user));
+}
+
+export async function getMyHistory(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getMyExtraHoursHistory(req.user));
 }
 
 export async function chooseSettlement(req, res) {
