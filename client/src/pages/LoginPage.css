@@ -1,80 +1,88 @@
-/* Sign-in screen: the brand panel beside the form on desktop, stacked above it on phones. Both sit on the canvas. */
 .login-page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: var(--j-gap);
-  padding: var(--space-5);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 }
 
 .login-aside {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: grid;
+  grid-template-rows: auto 1fr;
   gap: var(--space-6);
-  padding: var(--space-7);
-  border-radius: var(--j-radius-panel);
-  background: var(--j-panel-fill);
-  color: var(--ink);
+  padding: clamp(var(--space-5), 3.3vw, var(--space-7));
+  background: var(--nav-bg);
+  color: var(--nav-ink);
 }
 
 .login-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  gap: var(--space-3);
+  font-size: 22px;
+  font-weight: 700;
 }
 
-.login-mark { width: 28px; height: 28px; fill: var(--accent); }
+.login-mark { width: 28px; height: 28px; flex: none; fill: var(--nav-mark); }
 
-.login-pitch { max-width: 30ch; }
-.login-pitch h1 { font-size: clamp(32px, 4vw, 46px); }
-.login-emphasis { color: var(--accent); }
-.login-pitch p { margin-top: var(--space-4); color: var(--muted); font-size: 17px; }
-.login-note { color: var(--muted); font-size: 13px; max-width: 40ch; }
+.login-campus { align-self: center; }
+.login-university {
+  max-width: 18ch;
+  margin-bottom: var(--space-5);
+  font-size: clamp(26px, 3.4vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.login-campus-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-feature);
+}
+.login-campus-photo figcaption {
+  margin-top: var(--space-2);
+  color: var(--nav-muted);
+  font-size: 12px;
+}
+.login-campus-photo a { color: inherit; }
+.login-aside :focus-visible { outline-color: var(--nav-mark); }
 
 .login-main {
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-6) var(--space-5);
+  justify-items: center;
+  padding: var(--space-7) var(--space-5);
 }
 
-.login-card { width: 100%; max-width: 420px; }
+.login-card { width: 100%; max-width: 400px; }
 .login-header { margin-bottom: var(--space-5); }
-.login-header h2 { font-size: 28px; }
-.login-header p { margin-top: var(--space-2); color: var(--muted); font-size: 15px; }
+.login-header p { margin-top: var(--space-2); color: var(--muted); overflow-wrap: anywhere; }
 
-/* Small text-style action under the main button (Forgot password, Back to sign in). */
 .link-small {
   display: block;
-  margin: var(--space-4) auto 0;
-  padding: var(--space-1) var(--space-2);
+  margin: var(--space-3) auto 0;
+  min-height: var(--j-control-sm);
+  padding: 0 var(--space-2);
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-family: var(--font-ui);
-  font-size: 14px;
+  font: inherit;
   font-weight: 600;
   cursor: pointer;
-  border-radius: var(--j-radius-pill);
+  border-radius: var(--radius-btn);
 }
 .link-small:hover { text-decoration: underline; }
-.link-small-back { margin: 0 0 var(--space-4); padding-left: 0; color: var(--muted); }
+.link-small-back { margin: 0 0 var(--space-3); padding-left: 0; color: var(--muted); }
 
 .login-card .w-full { width: 100%; margin-top: var(--space-2); }
-.login-card .form-input { width: 100%; }
-.reset-instruction { margin-bottom: var(--space-4); color: var(--muted); font-size: 14px; }
-.reset-action-buttons { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); }
+.login-card .form-input { width: 100%; font-size: 16px; }
+.reset-action-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.reset-action-buttons > .btn-primary { flex: 1; }
 
-@media (max-width: 860px) {
-  .login-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; padding: var(--space-3); }
-  .login-aside { gap: var(--space-5); padding: var(--space-5) var(--space-4) var(--space-6); }
-  .login-pitch p { font-size: 15px; }
-  .login-note { display: none; }
-  .login-main { align-items: flex-start; padding: var(--space-6) var(--space-4); }
-  .reset-action-buttons > .btn-primary { flex: 1; }
+@media (max-width: 720px) {
+  .login-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .login-aside { gap: var(--space-2); padding: var(--space-5); }
+  .login-university { max-width: none; margin: 0; font-size: 15px; font-weight: 400; }
+  .login-campus-photo { display: none; }
+  .login-main { align-items: start; padding-top: var(--space-6); }
 }

@@ -19,7 +19,7 @@
 .academic-year { display: flex; flex-direction: column; gap: 6px; max-width: 280px; margin: 20px 0; }
 .transcript-sitting { margin-top: 28px; }
 .transcript-sitting h3 { font-size: 26px; }
-.academic-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.academic-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--brand-500); outline-offset: 4px; }
 @media (max-width: 640px) {
   .academic-page { padding: 24px 24px var(--space-8); }
   .academic-profile { grid-template-columns: minmax(0, 1fr); }

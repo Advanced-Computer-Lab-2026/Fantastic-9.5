@@ -67,7 +67,7 @@
 .plan-status-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .plan-status-actions .btn-primary, .plan-status-actions .btn-ghost { padding: 8px 16px; }
 .plan-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.plan-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.plan-page :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--brand-500); outline-offset: 4px; }
 
 @media (max-width: 640px) {
   .plan-page { padding: 24px 16px var(--space-8); }

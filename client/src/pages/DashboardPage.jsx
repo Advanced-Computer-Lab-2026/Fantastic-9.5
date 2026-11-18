@@ -15,8 +15,7 @@ export function DashboardPage() {
     <div className="page profile-page">
       <Navbar />
       <main className="page-main profile-main">
-        <PageHeader title={<>Welcome back, <span className="coral-text">{user.fullName}</span></>}
-          subtitle="Your personal information and academic overview." />
+        <PageHeader title="Dashboard" />
         <ProfileContent />
       </main>
     </div>

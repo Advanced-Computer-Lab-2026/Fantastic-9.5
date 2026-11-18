@@ -11,11 +11,9 @@ import { CourseDetailsCard } from '../components/CourseDetailsCard.jsx';
 import { ScheduleCourseTable } from '../components/ScheduleCourseTable.jsx';
 import { ScheduleExportActions } from '../components/ScheduleExportActions.jsx';
 import { useStudentSchedule } from '../hooks/useStudentSchedule.js';
-import { capitalize, dayList } from '../utils/scheduleFormat.js';
+import { capitalize, dayList, workflowStatusBadges } from '../utils/scheduleFormat.js';
 import './ScheduleTemplatePage.css';
 import './StudentSchedulePage.css';
-
-const statusBadge = { 'Schedule Assigned': 'badge-mint', Processed: 'badge-mint', 'Ready for Student Review': 'badge-butter' };
 
 const TABS = [{ id: 'week', label: 'Weekly schedule' }, { id: 'courses', label: 'Registered courses' }];
 
@@ -62,7 +60,7 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
             <SummaryItem label="Major and semester">{student.major} · Semester {student.currentSemester}</SummaryItem>
             {student.studentType === 'normal' && <SummaryItem label="Study group">{student.studyGroup ?? 'Not assigned'}</SummaryItem>}
             <SummaryItem label="Term">{data.term ? `${capitalize(data.term.season)} ${data.term.academicYear}` : 'No term configured'}</SummaryItem>
-            <SummaryItem label="Status"><span className={`badge ${statusBadge[data.workflowStatus] ?? 'badge-cloud'}`}>{data.workflowStatus}</span></SummaryItem>
+            <SummaryItem label="Status"><span className={`badge ${workflowStatusBadges[data.workflowStatus] ?? 'badge-cloud'}`}>{data.workflowStatus}</span></SummaryItem>
             {schedule?.bachelorProjectSeason && <SummaryItem label="Bachelor project">{capitalize(schedule.bachelorProjectSeason)}</SummaryItem>}
             {schedule && <SummaryItem label="Days off">{dayList(schedule.daysOff)}</SummaryItem>}
           </div>

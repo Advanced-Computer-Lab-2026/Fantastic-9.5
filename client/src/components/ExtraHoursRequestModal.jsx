@@ -149,7 +149,7 @@ export function ExtraHoursRequestModal({
                   {activePricing.items.map((item) => (
                     <div key={item.course} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--line)', paddingBottom: '4px' }}>
                       <span>
-                        <strong>{item.code}</strong> ({item.hours} hrs · <span style={{ color: item.kind === 'repeated' ? 'var(--coral)' : 'var(--sage)' }}>{item.kind}</span>)
+                        <strong>{item.code}</strong> ({item.hours} hrs · <span style={{ color: item.kind === 'repeated' ? 'var(--danger-ink)' : 'var(--success-ink)' }}>{item.kind}</span>)
                       </span>
                       <span>
                         {item.hours} × {item.unitPrice / 100} EGP = <strong>{item.subtotal / 100} EGP</strong>

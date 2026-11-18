@@ -40,8 +40,8 @@ export function PendingWorkPage({ onBack }) {
       <main className="page-main">
         <div className="journey-head">
           <BackLink variant="icon" label="dashboard" onClick={onBack} />
-          <PageHeader title={<>Pending work</>}
-            subtitle={shown?.term ? termLabel(shown.term) : 'Workflow status, blocking step and requests awaiting action.'} />
+          <PageHeader title="Pending work"
+            subtitle={shown?.term ? termLabel(shown.term) : undefined} />
         </div>
 
         {error && (
@@ -67,32 +67,28 @@ export function PendingWorkPage({ onBack }) {
         )}
 
         {!error && hasRoster && <>
-          <section className="journey-panel" aria-labelledby="pending-overview-title">
-            <div className="journey-panel-head">
-              <h2 id="pending-overview-title">Workflow overview</h2>
-              {filtered && <button type="button" className="journey-pill journey-pill-outline" onClick={clearFilters}>Clear filters</button>}
-            </div>
+          <section className="journey-panel pending-filters" aria-label="Queue filters">
             <PendingWorkFilters totals={shown.totals} summary={summary} onSummary={setSummary}
               options={options} status={status} onStatus={setStatus} />
+            <label className="pending-field">
+              <span className="form-label">Group by</span>
+              <select className="form-input" value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
+                {GROUPINGS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            {filtered && <button type="button" className="btn-ghost" onClick={clearFilters}>Clear filters</button>}
           </section>
-          <div className="pending-toolbar">
-            <div className="pending-group-by" role="group" aria-labelledby="pending-group-by-label">
-              <span className="form-label" id="pending-group-by-label">Group by</span>
-              {GROUPINGS.map((option) => (
-                <button key={option.value} type="button" aria-pressed={groupBy === option.value}
-                  className="journey-pill" onClick={() => setGroupBy(option.value)}>{option.label}</button>
-              ))}
-            </div>
-            <p className="pending-result-count" role="status" aria-live="polite">
-              {loading ? 'Loading students…' : `${plural(matching, 'student')}${filtered ? ` ${matching === 1 ? 'matches' : 'match'} these filters` : ''}`}
+          <div className="pending-queue-heading">
+            <h2>Student queue</h2>
+            <p className="text-muted" role="status">
+              {loading ? 'Loading students…' : plural(matching, 'student')}
             </p>
           </div>
           {loading && <section className="journey-panel"><LoadingState label="Loading pending work…" rows={5} /></section>}
           {!loading && groups.length === 0 && (
             <section className="journey-panel">
-              <EmptyState title="No students match these filters"
-                action={<button type="button" className="btn-primary" onClick={clearFilters}>Clear filters</button>}>
-                No student has this workflow status in the selected summary. Clear the filters to see every active student again.
+              <EmptyState title="No students match these filters">
+                Choose another workflow status or clear the filters to see all active students.
               </EmptyState>
             </section>
           )}

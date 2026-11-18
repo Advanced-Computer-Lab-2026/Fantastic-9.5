@@ -12,7 +12,7 @@
 .notifications-pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 24px; }
 .notifications-pagination span { color: var(--muted); font-size: 14px; text-align: center; }
 .notifications-page button:disabled { opacity: 0.6; cursor: not-allowed; }
-.notifications-page button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.notifications-page button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 4px; }
 @media (max-width: 640px) {
   .notifications-page { padding-top: 24px; }
   .notification-card { flex-direction: column; }

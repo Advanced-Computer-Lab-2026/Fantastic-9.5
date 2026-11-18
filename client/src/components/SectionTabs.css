@@ -2,16 +2,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
   margin-bottom: var(--space-4);
 }
 
-/* Pills on the canvas; the current tab is the ink fill. */
+/* A shared rule connects the tabs. The active tab has a blue underline. */
 .section-tab {
   min-height: var(--j-control-sm);
-  padding: 0 22px;
+  padding: 0 var(--space-4);
   background: transparent;
   border: 0;
-  border-radius: var(--j-radius-pill);
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-btn) var(--radius-btn) 0 0;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -23,8 +25,8 @@
 .section-tab:hover { background: var(--cream-deep); }
 
 .section-tab[aria-current="page"] {
-  background: var(--accent);
-  color: var(--on-ink);
+  border-bottom-color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -33,3 +35,5 @@
   .section-tabs { flex-wrap: nowrap; overflow-x: auto; }
   .section-tab { flex-shrink: 0; white-space: nowrap; }
 }
+
+.section-tab:focus-visible { outline-offset: -3px; }

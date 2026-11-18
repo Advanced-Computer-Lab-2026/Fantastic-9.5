@@ -245,7 +245,7 @@ export function ExtraHoursFinancePage() {
                 : 'Select a record to see its full details, the request behind it and the reversal audit.'}
             </p>
             <div className="data-table-wrap">
-              <table className="data-table">
+              <table className="data-table finance-table">
                 <thead>
                   <tr>
                     <th>Reference</th>
@@ -308,11 +308,6 @@ export function ExtraHoursFinancePage() {
                             Cancel Charge
                           </button>
                         )}
-                        {r.reversal && (
-                          <small>
-                            Reversed ({r.reversal.kind})
-                          </small>
-                        )}
                       </td>
                     </tr>;
                   })}
@@ -323,7 +318,7 @@ export function ExtraHoursFinancePage() {
         )}
 
         {/* #101 the details of the selected record */}
-        <div id="finance-record-details">
+        <div id="finance-record-details" className="finance-record-details">
           {selected && <ExtraHoursFinancialRecordDetails
             detail={detail}
             loading={detailLoading}

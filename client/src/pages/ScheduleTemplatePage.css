@@ -10,7 +10,7 @@
 .template-course-list { display: grid; gap: 12px; margin-top: 20px; }
 .template-course { border: 1px solid var(--line); border-radius: var(--radius-input); padding: 16px; }
 .template-course-toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; }
-.template-course-toggle input { width: 18px; height: 18px; accent-color: var(--ink); flex-shrink: 0; }
+.template-course-toggle input { width: 18px; height: 18px; accent-color: var(--brand-500); flex-shrink: 0; }
 .template-course-toggle .badge { margin-left: auto; white-space: nowrap; }
 .template-slot-grid { display: grid; gap: 12px; margin-top: 16px; }
 .template-slot-grid .form-group { margin: 0; }
@@ -19,7 +19,7 @@
 .template-actions p { color: var(--muted); font-size: 14px; }
 .template-confirmation { display: grid; gap: 14px; justify-items: start; }
 .template-confirmation h2, .template-confirmation .alert-success { margin: 0; }
-.template-page button:focus-visible, .template-page input:focus-visible, .template-page select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.template-page button:focus-visible, .template-page input:focus-visible, .template-page select:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 3px; }
 .template-page button:disabled { cursor: not-allowed; }
 .template-publication { display: grid; gap: 12px; margin-top: 20px; }
 .assignment-scope { display: grid; gap: 16px; margin-top: 20px; max-width: 600px; }

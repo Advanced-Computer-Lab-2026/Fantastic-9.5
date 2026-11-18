@@ -12,7 +12,7 @@ export function GraduationPlanCourseTable({ courses, terms, assignments, onAssig
         const selectId = `plan-term-${course.id}`;
         return <tr key={course.id}>
           <td><strong>{course.code}</strong><span>{course.name}</span>
-            {course.failed && <span className="badge badge-butter plan-badge">Failed</span>}
+            {course.failed && <span className="badge badge-coral plan-badge">Failed</span>}
             {course.approvedExitExam && <span className="badge badge-mint plan-badge">Exit exam approved</span>}
           </td>
           <td className="plan-number" data-label="Credit hours">{course.creditHours}</td>

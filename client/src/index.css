@@ -1,74 +1,84 @@
-/*
- * Design tokens — "Journey" system (first built for Pending work, #122, now the whole app).
- * A cool grey canvas that deepens towards the bottom of the viewport, rounded gradient panels,
- * near-black ink for text, a deep blue for every selected or primary fill, pill controls, and
- * Urbanist throughout. Blue and a muted red are the only chromatic accents; green is kept for success.
- * Every colour, font, radius, shadow and spacing value lives here — components use the
- * variables and never hardcode values (AGENTS.md rule 8).
- */
+/* Shared surfaces, typography and controls for the GUC Scheduling System. */
 :root {
-  /* Journey palette — the source values. */
-  --j-canvas-top: #cfcfd1;
-  --j-canvas-bottom: #b3bfd6;
-  --j-panel-top: #d8d9dc;
-  --j-panel-bottom: #b1c2e0;
-  --j-surface: #e6e8ec;        /* tiles, inputs, nested cards */
-  --j-button: #dddddf;         /* round buttons, hover */
-  --j-ink: #0a0a0b;            /* text, selected and primary fills */
-  --j-ink-hover: #2b2b2e;      /* raised surface on ink */
-  --j-accent: #2b4fa3;         /* deep blue: primary buttons, selected fills, links, focus */
-  --j-accent-hover: #213f86;
-  --j-on-ink: #ffffff;
-  --j-muted: #575e6e;
-  --j-line: #b0bace;           /* table rule, dividers */
-  --j-ring: #9aa4ba;           /* outlined controls */
-  --j-frame: rgb(255 255 255 / 0.45);
-  --j-blue: #7493cf;
-  --j-red: #c25d5d;
-  --j-font: 'Urbanist', ui-sans-serif, system-ui, sans-serif;
-  --j-radius-panel: 40px;
-  --j-radius-card: 34px;
-  --j-radius-tile: 26px;
+  /* The sidebar establishes the peach scale for the app. */
+  --peach-50: #fff1e6;
+  --peach-100: #ffe4ce;
+  --peach-200: #f8c69d;
+  --peach-300: #e9b08a;
+  --brand-500: #a44517;
+  --brand-600: #8d3b14;
+  --brand-800: #5a2e14;
+  --bg: #fbf4ed;
+  --surface: #fffdfa;
+  --border: #e8d9ca;
+  --text: #382318;
+  --text-muted: #654b3a;
+  --text-on-brand: #ffffff;
+  --success-bg: #ddebd8;
+  --success-fg: #2f5d2a;
+  --info-bg: #f8e3c8;
+  --info-fg: #8a4b12;
+  --danger-bg: #f6d6d0;
+  --danger-fg: #8e2b1e;
+  --warning-soft: #fff2d4;
+  --warning-ink: #704b0c;
+  --warning-mark: #a46e13;
+  --nav-hover: #ffdab9;
+  --nav-line: #d8af90;
+  --surface-hover: #f3e6d9;
+  --control-border: #96745f;
+  --scrim: rgb(56 35 24 / 0.45);
+  --shadow-color: rgb(56 35 24 / 0.4);
+
+  --nav-bg: var(--peach-100);
+  --nav-current: var(--peach-200);
+  --nav-mark: var(--brand-600);
+  --nav-ink: var(--text);
+  --nav-muted: var(--text-muted);
+
+  /* Compatibility aliases used by existing components. */
+  --accent: var(--brand-500);
+  --accent-strong: var(--brand-600);
+  --accent-soft: var(--peach-50);
+  --accent-line: var(--peach-300);
+  --row-hover: var(--peach-50);
+  --ink: var(--text);
+  --on-ink: var(--text-on-brand);
+  --cream: var(--bg);
+  --paper: var(--surface);
+  --cream-deep: var(--surface-hover);
+  --line: var(--border);
+  --line-strong: var(--control-border);
+  --muted: var(--text-muted);
+  --faint: var(--text-muted);
+  --sage: var(--success-bg);
+  --sage-strong: var(--success-fg);
+  --success-ink: var(--success-fg);
+  --butter: var(--warning-soft);
+  --butter-strong: var(--warning-mark);
+  --blush: var(--danger-bg);
+  --blush-strong: var(--danger-fg);
+  --coral: var(--danger-fg);
+  --danger-ink: var(--danger-fg);
+
+  --j-panel-top: var(--surface);
+  --j-panel-fill: var(--surface);
+  --j-button: var(--surface-hover);
+  --j-ink: var(--text);
+  --j-accent: var(--brand-500);
+  --j-ring: var(--control-border);
+  --j-frame: var(--surface-hover);
+  --j-font: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --j-radius-panel: 12px;
+  --j-radius-card: 10px;
+  --j-radius-tile: 6px;
   --j-radius-pill: 999px;
-  --j-control: 54px;           /* nav brand row, round back button, toolbar pills */
-  --j-control-sm: 46px;        /* buttons, inputs, nav links */
-  --j-gap: 8px;                /* between the sidebar and the page, and between Journey panels */
-  --j-panel-pad: 40px;
-  /* The panel fill is fixed to the viewport, so panels lower on the screen pick up the cooler tone like the canvas. */
-  --j-panel-fill: linear-gradient(180deg, var(--j-panel-top) 20%, var(--j-panel-bottom) 80%) fixed;
+  --j-control: 44px;
+  --j-control-sm: 42px;
+  --j-gap: 16px;
+  --j-panel-pad: 24px;
 
-  /* Primary: ink is the one emphasis colour. */
-  --accent: var(--j-accent);       /* primary buttons, links, current item, focus */
-  --accent-strong: var(--j-accent-hover); /* hover / pressed on accent fills, accent text on tints */
-  --accent-soft: #c6d2ea;          /* hover tint, focus ring */
-  --accent-line: var(--j-ring);    /* border of selected / tinted surfaces */
-
-  /* Neutrals */
-  --ink: var(--j-ink);
-  --plum: var(--j-ink-hover);  /* raised surface on ink */
-  --on-ink: var(--j-on-ink);
-  --on-ink-muted: #c6cad6;     /* secondary text on ink */
-  --cream: var(--j-canvas-top); /* flat stand-in for the canvas */
-  --paper: var(--j-surface);   /* tiles, inputs, nested cards */
-  --cream-deep: var(--j-button); /* neutral fills, hover */
-  --line: var(--j-line);
-  --line-strong: var(--j-ring);
-  --muted: var(--j-muted);
-  --faint: var(--j-muted);
-  --scrim: rgb(10 10 11 / 0.45); /* backdrop behind dialogs */
-
-  /* State colours (names kept from the earlier themes so existing pages keep working) */
-  --sage: #c2d8cc;         /* success / active tint */
-  --sage-strong: #4f8a6b;  /* success marker */
-  --butter: #c0cde6;       /* highlight / count tint (the blue accent, softened) */
-  --butter-strong: #5f82c4; /* highlight marker */
-  --coral: var(--j-red);   /* danger, destructive */
-  --blush: #e0cbcc;        /* soft notice tint */
-  --blush-strong: var(--j-red); /* notice marker */
-  --success-ink: #23533b;  /* text on success alerts */
-  --danger-ink: #8f2f2f;   /* text on error alerts */
-  --danger-bg: rgb(194 93 93 / 0.18);
-  --success-bg: rgb(79 138 107 / 0.18);
+  accent-color: var(--brand-500);
 
   /* Legacy token names — kept as aliases so existing pages pick up the theme untouched.
      Prefer the names above in new code. */
@@ -90,8 +100,8 @@
   --fs-h2: 20px;                     /* panel title */
 
   /* Radius */
-  --radius-badge: 10px;                  /* small boxes; chips and badges are pills */
-  --radius-btn: var(--j-radius-pill);
+  --radius-badge: 4px;
+  --radius-btn: var(--j-radius-tile);
   --radius-input: var(--j-radius-tile);  /* tiles, notices, list rows */
   --radius-card: var(--j-radius-card);   /* dialogs, nested cards */
   --radius-feature: var(--j-radius-panel);
@@ -100,7 +110,7 @@
 
   /* Shadow: surfaces are flat; only overlays lift. */
   --shadow-warm: none;
-  --shadow-deep: 0 32px 64px -24px rgb(10 10 11 / 0.4); /* dialogs, drawers */
+  --shadow-deep: 0 32px 64px -24px var(--shadow-color); /* dialogs, drawers */
   --shadow-nav: none;
   --shadow-btn: none;
 
@@ -120,7 +130,7 @@
 }
 
 @media (max-width: 720px) {
-  :root { --j-radius-panel: 28px; --j-radius-card: 26px; --j-panel-pad: 20px; }
+  :root { --j-panel-pad: 16px; }
 }
 
 /* From 1200px the navigation is a sidebar, so nothing is reserved at the top. */
@@ -136,11 +146,11 @@
 
 body {
   font-family: var(--font-ui);
-  background: linear-gradient(180deg, var(--j-canvas-top) 0%, var(--j-canvas-bottom) 100%) fixed;
+  background: var(--bg);
   color: var(--ink);
-  line-height: 1.5;
+  line-height: 1.45;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 400;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -153,6 +163,9 @@ body:has(.site-nav) {
 @media (min-width: 1200px) {
   body:has(.site-nav) { padding-left: var(--sidebar-width); }
 }
+
+:where(a) { color: var(--brand-500); }
+:where(a:hover) { color: var(--brand-600); }
 
 ::selection {
   background: var(--accent-soft);
@@ -178,7 +191,7 @@ h1, h2 {
   color: var(--ink);
 }
 
-h1 { font-size: var(--fs-h1); font-weight: 800; letter-spacing: -0.02em; }
+h1 { font-size: var(--fs-h1); font-weight: 800; letter-spacing: -0.025em; }
 h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -0.01em; }
 
 h3, h4 {
@@ -208,24 +221,23 @@ h3, h4 {
   justify-content: space-between;
   gap: var(--space-4);
   min-height: var(--j-control);
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-5);
 }
 
 .page-header-text { min-width: 0; }
 .page-header .badge { margin-bottom: var(--space-3); }
 .page-header h1 { overflow-wrap: anywhere; }
-.page-header p { color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 2px; max-width: 65ch; }
+.page-header p { color: var(--muted); font-size: 15px; font-weight: 400; margin-top: var(--space-1); max-width: 65ch; }
 .page-header-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex-shrink: 0; }
 
-/* Beside the sidebar the page starts one panel gap from it and is not centred. */
+/* Give the main column its own gutter beside the sidebar. */
 @media (min-width: 1200px) {
-  .page { padding: 28px var(--space-6) var(--space-7) var(--j-gap); }
-  .page-main { margin: 0; }
+  .page { padding: var(--space-6) var(--space-6) var(--space-7); }
+
 }
 
 /* Narrow desktops: tighter cells so wide tables still fit beside the sidebar. */
 @media (min-width: 1200px) and (max-width: 1439.98px) {
-  :root { --j-panel-pad: 28px; }
   .data-table th, .data-table td { padding-left: 10px; padding-right: 10px; }
   .data-table { font-size: 13px; }
 }
@@ -270,14 +282,14 @@ h3, h4 {
   display: inline-block;
 }
 
-/* Buttons: pills. Primary is an ink fill, ghost and danger are outlined, quick is a small tile. */
+/* Primary actions use blue. Secondary and destructive actions have their own treatments. */
 .btn-primary, .btn-ghost, .btn-danger, .btn-danger-solid, .btn-quick {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--j-control-sm);
-  padding: 0 24px;
+  padding: 0 var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-btn);
   background-color: transparent;
@@ -293,12 +305,16 @@ h3, h4 {
 }
 
 .btn-primary:disabled, .btn-ghost:disabled, .btn-danger:disabled, .btn-danger-solid:disabled, .btn-quick:disabled {
-  opacity: 0.55;
+  opacity: 1;
+  background-color: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 
-.btn-primary { background-color: var(--accent); color: var(--on-ink); font-weight: 600; }
-.btn-primary:hover:not(:disabled) { background-color: var(--accent-strong); }
+.btn-primary { background-color: var(--brand-500); color: var(--text-on-brand); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background-color: var(--brand-600); }
+.btn-primary:active:not(:disabled) { background-color: var(--brand-800); }
 
 .btn-ghost { border-color: var(--line-strong); }
 .btn-ghost:hover:not(:disabled) { background-color: var(--cream-deep); }
@@ -309,7 +325,7 @@ h3, h4 {
 .btn-danger { border-color: var(--coral); color: var(--danger-ink); }
 .btn-danger:hover:not(:disabled) { background-color: var(--coral); color: var(--on-ink); }
 .btn-danger-solid { background-color: var(--coral); color: var(--on-ink); font-weight: 600; }
-.btn-danger-solid:hover:not(:disabled) { background-color: var(--danger-ink); }
+.btn-danger-solid:hover:not(:disabled) { background-color: color-mix(in srgb, var(--danger-fg) 80%, var(--text)); }
 
 /* Inputs */
 .form-group {
@@ -326,60 +342,69 @@ h3, h4 {
   color: var(--muted);
 }
 
-/* Borderless pill on a panel; the ink border appears on focus. */
+/* Keep input boundaries visible on every surface. */
 .form-input {
   min-height: var(--j-control-sm);
-  padding: 0 22px;
-  border: 1px solid transparent;
-  border-radius: var(--j-radius-pill);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
-  outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-textarea.form-input { min-height: 112px; padding: 14px 22px; border-radius: var(--j-radius-tile); line-height: 1.5; }
+textarea.form-input { min-height: 112px; padding: var(--space-3); border-radius: var(--j-radius-tile); line-height: 1.5; }
+/* Dropdowns draw their own chevron so it sits as far in from the right edge as the text does
+   from the left; the browser's arrow hugs the edge and cannot be moved. */
+select.form-input:not([multiple]) {
+  appearance: none;
+  padding-right: var(--space-6);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: 14px;
+  cursor: pointer;
+}
 select[multiple].form-input { padding: 12px; border-radius: var(--j-radius-tile); }
-input[type='file'].form-input { padding: 10px 22px; }
+input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 
-.form-input::placeholder { color: var(--faint); opacity: 0.8; }
-.form-input:hover:not(:focus):not(:disabled) { border-color: var(--line-strong); }
+.form-input::placeholder { color: var(--text-muted); opacity: 1; }
+.form-input:hover:not(:focus):not(:disabled) { border-color: var(--ink); }
 
 .form-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.form-input[aria-invalid="true"] { border-color: var(--danger-fg); }
+
 .form-input:disabled { background-color: var(--cream-deep); color: var(--muted); cursor: not-allowed; }
 
-/* Card: the rounded gradient panel that holds a section. A card inside a card is a flat tile,
-   and inputs on a tile take an outline because they share its fill. */
+/* Cards are flat surfaces with a light boundary. */
 .card {
   background: var(--j-panel-fill);
   border-radius: var(--j-radius-panel);
-  border: 0;
-  box-shadow: none;
-  padding: 28px var(--j-panel-pad) 32px;
+  border: 1px solid var(--line);
+  padding: var(--j-panel-pad);
 }
 
 .card .card { padding: var(--space-5); border-radius: var(--j-radius-tile); background: var(--paper); }
-.card .card .form-input { border-color: var(--line-strong); }
 
 /* Tinted tiles (opt-in variants of .card) for highlighted summaries */
 .card-sage { background: var(--sage); }
 .card-blush { background: var(--blush); }
 .card-butter { background: var(--butter); }
 
-/* Badges: filled pills; the label always carries the meaning. */
+/* Status labels use a compact shape and a light tint. */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
+  padding: 2px var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--j-radius-pill);
+  border-radius: var(--radius-badge);
   font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 600;
@@ -387,18 +412,17 @@ input[type='file'].form-input { padding: 10px 22px; }
   color: var(--ink);
 }
 
-.badge-mint { background-color: var(--paper); }                      /* done, active, role */
-.badge-butter { background-color: var(--j-blue); color: var(--on-ink); } /* in progress, highlighted */
-.badge-cloud { border-color: var(--line-strong); }
-/* On a tile the "done" pill shares the tile's fill, so it takes an outline there. */
-.pick-row .badge-mint, .card .card .badge-mint { border-color: var(--line-strong); }                   /* neutral */
-.badge-coral { background-color: var(--j-red); color: var(--on-ink); }   /* failed, cancelled, pending decision */
+.badge-mint { background-color: var(--success-bg); color: var(--success-fg); } /* done, active, role */
+.badge-butter { background-color: var(--info-bg); color: var(--info-fg); } /* in progress, highlighted */
+.badge-cloud { border-color: var(--line-strong); }                   /* neutral */
+.badge-coral { background-color: var(--danger-bg); color: var(--danger-ink); }   /* failed, cancelled, rejected */
 /* Typography utility: a stored lowercase status shown as a word. */
 .text-capitalize { text-transform: capitalize; }
 
-/* Alerts: borderless tinted tiles. */
+/* Alerts: tinted tiles with a coloured edge, so the state reads before the words. */
 .alert-error, .alert-success {
   border: 0;
+  border-left: 3px solid transparent;
   border-radius: var(--j-radius-tile);
   padding: 14px 20px;
   color: var(--ink);
@@ -407,8 +431,8 @@ input[type='file'].form-input { padding: 10px 22px; }
   margin-bottom: 16px;
 }
 
-.alert-error { background-color: var(--danger-bg); }
-.alert-success { background-color: var(--success-bg); }
+.alert-error { background-color: var(--danger-bg); border-left-color: var(--coral); color: var(--danger-ink); }
+.alert-success { background-color: var(--success-bg); border-left-color: var(--sage-strong); color: var(--success-ink); }
 
 /* Data tables: one pattern for every list with row actions. Row actions are always visible
    (a .row-actions cell) and below 960px each row becomes a labelled stack, so nothing scrolls
@@ -417,12 +441,12 @@ input[type='file'].form-input { padding: 10px 22px; }
   overflow-x: auto;
   padding: var(--space-4) calc(var(--j-panel-pad) - var(--space-4)) var(--space-5);
   background: var(--j-panel-fill);
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: var(--j-radius-panel);
 }
 
 /* Inside a card the card is already the surface. */
-.card .data-table-wrap { padding: 0; background: transparent; border-radius: 0; }
+.card .data-table-wrap { padding: 0; background: transparent; border: 0; border-radius: 0; }
 /* Line the first and last columns up with the panel's own padding. */
 .card .data-table th:first-child, .card .data-table td:first-child { padding-left: 0; }
 .card .data-table th:last-child, .card .data-table td:last-child { padding-right: 0; }
@@ -442,7 +466,7 @@ input[type='file'].form-input { padding: 10px 22px; }
   border-bottom: 1px solid var(--line);
   font-family: var(--font-ui);
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 600;
   color: var(--muted);
   vertical-align: bottom;
 }
@@ -453,7 +477,9 @@ input[type='file'].form-input { padding: 10px 22px; }
   overflow-wrap: break-word;
 }
 
-.data-table tbody tr:first-child td { padding-top: 18px; }
+.data-table tbody tr + tr td { border-top: 1px solid var(--line); }
+/* A light band under the hovered row keeps the eye on one line across wide tables. */
+.data-table tbody tr:hover td { background-color: var(--row-hover); }
 .data-table small, .data-table td .text-muted { color: var(--muted); font-size: 13px; font-weight: 400; }
 /* Long machine references wrap inside their cell; names and amounts stay on one line. */
 .data-table .cell-ref { max-width: 26ch; font-size: 13px; overflow-wrap: anywhere; }
@@ -477,7 +503,7 @@ input[type='file'].form-input { padding: 10px 22px; }
   .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
   .data-table tr { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
   .data-table tbody tr:first-child { border-top: 0; }
-  .data-table td, .data-table tbody tr:first-child td, .card .data-table td:first-child, .card .data-table td:last-child { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
+  .data-table td, .data-table tbody tr + tr td, .card .data-table td:first-child, .card .data-table td:last-child { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
   .data-table td[data-label]::before {
     content: attr(data-label);
     flex-shrink: 0;
@@ -492,7 +518,7 @@ input[type='file'].form-input { padding: 10px 22px; }
   .data-table-wrap { padding: var(--space-3) var(--j-panel-pad); }
 }
 
-/* Selectable rows (master lists): flat rows, accent tint on hover, accent bar when selected. */
+/* Selectable rows use a visible boundary and a blue tint when selected. */
 .pick-row {
   display: flex;
   align-items: center;
@@ -500,7 +526,7 @@ input[type='file'].form-input { padding: 10px 22px; }
   gap: var(--space-3);
   width: 100%;
   padding: var(--space-3) 20px;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: var(--radius-input);
   background: var(--paper);
   color: var(--ink);
@@ -510,11 +536,10 @@ input[type='file'].form-input { padding: 10px 22px; }
   cursor: pointer;
 }
 .pick-row:hover { border-color: var(--line-strong); }
-.pick-row[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-ink); }
+.pick-row[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
 .pick-row small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: 13px; }
-.pick-row[aria-pressed="true"] small { color: var(--on-ink-muted); }
 .pick-row:disabled { cursor: not-allowed; opacity: 0.55; }
-.pick-row:disabled:hover { border-color: transparent; }
+.pick-row:disabled:hover { border-color: var(--line); }
 
 /* Compact buttons for row actions; declared last so they win over the base button padding. */
 .btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { min-height: 36px; padding: 0 16px; font-size: 13px; }
@@ -533,4 +558,3 @@ input[type='file'].form-input { padding: 10px 22px; }
 }
 
 .app-loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-4); }
-.app-loading .card { display: grid; justify-items: start; gap: var(--space-3); }

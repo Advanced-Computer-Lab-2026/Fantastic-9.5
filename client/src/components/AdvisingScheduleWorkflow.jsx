@@ -30,7 +30,7 @@ export function AdvisingScheduleWorkflow({ schedule, status, validation, saving,
   return <section className="advising-workflow" aria-label="Schedule review and processing" aria-busy={saving}>
     <header className="advising-workflow-heading">
       <h4>Review and processing</h4>
-      <span className={`badge ${processed ? 'badge-mint' : ready ? 'badge-butter' : 'badge-cloud'}`}>{status}</span>
+      <span className={`badge ${processed ? 'badge-mint' : ready || status === 'Reopened' ? 'badge-butter' : 'badge-cloud'}`}>{status}</span>
     </header>
     <p className="student-muted">{processed
       ? 'Final schedule. The student can view and download it. Reopen it to make further changes.'

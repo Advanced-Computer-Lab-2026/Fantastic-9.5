@@ -1,32 +1,30 @@
-/* Journey building blocks shared by every page: the heading row with its round back button,
-   gradient panels, toolbar pills and status chips. The tokens (--j-*) and the base look of the
-   shell, buttons, inputs, cards, tables and badges live in index.css and Navbar.css. */
-
+/* Shared page headings, sections, filters and status labels. */
 /* ---- Heading row: a round back button beside the page title ---- */
-.journey-head { display: flex; align-items: center; gap: 28px; min-height: var(--j-control); margin: 0 0 20px; }
+.journey-head { display: flex; align-items: center; gap: var(--space-3); min-height: var(--j-control-sm); margin: 0 0 var(--space-5); }
 .journey-head .page-header { display: block; flex: 1; min-width: 0; margin: 0; }
 
-/* ---- Panels: the rounded sections that hold cards, tiles and tables ---- */
+/* ---- Sections ---- */
 .journey-panel {
   margin: 0;
-  padding: 28px var(--j-panel-pad) 32px;
+  padding: var(--j-panel-pad);
+  border: 1px solid var(--line);
   border-radius: var(--j-radius-panel);
   background: var(--j-panel-fill);
 }
 .journey-panel + .journey-panel { margin-top: var(--j-gap); }
-.journey-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--j-control); margin-bottom: 12px; }
-.journey-panel-head h2 { margin: 0; font-family: var(--j-font); font-size: 18px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+.journey-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.journey-panel-head h2 { margin: 0; font-family: var(--j-font); font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
 .journey-panel-head p { margin: 0; font-size: 14px; }
 
-/* ---- Toolbar pills: a row of choices where the selected one is the ink fill ---- */
+/* ---- Toolbar choices ---- */
 .journey-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--j-control);
-  padding: 0 26px;
+  min-height: var(--j-control-sm);
+  padding: 0 var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--j-radius-pill);
+  border-radius: var(--radius-btn);
   background: transparent;
   box-shadow: none;
   color: var(--j-ink);
@@ -36,32 +34,27 @@
   cursor: pointer;
 }
 .journey-pill:hover { background: var(--j-button); }
-.journey-pill[aria-pressed='true'] { background: var(--j-accent); color: var(--j-on-ink); font-weight: 600; }
+.journey-pill[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--j-accent); color: var(--accent-strong); font-weight: 700; }
 .journey-pill-outline { border-color: var(--j-ring); }
 
-/* ---- Chips: filled pills; the label always carries the meaning ---- */
+/* ---- Status labels ---- */
 .journey-chip {
   display: inline-flex;
   align-items: center;
-  padding: 5px 14px;
+  padding: 2px var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--j-radius-pill);
+  border-radius: var(--radius-badge);
   font-size: 13px;
   font-weight: 500;
   line-height: 1.3;
   text-align: left;
 }
-.journey-chip-accent { background: var(--j-blue); color: var(--j-on-ink); }
-.journey-chip-pending { background: var(--j-red); color: var(--j-on-ink); }
-.journey-chip-done { background: var(--j-surface); color: var(--j-ink); }
+.journey-chip-accent { background: var(--info-bg); color: var(--info-fg); }
+.journey-chip-pending { background: var(--warning-soft); color: var(--warning-ink); }
+.journey-chip-done { background: var(--success-bg); color: var(--success-fg); }
 .journey-chip-neutral { border-color: var(--j-ring); color: var(--j-ink); }
 
 /* ---- States inside a panel ---- */
 .journey-panel .empty-state { padding: var(--space-2) 0; }
 .journey-state { display: grid; justify-items: start; gap: var(--space-4); }
-.journey-panel .data-table-wrap { padding: 0; background: transparent; border-radius: 0; }
-
-@media (max-width: 720px) {
-  .journey-head { gap: 16px; }
-  .journey-panel { padding-top: 20px; padding-bottom: 24px; }
-}
+.journey-panel .data-table-wrap { padding: 0; background: transparent; border: 0; border-radius: 0; }

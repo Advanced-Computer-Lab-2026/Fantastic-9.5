@@ -46,10 +46,7 @@ function AppRoutes() {
   if (loading) {
     return (
       <div className="app-loading">
-        <div className="card">
-          <span className="badge badge-mint">Loading</span>
-          <p role="status">Connecting to GUC Scheduling System…</p>
-        </div>
+        <p className="text-muted" role="status">Connecting to GUC Schedule…</p>
       </div>
     );
   }

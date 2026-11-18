@@ -20,13 +20,45 @@ export function ProfileDetails({ profile }) {
   }
 
   return (
-    <section className="card profile-card">
-      <div role="group" aria-labelledby="profile-information-heading">
+    <>
+      {student && (
+        <section className="card profile-schedule" aria-labelledby="profile-scheduling-heading">
+          <div className="profile-schedule-heading">
+            <div>
+              <h2 id="profile-scheduling-heading">My schedule</h2>
+              {student.term && (
+                <p className="text-muted">{student.term.season} {student.term.academicYear}</p>
+              )}
+              <dl className="profile-schedule-status">
+                <dt className="visually-hidden">Schedule status</dt>
+                <dd>{student.scheduleStatus ?? (student.term ? 'Schedule status unavailable' : 'No academic term configured')}</dd>
+              </dl>
+            </div>
+            <a className="btn-primary" href="#schedule">View schedule</a>
+          </div>
+          {student.studentType === 'advising' && (
+            <dl className="profile-schedule-advisor">
+              <div>
+                <dt>Assigned advisor</dt>
+                <dd>{student.assignedAdvisor?.fullName ?? 'No advisor assigned yet'}</dd>
+              </div>
+              {student.assignedAdvisor?.email && (
+                <div>
+                  <dt className="visually-hidden">Advisor email</dt>
+                  <dd><a href={`mailto:${student.assignedAdvisor.email}`}>{student.assignedAdvisor.email}</a></dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </section>
+      )}
+
+      <section className="card profile-card" aria-labelledby="profile-information-heading">
         <h2 id="profile-information-heading">Personal information</h2>
         <dl className="profile-fields">
           {fields.map(([label, value]) => (
             <div key={label}>
-              <dt className="form-label">{label}</dt>
+              <dt>{label}</dt>
               <dd>{value ?? 'Not recorded'}</dd>
             </div>
           ))}
@@ -36,36 +68,7 @@ export function ProfileDetails({ profile }) {
             Your academic profile is not available yet. Contact an administrator to complete your record.
           </p>
         )}
-      </div>
-      {student && (
-        <div className="profile-section" role="group" aria-labelledby="profile-scheduling-heading">
-          <h2 id="profile-scheduling-heading">Scheduling information</h2>
-          <dl className="profile-fields">
-            {student.studentType === 'advising' && (
-              <>
-                <div>
-                  <dt className="form-label">Assigned advisor</dt>
-                  <dd>{student.assignedAdvisor?.fullName ?? 'No advisor assigned yet'}</dd>
-                </div>
-                {student.assignedAdvisor && (
-                  <div>
-                    <dt className="form-label">Advisor email</dt>
-                    <dd>{student.assignedAdvisor.email}</dd>
-                  </div>
-                )}
-              </>
-            )}
-            <div>
-              <dt className="form-label">Academic term</dt>
-              <dd>{student.term ? `${student.term.season} ${student.term.academicYear}` : 'No academic term configured'}</dd>
-            </div>
-            <div>
-              <dt className="form-label">Schedule status</dt>
-              <dd><span className="badge badge-cloud">{student.scheduleStatus ?? 'Unavailable until a term is configured'}</span></dd>
-            </div>
-          </dl>
-        </div>
-      )}
-    </section>
+      </section>
+    </>
   );
 }

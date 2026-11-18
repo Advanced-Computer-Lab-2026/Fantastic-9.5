@@ -32,7 +32,11 @@
 
 .catalogue-filters { display: grid; grid-template-columns: 2fr repeat(3, 1fr) auto; gap: var(--space-4); align-items: end; margin-bottom: var(--space-4); }
 .catalogue-filters .form-group, .catalogue-filters .instant-search { margin-bottom: 0; }
+/* The search box joins the filter row directly and its match count drops to a line of its own
+   under the whole row, so the box lines up with the selects instead of being lifted by the count. */
+.catalogue-filters .instant-search { display: contents; }
+.catalogue-filters .instant-search-summary { grid-column: 1 / -1; order: 1; margin-top: calc(-1 * var(--space-2)); }
 .catalogue-clear { white-space: nowrap; }
 .term-table-dates { white-space: nowrap; }
-@media (max-width: 900px) { .catalogue-filters { grid-template-columns: 1fr 1fr; } .catalogue-filters .instant-search { grid-column: span 2; } }
-@media (max-width: 640px) { .catalogue-filters { grid-template-columns: 1fr; } .catalogue-filters .instant-search { grid-column: auto; } .catalogue-clear { width: 100%; } .pagination { gap: var(--space-2); padding: var(--space-4); } }
+@media (max-width: 900px) { .catalogue-filters { grid-template-columns: 1fr 1fr; } .catalogue-filters .instant-search-field { grid-column: span 2; } }
+@media (max-width: 640px) { .catalogue-filters { grid-template-columns: 1fr; } .catalogue-filters .instant-search-field { grid-column: auto; } .catalogue-clear { width: 100%; } .pagination { gap: var(--space-2); padding: var(--space-4); } }

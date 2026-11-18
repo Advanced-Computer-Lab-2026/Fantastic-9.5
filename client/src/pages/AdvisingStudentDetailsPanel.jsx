@@ -1,3 +1,4 @@
+import { workflowStatusBadges } from '../utils/scheduleFormat.js';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { ADVISING_REASON_LABELS } from '../utils/advisingReasons.js';
@@ -154,7 +155,7 @@ export function AdvisingStudentDetailsPanel({
                 : 'No academic term configured'}
             </DetailItem>
             <DetailItem label="Workflow status">
-              <span className="badge badge-cloud">{student.workflowStatus}</span>
+              <span className={`badge ${workflowStatusBadges[student.workflowStatus] ?? 'badge-cloud'}`}>{student.workflowStatus}</span>
             </DetailItem>
             <DetailItem label="Blocking step">
               {student.blockingStep}

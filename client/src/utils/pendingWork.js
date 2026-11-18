@@ -9,7 +9,7 @@ const LEADING_STATUSES = ['Draft', 'Ready for Student Review', 'Processed'];
 
 // Visual treatment per workflow status; anything else keeps its label on a neutral chip.
 const STATUS_TONES = {
-  'Ready for Student Review': 'accent', 'Ready to Process': 'accent',
+  'Ready for Student Review': 'accent', 'Ready to Process': 'accent', Reopened: 'accent',
   'Pending Approval': 'pending', 'Change Request Pending': 'pending',
   'Schedule Assigned': 'done', Processed: 'done', 'Swap Completed': 'done',
 };

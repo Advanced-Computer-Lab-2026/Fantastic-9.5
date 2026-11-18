@@ -36,3 +36,10 @@ export function toMeetings(courses) {
 export function sessionsLabel(sessions) {
   return sessions.map((session) => `${capitalize(session.day).slice(0, 3)} ${timeLabel(session.startMinute)}–${timeLabel(session.endMinute)} (${session.room})`).join(', ');
 }
+
+export const workflowStatusBadges = {
+  'Schedule Assigned': 'badge-mint',
+  Processed: 'badge-mint',
+  'Ready for Student Review': 'badge-butter',
+  Reopened: 'badge-butter',
+};

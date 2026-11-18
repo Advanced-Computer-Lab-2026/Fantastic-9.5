@@ -34,3 +34,17 @@
   background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
 }
+
+/* The details panel sits in its own wrapper, so it needs its own gap from the records table. */
+.finance-record-details:not(:empty) { margin-top: var(--space-5); }
+
+/* Actions start at the column's left edge, so "View details" sits in the same place on every row
+   and the optional refund / cancel action follows it. */
+.finance-table .row-actions { text-align: left; }
+/* Every action button shares one width, so the second button also lines up into a column. */
+.finance-table .row-actions .btn-sm { min-width: 160px; }
+.finance-table .row-actions > * + * { margin-left: var(--space-3); }
+@media (max-width: 960px) {
+  .finance-table .row-actions { gap: var(--space-3); }
+  .finance-table .row-actions > * + * { margin-left: 0; }
+}

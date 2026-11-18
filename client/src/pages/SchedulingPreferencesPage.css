@@ -20,7 +20,7 @@
 .preferences-note textarea { resize: vertical; }
 .preferences-note p { text-align: right; margin-top: 8px; }
 .preferences-actions { margin-top: 24px; }
-.preferences-page button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.preferences-page button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 3px; }
 .preferences-page button:disabled { cursor: not-allowed; opacity: 0.6; }
 @media (max-width: 600px) {
   .preferences-page { padding: 24px 16px var(--space-8); }

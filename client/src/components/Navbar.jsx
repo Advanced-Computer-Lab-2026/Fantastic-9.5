@@ -6,44 +6,55 @@ import './Navbar.css';
 
 // The same links are shown on every page (the current one is highlighted), so the bar never
 // shifts while moving around. Each role sees only the pages it may open.
-const COMMON_LINKS = [{ page: 'home', label: 'Dashboard' }];
 const STUDENT_DIRECTORY_LINK = { page: 'students', label: 'Student directory' };
-const ROLE_LINKS = {
+const SCHEDULE_LINK = { page: 'schedule', label: 'My schedule' };
+const CALENDAR_LINK = { page: 'calendar', label: 'Calendar' };
+const SCHEDULE_HISTORY_LINK = { page: 'scheduleActivity', label: 'Schedule history' };
+const FINANCE_LINK = { page: 'extraHoursFinance', label: 'Extra hours finance' };
+const PLAN_REQUESTS_LINK = { page: 'submittedPlans', label: 'Graduation plans' };
+const SLOT_REQUESTS_LINK = { page: 'slotRequests', label: 'Slot changes' };
+
+const ROLE_GROUPS = {
   admin: [
-    STUDENT_DIRECTORY_LINK,
-    { page: 'terms', label: 'Terms' },
-    { page: 'catalogue', label: 'Catalogue' },
-    { page: 'courseOfferings', label: 'Course offerings' },
-    { page: 'scheduleActivity', label: 'Schedule history' },
-    { page: 'extraHoursFinance', label: 'Extra hours finance' },
+    { label: 'Students', links: [STUDENT_DIRECTORY_LINK] },
+    { label: 'Academic setup', links: [
+      { page: 'terms', label: 'Terms' },
+      { page: 'catalogue', label: 'Catalogue' },
+      { page: 'courseOfferings', label: 'Course offerings' },
+      SCHEDULE_HISTORY_LINK,
+    ] },
+    { label: 'Finance', links: [FINANCE_LINK] },
   ],
   coordinator: [
-    STUDENT_DIRECTORY_LINK,
-    { page: 'templates', label: 'Templates' },
-    { page: 'advisors', label: 'Advisors' },
-    { page: 'pendingWork', label: 'Pending work' },
-    { page: 'submittedPlans', label: 'Graduation plans' },
-    { page: 'slotRequests', label: 'Slot changes' },
-    { page: 'removalRequests', label: 'Course removals' },
-    { page: 'scheduleActivity', label: 'Schedule history' },
-    { page: 'extraHoursFinance', label: 'Extra hours finance' },
+    { label: 'Scheduling', links: [
+      { page: 'pendingWork', label: 'Pending work' },
+      STUDENT_DIRECTORY_LINK,
+      { page: 'templates', label: 'Templates' },
+      { page: 'advisors', label: 'Advisors' },
+      SCHEDULE_HISTORY_LINK,
+    ] },
+    { label: 'Requests', links: [
+      PLAN_REQUESTS_LINK,
+      SLOT_REQUESTS_LINK,
+      { page: 'removalRequests', label: 'Course removals' },
+      FINANCE_LINK,
+    ] },
   ],
   advisor: [
-    STUDENT_DIRECTORY_LINK,
-    { page: 'submittedPlans', label: 'Graduation plans' },
-    { page: 'slotRequests', label: 'Slot changes' },
+    { label: 'Advising', links: [STUDENT_DIRECTORY_LINK, PLAN_REQUESTS_LINK, SLOT_REQUESTS_LINK] },
   ],
 };
-const STUDENT_LINKS = {
-  normal: [{ page: 'schedule', label: 'My schedule' }, { page: 'swapGroups', label: 'Swap groups' }, { page: 'calendar', label: 'Calendar' }],
+const STUDENT_GROUPS = {
+  normal: [
+    { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK] },
+  ],
   advising: [
-    { page: 'schedule', label: 'My schedule' },
-    { page: 'preferences', label: 'Preferences' },
-    { page: 'wallet', label: 'Wallet' },
-    { page: 'extraHours', label: 'Extra hours' },
-    { page: 'calendar', label: 'Calendar' },
-    { page: 'academicHistory', label: 'Academic history' },
-    { page: 'myGraduationPlan', label: 'Graduation plan' },
+    { label: 'Scheduling', links: [SCHEDULE_LINK, CALENDAR_LINK, { page: 'preferences', label: 'Preferences' }] },
+    { label: 'Academics', links: [
+      { page: 'academicHistory', label: 'Academic history' },
+      { page: 'myGraduationPlan', label: 'Graduation plan' },
+    ] },
+    { label: 'Finance', links: [{ page: 'wallet', label: 'Wallet' }, { page: 'extraHours', label: 'Extra hours' }] },
   ],
 };
 
@@ -95,15 +106,13 @@ export function Navbar() {
   if (!user) return null;
 
   const roleLabel = ROLE_LABELS[user.role] || user.role;
-  const roleLinks = user.role === 'student'
-    ? STUDENT_LINKS[user.profile?.studentType] || []
-    : ROLE_LINKS[user.role] || [];
-  // The profile is part of the dashboard for every role, so it has no link of its own.
-  const links = [...COMMON_LINKS, ...roleLinks];
-  // Sub-pages (e.g. academicHistory/<id>, editTemplate) keep their parent link highlighted.
-  const isCurrent = (target) => page === target || page.startsWith(`${target}/`)
-    || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(page))
-    || (target === 'students' && ['assignGroup', 'studentSchedule'].includes(page));
+  const groups = user.role === 'student' ? STUDENT_GROUPS[user.profile?.studentType] : ROLE_GROUPS[user.role];
+  const route = page.split('?')[0];
+  // Keep the parent link highlighted on detail pages.
+  const isCurrent = (target) => route === target || route.startsWith(`${target}/`)
+    || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(route))
+    || (target === 'students' && (['assignGroup', 'studentSchedule'].includes(route)
+      || route.startsWith('graduationPlan/') || route.startsWith('academicHistory/')));
   // Following a link to the page already open does not change the hash, so close explicitly.
   const closeOnLinkClick = (event) => {
     if (event.target.closest('a')) setOpenPage(null);
@@ -137,14 +146,22 @@ export function Navbar() {
         <div id={menuId} className={`site-nav-menu${open ? ' is-open' : ''}`} onClick={closeOnLinkClick}>
           <nav aria-label="Main">
             <ul className="site-nav-links">
-              {links.map((link) => (
-                <li key={link.page}>
-                  <a href={`#${link.page}`} className="site-nav-link"
-                    aria-current={isCurrent(link.page) ? 'page' : undefined}>{link.label}</a>
-                </li>
-              ))}
-              <li><NotificationNavLink userId={user.id} active={page === 'notifications'} /></li>
+              <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>Dashboard</a></li>
+              <li><NotificationNavLink userId={user.id} active={isCurrent('notifications')} /></li>
             </ul>
+            {groups?.map(({ label, links }) => (
+              <div className="site-nav-group" key={label}>
+                <h2 className="site-nav-group-label">{label}</h2>
+                <ul className="site-nav-links" aria-label={label}>
+                  {links.map((link) => (
+                    <li key={link.page}>
+                      <a href={`#${link.page}`} className="site-nav-link"
+                        aria-current={isCurrent(link.page) ? 'page' : undefined}>{link.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
 
           <div className="site-nav-account">
@@ -157,7 +174,7 @@ export function Navbar() {
               </span>
             </div>
             <button type="button" onClick={logout} className="site-nav-logout">
-              Log Out
+              Log out
             </button>
           </div>
         </div>

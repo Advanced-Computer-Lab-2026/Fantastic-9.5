@@ -1,22 +1,59 @@
+.profile-main { max-width: 960px; }
+
 .profile-card h2 { margin-bottom: var(--space-4); }
-.profile-section { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+.profile-schedule {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  border-inline-start: 4px solid var(--accent);
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+}
+.profile-schedule-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+.profile-schedule-heading h2 { font-size: 16px; }
+.profile-schedule-heading > .btn-primary { justify-self: start; }
+.profile-schedule-status { margin-top: var(--space-2); }
+.profile-schedule-status dd {
+  color: var(--accent-strong);
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.profile-schedule-advisor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--accent-line);
+}
+.profile-schedule-advisor dt { color: var(--muted); font-size: 14px; }
+.profile-schedule-advisor dd { overflow-wrap: anywhere; }
+.profile-schedule-advisor a { color: var(--accent-strong); }
 
 .profile-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 0 var(--space-5);
 }
 
-.profile-fields dd { margin-top: 6px; overflow-wrap: anywhere; }
-.profile-empty { color: var(--muted); margin: 20px 0; }
-.profile-error { color: var(--ink); margin-bottom: 20px; }
+.profile-fields > div { padding-block: var(--space-3); border-top: 1px solid var(--line); }
+.profile-fields dt { color: var(--muted); font-size: 14px; }
+.profile-fields dd { font-weight: 600; overflow-wrap: anywhere; }
+.profile-empty, .profile-error { margin-top: var(--space-3); }
+.profile-empty { color: var(--muted); }
+.profile-error { margin-bottom: var(--space-4); }
 
-.profile-page button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
+@media (min-width: 1200px) {
+  .profile-main { margin-inline-start: 0; }
 }
 
-@media (max-width: 640px) {
-  .profile-page { padding-top: 24px; }
-  .profile-fields { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 480px) {
+  .profile-fields, .profile-schedule-heading { grid-template-columns: minmax(0, 1fr); }
 }
