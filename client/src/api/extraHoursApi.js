@@ -27,6 +27,11 @@ async function request(endpoint, options = {}) {
   return json.data;
 }
 
+export function listExtraHoursRequestsApi({ search, page }, signal) {
+  const query = new URLSearchParams({ search, page });
+  return request(`/api/extra-hours/requests?${query}`, { signal });
+}
+
 // #83 Options & Eligibility
 export async function getExtraHoursOptionsApi(studentId, termId = '') {
   const query = termId ? `?termId=${encodeURIComponent(termId)}` : '';
@@ -55,6 +60,10 @@ export async function decideExtraHoursRequestApi(requestId, payload) {
     method: 'PATCH',
     body: JSON.stringify(payload),
   });
+}
+
+export function withdrawExtraHoursRequestApi(requestId) {
+  return request(`/api/extra-hours/${encodeURIComponent(requestId)}/withdraw`, { method: 'POST' });
 }
 
 // Cancel approved request
@@ -132,6 +141,7 @@ async function settlementRequest(path, options = {}) {
 }
 
 export const getMyExtraHoursApi = (signal) => settlementRequest('/me', { signal });
+export const getMyExtraHoursHistoryApi = (signal) => settlementRequest('/me/history', { signal });
 export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion, signal) => settlementRequest(`/${id}/settlement-choice`, {
   method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
 });

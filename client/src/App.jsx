@@ -12,6 +12,7 @@ import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
 import { ExtraHoursPage } from './pages/ExtraHoursPage.jsx';
+import { ExtraHoursRequestsPage } from './pages/ExtraHoursRequestsPage.jsx';
 import { StudentSchedulePage } from './pages/StudentSchedulePage.jsx';
 import { SwapGroupsPage } from './pages/SwapGroupsPage.jsx';
 import { TermsPage } from './pages/TermsPage.jsx';
@@ -109,6 +110,9 @@ function AppRoutes() {
   }
   if (['coordinator', 'admin'].includes(user.role) && page === 'extraHoursFinance') {
     return <ExtraHoursFinancePage key={user.id} />;
+  }
+  if (user.role === 'coordinator' && page === 'extraHoursRequests') {
+    return <ExtraHoursRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
   if (['advisor', 'coordinator'].includes(user.role) && page === 'submittedPlans') {
     return <SubmittedPlansPage key={user.id} onBack={() => setPage('dashboard')} />;

@@ -3,12 +3,21 @@ import { cancelGatewayPayment, checkPayment, getPaymentOptions, handleSandboxPay
   retryGatewayPayment, startPayment } from '../services/extraHoursPayment.service.js';
 import { confirmInstallment, getInstallmentOptions } from '../services/extraHoursInstallment.service.js';
 import { getExtraHoursDocument } from '../services/extraHoursDocument.service.js';
+import { getMyExtraHoursHistory } from '../services/extraHoursStudentHistory.service.js';
 import * as extraHoursService from '../services/extraHours.service.js';
+import { listExtraHoursRequests } from '../services/extraHoursRequestList.service.js';
+import { BadRequestError } from '../utils/errors.js';
 import { sendSuccess } from '../utils/response.js';
+import { SEARCH_MAX_LENGTH } from '../utils/search.js';
 
 export async function getMyRequests(req, res) {
   res.set('Cache-Control', 'no-store');
   sendSuccess(res, await getMySettlementRequests(req.user));
+}
+
+export async function getMyHistory(req, res) {
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getMyExtraHoursHistory(req.user));
 }
 
 export async function chooseSettlement(req, res) {
@@ -62,6 +71,20 @@ export async function sandboxWebhook(req, res) {
 }
 
 // Staff requests, decisions and cancellation (#83, #87, #95)
+export async function searchRequests(req, res) {
+  const { search = '', page = '1' } = req.query;
+  if (Object.keys(req.query).some((key) => !['search', 'page'].includes(key))
+    || typeof search !== 'string' || search.trim().length > SEARCH_MAX_LENGTH) {
+    throw new BadRequestError(`Search by student ID with at most ${SEARCH_MAX_LENGTH} characters.`);
+  }
+  const pageNumber = Number(page);
+  if (typeof page !== 'string' || !/^\d+$/.test(page) || !Number.isSafeInteger(pageNumber) || pageNumber < 1) {
+    throw new BadRequestError('The page number is not valid.');
+  }
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await listExtraHoursRequests({ search: search.trim(), page: pageNumber }, req.user));
+}
+
 // Get eligibility options & allowances for an advising student
 export async function getOptions(req, res) {
   const { studentId } = req.params;
@@ -92,6 +115,15 @@ export async function decideRequest(req, res) {
   const { decision, decisionNote } = req.body;
   const decided = await extraHoursService.decideExtraHoursRequest(requestId, { decision, decisionNote }, req.user);
   sendSuccess(res, decided);
+}
+
+export async function withdrawRequest(req, res) {
+  if (Object.keys(req.query).length || (req.body !== undefined
+    && (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length))) {
+    throw new BadRequestError('Withdrawing a request requires only the request ID.');
+  }
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await extraHoursService.withdrawExtraHoursRequest(req.params.requestId, req.user));
 }
 
 // #95 View all extra-hours requests for a student

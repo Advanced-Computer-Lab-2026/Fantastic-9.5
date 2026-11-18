@@ -25,7 +25,7 @@ function assertFinanceAccess(actor, message = 'Only a Coordinator or Administrat
 }
 
 // A reversal points at the record it reversed, so one map serves both record types.
-function reversalKey(reversal) {
+export function reversalKey(reversal) {
   return String(reversal.payment ?? reversal.deferredCharge);
 }
 

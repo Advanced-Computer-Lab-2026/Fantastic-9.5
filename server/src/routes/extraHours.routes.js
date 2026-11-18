@@ -14,7 +14,8 @@ extraHoursWebhookRoutes.post('/stripe/webhook', raw({ type: 'application/json' }
 
 const router = Router();
 
-// Staff routes (#83, #87, #95, #98-#102, #127). Registered before the student-only guard below.
+// Staff routes. Registered before the student-only guard below.
+router.get('/requests', requireAuth, requireRole('coordinator'), extraHoursController.searchRequests);
 router.get('/finance/records', requireAuth, requireRole('coordinator', 'admin'), extraHoursFinanceController.listRecords);
 // #101 the complete details of one record, addressed by its type and id.
 router.get('/finance/records/:recordType/:recordId', requireAuth, requireRole('coordinator', 'admin'),
@@ -26,11 +27,14 @@ router.post('/students/:studentId/preview', requireAuth, requireRole('advisor', 
 router.post('/students/:studentId', requireAuth, requireRole('advisor', 'coordinator', 'admin'), extraHoursController.requestExtraHours);
 router.get('/students/:studentId', requireAuth, extraHoursController.getRequests);
 router.patch('/:requestId/decision', requireAuth, requireRole('coordinator', 'admin'), extraHoursController.decideRequest);
+router.post('/:requestId/withdraw', requireAuth, requireRole('advisor'),
+  validateExtraHoursRequestId, extraHoursController.withdrawRequest);
 router.post('/:requestId/cancel', requireAuth, requireRole('coordinator', 'admin'), extraHoursController.cancelRequest);
 
 // Student settlement and payment routes
 router.use(requireAuth, requireRole('student'));
 router.get('/me', validateSettlementQuery, getMyRequests);
+router.get('/me/history', validateSettlementQuery, extraHoursController.getMyHistory);
 const validateRequest = [validateSettlementQuery, validateExtraHoursRequestId];
 router.put('/:requestId/settlement-choice', ...validateRequest, validateSettlementChoice, chooseSettlement);
 router.get('/:requestId/payment', ...validateRequest, paymentOptions);

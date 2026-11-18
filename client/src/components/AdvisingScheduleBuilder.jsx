@@ -58,6 +58,18 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
       message: `The student will lose this seat and it becomes available to others. You can assign a group again later.` });
     if (ok) await draft.removeSlot(course, type);
   }
+  async function withdrawExtraHours(request) {
+    const ok = await confirm({
+      title: 'Withdraw this extra-hours request?',
+      message: 'The Coordinator will no longer be able to decide this request. It will stay in the student’s request history.',
+      confirmLabel: 'Withdraw request',
+      destructive: true,
+    });
+    if (ok && await extraHours.withdrawRequest(request.id)) {
+      validation.refresh();
+      onChanged?.();
+    }
+  }
 
   if (draft.loading) return <section className="card"><LoadingState label="Loading schedule draft…" /></section>;
   return <section className="card student-detail-section advising-schedule-builder">
@@ -68,6 +80,27 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
       <button type="button" className="btn-ghost btn-sm" onClick={draft.reload}>Reload draft</button>
     </div>}
     {draft.notice && <p className="alert-success" role="status">{draft.notice}</p>}
+    {(extraHours.requests.length > 0 || extraHours.loading || extraHours.error || extraHours.withdrawalError) && <section className="student-detail-list">
+      <h4>Extra-hours requests and history</h4>
+      {extraHours.loading && !extraHours.requests.length && <LoadingState label="Loading extra-hours requests…" />}
+      {extraHours.error && <div className="alert-error" role="alert">
+        <p>{extraHours.error}</p>
+        <button type="button" className="btn-ghost btn-sm" onClick={extraHours.reload}>Reload requests</button>
+      </div>}
+      {extraHours.withdrawalError && <p className="alert-error" role="alert">{extraHours.withdrawalError}</p>}
+      {extraHours.requests.map((request) => <ExtraHoursHistoryCard key={request.id}
+        request={request} userRole={user?.role} onOpenDecision={setDecisionModalRequest}
+        onWithdraw={withdrawExtraHours} withdrawing={extraHours.withdrawing}
+        onOpenCancel={async (item) => {
+          const ok = await confirm({
+            title: 'Cancel Extra Hours Request?',
+            message: 'Are you sure you want to cancel this approved extra hours request?',
+            confirmLabel: 'Cancel Request',
+            destructive: true,
+          });
+          if (ok) await extraHours.cancelRequest(item.id, 'Cancelled by staff');
+        }} />)}
+    </section>}
     {!data?.term ? <p className="student-muted">No academic term is configured. Ask an Administrator to set up a term.</p> : <>
       <p className="student-muted">{data.term.season} {data.term.academicYear}{editable ? ' · selections save to this student’s draft.' : ''}</p>
       <StudentPreferencesSection studentId={studentId} />
@@ -95,30 +128,6 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
           <p>Approved extra: <strong>{data.creditHours.extra}</strong> hours</p>
           <p>Remaining: <strong>{data.creditHours.remaining ?? 'Not defined'}</strong> hours</p>
 
-          {extraHours.requests.length > 0 && (
-            <div style={{ marginTop: '16px' }}>
-              <h5 style={{ fontSize: '13px', textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--muted)', marginBottom: '8px' }}>
-                Extra Hours Requests & History (#95)
-              </h5>
-              {extraHours.requests.map((req) => (
-                <ExtraHoursHistoryCard
-                  key={req.id}
-                  request={req}
-                  userRole={user?.role}
-                  onOpenDecision={(r) => setDecisionModalRequest(r)}
-                  onOpenCancel={async (r) => {
-                    const ok = await confirm({
-                      title: 'Cancel Extra Hours Request?',
-                      message: 'Are you sure you want to cancel this approved extra hours request?',
-                      confirmLabel: 'Cancel Request',
-                      destructive: true,
-                    });
-                    if (ok) await extraHours.cancelRequest(r.id, 'Cancelled by staff');
-                  }}
-                />
-              ))}
-            </div>
-          )}
         </section>
         {editable && <><section className="student-detail-list"><h4>Mandatory courses</h4>
           {data.mandatoryCourses.length ? <>
