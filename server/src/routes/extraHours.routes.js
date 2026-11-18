@@ -27,6 +27,8 @@ router.post('/students/:studentId/preview', requireAuth, requireRole('advisor', 
 router.post('/students/:studentId', requireAuth, requireRole('advisor', 'coordinator', 'admin'), extraHoursController.requestExtraHours);
 router.get('/students/:studentId', requireAuth, extraHoursController.getRequests);
 router.patch('/:requestId/decision', requireAuth, requireRole('coordinator', 'admin'), extraHoursController.decideRequest);
+router.post('/:requestId/withdraw', requireAuth, requireRole('advisor'),
+  validateExtraHoursRequestId, extraHoursController.withdrawRequest);
 router.post('/:requestId/cancel', requireAuth, requireRole('coordinator', 'admin'), extraHoursController.cancelRequest);
 
 // Student settlement and payment routes

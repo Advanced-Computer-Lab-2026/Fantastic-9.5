@@ -111,6 +111,15 @@ export async function decideRequest(req, res) {
   sendSuccess(res, decided);
 }
 
+export async function withdrawRequest(req, res) {
+  if (Object.keys(req.query).length || (req.body !== undefined
+    && (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length))) {
+    throw new BadRequestError('Withdrawing a request requires only the request ID.');
+  }
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await extraHoursService.withdrawExtraHoursRequest(req.params.requestId, req.user));
+}
+
 // #95 View all extra-hours requests for a student
 export async function getRequests(req, res) {
   const { studentId } = req.params;

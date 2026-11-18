@@ -62,6 +62,10 @@ export async function decideExtraHoursRequestApi(requestId, payload) {
   });
 }
 
+export function withdrawExtraHoursRequestApi(requestId) {
+  return request(`/api/extra-hours/${encodeURIComponent(requestId)}/withdraw`, { method: 'POST' });
+}
+
 // Cancel approved request
 export async function cancelApprovedExtraHoursRequestApi(requestId, payload) {
   return request(`/api/extra-hours/${requestId}/cancel`, {
