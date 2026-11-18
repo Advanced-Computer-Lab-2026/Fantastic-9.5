@@ -284,8 +284,9 @@ On the swap page, the **Request history** tab lists every whole-schedule swap re
 - The partner is never identified: `completedWith` and `statusChangedBy` stay on the server, exactly like the anonymous matching view of requirement #36.
 - Closed requests are history and are never hard-deleted. An empty history is a successful empty result with guidance, not an error.
 - Completing a request (requirement #37) records the partner and the group the requester moved into, so a completed request can show its group details later.
+- An open request that was never completed or withdrawn becomes **Expired** once its term's swap deadline passes. `server.js` starts a worker after MongoDB connects that checks every 15 minutes (`SWAP_EXPIRY_CHECK_INTERVAL_MS`), and opening the history also expires the student's own late request at once. Expiry is a system action (`statusChangedBy` stays empty), uses a status-conditioned update so it never touches a completed or withdrawn request, and is safe to run again. An expired latest request shows as `Swap Expired` in the student directory.
 
-Run `npm test` in `server/` — `tests/swapHistory.test.js` covers the ownership filter, the four statuses and their labels, the group details, the anonymity of the partner, the empty history and the access rules with isolated mocks that never touch the database.
+Run `npm test` in `server/` — `tests/swapExpiry.test.js` covers expiry and `tests/swapHistory.test.js` covers the ownership filter, the four statuses and their labels, the group details, the anonymity of the partner, the empty history and the access rules with isolated mocks that never touch the database.
 
 ## Advising deadline reminders (requirement #121)
 

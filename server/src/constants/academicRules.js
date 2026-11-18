@@ -142,6 +142,9 @@ export const ADVISING_REMINDER_PREVIEW_STUDENTS = 5;
 // #118: the probation warning evaluation runs on its own; it is idempotent per student and term.
 export const PROBATION_WARNING_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
+// #38: open whole-schedule swap requests become Expired once their term's swap deadline passes.
+export const SWAP_EXPIRY_CHECK_INTERVAL_MS = 15 * 60 * 1000;
+
 // Graduation plans (#103–#107). Credit-hour limits apply to each planned term; they are the
 // student's standard allowance unless a separately approved limit exists for that term.
 // TEAM: confirm these numbers with the course staff; every check reads them from here.

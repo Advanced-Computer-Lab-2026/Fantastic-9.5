@@ -94,4 +94,21 @@ test('User story 38 my whole-schedule swap request history (isolated read-only m
     const filtered = swapHistoryFixture(t);
     assert.equal((await requestFactory(filtered, { query: `?student=${historyIds.otherStudent}` })()).status, 400);
   });
+
+  await t.test('an open request whose term swap deadline passed is shown as Expired', async (t) => {
+    const s = swapHistoryFixture(t);
+    s.requests.push({ _id: '800000000000000000000016', student: ids.user, term: historyIds.previousTerm, status: 'open',
+      currentGroupNumber: 7, desiredGroupNumbers: [2], statusChangedAt: null, createdAt: '2026-05-02T09:00:00.000Z' });
+    const r = await requestFactory(s)();
+    assert.equal(r.status, 200);
+    const late = r.data.requests.find((request) => request.id === '800000000000000000000016');
+    assert.equal(late.status, 'expired');
+    assert.equal(late.statusLabel, 'Expired');
+    assert.ok(late.statusChangedAt, 'the expiry time is recorded');
+    assert.equal(String(s.expiryFilter.student), String(ids.user), 'only my own requests are expired on read');
+    const current = r.data.requests.find((request) => request.id === '800000000000000000000011');
+    assert.equal(current.status, 'open', 'a request before the deadline stays open');
+    const other = s.requests.find((request) => request._id === '800000000000000000000015');
+    assert.equal(other.status, 'open', 'another student is never touched');
+  });
 });
