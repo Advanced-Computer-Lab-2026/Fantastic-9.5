@@ -4,6 +4,7 @@
 import { SwapRequest } from '../models/SwapRequest.js';
 import { SWAP_REQUEST_STATUSES, SWAP_REQUEST_STATUS_LABELS } from '../constants/academicRules.js';
 import { loadNormalStudentProfile } from './scheduleSwap.service.js';
+import { expireSwapRequests } from './swapExpiry.service.js';
 
 // Anonymous DTO for the student's own request. The partner is never identified:
 // `completedWith` and `statusChangedBy` stay on the server.
@@ -27,6 +28,8 @@ function historyView(request) {
 // terms: closed requests are history and are never hard-deleted.
 export async function getMySwapRequestHistory(actor) {
   await loadNormalStudentProfile(actor);
+  // Show Expired as soon as the deadline passes, without waiting for the next worker check.
+  await expireSwapRequests({ student: actor.id });
 
   const requests = await SwapRequest.find({ student: actor.id })
     .populate('term', 'academicYear season')

@@ -1,6 +1,7 @@
 import { StudentProfile } from '../../src/models/StudentProfile.js';
 import { User } from '../../src/models/User.js';
 import { SwapRequest } from '../../src/models/SwapRequest.js';
+import { AcademicTerm } from '../../src/models/AcademicTerm.js';
 import { ids } from './templateFixture.js';
 
 export const historyIds = {
@@ -23,8 +24,9 @@ export function swapHistoryFixture(t) {
     profile: { _id: ids.other, user: ids.user, studentId: '64-12345', studentType: 'normal', major: 'CS',
       currentSemester: 3, studyGroup: 4, enrollmentStatus: 'active' },
     terms: {
-      [ids.term]: { _id: ids.term, academicYear: '2026/2027', season: 'winter' },
-      [historyIds.previousTerm]: { _id: historyIds.previousTerm, academicYear: '2025/2026', season: 'spring' },
+      [ids.term]: { _id: ids.term, academicYear: '2026/2027', season: 'winter', swapDeadline: '2099-01-01T00:00:00.000Z' },
+      [historyIds.previousTerm]: { _id: historyIds.previousTerm, academicYear: '2025/2026', season: 'spring',
+        swapDeadline: '2026-05-10T00:00:00.000Z' },
     },
     requests: [
       { _id: '800000000000000000000011', student: ids.user, term: ids.term, status: 'open',
@@ -49,6 +51,18 @@ export function swapHistoryFixture(t) {
   t.mock.method(User, 'findById', () => ({ select: async () => ({ ...state.actor, isActive: true,
     fullName: 'Test Actor', email: 'actor@guc.edu.eg' }) }));
   t.mock.method(StudentProfile, 'findOne', () => query(() => state.profile));
+  // #38 expiry: terms whose swap deadline passed, and the status-conditioned bulk update.
+  t.mock.method(AcademicTerm, 'find', (filter) => query(() => Object.values(state.terms)
+    .filter((term) => term.swapDeadline && new Date(term.swapDeadline) <= filter.swapDeadline.$lte)
+    .map((term) => ({ _id: term._id }))));
+  t.mock.method(SwapRequest, 'updateMany', async (filter, update) => {
+    state.expiryFilter = filter;
+    const termIds = filter.term.$in.map(String);
+    const matched = state.requests.filter((request) => request.status === filter.status
+      && termIds.includes(String(request.term)) && (!filter.student || String(request.student) === String(filter.student)));
+    for (const request of matched) Object.assign(request, update.$set);
+    return { modifiedCount: matched.length };
+  });
   t.mock.method(SwapRequest, 'find', (filter) => {
     state.listFilter = filter;
     return query(() => state.requests

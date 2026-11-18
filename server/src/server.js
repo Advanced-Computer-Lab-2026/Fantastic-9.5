@@ -4,6 +4,7 @@ import app from "./app.js";
 import connectDB from "./config/db.js";
 import { startAdvisingDeadlineReminders } from './services/advisingDeadlineReminder.worker.js';
 import { startProbationWarnings } from './services/probationWarning.worker.js';
+import { startSwapExpiry } from './services/swapExpiry.worker.js';
 
 
 const PORT = process.env.PORT || 4000;
@@ -13,5 +14,6 @@ connectDB().then(() => {
     console.log(`Server on ${PORT}`);
     server.once('close', startAdvisingDeadlineReminders());
     server.once('close', startProbationWarnings());
+    server.once('close', startSwapExpiry());
   });
 });
