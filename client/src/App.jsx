@@ -1,3 +1,4 @@
+import { MySlotRequestsPage } from './pages/MySlotRequestsPage.jsx';
 import { useState } from 'react';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
@@ -113,6 +114,7 @@ function AppRoutes() {
   if (['advisor', 'coordinator'].includes(user.role) && page === 'submittedPlans') {
     return <SubmittedPlansPage key={user.id} onBack={() => setPage('dashboard')} />;
   }
+  if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'slotRequests') return <MySlotRequestsPage key={user.id} />;
   if (['coordinator', 'advisor'].includes(user.role) && page === 'slotRequests') {
     return <SlotRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
   }

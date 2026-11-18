@@ -16,3 +16,10 @@ export function listSlotChangeRequestsApi({ page, filters = {} }, signal) {
 export function getSlotChangeRequestApi(requestId, signal) {
   return request(`/api/slot-change-requests/${encodeURIComponent(requestId)}`, { signal, cache: 'no-store' });
 }
+
+export function listOwnSlotRequestsApi(page, signal) {
+  return request('/api/slot-change-requests/me?page=' + page, { signal, cache: 'no-store' });
+}
+export function withdrawOwnSlotRequestApi(id, signal) {
+  return request('/api/slot-change-requests/me/' + encodeURIComponent(id) + '/withdraw', { method: 'PATCH', signal });
+}
