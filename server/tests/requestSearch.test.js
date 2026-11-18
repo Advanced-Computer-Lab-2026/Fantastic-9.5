@@ -6,10 +6,16 @@ import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemo
 import { SlotChangeRequest } from '../src/models/SlotChangeRequest.js';
 import { StudentProfile } from '../src/models/StudentProfile.js';
 import { User } from '../src/models/User.js';
+import { DeferredCharge } from '../src/models/DeferredCharge.js';
+import { ExtraHoursPayment } from '../src/models/ExtraHoursPayment.js';
+import { ExtraHoursRequest } from '../src/models/ExtraHoursRequest.js';
+import { ExtraHoursReversal } from '../src/models/ExtraHoursReversal.js';
+import { listExtraHoursRequests } from '../src/services/extraHoursRequestList.service.js';
 import { listRequests } from '../src/services/slotChangeList.service.js';
 import { listRemovalRequests } from '../src/services/mandatoryRemovalList.service.js';
 import * as slotChangeListController from '../src/controllers/slotChangeList.controller.js';
 import * as removalListController from '../src/controllers/mandatoryRemovalList.controller.js';
+import { searchRequests as searchExtraHours } from '../src/controllers/extraHours.controller.js';
 import { matchEveryWord, searchPatterns } from '../src/utils/search.js';
 
 // Isolated tests for #44 (search slot-change requests) and #66 (search mandatory-course removal requests).
@@ -37,6 +43,7 @@ const regexMatches = (condition, value) => condition instanceof RegExp && condit
 function matchingDocs(docs, filter) {
   return docs.filter((doc) => Object.entries(filter).every(([key, condition]) => {
     if (key === '$or') return condition.some((part) => matchingDocs([doc], part).length);
+    if (key === '$and') return condition.every((part) => matchingDocs([doc], part).length);
     if (condition instanceof RegExp) return regexMatches(condition, doc[key]);
     if (condition?.$in) return condition.$in.map(String).includes(String(doc[key]));
     return String(doc[key]) === String(condition);
@@ -91,6 +98,56 @@ test('search helper', async (t) => {
     const result = await matchEveryWord('omar 64', (pattern) => ({ word: pattern.source }));
     assert.deepEqual(result, { $and: [{ word: 'omar' }, { word: '64' }] });
   });
+});
+
+test('Story 85 Coordinator search by university student ID', async (t) => {
+  const coordinator = { id: ids.coordinator, role: 'coordinator' };
+  mockDirectory(t);
+  const rows = Array.from({ length: 22 }, (_, index) => ({
+    _id: `request-${index}`, student: index === 21 ? ids.otherStudent : ids.student,
+    createdAt: new Date(Date.UTC(2026, 10, index + 1)), items: [], totalHours: 2, totalAmount: 160000,
+    decision: index === 20 ? 'approved' : null,
+    withdrawnAt: index === 19 ? new Date() : null,
+  }));
+  const matching = (filter) => matchingDocs(rows, filter).sort((a, b) => b.createdAt - a.createdAt);
+  t.mock.method(ExtraHoursRequest, 'countDocuments', async (filter) => matching(filter).length);
+  t.mock.method(ExtraHoursRequest, 'find', (filter) => {
+    let start = 0;
+    let limit = 20;
+    const query = {
+      sort: () => query, populate: () => query,
+      skip: (value) => { start = value; return query; },
+      limit: (value) => { limit = value; return query; },
+      lean: async () => matching(filter).slice(start, start + limit).map((row) => ({ ...row,
+        student: { _id: row.student, fullName: row.student === ids.student ? 'Omar Khaled' : 'Salma Adel' } })),
+    };
+    return query;
+  });
+  t.mock.method(ExtraHoursPayment, 'find', () => chain([{ request: 'request-20', status: 'succeeded' }]));
+  t.mock.method(DeferredCharge, 'find', () => chain([]));
+  t.mock.method(ExtraHoursReversal, 'find', () => chain([]));
+
+  const response = await callController(searchExtraHours, { search: ' 64-12345 ' }, coordinator);
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+  const first = response.body.data;
+  assert.equal(first.total, 21);
+  assert.equal(first.pages, 2);
+  assert.equal(first.items.length, 20);
+  assert.ok(first.items.every(({ student }) => student.studentId === '64-12345'));
+  assert.equal(first.items[0].status, 'Paid');
+  assert.equal(first.items[1].status, 'Withdrawn');
+  const second = await listExtraHoursRequests({ search: '12345', page: 2 }, coordinator);
+  assert.deepEqual(second.items.map(({ id }) => id), ['request-0']);
+  assert.equal((await listExtraHoursRequests({ search: '', page: 1 }, coordinator)).total, 22);
+  for (const search of ['.*', ids.student, 'Omar']) {
+    assert.equal((await listExtraHoursRequests({ search, page: 1 }, coordinator)).total, 0);
+  }
+  for (const role of ['admin', 'advisor', 'student']) {
+    await assert.rejects(listExtraHoursRequests({ search: '', page: 1 }, { role }), { statusCode: 403 });
+  }
+  for (const query of [{ search: ['64', '61'] }, { search: 'a'.repeat(101) }, { page: '0' }, { page: '1e2' }, { student: ids.student }]) {
+    await assert.rejects(callController(searchExtraHours, query, coordinator), { statusCode: 400 });
+  }
 });
 
 test('User story 44 search advising-student slot-change requests', async (t) => {

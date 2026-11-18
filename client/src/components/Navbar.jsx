@@ -37,6 +37,7 @@ const ROLE_GROUPS = {
       PLAN_REQUESTS_LINK,
       SLOT_REQUESTS_LINK,
       { page: 'removalRequests', label: 'Course removals' },
+      { page: 'extraHoursRequests', label: 'Extra hours requests' },
       FINANCE_LINK,
     ] },
   ],

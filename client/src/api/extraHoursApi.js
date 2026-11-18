@@ -27,6 +27,11 @@ async function request(endpoint, options = {}) {
   return json.data;
 }
 
+export function listExtraHoursRequestsApi({ search, page }, signal) {
+  const query = new URLSearchParams({ search, page });
+  return request(`/api/extra-hours/requests?${query}`, { signal });
+}
+
 // #83 Options & Eligibility
 export async function getExtraHoursOptionsApi(studentId, termId = '') {
   const query = termId ? `?termId=${encodeURIComponent(termId)}` : '';

@@ -14,7 +14,8 @@ extraHoursWebhookRoutes.post('/stripe/webhook', raw({ type: 'application/json' }
 
 const router = Router();
 
-// Staff routes (#83, #87, #95, #98-#102, #127). Registered before the student-only guard below.
+// Staff routes. Registered before the student-only guard below.
+router.get('/requests', requireAuth, requireRole('coordinator'), extraHoursController.searchRequests);
 router.get('/finance/records', requireAuth, requireRole('coordinator', 'admin'), extraHoursFinanceController.listRecords);
 // #101 the complete details of one record, addressed by its type and id.
 router.get('/finance/records/:recordType/:recordId', requireAuth, requireRole('coordinator', 'admin'),

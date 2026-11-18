@@ -344,6 +344,11 @@ export async function getExtraHoursRequests(studentId, actor) {
     .sort({ createdAt: -1 })
     .lean();
 
+  return presentExtraHoursRequests(requests);
+}
+
+// Both the student history and Coordinator search show the same settlement status.
+export async function presentExtraHoursRequests(requests) {
   if (!requests.length) return [];
 
   const requestIds = requests.map((r) => r._id);
@@ -374,6 +379,7 @@ export async function getExtraHoursRequests(studentId, actor) {
     return {
       id,
       student: req.student,
+      requestedBy: req.requestedBy,
       term: req.term,
       totalHours: req.totalHours,
       totalAmount: req.totalAmount,
