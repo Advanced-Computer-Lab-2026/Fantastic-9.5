@@ -1,3 +1,4 @@
+import * as own from '../controllers/studentSlotRequest.controller.js';
 import { Router } from 'express';
 import * as slotChangeListController from '../controllers/slotChangeList.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -6,7 +7,10 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 // Advisors see their assigned students' requests; Coordinators see all (checked in the service).
 const router = Router();
 
-router.use(requireAuth, requireRole('advisor', 'coordinator'));
+router.use(requireAuth);
+router.get('/me', requireRole('student'), own.list);
+router.patch('/me/:requestId/withdraw', requireRole('student'), own.withdraw);
+router.use(requireRole('advisor', 'coordinator'));
 router.get('/', slotChangeListController.listRequests);
 router.get('/:requestId', slotChangeListController.getRequestDetails);
 

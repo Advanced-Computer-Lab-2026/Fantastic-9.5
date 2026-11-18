@@ -44,3 +44,8 @@
 @media (max-width: 600px) {
   .slot-request-filter-bar { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Student request history (#41/#42). */
+.own-slot-request-list { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.own-slot-request-list article { min-width: 0; overflow-wrap: anywhere; }
+.own-slot-request-list .slot-request-review { justify-items: start; }

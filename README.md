@@ -342,3 +342,14 @@ The server starts a MongoDB change-stream consumer after connecting. It needs a 
 Notifications follow committed swap, advising-review, slot decision, process/reopen activity, extra-hours, payment, deferred-charge, refund, graduation-plan and exit-exam records. They do not create or approve those records. The graduation-plan decision producer (#113) must persist its documented coordinator decision before it can generate a notification. Open swaps use the same anonymous eligibility rules as the swap page.
 
 Run the focused tests from `server/`: `node --test tests/advisingWork.test.js`.
+
+## My slot-change requests (#41–#42)
+
+Advising students choose **Scheduling → Slot changes** or **View my requests** in the schedule request form. The page shows their request history across terms, all four statuses, the staff response and the approved replacement group. Missing course/group references remain visible with a fallback label.
+
+**Withdraw request** asks for confirmation and changes only an owned Pending request to Withdrawn. It preserves the request history, schedule and seats. There is no additional deadline restriction on withdrawal. A concurrent staff decision or withdrawal is protected by the atomic Pending condition; a stale action returns a conflict and refreshes the list.
+
+- `GET /api/slot-change-requests/me?page=1`: 20 owned records per page.
+- `PATCH /api/slot-change-requests/me/:requestId/withdraw`: no body or query parameters.
+- Both require an active advising-student session. Foreign and missing request IDs return the same 404.
+- Isolated verification: `cd server && node --test tests/studentSlotRequest.test.js`.
