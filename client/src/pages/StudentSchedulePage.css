@@ -45,6 +45,17 @@
 @page schedule-sheet { size: A4 landscape; margin: 12mm; }
 @media print {
   body:has(.schedule-page) { background: var(--paper); }
+  /* Browsers otherwise discard the lecture/tutorial/lab fills from the on-screen week view. */
+  .schedule-page .timetable,
+  .schedule-page .timetable-head,
+  .schedule-page .timetable-day,
+  .schedule-page .timetable-block {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .schedule-page .timetable-block { background: var(--sage) !important; border-left-color: var(--sage-strong) !important; }
+  .schedule-page .timetable-block.type-tutorial { background: var(--butter) !important; border-left-color: var(--butter-strong) !important; }
+  .schedule-page .timetable-block.type-lab { background: var(--blush) !important; border-left-color: var(--blush-strong) !important; }
   .schedule-page { page: schedule-sheet; padding: 0; min-height: 0; }
   .schedule-page .site-nav, .schedule-page .no-print { display: none !important; }
   .schedule-page .print-only { display: block; }
