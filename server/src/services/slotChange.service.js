@@ -7,6 +7,7 @@ import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { loadOfferings, resolveScheduleEntries } from './scheduleView.service.js';
 import { assignedMeetings, clashesFor } from '../utils/timetable.js';
 import { syncSeats } from './seatReservation.service.js';
+import { notifySlotChange } from './advisorNotification.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 async function context(student, term, session) {
@@ -20,7 +21,7 @@ async function context(student, term, session) {
 export async function submitChange(actor, input) {
   const term = await findCurrentTerm();
   if (!term) throw new ConflictError('No advising term is available.');
-  return mongoose.connection.transaction(async session => {
+  const created = await mongoose.connection.transaction(async session => {
     const profile = await StudentProfile.findOne({ user: actor.id, studentType: 'advising' }).session(session).lean();
     if (!profile) throw new ForbiddenError('Only advising students may request slot changes.');
     const open = await AcademicTerm.exists({ _id: term._id, advisingDeadline: { $gt: new Date() } }).session(session);
@@ -35,6 +36,9 @@ export async function submitChange(actor, input) {
     if (error.code === 11000) throw new ConflictError('A pending request already exists for this course component.');
     throw error;
   });
+  // #119 tell the student's Advisor once the request has committed.
+  await notifySlotChange({ requestId: created.id, studentId: actor.id, offeringId: input.offering, slotType: input.slotType, event: 'submitted' });
+  return created;
 }
 
 async function authorize(student, actor, session = null) {
