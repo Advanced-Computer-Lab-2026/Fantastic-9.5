@@ -352,6 +352,10 @@ Notifications follow committed swap, advising-review, slot decision, process/reo
 
 Run the focused tests from `server/`: `node --test tests/advisingWork.test.js`.
 
+## Advisor notifications (#119)
+
+Advisors get an in-app notification in their **Notifications** inbox when a Coordinator assigns them an advising student, and when one of their assigned students submits or withdraws a slot-change request. Each message names the student, their ID and, for slot changes, the slot type and course code. Notifications are sent only after the assignment or request is saved and are never duplicated; if one cannot be written, the action itself still succeeds. No new setting or endpoint is needed. Test with `cd server && node --test tests/advisorNotification.test.js`.
+
 ## My slot-change requests (#41–#42)
 
 Advising students choose **Scheduling → Slot changes** or **View my requests** in the schedule request form. The page shows their request history across terms, all four statuses, the staff response and the approved replacement group. Missing course/group references remain visible with a fallback label.

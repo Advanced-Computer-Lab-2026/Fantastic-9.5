@@ -1,7 +1,9 @@
 // #41/#42: all historical requests belong to the session student; withdrawal never edits a schedule.
+import mongoose from 'mongoose';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { groupOf } from './slotChangeList.service.js';
+import { notifySlotChange } from './advisorNotification.service.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 async function requireAdvisingStudent(actor) {
@@ -29,6 +31,12 @@ export async function listOwn(page, actor) {
     respondedBy: r.respondedBy ? { fullName: r.respondedBy.fullName, role: r.respondedBy.role } : null,
   })) };
 }
+// #119 the student's Advisor hears about the withdrawal; only this call's own transition notifies.
+async function notifyWithdrawal(id, studentId) {
+  if (mongoose.connection.readyState !== 1) return;
+  const request = await SlotChangeRequest.findById(id).select('offering slotType').lean();
+  await notifySlotChange({ requestId: id, studentId, offeringId: request?.offering, slotType: request?.slotType, event: 'withdrawn' });
+}
 export async function withdrawOwn(id, actor) {
   await requireAdvisingStudent(actor);
   const scope = { _id: id, student: actor.id };
@@ -38,5 +46,6 @@ export async function withdrawOwn(id, actor) {
     if (!await SlotChangeRequest.exists(scope)) throw new NotFoundError('This slot-change request is not available.');
     throw new ConflictError('This request is no longer pending. Refresh to see its latest status.');
   }
+  await notifyWithdrawal(id, actor.id);
   return { id, status: 'withdrawn' };
 }
