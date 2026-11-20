@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import app from '../src/app.js';
 import { Course } from '../src/models/Course.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemovalRequest.js';
@@ -13,6 +15,7 @@ import { ExtraHoursReversal } from '../src/models/ExtraHoursReversal.js';
 import { listExtraHoursRequests } from '../src/services/extraHoursRequestList.service.js';
 import { listRequests } from '../src/services/slotChangeList.service.js';
 import { listRemovalRequests } from '../src/services/mandatoryRemovalList.service.js';
+import { signSessionToken } from '../src/services/session.service.js';
 import * as slotChangeListController from '../src/controllers/slotChangeList.controller.js';
 import * as removalListController from '../src/controllers/mandatoryRemovalList.controller.js';
 import { searchRequests as searchExtraHours } from '../src/controllers/extraHours.controller.js';
@@ -68,11 +71,11 @@ function mockDirectory(t) {
 }
 
 // Captures the query the list ran so the test can assert on it.
-function mockList(t, Model, items) {
+function mockList(t, Model, items, distinctIds = []) {
   const seen = {};
   t.mock.method(Model, 'countDocuments', async (query) => { seen.query = query; return items.length; });
-  t.mock.method(Model, 'find', () => chain(items));
-  t.mock.method(Model, 'distinct', async () => []);
+  t.mock.method(Model, 'find', (query) => { seen.listQuery = query; return chain(items); });
+  t.mock.method(Model, 'distinct', async () => distinctIds);
   return seen;
 }
 
@@ -208,7 +211,7 @@ test('User story 44 search advising-student slot-change requests', async (t) => 
   });
 });
 
-test('User story 66 search mandatory-course removal requests', async (t) => {
+test('User stories 65–68 Coordinator removal request directory', async (t) => {
   const coordinator = { id: ids.coordinator, role: 'coordinator' };
   const removals = [
     { _id: ids.removal, student: { _id: ids.student, fullName: 'Omar Khaled', email: 'omar.khaled@student.guc.edu.eg' },
@@ -274,14 +277,84 @@ test('User story 66 search mandatory-course removal requests', async (t) => {
     }
   });
 
+  await t.test('filters by requesting Advisor, derived status and Cairo dates before counting and paging', async (t) => {
+    mockDirectory(t);
+    const seen = mockList(t, MandatoryCourseRemovalRequest, [], [ids.advisor]);
+    const result = await callController(removalListController.listRemovalRequests, {
+      page: '2', search: '64-12345', advisor: ids.advisor, status: 'pending', from: '2026-04-24', to: '2026-04-24',
+    });
+    assert.deepEqual(seen.listQuery, seen.query);
+    assert.equal(seen.query.requestedBy, ids.advisor);
+    assert.equal(seen.query.decision, null);
+    assert.deepEqual(seen.query.createdAt, { $gte: new Date('2026-04-23T22:00:00Z'), $lt: new Date('2026-04-24T21:00:00Z') });
+    assert.deepEqual(seen.query.$and[0].$or[0].student.$in, [ids.student]);
+    assert.equal(result.body.data.page, 2);
+    assert.deepEqual(result.body.data.options.advisors, [
+      { id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
+    ]);
+    for (const status of ['approved', 'rejected']) {
+      await listRemovalRequests({ status, to: '2026-11-02' }, coordinator);
+      assert.deepEqual(seen.query, { decision: status, createdAt: { $lt: new Date('2026-11-02T22:00:00Z') } });
+    }
+  });
+
   await t.test('the controller validates the query and never caches the list', async (t) => {
     mockDirectory(t);
     mockList(t, MandatoryCourseRemovalRequest, []);
     const ok = await callController(removalListController.listRemovalRequests, { search: 'csen', page: '1' });
     assert.equal(ok.body.ok, true);
     assert.equal(ok.headers['Cache-Control'], 'no-store');
-    await assert.rejects(callController(removalListController.listRemovalRequests, { status: 'pending' }), /Search removal requests/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { student: ids.student }), /Search removal requests/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { advisor: 'invalid' }), /valid Advisor/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { status: 'withdrawn' }), /status is not valid/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { status: ['approved', 'pending'] }), /single value/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { to: '2026-02-30' }), /valid submission dates/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { from: '2026-11-03', to: '2026-11-02' }), /start date/);
     await assert.rejects(callController(removalListController.listRemovalRequests, { page: '0' }), /page number/);
     await assert.rejects(callController(removalListController.listRemovalRequests, { search: 'x'.repeat(101) }), /at most 100/);
+  });
+
+  await t.test('opens the selected request and its decision through the Coordinator-only route', async (t) => {
+    mockDirectory(t);
+    process.env.JWT_SECRET ??= 'isolated-removal-directory-test-secret';
+    t.mock.method(User, 'findById', (id) => chain({ _id: id, isActive: true, role: id === ids.coordinator ? 'coordinator' : 'advisor' }));
+    const pending = { ...removals[0], reasonType: 'restrictedPair', reasonCategory: 'deferral', reason: 'Both courses are mandatory.',
+      conflictingCourse: { code: 'MATH 301', name: 'Mathematics' } };
+    const decided = { ...removals[1], reasonType: undefined, reasonCategory: 'deferral', reason: 'Original removal reason.',
+      decidedBy: { fullName: 'Test Coordinator', passwordHash: 'private' }, decidedAt: new Date('2026-11-03T10:00:00Z'), decisionNote: 'Keep this course mandatory.' };
+    const findDetails = t.mock.method(MandatoryCourseRemovalRequest, 'findById', (id) =>
+      chain([pending, decided].find((request) => request._id === id) ?? null));
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    await once(server, 'listening');
+    const get = (path, userId) => fetch(`http://127.0.0.1:${server.address().port}/api/mandatory-course-removals/${path}`, {
+      headers: userId ? { Cookie: `session=${signSessionToken(userId)}` } : {},
+    });
+
+    assert.equal((await get(pending._id)).status, 401);
+    assert.equal((await get(pending._id, ids.advisor)).status, 403);
+    assert.equal((await get('invalid', ids.coordinator)).status, 400);
+    assert.equal((await get(`${pending._id}?student=other`, ids.coordinator)).status, 400);
+    assert.equal(findDetails.mock.callCount(), 0);
+    assert.equal((await get(ids.request, ids.coordinator)).status, 404);
+
+    const response = await get(pending._id, ids.coordinator);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const { data } = await response.json();
+    assert.equal(data.id, pending._id);
+    assert.equal(data.student.studentId, '64-12345');
+    assert.equal(data.reason, pending.reason);
+    assert.equal(data.status, 'pending');
+    assert.deepEqual(data.conflictingCourse, pending.conflictingCourse);
+    assert.equal(data.decidedAt, null);
+
+    const history = await (await get(decided._id, ids.coordinator)).json();
+    assert.equal(history.data.status, 'rejected');
+    assert.equal(history.data.reasonType, null);
+    assert.equal(history.data.reasonCategory, 'deferral');
+    assert.equal(history.data.decidedBy, 'Test Coordinator');
+    assert.equal(history.data.decidedAt, '2026-11-03T10:00:00.000Z');
+    assert.equal(history.data.decisionNote, decided.decisionNote);
   });
 });

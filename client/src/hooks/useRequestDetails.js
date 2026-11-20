@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getSlotChangeRequestApi } from '../api/slotChangeRequestsApi.js';
 
-// #46: the details of the selected slot-change request.
-export function useSlotChangeRequestDetails(requestId) {
+export function useRequestDetails(requestId, getRequest) {
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState(null);
   const key = `${requestId}|${reloadKey}`;
 
   useEffect(() => {
     const controller = new AbortController();
-    getSlotChangeRequestApi(requestId, controller.signal)
+    getRequest(requestId, controller.signal)
       .then((data) => { if (!controller.signal.aborted) setResult({ key, data, error: '' }); })
       .catch((error) => { if (!controller.signal.aborted) setResult({ key, data: null, error: error.message }); });
     return () => controller.abort();
-  }, [key, requestId]);
+  }, [key, requestId, getRequest]);
 
   const reload = useCallback(() => setReloadKey((value) => value + 1), []);
   const current = result?.key === key;

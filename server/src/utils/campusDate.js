@@ -14,7 +14,11 @@ function offsetMinutes(instant) {
 export function startOfCampusDay(day, addDays = 0) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return new Date(NaN);
   const utcMidnight = new Date(`${day}T00:00:00.000Z`);
-  if (Number.isNaN(utcMidnight.getTime())) return utcMidnight;
+  if (Number.isNaN(utcMidnight.getTime()) || utcMidnight.toISOString().slice(0, 10) !== day) return new Date(NaN);
   utcMidnight.setUTCDate(utcMidnight.getUTCDate() + addDays);
-  return new Date(utcMidnight.getTime() - offsetMinutes(utcMidnight) * 60000);
+  const midnight = utcMidnight.getTime();
+  const offset = offsetMinutes(utcMidnight);
+  const candidate = new Date(midnight - offset * 60000);
+  // At Cairo's spring transition, midnight is skipped and the campus day starts at 01:00.
+  return new Date(midnight - Math.min(offset, offsetMinutes(candidate)) * 60000);
 }
