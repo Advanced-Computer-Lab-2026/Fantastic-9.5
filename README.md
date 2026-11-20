@@ -13,8 +13,17 @@ Fantastic-9.5/
 │       ├── config/  # DB connection
 │       ├── app.js
 │       └── server.js
+├── docs/            # team documentation (see below)
 └── README.md
 ```
+
+## Documentation
+
+- [`docs/AGENTS.md`](docs/AGENTS.md): conventions, architecture rules, shared building blocks and commands.
+- [`docs/design.md`](docs/design.md): the design guide (theme, tokens, components and UI rules). Read it before building any UI.
+- [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): user stories by `#ID`, with grading notes.
+- [`docs/DATA_MODELS.md`](docs/DATA_MODELS.md): the shared Mongoose models.
+- [`docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md`](docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md): integration contract for mandatory-course removals.
 
 ## Setup
 
@@ -124,7 +133,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 
 ## Personal profile (requirement #4)
 
-After signing in, choose **My profile** in the floating navigation. Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+After signing in, choose **My profile** in the navigation (the sidebar on desktop, the menu button on smaller screens). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
 
 `GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
 
@@ -137,7 +146,7 @@ npm run test:profile
 
 ## In-app notifications (requirement #5)
 
-Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+Choose **Notifications** in the navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
 
 - `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
@@ -248,7 +257,7 @@ Run `npm test` in `server/` for isolated tests of access controls, repeat attemp
 
 ## Whole-schedule swap request (requirement #35)
 
-Normal students choose **Swap groups** in the floating navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
+Normal students choose **Swap groups** in the navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
 
 - `GET /api/schedules/me/swap-request` returns the current group, the current schedule, the eligible groups and the active request.
 - `POST /api/schedules/me/swap-request` with `{ "groupNumbers": [1, 2] }` submits the request. The server revalidates eligibility, rejects empty, duplicate or repeated selections, enforces only one open request per student (one transaction) and blocks submissions after the swap deadline.
