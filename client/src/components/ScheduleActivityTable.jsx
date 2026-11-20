@@ -21,7 +21,8 @@ export function ScheduleActivityTable({ studentId = '' }) {
   const exportRows = async () => {
     setExporting(true); setExportError('');
     try {
-      const blob = await exportScheduleActivityApi({ studentId, filters });
+      // Export exactly the page currently shown in the table, with the same filters.
+      const blob = await exportScheduleActivityApi({ studentId, page, filters });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'schedule-activity.csv'; link.click();
