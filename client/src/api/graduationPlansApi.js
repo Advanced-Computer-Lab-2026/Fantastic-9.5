@@ -60,8 +60,13 @@ export function decidePlanApi(planId, decision) {
 }
 
 // #110: submitted plans with their status (Advisor: the ones I submitted, Coordinator: all).
-export function getSubmittedPlansApi(signal) {
-  return request('/api/graduation-plans/submitted', { signal, cache: 'no-store' });
+export function getSubmittedPlansApi(filters = {}, signal) {
+  const query = new URLSearchParams();
+  for (const key of ['search', 'status', 'advisor', 'fromDate', 'toDate']) {
+    if (filters[key]) query.set(key, filters[key]);
+  }
+  const suffix = query.toString() ? `?${query}` : '';
+  return request(`/api/graduation-plans/submitted${suffix}`, { signal, cache: 'no-store' });
 }
 
 // #114: my own accepted graduation plan (null until the Coordinator accepts one).

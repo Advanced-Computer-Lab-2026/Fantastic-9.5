@@ -32,11 +32,66 @@ function ErrorCard({ message, onRetry }) {
 // #110: submitted plans with their status. A Coordinator sees every one and decides on those awaiting a
 // decision (#113); an Advisor sees the ones they submitted. Private drafts are never listed.
 function PlansTable({ isCoordinator }) {
-  const { plans, loading, error, reload, decide } = useSubmittedPlans();
+  const [filters, setFilters] = useState({
+    search: '',
+    status: '',
+    advisor: '',
+    fromDate: '',
+    toDate: '',
+  });
+  const { plans, loading, error, reload, decide } = useSubmittedPlans(filters);
   const [openId, setOpenId] = useState('');
   const columns = isCoordinator ? 6 : 5;
+  const advisorOptions = isCoordinator
+    ? [...new Map(plans.map((plan) => [plan.advisor?.id, plan.advisor]).filter(([id]) => id)).values()]
+    : [];
+  const clearFilters = () => setFilters({ search: '', status: '', advisor: '', fromDate: '', toDate: '' });
+  const hasFilters = Object.values(filters).some(Boolean);
   return (
     <>
+      <div className="card submitted-plans-filters" aria-label="Graduation plan filters">
+        <div className="submitted-plans-filter-grid">
+          <div className="form-group">
+            <label className="form-label" htmlFor="submitted-plan-search">Search</label>
+            <input id="submitted-plan-search" className="form-input" type="search"
+              placeholder="Student ID, name or Advisor"
+              value={filters.search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="submitted-plan-status">Status</label>
+            <select id="submitted-plan-status" className="form-input" value={filters.status}
+              onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}>
+              <option value="">All statuses</option>
+              <option value="awaiting_decision">Awaiting decision</option>
+              <option value="accepted">Accepted</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          {isCoordinator && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="submitted-plan-advisor">Advisor</label>
+              <select id="submitted-plan-advisor" className="form-input" value={filters.advisor}
+                onChange={(event) => setFilters((current) => ({ ...current, advisor: event.target.value }))}>
+                <option value="">All Advisors</option>
+                {advisorOptions.map((advisor) => (
+                  <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="form-group">
+            <label className="form-label" htmlFor="submitted-plan-from">Submitted from</label>
+            <input id="submitted-plan-from" className="form-input" type="date" value={filters.fromDate}
+              onChange={(event) => setFilters((current) => ({ ...current, fromDate: event.target.value }))} />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="submitted-plan-to">Submitted to</label>
+            <input id="submitted-plan-to" className="form-input" type="date" value={filters.toDate}
+              onChange={(event) => setFilters((current) => ({ ...current, toDate: event.target.value }))} />
+          </div>
+        </div>
+        {hasFilters && <button type="button" className="btn-ghost submitted-plans-clear" onClick={clearFilters}>Clear filters</button>}
+      </div>
       {loading && <LoadingState label="Loading graduation plans…" />}
       {error && <ErrorCard message={error} onRetry={reload} />}
       {!loading && !error && plans.length === 0 && (
@@ -176,10 +231,7 @@ export function SubmittedPlansPage({ onBack }) {
       <Navbar />
       <main className="page-main">
         <BackLink label="dashboard" onClick={onBack} />
-        <PageHeader badge={<span className="badge badge-mint">{isCoordinator ? 'Coordinator' : 'Advisor'}</span>}
-          title={<>Graduation <span className="coral-text">plans</span></>}
-          subtitle={isCoordinator ? 'Submitted graduation plans and exit-exam requests from Advisors, and where each one stands.'
-            : 'Your graduation plans and exit-exam requests, including any the Coordinator returned, and where each one stands.'} />
+        <PageHeader title={<>Graduation <span className="coral-text">plans</span></>} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plans', label: 'Plans' }, { id: 'exams', label: 'Exit exams' }]} />
         {tab === 'exams' ? (isCoordinator ? <ExitExamRequests /> : <MyExitExams />) : <PlansTable isCoordinator={isCoordinator} />}

@@ -2,17 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { decidePlanApi, getSubmittedPlansApi } from '../api/graduationPlansApi.js';
 
 // #110: submitted graduation plans and their statuses; #113: the Coordinator's decision on one of them.
-export function useSubmittedPlans() {
+export function useSubmittedPlans(filters = {}) {
   const [state, setState] = useState({ plans: [], loading: true, error: '' });
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    getSubmittedPlansApi(controller.signal)
+    getSubmittedPlansApi(filters, controller.signal)
       .then((data) => { if (!controller.signal.aborted) setState({ plans: data.plans ?? [], loading: false, error: '' }); })
       .catch((error) => { if (!controller.signal.aborted) setState({ plans: [], loading: false, error: error.message }); });
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, filters.search, filters.status, filters.advisor, filters.fromDate, filters.toDate]);
 
   const reload = useCallback(() => {
     setState((current) => ({ ...current, loading: true, error: '' }));

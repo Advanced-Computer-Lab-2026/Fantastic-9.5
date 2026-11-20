@@ -415,6 +415,10 @@ async function plansWithDetails(plans) {
   const courses = await Course.find({ _id: { $in: plans.flatMap((plan) => plan.terms.flatMap((term) => term.courses)) } })
     .select('code name creditHours').lean();
   const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  const studentProfiles = await StudentProfile.find({
+    user: { $in: plans.map((plan) => plan.student?._id).filter(Boolean) },
+  }).select('user studentId').lean();
+  const studentIdByUser = new Map(studentProfiles.map((profile) => [String(profile.user), profile.studentId]));
   return plans.map((plan) => ({
     ...planView(plan),
     // Course codes for the review screens; `terms[].courses` keeps the plain IDs.
@@ -425,7 +429,12 @@ async function plansWithDetails(plans) {
         return { id: String(id), code: course?.code ?? 'Unavailable', name: course?.name ?? '', creditHours: course?.creditHours ?? 0 };
       }),
     })),
-    student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email } : null,
+    student: plan.student ? {
+      id: String(plan.student._id),
+      studentId: studentIdByUser.get(String(plan.student._id)) ?? '',
+      fullName: plan.student.fullName,
+      email: plan.student.email,
+    } : null,
     advisor: plan.createdBy ? { id: String(plan.createdBy._id), fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
   }));
 }
@@ -441,7 +450,7 @@ export async function listPendingPlans(actor) {
 // #110: submitted plans and their status. A Coordinator sees every submitted plan. An Advisor sees the plans they
 // submitted plus their own plans the Coordinator rejected: a rejected plan is that Advisor's private draft again, and
 // listing it (status `rejected`, with the note) lets them return to it. Other private drafts never appear.
-export async function listSubmittedPlans(actor) {
+export async function listSubmittedPlans(actor, filters = {}) {
   if (actor?.role === 'advisor') await requireActiveAdvisor(actor);
   else if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Advisors and Coordinators can view submitted graduation plans.');
   const filter = actor.role === 'advisor'
@@ -450,12 +459,42 @@ export async function listSubmittedPlans(actor) {
   const plans = await GraduationPlan.find(filter)
     .populate('student', 'fullName email').populate('createdBy', 'fullName email')
     .sort({ updatedAt: -1 }).lean();
-  return {
-    plans: (await plansWithDetails(plans)).map((plan) => ({
+  let listed = (await plansWithDetails(plans)).map((plan) => ({
       ...plan,
       status: !plan.submittedAt ? 'rejected' : plan.decision === 'accepted' ? 'accepted' : 'awaiting_decision',
-    })),
-  };
+    }));
+
+  const search = String(filters.search ?? '').trim().toLowerCase();
+  if (search) {
+    listed = listed.filter((plan) =>
+      (plan.student?.studentId ?? '').toLowerCase().includes(search)
+      || (plan.student?.fullName ?? '').toLowerCase().includes(search)
+      || (plan.student?.email ?? '').toLowerCase().includes(search)
+      || (plan.advisor?.fullName ?? '').toLowerCase().includes(search)
+      || (plan.advisor?.email ?? '').toLowerCase().includes(search));
+  }
+
+  if (filters.status) {
+    listed = listed.filter((plan) => plan.status === filters.status);
+  }
+  if (filters.advisor) {
+    listed = listed.filter((plan) => plan.advisor?.id === String(filters.advisor));
+  }
+  if (filters.fromDate || filters.toDate) {
+    const from = filters.fromDate ? new Date(`${filters.fromDate}T00:00:00.000Z`) : null;
+    const to = filters.toDate ? new Date(`${filters.toDate}T23:59:59.999Z`) : null;
+    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) {
+      throw new BadRequestError('The submission date range is not valid.');
+    }
+    if (from && to && from > to) throw new BadRequestError('The start date must not be after the end date.');
+    listed = listed.filter((plan) => {
+      if (!plan.submittedAt) return false;
+      const submittedAt = new Date(plan.submittedAt);
+      return (!from || submittedAt >= from) && (!to || submittedAt <= to);
+    });
+  }
+
+  return { plans: listed };
 }
 
 // #114: an advising student's own graduation plan, only once the Coordinator accepted it. Drafts, plans awaiting a

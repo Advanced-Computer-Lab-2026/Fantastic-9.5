@@ -61,6 +61,15 @@ export function ExtraHoursFinancePage() {
     setReloadKey((prev) => prev + 1);
   }, []);
 
+  const clearFilters = () => {
+    setSearch('');
+    setSettlementOption('');
+    setStatus('');
+    setFromDate('');
+    setToDate('');
+  };
+  const hasFilters = Boolean(search || settlementOption || status || fromDate || toDate);
+
   const handleExport = async () => {
     try {
       setError('');
@@ -147,9 +156,7 @@ export function ExtraHoursFinancePage() {
         <BackLink href="#home" label="Dashboard" />
 
         <PageHeader
-          badge={<span className="badge badge-butter">Coordinator & Administrator</span>}
           title={<>Extra Hours <span className="coral-text">Finance</span></>}
-          subtitle="View transactions, process wallet refunds, cancel deferred charges and export records."
           actions={
             <button type="button" className="btn-primary" onClick={handleExport}>
               Export to CSV
@@ -228,6 +235,11 @@ export function ExtraHoursFinancePage() {
               />
             </div>
           </div>
+          {hasFilters && (
+            <button type="button" className="btn-ghost finance-clear" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
         </div>
 
         {/* Data Table */}
