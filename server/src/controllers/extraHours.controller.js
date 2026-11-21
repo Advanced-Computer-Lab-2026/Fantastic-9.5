@@ -9,6 +9,7 @@ import { listExtraHoursRequests } from '../services/extraHoursRequestList.servic
 import { BadRequestError } from '../utils/errors.js';
 import { sendSuccess } from '../utils/response.js';
 import { SEARCH_MAX_LENGTH } from '../utils/search.js';
+import { EXTRA_HOURS_SETTLEMENT_OPTIONS, EXTRA_HOURS_SETTLEMENT_STATUS, REQUEST_DECISIONS } from '../constants/academicRules.js';
 
 export async function getMyRequests(req, res) {
   res.set('Cache-Control', 'no-store');
@@ -70,10 +71,11 @@ export async function sandboxWebhook(req, res) {
   sendSuccess(res, { received: true });
 }
 
-// Staff requests, decisions and cancellation (#83, #87, #95)
+// Coordinator request directory (#84–#86)
 export async function searchRequests(req, res) {
-  const { search = '', page = '1' } = req.query;
-  if (Object.keys(req.query).some((key) => !['search', 'page'].includes(key))
+  const { search = '', page = '1', advisor = '', decision = '', settlementOption = '', settlementStatus = '' } = req.query;
+  const keys = ['search', 'page', 'advisor', 'decision', 'settlementOption', 'settlementStatus'];
+  if (Object.keys(req.query).some((key) => !keys.includes(key))
     || typeof search !== 'string' || search.trim().length > SEARCH_MAX_LENGTH) {
     throw new BadRequestError(`Search by student ID with at most ${SEARCH_MAX_LENGTH} characters.`);
   }
@@ -81,8 +83,23 @@ export async function searchRequests(req, res) {
   if (typeof page !== 'string' || !/^\d+$/.test(page) || !Number.isSafeInteger(pageNumber) || pageNumber < 1) {
     throw new BadRequestError('The page number is not valid.');
   }
+  if (typeof advisor !== 'string' || (advisor && !/^[a-f\d]{24}$/i.test(advisor))) {
+    throw new BadRequestError('Choose a valid requesting Advisor.');
+  }
+  if (!['', 'pending', 'withdrawn', ...REQUEST_DECISIONS].includes(decision)) {
+    throw new BadRequestError('Choose a valid Coordinator decision.');
+  }
+  if (!['', 'unchosen', ...EXTRA_HOURS_SETTLEMENT_OPTIONS].includes(settlementOption)) {
+    throw new BadRequestError('Choose a valid settlement option.');
+  }
+  if (!['', ...Object.keys(EXTRA_HOURS_SETTLEMENT_STATUS)].includes(settlementStatus)) {
+    throw new BadRequestError('Choose a valid settlement status.');
+  }
   res.set('Cache-Control', 'no-store');
-  sendSuccess(res, await listExtraHoursRequests({ search: search.trim(), page: pageNumber }, req.user));
+  sendSuccess(res, await listExtraHoursRequests({
+    search: search.trim(), page: pageNumber, advisor, decision, settlementOption,
+    settlementStatus: settlementStatus ? EXTRA_HOURS_SETTLEMENT_STATUS[settlementStatus] : '',
+  }, req.user));
 }
 
 // Get eligibility options & allowances for an advising student

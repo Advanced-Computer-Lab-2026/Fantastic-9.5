@@ -49,6 +49,8 @@ function matchingDocs(docs, filter) {
     if (key === '$and') return condition.every((part) => matchingDocs([doc], part).length);
     if (condition instanceof RegExp) return regexMatches(condition, doc[key]);
     if (condition?.$in) return condition.$in.map(String).includes(String(doc[key]));
+    if (condition?.$ne === null) return doc[key] != null;
+    if (condition === null) return doc[key] == null;
     return String(doc[key]) === String(condition);
   }));
 }
@@ -109,24 +111,28 @@ test('Story 85 Coordinator search by university student ID', async (t) => {
   const rows = Array.from({ length: 22 }, (_, index) => ({
     _id: `request-${index}`, student: index === 21 ? ids.otherStudent : ids.student,
     createdAt: new Date(Date.UTC(2026, 10, index + 1)), items: [], totalHours: 2, totalAmount: 160000,
+    requestedBy: ids.advisor, settlementOption: index === 20 ? 'payNow' : null,
     decision: index === 20 ? 'approved' : null,
     withdrawnAt: index === 19 ? new Date() : null,
   }));
   const matching = (filter) => matchingDocs(rows, filter).sort((a, b) => b.createdAt - a.createdAt);
+  t.mock.method(ExtraHoursRequest, 'distinct', async () => [ids.advisor]);
   t.mock.method(ExtraHoursRequest, 'countDocuments', async (filter) => matching(filter).length);
   t.mock.method(ExtraHoursRequest, 'find', (filter) => {
     let start = 0;
-    let limit = 20;
+    let limit = rows.length;
     const query = {
-      sort: () => query, populate: () => query,
+      select: () => query, sort: () => query, populate: () => query,
       skip: (value) => { start = value; return query; },
       limit: (value) => { limit = value; return query; },
       lean: async () => matching(filter).slice(start, start + limit).map((row) => ({ ...row,
-        student: { _id: row.student, fullName: row.student === ids.student ? 'Omar Khaled' : 'Salma Adel' } })),
+        student: { _id: row.student, fullName: row.student === ids.student ? 'Omar Khaled' : 'Salma Adel' },
+        requestedBy: { _id: row.requestedBy, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' } })),
     };
     return query;
   });
-  t.mock.method(ExtraHoursPayment, 'find', () => chain([{ request: 'request-20', status: 'succeeded' }]));
+  const payments = [{ request: 'request-20', status: 'succeeded' }];
+  t.mock.method(ExtraHoursPayment, 'find', (filter) => chain(matchingDocs(payments, filter)));
   t.mock.method(DeferredCharge, 'find', () => chain([]));
   t.mock.method(ExtraHoursReversal, 'find', () => chain([]));
 
@@ -151,6 +157,56 @@ test('Story 85 Coordinator search by university student ID', async (t) => {
   for (const query of [{ search: ['64', '61'] }, { search: 'a'.repeat(101) }, { page: '0' }, { page: '1e2' }, { student: ids.student }]) {
     await assert.rejects(callController(searchExtraHours, query, coordinator), { statusCode: 400 });
   }
+
+  const reviewed = rows[20];
+  reviewed.eligibility = { allowanceHours: 30, graduatingWithinYear: false };
+  reviewed.items = [{ course: { _id: ids.course, code: 'CSEN 301', name: 'Data Structures' },
+    hours: 2, kind: 'new', unitPrice: 80000, subtotal: 160000 }];
+  reviewed.decisionNote = 'Approved two extra hours.';
+  reviewed.decidedBy = { fullName: 'Mona Saleh' };
+  reviewed.decidedAt = new Date('2026-11-22T07:00:00Z');
+  const combined = { search: '12345', advisor: ids.advisor, decision: 'approved', settlementOption: 'payNow', settlementStatus: 'paid' };
+  const result = (await callController(searchExtraHours, combined)).body.data;
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.options.advisors, [{ id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' }]);
+  const [item] = result.items;
+  assert.equal(item.advisor, 'Amr Talaat');
+  assert.equal(item.student.fullName, 'Omar Khaled');
+  assert.equal(item.submittedAt.toISOString(), reviewed.createdAt.toISOString());
+  assert.deepEqual(item.eligibility, reviewed.eligibility);
+  assert.equal(item.items[0].name, 'Data Structures');
+  assert.equal(item.items[0].hours, 2);
+  assert.equal(item.items[0].unitPrice, 80000);
+  assert.equal(item.items[0].subtotal, 160000);
+  assert.equal(item.decisionNote, reviewed.decisionNote);
+  assert.equal(item.decidedBy, 'Mona Saleh');
+  assert.equal(item.settlementOption, 'payNow');
+  assert.equal(item.settlementStatus, 'Paid');
+  for (const filter of [{ search: '61-305' }, { advisor: ids.coordinator }, { decision: 'rejected' },
+    { settlementOption: 'deferred' }, { settlementStatus: 'refunded' }]) {
+    const empty = (await callController(searchExtraHours, { ...combined, ...filter })).body.data;
+    assert.equal(empty.total, 0);
+    assert.deepEqual(empty.options, result.options);
+  }
+  for (const query of [{ advisor: 'invalid' }, { decision: 'paid' }, { settlementOption: 'wallet' },
+    { settlementStatus: ['paid', 'failed'] }]) {
+    await assert.rejects(callController(searchExtraHours, query), { statusCode: 400 });
+  }
+
+  const withdrawn = (await callController(searchExtraHours, { decision: 'withdrawn' })).body.data;
+  assert.deepEqual(withdrawn.items.map(({ id }) => id), ['request-19']);
+  const pending = (await callController(searchExtraHours, { decision: 'pending', settlementOption: 'unchosen' })).body.data;
+  assert.equal(pending.total, 20);
+
+  // The newest request is unpaid. It must not occupy a result slot or affect the paid page count.
+  for (const row of rows.slice(0, 21)) {
+    Object.assign(row, { decision: 'approved', settlementOption: 'payNow', withdrawnAt: null });
+    if (row !== reviewed) payments.push({ request: row._id, status: 'succeeded' });
+  }
+  const paidPage = (await callController(searchExtraHours, { settlementStatus: 'paid', page: '2' })).body.data;
+  assert.equal(paidPage.total, 21);
+  assert.equal(paidPage.pages, 2);
+  assert.deepEqual(paidPage.items.map(({ id }) => id), ['request-0']);
 });
 
 test('User story 44 search advising-student slot-change requests', async (t) => {

@@ -118,6 +118,14 @@ export const EXTRA_HOURS_MAX_ABOVE_ALLOWANCE = 3; // for students not graduating
 // TEAM: confirm with the course staff.
 export const EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS = 18;
 export const EXTRA_HOURS_SETTLEMENT_OPTIONS = ['payNow', 'deferred'];
+export const EXTRA_HOURS_SETTLEMENT_STATUS = {
+  awaiting: 'Awaiting Payment Choice',
+  paid: 'Paid',
+  deferred: 'Deferred to Next Installment',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+  refunded: 'Refunded',
+};
 // The two kinds of extra-hours financial record the finance list and the record
 // details show (#98-#101): a payment attempt or a deferred charge.
 export const FINANCIAL_RECORD_TYPES = ['payment', 'deferred'];

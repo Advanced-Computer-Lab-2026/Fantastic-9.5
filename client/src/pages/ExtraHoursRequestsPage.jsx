@@ -1,23 +1,28 @@
+import { useCallback, useRef, useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
+import { DirectoryFilters } from '../components/DirectoryFilters.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { InstantSearch } from '../components/InstantSearch.jsx';
+import { ExtraHoursRequestDetails } from '../components/ExtraHoursRequestDetails.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
-import { useExtraHoursRequestSearch } from '../hooks/useExtraHoursRequestSearch.js';
+import { EMPTY_EXTRA_HOURS_FILTERS, useExtraHoursRequestSearch } from '../hooks/useExtraHoursRequestSearch.js';
+import {
+  decisionLabels, formatExtraHoursCost, formatExtraHoursDate, settlementOptionLabels, settlementStatusLabels,
+} from '../utils/extraHoursRequestFormat.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 
-const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EGP' });
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-function Results({ data, loading, error, searched, clear, reload, setPage }) {
+function Results({ data, loading, error, filtered, clear, reload, setPage, onSelect, selectedId }) {
+  const focusOnReturn = useCallback((button) => { button?.focus(); }, []);
   if (loading) return <LoadingState label="Loading extra-hours requests…" rows={5} />;
   if (error) return <EmptyState title="Could not load extra-hours requests"
     action={<button type="button" className="btn-primary" onClick={reload}>Try again</button>}>{error}</EmptyState>;
-  if (!data.items.length) return searched
+  if (!data.items.length) return filtered
     ? <EmptyState title="No matching requests"
-      action={<button type="button" className="btn-ghost" onClick={clear}>Clear search</button>}>
-      Check the student ID and try again.
+      action={<button type="button" className="btn-ghost" onClick={clear}>Clear search and filters</button>}>
+      Check the student ID or change the filters.
     </EmptyState>
     : <EmptyState title="No extra-hours requests yet">Submitted requests will appear here.</EmptyState>;
   return <>
@@ -25,10 +30,12 @@ function Results({ data, loading, error, searched, clear, reload, setPage }) {
       <table className="data-table" aria-label="Extra-hours requests">
         <thead><tr>
           <th scope="col">Student</th><th scope="col">Term and courses</th><th scope="col">Requesting Advisor</th>
-          <th scope="col">Hours and cost</th><th scope="col">Submitted</th><th scope="col">Status</th>
+          <th scope="col">Hours and cost</th><th scope="col">Submitted</th><th scope="col">Decision and settlement</th>
         </tr></thead>
         <tbody>{data.items.map((item) => <tr key={item.id}>
-          <td data-label="Student"><strong>{item.student.fullName}</strong>
+          <td data-label="Student"><button type="button" className="link-button"
+            ref={selectedId === item.id ? focusOnReturn : null}
+            onClick={() => onSelect(item)}>{item.student.fullName}</button>
             {item.student.studentId && <><br /><span className="text-muted">{item.student.studentId}</span></>}
           </td>
           <td data-label="Term and courses">
@@ -36,9 +43,11 @@ function Results({ data, loading, error, searched, clear, reload, setPage }) {
             {item.courses.join(', ')}
           </td>
           <td data-label="Requesting Advisor">{item.advisor}</td>
-          <td data-label="Hours and cost">{item.totalHours} h · {money.format(item.totalAmount / 100)}</td>
-          <td data-label="Submitted">{date.format(new Date(item.submittedAt))}</td>
-          <td data-label="Status">{item.status}</td>
+          <td data-label="Hours and cost">{item.totalHours} h · {formatExtraHoursCost(item.totalAmount)}</td>
+          <td data-label="Submitted">{formatExtraHoursDate(item.submittedAt)}</td>
+          <td data-label="Decision and settlement">{decisionLabels[item.decision]}
+            {item.settlementStatus && <><br /><span className="text-muted">{item.settlementStatus}</span></>}
+          </td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -51,17 +60,55 @@ function Results({ data, loading, error, searched, clear, reload, setPage }) {
 }
 
 export function ExtraHoursRequestsPage({ onBack }) {
-  const { search, query, data, loading, error, changeSearch, reload, setPage } = useExtraHoursRequestSearch();
+  const { search, filters, advisors, data, loading, error, changeSearch, changeFilters, reload, setPage } = useExtraHoursRequestSearch();
+  const [selected, setSelected] = useState(null);
+  const [returnFocusId, setReturnFocusId] = useState(null);
+  const main = useRef(null);
+  const defs = [
+    { key: 'advisor', label: 'Requesting Advisor', frequent: true, options: advisors.map(({ id, fullName, email }) => ({
+      value: id, label: email ? `${fullName} · ${email}` : fullName,
+    })) },
+    { key: 'decision', label: 'Coordinator decision', frequent: true, options: toOptions(decisionLabels) },
+    { key: 'settlementOption', label: 'Settlement option', options: toOptions(settlementOptionLabels) },
+    { key: 'settlementStatus', label: 'Settlement status', options: toOptions(settlementStatusLabels) },
+  ];
+  const filtered = Boolean(search.trim()) || Object.values(filters).some(Boolean);
   const summary = loading ? 'Loading requests…' : data && `${data.total} ${data.total === 1 ? 'request' : 'requests'}`;
+
+  function setFilter(key, value) {
+    setReturnFocusId(null);
+    if (key === 'search') changeSearch(value);
+    else changeFilters({ ...filters, [key]: value });
+  }
+
+  function clear() {
+    setReturnFocusId(null);
+    changeSearch('');
+    changeFilters(EMPTY_EXTRA_HOURS_FILTERS);
+  }
+
+  function open(request) {
+    setSelected(request);
+    main.current.focus();
+  }
+
+  function close() {
+    setReturnFocusId(selected.id);
+    setSelected(null);
+  }
+
   return <div className="page">
     <Navbar />
-    <main className="page-main">
-      <BackLink label="dashboard" onClick={onBack} />
+    <main className="page-main" ref={main} tabIndex={-1}>
+      {selected ? <BackLink label="results" onClick={close} /> : <BackLink label="dashboard" onClick={onBack} />}
       <PageHeader title={<>Extra-hours <span className="coral-text">requests</span></>} />
-      <InstantSearch className="instant-search-card" label="Search by student ID" placeholder="e.g. 64-12345"
-        value={search} onChange={changeSearch} summary={summary} />
-      <Results data={data} loading={loading} error={error} searched={Boolean(query)}
-        clear={() => changeSearch('')} reload={reload} setPage={setPage} />
+      {selected ? <ExtraHoursRequestDetails request={selected} /> : <>
+        <DirectoryFilters label="Search and filter extra-hours requests" searchLabel="Search by student ID"
+          placeholder="e.g. 64-12345" defs={defs} filters={{ ...filters, search }} setFilter={setFilter}
+          clearFilters={clear} summary={summary} resultCount={data?.total} />
+        <Results data={data} loading={loading} error={error} filtered={filtered} clear={clear} reload={reload}
+          setPage={(page) => { setReturnFocusId(null); setPage(page); }} onSelect={open} selectedId={returnFocusId} />
+      </>}
     </main>
   </div>;
 }

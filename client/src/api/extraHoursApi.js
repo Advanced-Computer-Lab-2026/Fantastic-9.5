@@ -27,8 +27,11 @@ async function request(endpoint, options = {}) {
   return json.data;
 }
 
-export function listExtraHoursRequestsApi({ search, page }, signal) {
+export function listExtraHoursRequestsApi({ search, page, filters }, signal) {
   const query = new URLSearchParams({ search, page });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
   return request(`/api/extra-hours/requests?${query}`, { signal });
 }
 

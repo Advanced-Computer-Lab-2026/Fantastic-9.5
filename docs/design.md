@@ -140,7 +140,7 @@ Only these badge classes exist. Workflow statuses take their tone from `statusTo
 
 - `.journey-pill`: a toolbar choice; `aria-pressed="true"` shows the `--accent-soft` fill, brand border and bold text. `.journey-pill-outline` adds a border.
 - `SectionTabs`: underline tabs; the current tab (`aria-current="page"`) has a brand underline. Tabs scroll sideways on phones instead of wrapping.
-- Filters: search plus the two most-used filters in the toolbar, everything else in `FilterDrawer` (**All filters**, **Clear all**, **Show N results**; side sheet on desktop, bottom sheet on phones), and active filters as removable `FilterChips`. `StudentSearchFilters` is the reference.
+- Filters: `DirectoryFilters` combines search and two frequently used filters in the toolbar, the full set in `FilterDrawer` (**All filters**, **Clear all**, **Show N results**; side sheet on desktop, bottom sheet on phones), and active filters as removable `FilterChips`. The student and extra-hours request directories use it.
 
 ### Dialogs
 
