@@ -280,5 +280,17 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     assert.deepEqual(own.body.data.plans.map((plan) => [plan.id, plan.status]), [['a1', 'awaiting_decision'], ['a3', 'rejected']]);
     assert.equal(own.body.data.plans[1].decisionNote, 'Move MATH 301');
     assert.deepEqual(filters[1], { createdBy: ids.advisor, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] });
+
+    const searched = await request({ method: 'GET', path: `${path}?search=Rana Mansour`, actor: ids.coordinator });
+    assert.equal(searched.status, 200);
+    assert.deepEqual(searched.body.data.plans.map((plan) => plan.id), ['a2']);
+
+    const filtered = await request({
+      method: 'GET',
+      path: `${path}?status=accepted&advisor=${ids.otherAdvisor}&fromDate=2026-03-01&toDate=2026-03-01`,
+      actor: ids.coordinator,
+    });
+    assert.equal(filtered.status, 200);
+    assert.deepEqual(filtered.body.data.plans.map((plan) => plan.id), ['a2']);
   });
 });
