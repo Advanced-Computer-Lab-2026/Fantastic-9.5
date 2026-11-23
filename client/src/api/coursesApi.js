@@ -12,6 +12,7 @@ async function request(endpoint, options = {}) {
 }
 
 export const getCoursesApi = (params) => request(`/api/courses?${new URLSearchParams(params)}`);
+export const getCourseApi = (id, signal) => request(`/api/courses/${encodeURIComponent(id)}`, { signal });
 export const createCourseApi = (body) => request('/api/courses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 export const updateCourseApi = (id, body) => request(`/api/courses/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 export const deleteCourseApi = (id) => request(`/api/courses/${encodeURIComponent(id)}`, { method: 'DELETE' });

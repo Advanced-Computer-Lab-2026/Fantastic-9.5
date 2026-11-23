@@ -21,6 +21,13 @@ export async function markAsRead(req, res) {
   sendSuccess(res, await notificationService.markAsRead(req.user.id, req.params.notificationId));
 }
 
+export async function markAsUnread(req, res) {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.notificationId)) {
+    throw new BadRequestError('Choose a valid notification to mark as unread.');
+  }
+  sendSuccess(res, await notificationService.markAsUnread(req.user.id, req.params.notificationId));
+}
+
 export async function getUnreadCount(req, res) {
   sendSuccess(res, await notificationService.getUnreadCount(req.user.id));
 }

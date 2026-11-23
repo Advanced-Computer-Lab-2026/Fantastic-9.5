@@ -36,3 +36,9 @@ export async function markAllNotificationsReadApi(signal) {
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
   return data;
 }
+
+export async function markNotificationUnreadApi(id, signal) {
+  const data = await request(`/api/notifications/${encodeURIComponent(id)}/unread`, { method: 'PATCH', signal });
+  window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
+  return data;
+}

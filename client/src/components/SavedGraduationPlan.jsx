@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconButton } from './IconButton.jsx';
 import { termLabel } from '../utils/graduationPlanFormat.js';
 
 const CONFIRMATIONS = {
@@ -87,7 +88,7 @@ export function SavedGraduationPlan({ plan, courses, onEdit, onDelete, onSubmit,
       : <div className="plan-actions plan-saved-actions">
         <button type="button" className="btn-primary" disabled={busy || !complete} onClick={() => setConfirming('submit')}
           aria-describedby={complete ? undefined : 'plan-todo'}>Submit plan</button>
-        <button type="button" className="btn-ghost" disabled={busy} onClick={onEdit}>Edit plan</button>
+        <IconButton icon="edit" label="Edit plan" disabled={busy} onClick={onEdit} />
         <button type="button" className="btn-ghost" disabled={busy} onClick={() => setConfirming('delete')}>Delete draft</button>
       </div>}
   </section>;

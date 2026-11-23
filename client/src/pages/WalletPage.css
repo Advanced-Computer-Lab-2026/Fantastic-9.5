@@ -8,8 +8,8 @@
 .wallet-transaction-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .wallet-amount { font-variant-numeric: tabular-nums; }
 .wallet-transaction-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); gap: 20px; }
-.wallet-transaction-details dt { font-size: 13px; font-weight: 400; color: var(--muted); margin-bottom: 4px; }
-.wallet-transaction-details dd { font-size: 14px; overflow-wrap: anywhere; }
+.wallet-transaction-details dt { margin-bottom: 2px; }
+.wallet-transaction-details dd { overflow-wrap: anywhere; }
 .wallet-related dd { display: grid; gap: 4px; }
 .wallet-reference { font-size: 12px; color: var(--muted); }
 .wallet-history-actions { display: flex; justify-content: center; margin-top: 24px; }

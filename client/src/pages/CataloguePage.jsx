@@ -6,11 +6,15 @@ import { CourseImportPanel } from '../components/CourseImportPanel.jsx';
 import { CourseSearchFilters } from '../components/CourseSearchFilters.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { CourseTable } from '../components/CourseTable.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
-import { createCourseApi, deleteCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
+import { createCourseApi, deleteCourseApi, getCourseApi, getCoursesApi, importCoursesApi, updateCourseApi } from '../api/coursesApi.js';
 import { useConfirm } from '../hooks/useConfirm.js';
+import { useDetailRoute } from '../hooks/useDetailRoute.js';
+import { useRecordById } from '../hooks/useRecordById.js';
 import './AdminPages.css';
 
 const TABS = [
@@ -33,12 +37,13 @@ export function CataloguePage() {
   const [loaded, setLoaded] = useState({ key: '', data: { items: [], total: 0, pages: 0 }, error: '' });
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState('');
-  const [selected, setSelected] = useState(null);
   const [file, setFile] = useState(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  // A course's details open at #catalogue/<id>; the search, filters and page stay as they were.
+  const detail = useDetailRoute('catalogue');
   const showsTable = view === 'search';
   const query = { ...filters, page, limit: PAGE_SIZE };
   const queryKey = JSON.stringify({ query, reload });
@@ -65,7 +70,11 @@ export function CataloguePage() {
     setFilters((current) => ({ ...current, [key]: value }));
     setPage(1);
   }
+  const { record: selected, loading: selectedLoading, error: selectedError } = useRecordById(
+    detail.id, loaded.data.items.find((course) => course._id === detail.id), getCourseApi);
+
   function edit(course) {
+    if (detail.id) detail.close();
     const curriculum = course.curriculum?.[0] || {};
     setEditingId(course._id);
     setForm({
@@ -77,8 +86,7 @@ export function CataloguePage() {
     goTo('form');
   }
   function open(course) {
-    setSelected(course);
-    goTo('details');
+    detail.open(course._id);
   }
   function reset() { setEditingId(''); setForm(blank); }
   function cancelEdit() { reset(); goTo('search'); }
@@ -105,8 +113,10 @@ export function CataloguePage() {
     if (!(await confirm({ title: `Delete ${course.code}?`, message: `${course.name} will be removed from the catalogue. This cannot be undone.`, confirmLabel: 'Delete course', cancelLabel: 'Keep course', destructive: true }))) return;
     try {
       await deleteCourseApi(course._id);
-      setNotice('Course deleted.');
       setReload((key) => key + 1);
+      if (detail.id) detail.close();
+      goTo('search');
+      setNotice(`${course.code} deleted.`);
     } catch (requestError) { setError(requestError.message); }
   }
   async function importFile() {
@@ -127,32 +137,31 @@ export function CataloguePage() {
 
   return (
     <div className="page admin-page"><Navbar /><main className="page-main admin-main">
-      <BackLink href="#home" />
-      <PageHeader badge={<span className="badge badge-mint">Administrator</span>}
-        title={<>Course <span className="coral-text">catalogue</span></>}
-        subtitle="Manage the catalogue used by course offerings and schedules." />
-      <SectionTabs label="Catalogue sections" tabs={TABS} active={view === 'details' ? 'search' : view} onChange={goTo} />
+      {detail.id ? <BackLink label="search results" onClick={detail.close} /> : <BackLink />}
+      <PageHeader
+        title={<>Course <span className="coral-text">catalogue</span></>} />
+      {!detail.id && <SectionTabs label="Catalogue sections" tabs={TABS} active={view} onChange={goTo} />}
       {shownError && <p className="alert-error" role="alert">{shownError}</p>}
       {notice && <p className="alert-success" role="status">{notice}</p>}
 
-      {view === 'search' && (
+      {view === 'search' && !detail.id && (
         <>
           <CourseSearchFilters filters={filters} onChange={updateFilter} total={loaded.data.total} loading={loading}
             onClear={() => { setFilters(noFilters); setPage(1); }} />
           <CourseTable title="Search results" result={loaded.data} loading={loading} page={page}
             failed={Boolean(loaded.error)} onRetry={() => setReload((key) => key + 1)}
-            onPage={setPage} onOpen={open} onEdit={edit} onDelete={remove}
+            onPage={setPage} onOpen={open}
             emptyAction={<button type="button" className="btn-primary" onClick={() => { setFilters(noFilters); setPage(1); }}>Clear filters</button>} />
         </>
       )}
-      {view === 'details' && selected && (
-        <CatalogueCourseDetails course={selected} backLabel="search results"
-          onBack={() => goTo('search')} onEdit={edit} />
-      )}
-      {view === 'form' && (
+      {detail.id && (selected ? <CatalogueCourseDetails course={selected} onEdit={edit} onDelete={remove} />
+        : selectedLoading ? <LoadingState label="Loading the course…" rows={4} />
+          : <EmptyState title="Couldn't open this course"
+            action={<button type="button" className="btn-primary" onClick={detail.close}>Back to search results</button>}>{selectedError}</EmptyState>)}
+      {view === 'form' && !detail.id && (
         <CourseForm form={form} editing={Boolean(editingId)} onChange={setForm} onSubmit={submit} onCancel={cancelEdit} />
       )}
-      {view === 'import' && <CourseImportPanel file={file} importing={importing} onFile={setFile} onImport={importFile} />}
+      {view === 'import' && !detail.id && <CourseImportPanel file={file} importing={importing} onFile={setFile} onImport={importFile} />}
       <ConfirmDialog {...dialogProps} />
     </main></div>
   );

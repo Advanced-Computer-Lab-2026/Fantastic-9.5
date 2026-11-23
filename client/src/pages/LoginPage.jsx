@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BackLink } from '../components/BackLink.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import campusPhoto from '../assets/guc-campus-d-building.jpg';
 import './LoginPage.css';
@@ -105,13 +106,10 @@ export function LoginPage() {
         </div>
         <div className="login-campus">
           <p className="login-university">German University in Cairo</p>
+          <p className="login-intro">GUC Schedule is the university’s scheduling system for term schedules, advising and student requests.</p>
           <figure className="login-campus-photo">
             <img src={campusPhoto} alt="The glass and orange façades of GUC’s D Building" width="684" height="411" loading="lazy" />
-            <figcaption>
-              <a href="https://www.scirj.org/papers-0820/scirj-P0820796.pdf#page=3" target="_blank" rel="noreferrer">Photo by Marzouk and Atwa, SCIRJ</a>
-              {' · '}
-              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
-            </figcaption>
+            <figcaption>Photo by Marzouk and Atwa, SCIRJ · CC BY 4.0</figcaption>
           </figure>
         </div>
       </aside>
@@ -121,7 +119,7 @@ export function LoginPage() {
           <div className="login-header">
             <h1>{activeTab === 'login' ? 'Sign in' : 'Reset your password'}</h1>
             <p>{activeTab === 'login'
-              ? 'Use the account issued by GUC.'
+              ? 'Use your existing GUC account. Accounts are issued by the university, so there is no sign-up.'
               : resetStep === 1
                 ? 'Enter your GUC email to get a one-time code.'
                 : `Enter the code sent to ${resetEmail}.`}</p>
@@ -184,17 +182,11 @@ export function LoginPage() {
           {activeTab === 'reset' && (
             <div>
               {resetError && <div className="alert-error" role="alert">{resetError}</div>}
-              <button
-                type="button"
-                className="link-small link-small-back"
-                onClick={() => {
-                  setActiveTab('login');
-                  setLoginError('');
-                  setResetStep(1);
-                }}
-              >
-                &larr; Back to sign in
-              </button>
+              <BackLink label="sign in" onClick={() => {
+                setActiveTab('login');
+                setLoginError('');
+                setResetStep(1);
+              }} />
               {resetSuccess && <div className="alert-success" role="status">{resetSuccess}</div>}
 
               {resetStep === 1 ? (

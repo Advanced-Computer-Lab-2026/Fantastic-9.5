@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CourseTypeBadge } from './CourseTypeBadge.jsx';
 import { getCoursesApi } from '../api/coursesApi.js';
 import { createOfferingApi, getCourseRequirementsApi, listOfferingsApi } from '../api/courseOfferingsApi.js';
 import { SessionsEditor } from './SessionsEditor.jsx';
@@ -115,7 +116,7 @@ export function OfferingCreateForm({ terms, onCreated }) {
               <div>
                 <strong>{requirements.course.code} · {requirements.course.name}</strong>
                 <small>
-                  {requirements.course.creditHours} credit hours · {capitalize(requirements.course.type)} · offered in {requirements.offeringSeasons.map(capitalize).join(', ')}
+                  <CourseTypeBadge type={requirements.course.type} /> {requirements.course.creditHours} credit hours · offered in {requirements.offeringSeasons.map(capitalize).join(', ')}
                 </small>
               </div>
               <button type="button" className="btn-ghost btn-sm" onClick={() => chooseCourse('')}>Change course</button>
@@ -135,7 +136,7 @@ export function OfferingCreateForm({ terms, onCreated }) {
                         <button type="button" role="option" aria-selected="false" aria-disabled={Boolean(reason)} disabled={Boolean(reason)}
                           key={course._id} className="pick-row" onClick={() => chooseCourse(course._id)}>
                           <span><strong>{course.code}</strong><small>{course.name}</small></span>
-                          <span className="picker-meta">{reason || `${course.creditHours} cr · ${course.type}`}</span>
+                          <span className="picker-meta">{reason || <><CourseTypeBadge type={course.type} /> {course.creditHours} cr</>}</span>
                         </button>
                       );
                     })}

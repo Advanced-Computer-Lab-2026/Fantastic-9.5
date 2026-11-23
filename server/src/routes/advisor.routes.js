@@ -6,6 +6,7 @@ const router = Router();
 router.use(requireAuth, requireRole('coordinator'));
 
 router.get('/', advisorController.listEligibleAdvisors);
+router.get('/search', advisorController.searchAdvisors);
 router.get('/lookup', advisorController.lookupAdvisor);
 router.post('/', advisorController.addAdvisor);
 router.patch('/remove', advisorController.removeAdvisor);

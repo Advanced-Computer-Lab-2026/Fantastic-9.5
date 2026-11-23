@@ -1,7 +1,7 @@
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
-import { ForbiddenError } from '../utils/errors.js';
+import { ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { searchPatterns } from '../utils/search.js';
 import { deriveRequestStatus, loadExtraHoursSettlementRecords, presentExtraHoursRequests } from './extraHours.service.js';
 
@@ -33,6 +33,33 @@ async function matchSettlementStatus(filter, status) {
     return deriveRequestStatus(request, paymentByReq.get(id), chargeByReq.get(id), reversalByReq.get(id)) === status;
   }).map(({ _id }) => _id);
   return { ids, records };
+}
+
+// One request as the directory shows it (list rows and the details page share this shape).
+function toDirectoryItem(request, studentIds) {
+  return {
+    id: request.id,
+    student: {
+      fullName: request.student?.fullName ?? 'Unknown student',
+      studentId: studentIds.get(String(request.student?._id)) ?? '',
+    },
+    advisor: request.requestedBy?.fullName ?? 'Unknown Advisor',
+    advisorEmail: request.requestedBy?.email ?? null,
+    term: request.term,
+    courses: request.items.map(({ code }) => code),
+    totalHours: request.totalHours,
+    totalAmount: request.totalAmount,
+    status: request.derivedStatus,
+    submittedAt: request.createdAt,
+    eligibility: request.eligibility ?? null,
+    items: request.items,
+    decision: request.decision ?? (request.withdrawnAt ? 'withdrawn' : 'pending'),
+    decisionNote: request.decisionNote ?? null,
+    decidedBy: request.decidedBy?.fullName ?? null,
+    decidedAt: request.decidedAt ?? null,
+    settlementOption: request.settlementOption ?? null,
+    settlementStatus: request.decision === 'approved' ? request.derivedStatus : null,
+  };
 }
 
 export async function listExtraHoursRequests({ search = '', page = 1, advisor, decision, settlementOption, settlementStatus }, actor) {
@@ -75,28 +102,18 @@ export async function listExtraHoursRequests({ search = '', page = 1, advisor, d
   const profiles = matchingProfiles ?? (requests.length ? await StudentProfile
     .find({ user: { $in: requests.map(({ student }) => student?._id).filter(Boolean) } }).select('user studentId').lean() : []);
   const studentIds = new Map(profiles.map(({ user, studentId }) => [String(user), studentId]));
-  const items = requests.map((request) => ({
-    id: request.id,
-    student: {
-      fullName: request.student?.fullName ?? 'Unknown student',
-      studentId: studentIds.get(String(request.student?._id)) ?? '',
-    },
-    advisor: request.requestedBy?.fullName ?? 'Unknown Advisor',
-    advisorEmail: request.requestedBy?.email ?? null,
-    term: request.term,
-    courses: request.items.map(({ code }) => code),
-    totalHours: request.totalHours,
-    totalAmount: request.totalAmount,
-    status: request.derivedStatus,
-    submittedAt: request.createdAt,
-    eligibility: request.eligibility ?? null,
-    items: request.items,
-    decision: request.decision ?? (request.withdrawnAt ? 'withdrawn' : 'pending'),
-    decisionNote: request.decisionNote ?? null,
-    decidedBy: request.decidedBy?.fullName ?? null,
-    decidedAt: request.decidedAt ?? null,
-    settlementOption: request.settlementOption ?? null,
-    settlementStatus: request.decision === 'approved' ? request.derivedStatus : null,
-  }));
+  const items = requests.map((request) => toDirectoryItem(request, studentIds));
   return { items, total, page: currentPage, pages, options };
+}
+
+// One request's details by id, for the Coordinator's details page (#86) when opened from a link.
+export async function getExtraHoursRequest(requestId, actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can view extra-hours requests.');
+  const found = await ExtraHoursRequest.findById(requestId).populate(populate).lean();
+  if (!found) throw new NotFoundError('This extra-hours request could not be found. Return to the results and try again.');
+  const [request] = await presentExtraHoursRequests([found]);
+  const profile = request.student?._id
+    ? await StudentProfile.findOne({ user: request.student._id }).select('user studentId').lean() : null;
+  const studentIds = new Map(profile ? [[String(profile.user), profile.studentId]] : []);
+  return { request: toDirectoryItem(request, studentIds) };
 }

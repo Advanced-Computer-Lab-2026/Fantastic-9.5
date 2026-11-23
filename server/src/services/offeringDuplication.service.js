@@ -57,6 +57,9 @@ export async function duplicateOfferings({ sourceTermId, targetTermId }) {
   ]);
   if (!source) throw new NotFoundError('The source term no longer exists. Refresh the term list and choose again.');
   if (!target) throw new NotFoundError('The target term no longer exists. Refresh the term list and choose again.');
+  if (source.season !== target.season) {
+    throw new BadRequestError(`Offerings can only be copied between terms of the same season. ${termLabel(source)} cannot be copied into ${termLabel(target)}.`);
+  }
   if (source.termStartDate >= target.termStartDate) {
     throw new BadRequestError(`${termLabel(source)} is not before ${termLabel(target)}. Copy offerings from a previous term.`);
   }

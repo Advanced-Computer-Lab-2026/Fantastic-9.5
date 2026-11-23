@@ -4,7 +4,7 @@ import { User } from '../models/User.js';
 import { NotFoundError } from '../utils/errors.js';
 
 const pageSize = 20;
-const fields = '_id title message createdAt readAt';
+const fields = '_id title message createdAt readAt related';
 
 function toNotification(notification) {
   return {
@@ -13,6 +13,8 @@ function toNotification(notification) {
     message: notification.message,
     createdAt: notification.createdAt,
     readAt: notification.readAt ?? null,
+    // What the notification is about (e.g. an extra-hours request), so the client can link to it.
+    related: notification.related?.kind ? { kind: notification.related.kind, id: String(notification.related.item) } : null,
   };
 }
 
@@ -60,6 +62,17 @@ export async function markAsRead(userId, notificationId) {
     { new: true, runValidators: true },
   ).select(fields).lean();
   const notification = updated ?? await Notification.findOne(owned).select(fields).lean();
+  if (!notification) throw new NotFoundError('This notification is not available in your inbox.');
+  return { notification: toNotification(notification) };
+}
+
+// Puts a notification back to unread (the recipient's own only).
+export async function markAsUnread(userId, notificationId) {
+  const notification = await Notification.findOneAndUpdate(
+    { _id: notificationId, recipient: userId },
+    { $set: { readAt: null } },
+    { new: true, runValidators: true },
+  ).select(fields).lean();
   if (!notification) throw new NotFoundError('This notification is not available in your inbox.');
   return { notification: toNotification(notification) };
 }

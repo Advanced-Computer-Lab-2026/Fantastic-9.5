@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { NotificationNavLink } from './NotificationNavLink.jsx';
+import { NotificationBell } from './NotificationBell.jsx';
 import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 import './Navbar.css';
@@ -132,6 +132,8 @@ export function Navbar() {
           <span className="site-nav-name">GUC Schedule</span>
         </div>
 
+        <NotificationBell userId={user.id} active={isCurrent('notifications')} />
+
         <button
           ref={toggleRef}
           type="button"
@@ -148,7 +150,6 @@ export function Navbar() {
           <nav aria-label="Main">
             <ul className="site-nav-links">
               <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>Dashboard</a></li>
-              <li><NotificationNavLink userId={user.id} active={isCurrent('notifications')} /></li>
             </ul>
             {groups?.map(({ label, links }) => (
               <div className="site-nav-group" key={label}>

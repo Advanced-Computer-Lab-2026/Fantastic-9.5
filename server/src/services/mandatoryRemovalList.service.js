@@ -10,7 +10,7 @@ import { matchEveryWord } from '../utils/search.js';
 const PAGE_SIZE = 20;
 
 const REQUEST_POPULATE = [
-  { path: 'student', select: 'fullName' },
+  { path: 'student', select: 'fullName email' },
   { path: 'course', select: 'code name' },
   { path: 'term', select: 'academicYear season' },
   { path: 'requestedBy', select: 'fullName email' },
@@ -37,17 +37,17 @@ function filterQuery({ advisor, status, from, to }) {
   return query;
 }
 
-// #66 one search word matches the student's ID, the course code, or the Advisor's name or GUC email.
+// #66 one search word matches the student's ID, the course code, or the student's GUC email.
 async function searchCondition(pattern) {
-  const [profiles, courses, advisors] = await Promise.all([
+  const [profiles, courses, students] = await Promise.all([
     StudentProfile.find({ studentId: pattern }).select('user').lean(),
     Course.find({ code: pattern }).select('_id').lean(),
-    User.find({ role: 'advisor', $or: [{ fullName: pattern }, { email: pattern }] }).select('_id').lean(),
+    User.find({ role: 'student', email: pattern }).select('_id').lean(),
   ]);
   return { $or: [
     { student: { $in: profiles.map((profile) => profile.user) } },
     { course: { $in: courses.map((course) => course._id) } },
-    { requestedBy: { $in: advisors.map((advisor) => advisor._id) } },
+    { student: { $in: students.map((student) => student._id) } },
   ] };
 }
 
@@ -70,7 +70,7 @@ function present(request, studentIds) {
   return {
     id: String(request._id),
     student: { userId: String(request.student?._id ?? request.student), fullName: request.student?.fullName ?? 'Unknown student',
-      studentId: studentIds.get(String(request.student?._id)) ?? '' },
+      studentId: studentIds.get(String(request.student?._id)) ?? '', email: request.student?.email ?? '' },
     course: { code: request.course?.code ?? 'Removed course', name: request.course?.name ?? '' },
     term: request.term ? { academicYear: request.term.academicYear, season: request.term.season } : null,
     advisor: request.requestedBy ? { fullName: request.requestedBy.fullName, email: request.requestedBy.email } : null,

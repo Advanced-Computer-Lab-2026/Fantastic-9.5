@@ -6,12 +6,16 @@ import { ExtraHoursRequestDetails } from '../components/ExtraHoursRequestDetails
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { useDetailRoute } from '../hooks/useDetailRoute.js';
+import { useRecordById } from '../hooks/useRecordById.js';
+import { getExtraHoursRequestApi } from '../api/extraHoursApi.js';
 import { EMPTY_EXTRA_HOURS_FILTERS, useExtraHoursRequestSearch } from '../hooks/useExtraHoursRequestSearch.js';
 import {
   decisionLabels, formatExtraHoursCost, formatExtraHoursDate, settlementOptionLabels, settlementStatusLabels,
 } from '../utils/extraHoursRequestFormat.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 
+const fetchRequest = (id, signal) => getExtraHoursRequestApi(id, signal).then(({ request }) => request);
 const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 
 function Results({ data, loading, error, filtered, clear, reload, setPage, onSelect, selectedId }) {
@@ -32,10 +36,10 @@ function Results({ data, loading, error, filtered, clear, reload, setPage, onSel
           <th scope="col">Student</th><th scope="col">Term and courses</th><th scope="col">Requesting Advisor</th>
           <th scope="col">Hours and cost</th><th scope="col">Submitted</th><th scope="col">Decision and settlement</th>
         </tr></thead>
-        <tbody>{data.items.map((item) => <tr key={item.id}>
+        <tbody>{data.items.map((item) => <tr key={item.id} className="clickable-row" onClick={() => onSelect(item)}>
           <td data-label="Student"><button type="button" className="link-button"
             ref={selectedId === item.id ? focusOnReturn : null}
-            onClick={() => onSelect(item)}>{item.student.fullName}</button>
+            onClick={(event) => { event.stopPropagation(); onSelect(item); }}>{item.student.fullName}</button>
             {item.student.studentId && <><br /><span className="text-muted">{item.student.studentId}</span></>}
           </td>
           <td data-label="Term and courses">
@@ -61,7 +65,10 @@ function Results({ data, loading, error, filtered, clear, reload, setPage, onSel
 
 export function ExtraHoursRequestsPage({ onBack }) {
   const { search, filters, advisors, data, loading, error, changeSearch, changeFilters, reload, setPage } = useExtraHoursRequestSearch();
-  const [selected, setSelected] = useState(null);
+  // A request's details open at #extraHoursRequests/<id>; the search and filters stay as they were.
+  const detail = useDetailRoute('extraHoursRequests');
+  const { record: selected, loading: selectedLoading, error: selectedError } = useRecordById(
+    detail.id, data?.items.find((item) => item.id === detail.id), fetchRequest);
   const [returnFocusId, setReturnFocusId] = useState(null);
   const main = useRef(null);
   const defs = [
@@ -88,21 +95,24 @@ export function ExtraHoursRequestsPage({ onBack }) {
   }
 
   function open(request) {
-    setSelected(request);
-    main.current.focus();
+    detail.open(request.id);
+    main.current.focus({ preventScroll: true });
   }
 
   function close() {
-    setReturnFocusId(selected.id);
-    setSelected(null);
+    setReturnFocusId(detail.id);
+    detail.close();
   }
 
   return <div className="page">
     <Navbar />
     <main className="page-main" ref={main} tabIndex={-1}>
-      {selected ? <BackLink label="results" onClick={close} /> : <BackLink label="dashboard" onClick={onBack} />}
+      {detail.id ? <BackLink label="results" onClick={close} /> : <BackLink onClick={onBack} />}
       <PageHeader title={<>Extra-hours <span className="coral-text">requests</span></>} />
-      {selected ? <ExtraHoursRequestDetails request={selected} /> : <>
+      {detail.id ? (selected ? <ExtraHoursRequestDetails request={selected} />
+        : selectedLoading ? <LoadingState label="Loading the request…" rows={4} />
+          : <EmptyState title="Couldn't open this request"
+            action={<button type="button" className="btn-primary" onClick={close}>Back to results</button>}>{selectedError}</EmptyState>) : <>
         <DirectoryFilters label="Search and filter extra-hours requests" searchLabel="Search by student ID"
           placeholder="e.g. 64-12345" defs={defs} filters={{ ...filters, search }} setFilter={setFilter}
           clearFilters={clear} summary={summary} resultCount={data?.total} />

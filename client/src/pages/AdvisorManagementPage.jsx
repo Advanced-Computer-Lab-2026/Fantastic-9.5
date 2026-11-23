@@ -1,3 +1,4 @@
+import { AdvisorSearchBox } from '../components/AdvisorSearchBox.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Navbar } from '../components/Navbar.jsx';
@@ -8,7 +9,7 @@ import './AdvisorManagementPage.css';
 
 export function AdvisorManagementPage() {
   const { confirm, dialogProps } = useConfirm();
-  const { email, validEmail, advisor, loading, error, saveError, notice, saving,
+  const { email, advisor, loading, error, saveError, notice, saving,
     notification, changeEmail, refresh, changeMembership } = useAdvisorManagement();
 
   async function handleMembershipChange() {
@@ -24,27 +25,15 @@ export function AdvisorManagementPage() {
     <div className="page advisor-page">
       <Navbar />
       <main className="page-main advisor-main">
-        <BackLink href="#home" />
-        <PageHeader title={<>Manage <span className="coral-text">advisors</span></>}
-          subtitle="Add or remove advising membership using an existing advisor’s GUC email." />
+        <BackLink />
+        <PageHeader title={<>Manage <span className="coral-text">advisors</span></>} />
 
         <section className="card advisor-management" aria-label="Advisor lookup and membership" aria-busy={loading || saving}>
-          <label className="form-label" id="advisor-email-label" htmlFor="advisor-email">Advisor’s GUC email</label>
-          <input id="advisor-email" className="form-input advisor-email" type="email" inputMode="email"
-            autoComplete="off" autoCapitalize="none" spellCheck={false}
-            placeholder="e.g. amr.talaat@guc.edu.eg" value={email} disabled={saving}
-            aria-describedby="advisor-email-hint"
-            onChange={(event) => changeEmail(event.target.value)} />
-          <p id="advisor-email-hint" className="advisor-hint">
-            Use a staff email ending in @guc.edu.eg. The advisor’s name will appear automatically.
-          </p>
+          <label className="form-label" id="advisor-email-label" htmlFor="advisor-email">Find an advisor</label>
+          <AdvisorSearchBox value={email} disabled={saving} onChange={changeEmail}
+            onSelect={(found) => changeEmail(found.email)} />
 
           {loading && <p className="advisor-empty" role="status">Looking up advisor…</p>}
-          {!loading && !error && !saveError && !advisor && <p className="advisor-empty">
-            {email.trim() && !validEmail
-              ? 'Enter a complete GUC staff email to find the advisor.'
-              : 'Enter an advisor’s email above to view their name and advising membership.'}
-          </p>}
           {(error || saveError) && <div className="advisor-feedback" role="alert">
             <p>{error || saveError}</p>
             <button type="button" className="btn-ghost" onClick={refresh} disabled={loading || saving}>Look up again</button>

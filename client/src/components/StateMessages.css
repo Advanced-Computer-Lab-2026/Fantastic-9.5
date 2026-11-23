@@ -7,7 +7,7 @@
   max-width: 52ch;
 }
 
-.empty-state h3 { font-weight: 500; }
+.empty-state h3 { font-weight: 700; }
 .empty-state p { color: var(--muted); font-size: 14px; font-weight: 500; }
 .empty-state > :last-child:not(h3):not(p) { margin-top: var(--space-2); }
 

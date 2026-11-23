@@ -8,3 +8,6 @@
   .activity-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .activity-filter-search { grid-column: 1 / -1; }
 }
+
+/* Export sits above the table, on the right. */
+.activity-table-toolbar { display: flex; justify-content: flex-end; margin: var(--space-3) 0; }

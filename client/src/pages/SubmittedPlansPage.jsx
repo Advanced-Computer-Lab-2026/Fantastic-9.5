@@ -117,9 +117,15 @@ function PlansTable({ isCoordinator }) {
               {plans.map((plan) => {
                 const status = STATUS[plan.status] ?? STATUS.awaiting_decision;
                 const reviewing = isCoordinator && plan.status === 'awaiting_decision';
+                // An Advisor's row opens the student's plan.
+                const opensPlan = !isCoordinator && Boolean(plan.student);
+                const planHref = opensPlan ? `#graduationPlan/${plan.student.id}` : '';
                 return [
-                  <tr key={plan.id}>
-                    <td><strong>{plan.student?.fullName ?? 'Unknown student'}</strong>
+                  <tr key={plan.id} className={opensPlan ? 'clickable-row' : undefined}
+                    onClick={opensPlan ? () => { window.location.hash = planHref; } : undefined}>
+                    <td>{opensPlan
+                      ? <a className="link-button" href={planHref} onClick={(event) => event.stopPropagation()}>{plan.student.fullName}</a>
+                      : <strong>{plan.student?.fullName ?? 'Unknown student'}</strong>}
                       <span>{plan.student?.email}</span></td>
                     {isCoordinator && <td>{plan.advisor?.fullName ?? 'Unknown Advisor'}</td>}
                     <td>{plan.submittedAt ? formatDate(plan.submittedAt) : 'Not resubmitted'}</td>
@@ -138,8 +144,8 @@ function PlansTable({ isCoordinator }) {
                     <td>
                       {reviewing && <button type="button" className="btn-primary btn-sm" aria-expanded={openId === plan.id}
                         onClick={() => setOpenId(openId === plan.id ? '' : plan.id)}>{openId === plan.id ? 'Close' : 'Review'}</button>}
-                      {!isCoordinator && plan.student && <a className={`${plan.status === 'rejected' ? 'btn-primary' : 'btn-ghost'} btn-sm`}
-                        href={`#graduationPlan/${plan.student.id}`}>{plan.status === 'rejected' ? 'Revise plan' : 'Open plan'}</a>}
+                      {opensPlan && plan.status === 'rejected' && <a className="btn-primary btn-sm" href={planHref}
+                        onClick={(event) => event.stopPropagation()}>Revise plan</a>}
                     </td>
                   </tr>,
                   reviewing && openId === plan.id && (
@@ -230,7 +236,7 @@ export function SubmittedPlansPage({ onBack }) {
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink label="dashboard" onClick={onBack} />
+        <BackLink onClick={onBack} />
         <PageHeader title={<>Graduation <span className="coral-text">plans</span></>} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plans', label: 'Plans' }, { id: 'exams', label: 'Exit exams' }]} />

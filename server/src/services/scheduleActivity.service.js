@@ -62,7 +62,7 @@ function present(entry, studentIds) {
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// #124 filters (action type, inclusive date range) and #125 search (student ID, or staff name / GUC email).
+// #124 filters (action type, inclusive date range) and #125 search (student ID or GUC email, or staff name / GUC email).
 async function applyFilters(query, { action, from, to, search }) {
   if (action) {
     if (!SCHEDULE_ACTIVITY_ACTIONS.includes(action)) throw new BadRequestError('That action type is not valid.');
@@ -80,11 +80,13 @@ async function applyFilters(query, { action, from, to, search }) {
   }
   if (search) {
     const pattern = new RegExp(escapeRegex(search), 'i');
-    const [studentIds, staff] = await Promise.all([
+    const [studentIds, studentsByEmail, staff] = await Promise.all([
       studentIdsOf({ studentId: pattern }),
+      User.find({ role: 'student', email: pattern }).select('_id').lean(),
       User.find({ role: { $ne: 'student' }, $or: [{ fullName: pattern }, { email: pattern }] }).select('_id').lean(),
     ]);
-    const matches = { $or: [{ student: { $in: studentIds } }, { performedBy: { $in: staff.map((user) => user._id) } }] };
+    const students = [...studentIds, ...studentsByEmail.map((user) => user._id)];
+    const matches = { $or: [{ student: { $in: students } }, { performedBy: { $in: staff.map((user) => user._id) } }] };
     query.$and = [...(query.$and ?? []), matches];
   }
 }

@@ -115,10 +115,9 @@ export function MyGraduationPlanPage() {
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink href="#home" />
-        <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
-          title={<>My graduation <span className="coral-text">plan</span></>}
-          subtitle="Your accepted graduation plan and the exit-exam requests made for you." />
+        <BackLink />
+        <PageHeader
+          title={<>My graduation <span className="coral-text">plan</span></>} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plan', label: 'Plan' }, { id: 'exam', label: 'Exit exam' }]} />
         {tab === 'exam' ? <ExitExamRequests /> : <AcceptedPlan />}
