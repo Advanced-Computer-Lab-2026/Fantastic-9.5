@@ -1,4 +1,4 @@
-/* Manage advisors: search input with a dropdown of matching advisors. */
+/* Advisor search inputs with a dropdown of matching advisors (Manage advisors, advisor assignment). */
 .advisor-search { position: relative; }
 .advisor-search-list {
   position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
