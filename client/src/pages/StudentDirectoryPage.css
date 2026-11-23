@@ -18,19 +18,21 @@
   color: var(--muted);
 }
 
-.student-detail-heading {
+/* Record header: type label, then the name with its account status right beside it, then ID and email. */
+.student-detail-heading { margin-bottom: var(--space-4); }
+.student-detail-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: var(--space-1) var(--space-3);
+}
+.student-detail-meta {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
-.student-detail-heading h2 {
-  margin-top: 2px;
-}
-
-.student-detail-heading p,
 .student-account-control p {
   color: var(--muted);
   font-size: 14px;
@@ -61,10 +63,11 @@
   margin-bottom: 16px;
 }
 
+/* Label/value pairs in as many columns as fit, so related fields sit close together. */
 .student-detail-items {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-4) var(--space-5);
 }
 
 .student-detail-item {
@@ -72,11 +75,39 @@
   overflow-wrap: anywhere;
 }
 
-.student-detail-item p {
-  margin-top: 3px;
-  color: var(--ink);
-  font-size: var(--value-size);
-  font-weight: var(--value-weight);
+/* Supporting detail under a value, e.g. an advisor's email under their name. */
+.detail-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.student-detail-item dd > :is(.badge, .journey-chip) { vertical-align: middle; }
+
+.student-detail-record {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Academic records: code, result and grade together; name, year and sitting underneath. */
+.student-record-list { margin: 0; padding: 0; list-style: none; }
+.student-record { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.student-record:first-child { border-top: 0; padding-top: 0; }
+.student-record-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.student-record-grade { color: var(--ink); font-size: 14px; white-space: nowrap; }
+.student-record-grade b { font-weight: 700; }
+.student-record-meta {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .student-detail-list {
@@ -150,7 +181,6 @@
 }
 
 @media (max-width: 640px) {
-  .student-detail-heading,
   .student-account-control {
     align-items: flex-start;
     flex-direction: column;

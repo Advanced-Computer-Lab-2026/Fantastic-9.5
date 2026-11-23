@@ -531,8 +531,8 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 
 .data-table tbody tr + tr td { border-top: 1px solid var(--line); }
 /* A row that opens its record: the whole row is the target and highlights on hover. Rows that do
-   nothing get no hover. Keep a real button (e.g. the name as .link-button) in the first cell so
-   keyboard users can open it too, and stopPropagation on any other buttons in the row. */
+   nothing get no hover. Keep a real link or button (e.g. the name as .link-button) in the first cell so
+   keyboard users can open it too, and stopPropagation on any other controls in the row. */
 tr.clickable-row { cursor: pointer; }
 tbody tr.clickable-row:is(:hover, :focus-within) > td { background-color: var(--peach-100); }
 tr.clickable-row:hover .link-button { color: var(--accent); text-decoration: none; }
@@ -545,10 +545,10 @@ tr.clickable-row:hover .link-button { color: var(--accent); text-decoration: non
 .data-table .row-actions { text-align: right; white-space: nowrap; }
 .data-table .row-actions > * + * { margin-left: var(--space-2); }
 /* An inline text action that reads as a link. */
-.link-button { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.link-button { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .link-button:hover:not(:disabled) { text-decoration: underline; }
 .link-button:disabled { opacity: 0.55; cursor: not-allowed; }
-.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .data-table .link-button:hover { color: var(--accent); text-decoration: underline; }
 
 @media (max-width: 960px) {

@@ -2,22 +2,35 @@ const roleLabels = {
   admin: 'Administrator', coordinator: 'Coordinator', advisor: 'Advisor', student: 'Student',
 };
 
+function Fields({ fields }) {
+  return (
+    <dl className="profile-fields">
+      {fields.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value ?? 'Not recorded'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// #4 the signed-in user's own profile as separate groups: schedule status first (its main action),
+// then personal identity, academic information and, for advising students only, their advisor (#15).
 export function ProfileDetails({ profile }) {
   const student = profile.student;
-  const fields = [
+  const personal = [
     ['Full name', profile.fullName],
     ['GUC email', profile.email],
     ['Role', roleLabels[profile.role] || profile.role],
   ];
-  if (student) {
-    fields.push(
-      ['Student ID', student.studentId],
-      ['Student type', student.studentType === 'advising' ? 'Advising Student' : 'Normal Student'],
-      ['Major', student.major],
-      ['Current semester', student.currentSemester],
-      ['Academic standing', student.academicStanding === 'good' ? 'Good' : 'Probation'],
-    );
-  }
+  if (student) personal.push(['Student ID', student.studentId]);
+  const academic = student ? [
+    ['Student type', student.studentType === 'advising' ? 'Advising Student' : 'Normal Student'],
+    ['Major', student.major],
+    ['Current semester', student.currentSemester ? `Semester ${student.currentSemester}` : null],
+    ['Academic standing', student.academicStanding === 'good' ? 'Good' : 'Probation'],
+  ] : null;
 
   return (
     <>
@@ -36,33 +49,37 @@ export function ProfileDetails({ profile }) {
             </div>
             <a className="btn-primary" href="#schedule">View schedule</a>
           </div>
-          {student.studentType === 'advising' && (
-            <dl className="profile-schedule-advisor">
-              <div>
-                <dt>Assigned advisor</dt>
-                <dd>{student.assignedAdvisor?.fullName ?? 'No advisor assigned yet'}</dd>
-              </div>
-              {student.assignedAdvisor?.email && (
-                <div>
-                  <dt className="visually-hidden">Advisor email</dt>
-                  <dd><a href={`mailto:${student.assignedAdvisor.email}`}>{student.assignedAdvisor.email}</a></dd>
-                </div>
-              )}
-            </dl>
-          )}
         </section>
       )}
 
       <section className="card profile-card" aria-labelledby="profile-information-heading">
-        <h2 id="profile-information-heading">Personal information</h2>
-        <dl className="profile-fields">
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value ?? 'Not recorded'}</dd>
-            </div>
-          ))}
-        </dl>
+        <h2 id="profile-information-heading">My profile</h2>
+        <section className="profile-group" aria-labelledby="profile-personal-heading">
+          <h3 id="profile-personal-heading">Personal information</h3>
+          <Fields fields={personal} />
+        </section>
+        {academic && (
+          <section className="profile-group" aria-labelledby="profile-academic-heading">
+            <h3 id="profile-academic-heading">Academic information</h3>
+            <Fields fields={academic} />
+          </section>
+        )}
+        {student?.studentType === 'advising' && (
+          <section className="profile-group" aria-labelledby="profile-advising-heading">
+            <h3 id="profile-advising-heading">Advising</h3>
+            <dl className="profile-fields">
+              <div>
+                <dt>Assigned advisor</dt>
+                <dd>
+                  {student.assignedAdvisor?.fullName ?? 'No advisor assigned yet'}
+                  {student.assignedAdvisor?.email && (
+                    <a className="profile-advisor-email" href={`mailto:${student.assignedAdvisor.email}`}>{student.assignedAdvisor.email}</a>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
         {profile.role === 'student' && !student && (
           <p className="profile-empty" role="status">
             Your academic profile is not available yet. Contact an administrator to complete your record.

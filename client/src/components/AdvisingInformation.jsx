@@ -2,21 +2,47 @@ import './AdvisingWork.css';
 import { IconButton } from './IconButton.jsx';
 import { useState } from 'react';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
+import { statusTone } from '../utils/pendingWork.js';
+import { capitalize } from '../utils/scheduleFormat.js';
 
-export function AdvisingInformation({ student, canEdit }) {
+// #15 assigned advisor and #59 advising reason, credit-hour allowance, schedule status and bachelor-project
+// eligibility, as one advising group of label/value pairs. Only rendered for advising students.
+export function AdvisingInformation({ student, canEdit, advisor }) {
   const { data, error, busy, notice, act, refresh } = useAdvisingWork(student + '/advising-info');
   const [season, setSeason] = useState('');
-  return <section className="card advising-work"><h2>Advising information</h2>
-    {error && <p role="alert">{error} <IconButton icon="refresh" label="Refresh advising information" size="sm" onClick={refresh} /></p>}
-    {notice && <p role="status">{notice}</p>}
-    {!data && !error && <p role="status">Loading advising information…</p>}
-    {data && <><p>Advising reason: {data.reason}</p><p>Credit-hour allowance: {data.allowedHours ?? 'Not specified for this semester'}</p>
-      <p>Schedule status: {data.status} · {data.blockingStep}</p><p>Bachelor project: {data.eligible ? 'Eligible' : 'Not eligible'}</p>
-      {data.reasons.map(reason => <p key={reason}>{reason}</p>)}
-      {data.season && <p>Selected season: {data.season}</p>}
-      {canEdit && data.eligible && data.editable && <form onSubmit={e => { e.preventDefault(); act(student + '/bachelor-project','PUT',{ season: season || data.season || 'winter' },'Bachelor project saved.'); }}>
-        <label>Project season <select value={season || data.season || 'winter'} onChange={e => setSeason(e.target.value)}><option value="winter">Winter</option><option value="spring">Spring</option></select></label>
-        <p>Up to two core and two designated humanities courses may accompany the project after extra-hours approval and settlement.</p>
-        <button className="btn-primary" disabled={busy}>Save bachelor project</button></form>}</>}
+  return <section className="card student-detail-section advising-info" aria-labelledby="advising-info-heading">
+    <h3 id="advising-info-heading">Advising</h3>
+    {error && <div className="alert-error advising-info-error" role="alert"><p>{error}</p>
+      <IconButton icon="refresh" label="Refresh advising information" size="sm" onClick={refresh} /></div>}
+    {notice && <p className="alert-success" role="status">{notice}</p>}
+    <dl className="student-detail-items">
+      <div className="student-detail-item">
+        <dt>Assigned advisor</dt>
+        <dd>{advisor ? <>{advisor.fullName}<span className="detail-sub">{advisor.email}</span></> : 'No advisor assigned yet'}</dd>
+      </div>
+      {data && <>
+        <div className="student-detail-item"><dt>Advising reason</dt><dd>{data.reason}</dd></div>
+        <div className="student-detail-item"><dt>Credit-hour allowance</dt>
+          <dd>{data.allowedHours !== null && data.allowedHours !== undefined ? `${data.allowedHours} credit hours` : 'Not specified for this semester'}
+            {data.standardHours && data.allowedHours !== data.standardHours && <span className="detail-sub">Standard {data.standardHours}, reduced for probation</span>}</dd></div>
+        <div className="student-detail-item"><dt>Schedule status</dt>
+          <dd><span className={`journey-chip journey-chip-${statusTone(data.status)}`}>{data.status}</span>
+            {data.blockingStep && <span className="detail-sub">Next step: {data.blockingStep}</span>}</dd></div>
+        <div className="student-detail-item"><dt>Bachelor project</dt>
+          <dd><span className={`badge ${data.eligible ? 'badge-mint' : 'badge-cloud'}`}>{data.eligible ? 'Eligible' : 'Not eligible'}</span>
+            {data.season && <span className="detail-sub">Project season: {capitalize(data.season)}</span>}</dd></div>
+      </>}
+    </dl>
+    {!data && !error && <p className="student-muted" role="status">Loading advising information…</p>}
+    {data?.reasons?.length > 0 && <div className="advising-info-reasons">
+      <h4>{data.eligible ? 'Eligibility notes' : 'Why not eligible'}</h4>
+      <ul>{data.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+    </div>}
+    {data && canEdit && data.eligible && data.editable && <form className="advising-info-project" onSubmit={e => { e.preventDefault(); act(student + '/bachelor-project', 'PUT', { season: season || data.season || 'winter' }, 'Bachelor project saved.'); }}>
+      <label className="form-group"><span className="form-label">Project season</span>
+        <select className="form-input" value={season || data.season || 'winter'} onChange={e => setSeason(e.target.value)}><option value="winter">Winter</option><option value="spring">Spring</option></select></label>
+      <p className="form-hint">Up to two core and two designated humanities courses may accompany the project after extra-hours approval and settlement.</p>
+      <button className="btn-primary" disabled={busy}>Save bachelor project</button>
+    </form>}
   </section>;
 }

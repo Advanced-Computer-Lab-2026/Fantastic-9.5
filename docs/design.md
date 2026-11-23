@@ -107,6 +107,7 @@ Disabled buttons switch to `--surface-hover` with muted text. Keep a text label 
 - `.form-input`: 42px, 1px `--border`, `--radius-input`, `--paper` fill. Hover darkens the border, focus is a brand border plus a 3px `--accent-soft` ring, `aria-invalid="true"` is a red border, disabled is `--cream-deep`. Selects draw their own chevron.
 - Group fields with `fieldset.form-section` (legend + `.form-grid`, two columns, one below 640px), add `.form-hint` for examples and finish with `.form-actions` holding one `btn-primary` (full width on phones).
 - Use real labels and example placeholders, never vague ones ("Enter…").
+- Choosing an advisor from a list already loaded on the page uses `AdvisorCombobox` (rule 17); searching every advisor on the server uses `AdvisorSearchBox`.
 
 ### Cards and panels
 
@@ -128,6 +129,8 @@ Course types are categories, not statuses: use `CourseTypeBadge` (Core `--type-c
 
 Only these badge classes exist. Workflow statuses take their tone from `statusTone` in `client/src/utils/pendingWork.js` (Ready for Student Review, Ready to Process and Reopened are accent; Pending Approval and Change Request Pending are pending; Schedule Assigned, Processed and Swap Completed are done; anything else keeps its label on a neutral chip). Always show the exact status label.
 
+Course results (Passed, Failed, Unattended, In progress) use `CourseResultBadge`, beside the course code with the grade after it. **In progress** is an icon-plus-text chip, never a spinner.
+
 ### Alerts and states
 
 - `.alert-error` and `.alert-success`: tinted tiles with a 3px coloured start edge.
@@ -137,7 +140,7 @@ Only these badge classes exist. Workflow statuses take their tone from `statusTo
 ### Data tables
 
 - `.data-table` inside `.data-table-wrap` (its own panel surface; inside a `.card` the card is the surface). There is no header band: bold 14px `--ink` column titles over a 2px `--line-strong` rule, rows divided by 1px `--line`. In the stacked phone layout each cell's label is bold too.
-- **Only clickable rows react to hover.** A row that opens its record is `tr.clickable-row` with an `onClick`: pointer cursor and a `--peach-100` tint on hover and keyboard focus. Keep a real button on the record's name (`.link-button`, `stopPropagation`) so keyboard users can open it, and `stopPropagation` on any other control in the row. Rows that do nothing get no hover tint. A clickable row has no separate **Open** / **View details** button.
+- **Only clickable rows react to hover.** A row that opens its record is `tr.clickable-row` with an `onClick`: pointer cursor and a `--peach-100` tint on hover and keyboard focus. Keep a real link (`<a class="link-button" href="#<list>/<id>">`) or button on the record's name, with `stopPropagation`, so keyboard users can open it, and `stopPropagation` on any other control in the row. A click that ends a text selection does not open the record (see `StudentResultsTable`). Rows that do nothing get no hover tint. A clickable row has no separate **Open** / **View details** button.
 - Put `data-label` on every cell except the row's title cell. Below 960px each row becomes a labelled stack, so nothing scrolls sideways.
 - Row actions stay visible in a right-aligned `td.row-actions` (`btn-ghost btn-sm`, destructive `btn-danger btn-sm`); the cell stays a table cell, never `display: flex`. An empty actions cell is hidden in the stacked phone layout.
 - Table actions such as **Export to CSV** sit in a right-aligned toolbar directly above the table, not in the page header or the filters.

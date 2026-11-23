@@ -15,8 +15,12 @@ function formatDay(value) {
   return Number.isNaN(date.valueOf()) ? "Not recorded" : date.toLocaleDateString();
 }
 
-// Results table for the student directory. Clicking anywhere on a row opens that student's details
-// (the name is the keyboard-focusable control); on phones each row becomes a labelled stack. `onClear` is the empty-state
+// A click that ends a text selection (dragging across a name or email to copy it) must not open the record.
+const selectingText = () => Boolean(window.getSelection?.()?.toString());
+
+// Results table for the student directory. Clicking anywhere on a row opens that student's details;
+// the name is a real link to the student's own address (#students/<userId>) for keyboard users, new
+// tabs and screen readers. On phones each row becomes a labelled stack. `onClear` is the empty-state
 // next step when a search or filter is hiding everyone.
 export function StudentResultsTable({ students, loading, onOpenStudent, onRefresh, onClear, filtered, failed }) {
   return (
@@ -55,12 +59,13 @@ export function StudentResultsTable({ students, loading, onOpenStudent, onRefres
             </thead>
             <tbody>
               {students.map((student) => (
-                <tr key={student.userId} className="clickable-row" onClick={() => onOpenStudent(student.userId)}>
+                <tr key={student.userId} className="clickable-row"
+                  onClick={() => { if (!selectingText()) onOpenStudent(student.userId); }}>
                   <td>
-                    <button type="button" className="link-button" aria-label={`Open ${student.fullName}`}
-                      onClick={(event) => { event.stopPropagation(); onOpenStudent(student.userId); }}>
+                    <a className="link-button directory-student-link" href={`#students/${encodeURIComponent(student.userId)}`}
+                      onClick={(event) => event.stopPropagation()}>
                       {student.fullName}
-                    </button>
+                    </a>
                     <small className="directory-email">{student.studentId} · {student.email}</small>
                   </td>
                   <td data-label="Type">{student.studentType === "normal" ? "Normal" : "Advising"}</td>

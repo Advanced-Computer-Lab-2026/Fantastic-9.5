@@ -1,4 +1,14 @@
 .advising-work { display: grid; gap: var(--space-3); }
+
+/* Advising group on the student details page (#15, #59). */
+.card.advising-info { display: grid; gap: var(--space-4); }
+.card.advising-info > * { margin: 0; }
+.advising-info-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.advising-info-reasons { padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.advising-info-reasons h4 { margin-bottom: var(--space-2); font-size: 16px; }
+.advising-info-reasons ul { margin: 0; padding-inline-start: var(--space-5); display: grid; gap: var(--space-1); }
+.advising-info-project { display: grid; gap: var(--space-3); max-width: 420px; }
+.advising-info-project button { justify-self: start; }
 .advising-work form, .advising-work fieldset, .advising-work label { display: grid; gap: var(--space-2); }
 .advising-work fieldset { border: 1px solid var(--line); border-radius: var(--radius-input); padding: var(--space-3); }
 .advising-work input:not([type=radio]), .advising-work select { padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-input); color: var(--ink); background: var(--paper); max-width: 100%; }

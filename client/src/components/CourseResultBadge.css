@@ -1,0 +1,5 @@
+.badge.course-result { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.badge.course-result svg { flex: none; }
+
+/* Fills may not print, so keep the chip outlined in print. */
+@media print { .badge.course-result { border: 1px solid currentColor; } }
