@@ -87,8 +87,12 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
   const eligibleSearch = useInstantSearch(data?.eligibleCourses ?? [], courseSearchFields);
   const entries = data?.schedule?.entries ?? [];
   // Until the user changes the ticks, every selected and available mandatory course is ticked.
-  const mandatoryIds = mandatoryOverride ?? [...new Set([
+  const savedMandatoryIds = [...new Set([
     ...entries.filter((course) => course.mandatory).map((course) => course.courseId),
+    ...(data?.mandatoryCourses ?? []).filter((course) => course.selected).map((course) => course.courseId),
+  ])];
+  const mandatoryIds = mandatoryOverride ?? [...new Set([
+    ...savedMandatoryIds,
     ...(data?.mandatoryCourses ?? []).map((course) => course.courseId),
   ])];
   const pickerCourse = entries.find((course) => course.courseId === pickerCourseId);
@@ -103,7 +107,9 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
     { id: 'extraHours', label: `Extra hours${extraHours.requests.length ? ` (${extraHours.requests.length})` : ''}` },
     { id: 'preferences', label: 'Preferences' },
   ];
-  const mandatoryChanged = mandatoryOverride !== null;
+  // Ticks that differ from the saved draft (including the pre-ticked, not yet added courses) can be saved.
+  const mandatoryChanged = mandatoryIds.length !== savedMandatoryIds.length
+    || mandatoryIds.some((id) => !savedMandatoryIds.includes(id));
   const courseRows = (removable) => (entries.length ? <ul className="builder-course-list">
     {entries.map((course) => <li key={course.courseId}>
       <strong>{course.code}</strong>
@@ -191,13 +197,14 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
                     {course.extraHours && <span className="badge badge-cloud">Extra hours</span>}
                   </label>)}
                 </div>
+                {mandatoryChanged && <p className="form-hint" role="status">Not saved yet. Save to update the schedule with these ticks.</p>}
                 <div className="builder-actions">
                   <button type="button" className="btn-primary" disabled={draft.saving || !mandatoryChanged} onClick={async () => {
                     if (await draft.selectMandatory(mandatoryIds)) setMandatoryOverride(null);
                   }}>
                     {draft.saving && mandatoryChanged ? 'Saving…' : 'Save mandatory courses'}
                   </button>
-                  {mandatoryChanged && <button type="button" className="btn-ghost" disabled={draft.saving} onClick={() => setMandatoryOverride(null)}>Discard changes</button>}
+                  {mandatoryChanged && <button type="button" className="btn-ghost" disabled={draft.saving} onClick={() => setMandatoryOverride(savedMandatoryIds)}>Discard changes</button>}
                 </div>
               </> : <p className="student-muted">No mandatory courses left for this term.</p>}
             </section>
