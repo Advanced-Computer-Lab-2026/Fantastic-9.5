@@ -21,14 +21,10 @@ export function AdvisingSlotPicker({ studentId, course, version, saving, onSave,
 
   async function submit(event) {
     event.preventDefault();
-    if (await onSave(course, changes)) setChoices({});
+    if (await onSave(course, changes)) { setChoices({}); onClose(); }
   }
 
-  return <section className="advising-slot-picker" aria-labelledby="slot-picker-title">
-    <header className="advising-draft-course-head">
-      <h4 id="slot-picker-title">Groups for {course.code} · {course.name}</h4>
-      <button type="button" className="btn-ghost btn-sm" onClick={onClose}>Close</button>
-    </header>
+  return <section className="advising-slot-picker" aria-label={`Choose groups for ${course.code}`}>
     {slots.loading ? <LoadingState label="Loading groups…" />
       : slots.error ? <p className="alert-error" role="alert">{slots.error}</p>
         : <form onSubmit={submit}>
@@ -36,7 +32,7 @@ export function AdvisingSlotPicker({ studentId, course, version, saving, onSave,
             This offering is not published, so groups cannot be assigned until an Administrator publishes it.
           </p>}
           {data.requiredSlotTypes.map((type) => <fieldset className="advising-slot-group" key={type}>
-            <legend>{capitalize(type)} groups</legend>
+            <legend>{capitalize(type)}</legend>
             {data.groups[type].length ? data.groups[type].map((slot) => {
               const blocked = !slot.assigned && (slot.full || slot.clashesWith.length > 0);
               return <label className={`advising-slot-option${blocked ? ' is-blocked' : ''}`} key={slot.slotId}>
@@ -52,11 +48,9 @@ export function AdvisingSlotPicker({ studentId, course, version, saving, onSave,
           </fieldset>)}
           <div className="advising-draft-course-actions">
             <button type="submit" className="btn-primary" disabled={saving || !Object.keys(changes).length || !data.course.isPublished}>
-              {saving ? 'Saving…' : hasAssigned ? 'Save group changes' : 'Assign groups'}
+              {saving ? 'Saving…' : hasAssigned ? 'Save groups' : 'Assign groups'}
             </button>
-            {Object.keys(choices).length > 0 && <button type="button" className="btn-ghost" disabled={saving} onClick={() => setChoices({})}>
-              Undo selection
-            </button>}
+            <button type="button" className="btn-ghost" disabled={saving} onClick={onClose}>Cancel</button>
           </div>
         </form>}
   </section>;

@@ -18,14 +18,14 @@ export function AcademicHistoryPage({ studentId, onBack, backLabel }) {
   const academicYear = data?.academicYears.includes(year) ? year : data?.academicYears[0] ?? '';
   return <div className="page academic-page"><Navbar /><main className="page-main academic-main">
     <BackLink label={backLabel} onClick={onBack} />
-    <PageHeader title={<>Academic <span className="coral-text">history</span></>}
-      subtitle="Completed courses, current studies and the courses ahead." />
+    <PageHeader title={<>Academic <span className="coral-text">history</span></>} />
     {loading && <LoadingState label="Loading academic history…" rows={4} />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
     {data && <>
       <section className="card academic-summary" aria-label="Student academic profile">
-        <h2>{data.student.fullName}</h2><p className="academic-muted">{data.student.studentId} · {data.student.email}</p>
+        <span className="record-eyebrow">Student</span>
+        <h2 className="record-title">{data.student.fullName}</h2><p className="academic-muted">{data.student.studentId} · {data.student.email}</p>
         <dl className="academic-profile">
           <div><dt>Advisor</dt><dd>{data.student.assignedAdvisor ? <>{data.student.assignedAdvisor.fullName}
             <span>{data.student.assignedAdvisor.email}</span></> : 'No advisor assigned yet'}</dd></div>

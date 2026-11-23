@@ -21,9 +21,8 @@ export function SchedulingPreferencesPage({ onBack }) {
   const locked = saving || !canEdit;
   return <div className="page preferences-page"><Navbar /><main className="page-main preferences-main">
     <BackLink disabled={saving} onClick={onBack} />
-    <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
-      title={<>Your scheduling <span className="coral-text">preferences</span></>}
-      subtitle="Share what works for you. Rank your requests with the most important first." />
+    <PageHeader
+      title={<>Your scheduling <span className="coral-text">preferences</span></>} />
     {loading && <LoadingState label="Loading your preferences…" />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={preferences.reload}>Try again</button></section>}

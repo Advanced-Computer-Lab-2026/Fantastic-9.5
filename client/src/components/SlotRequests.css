@@ -8,9 +8,9 @@
 
 .slot-request-details { display: grid; gap: var(--space-4); }
 .slot-request-details-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.slot-request-details-head h2 { margin: 0; }
+.slot-request-details-head h2 { margin-bottom: 0; }
 .slot-request-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
-.slot-request-field p { margin: 0; }
+.slot-request-field p { margin: 3px 0 0; color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); overflow-wrap: anywhere; }
 .slot-request-outcome, .slot-request-review { border-top: 1px solid var(--line); padding-top: var(--space-4); display: grid; gap: var(--space-3); }
 .slot-request-outcome h3, .slot-request-review h3 { margin: 0; }
 
@@ -19,7 +19,7 @@
 .slot-request-review > div > :not(button) { flex: 1 1 100%; }
 .slot-request-review p { margin: 0; }
 .slot-request-review fieldset { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-input); }
-.slot-request-review legend { padding: 0 var(--space-2); font-weight: 600; }
+.slot-request-review legend { padding: 0 var(--space-2); color: var(--ink); font-weight: 700; }
 .slot-request-review fieldset label { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--paper); cursor: pointer; }
 .slot-request-review fieldset label:has(input:disabled) { cursor: not-allowed; opacity: 0.7; }
 .slot-request-review fieldset input { margin-top: 3px; }

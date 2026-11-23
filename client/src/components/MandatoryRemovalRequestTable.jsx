@@ -1,7 +1,6 @@
 import { EmptyState } from './EmptyState.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { REMOVAL_STATUS_BADGES, REMOVAL_STATUS_LABELS, formatRemovalTimestamp, removalBasis } from '../utils/removalRequestFormat.js';
-import { capitalize } from '../utils/scheduleFormat.js';
 
 export function MandatoryRemovalRequestTable({ data, loading, error, filtered, page, onPage, onSelect, onRetry, onClear }) {
   if (loading) return <LoadingState label="Loading removal requests…" rows={5} />;
@@ -25,27 +24,22 @@ export function MandatoryRemovalRequestTable({ data, loading, error, filtered, p
     <div className="data-table-wrap">
       <table className="data-table">
         <thead>
-          <tr><th>Student</th><th>Course</th><th>Advisor</th><th>Reason</th><th>Submitted (Cairo)</th><th>Status</th><th>Details</th></tr>
+          <tr><th>Student</th><th>Course</th><th>Advisor</th><th>Reason</th><th>Submitted (Cairo)</th><th>Status</th></tr>
         </thead>
         <tbody>
-          {data.items.map((request) => <tr key={request.id}>
+          {data.items.map((request) => <tr key={request.id} className="clickable-row" onClick={() => onSelect(request.id)}>
             <td data-label="Student">
-              <span><strong>{request.student.fullName}</strong><br /><small className="text-muted">{request.student.studentId}</small></span>
+              <span><button type="button" className="link-button" aria-label={`Open request: ${request.student.fullName}, ${request.course.code}`}
+                onClick={(event) => { event.stopPropagation(); onSelect(request.id); }}>{request.student.fullName}</button>
+                <br /><small className="text-muted">{request.student.studentId}</small></span>
             </td>
-            <td data-label="Course"><span>
-              <strong>{request.course.code}</strong><br /><small className="text-muted">{request.course.name}</small>
-              {request.term && <><br /><small className="text-muted">{capitalize(request.term.season)} {request.term.academicYear}</small></>}
-            </span></td>
+            <td data-label="Course"><strong>{request.course.code}</strong></td>
             <td data-label="Advisor">
-              {request.advisor ? <span>{request.advisor.fullName}<br /><small className="text-muted cell-ref">{request.advisor.email}</small></span> : 'Unknown advisor'}
+              {request.advisor ? request.advisor.fullName : 'Unknown advisor'}
             </td>
             <td data-label="Reason">{removalBasis(request)}</td>
             <td data-label="Submitted (Cairo)">{formatRemovalTimestamp(request.submittedAt)}</td>
             <td data-label="Status"><span className={`badge ${REMOVAL_STATUS_BADGES[request.status]}`}>{REMOVAL_STATUS_LABELS[request.status]}</span></td>
-            <td className="row-actions">
-              <button type="button" className="btn-ghost btn-sm" onClick={() => onSelect(request.id)}
-                aria-label={`View details for ${request.student.fullName}, ${request.course.code}`}>View details</button>
-            </td>
           </tr>)}
         </tbody>
       </table>

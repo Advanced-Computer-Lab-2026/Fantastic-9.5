@@ -1,4 +1,5 @@
 import './AdvisingWork.css';
+import { IconButton } from './IconButton.jsx';
 import { useState } from 'react';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 
@@ -6,7 +7,7 @@ export function AdvisingInformation({ student, canEdit }) {
   const { data, error, busy, notice, act, refresh } = useAdvisingWork(student + '/advising-info');
   const [season, setSeason] = useState('');
   return <section className="card advising-work"><h2>Advising information</h2>
-    {error && <p role="alert">{error} <button onClick={refresh}>Refresh</button></p>}
+    {error && <p role="alert">{error} <IconButton icon="refresh" label="Refresh advising information" size="sm" onClick={refresh} /></p>}
     {notice && <p role="status">{notice}</p>}
     {!data && !error && <p role="status">Loading advising information…</p>}
     {data && <><p>Advising reason: {data.reason}</p><p>Credit-hour allowance: {data.allowedHours ?? 'Not specified for this semester'}</p>

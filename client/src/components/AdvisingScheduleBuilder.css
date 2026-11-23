@@ -32,7 +32,7 @@
   padding: 12px 16px;
 }
 .advising-slot-group { border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
-.advising-slot-group legend { font-weight: 600; margin-bottom: 4px; }
+.advising-slot-group legend { color: var(--ink); font-weight: 700; margin-bottom: 4px; }
 .advising-slot-option {
   display: flex;
   align-items: flex-start;
@@ -52,22 +52,13 @@
 .advising-validation-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
 .advising-badge-blocking { background-color: var(--danger-bg); color: var(--danger-ink); }
 
-.advising-workflow {
-  border-block: 1px solid var(--line);
-  padding-block: var(--space-5);
-  margin-top: var(--space-5);
-  display: grid;
-  gap: var(--space-4);
-}
-.advising-workflow-heading,
+.advising-workflow { display: grid; gap: var(--space-4); }
 .advising-workflow-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
-.advising-workflow-heading { justify-content: space-between; }
-.advising-workflow .advising-workflow-heading h4 { margin: 0; }
 .advising-workflow > .student-detail-list { margin: 0; padding: 0; border: 0; }
 .advising-workflow p { max-width: 75ch; }
 .advising-workflow > button { justify-self: start; }
@@ -86,5 +77,88 @@
 @media (max-width: 600px) {
   .advising-workflow-actions { align-items: stretch; flex-direction: column; }
   .advising-workflow-actions button { width: 100%; }
-  .advising-workflow-heading .badge { white-space: normal; }
+}
+
+/* ---- Schedule builder layout ---- */
+.builder-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.builder-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+.advising-schedule-builder .builder-header h3 { margin: 0; }
+.builder-term { color: var(--muted); font-size: 14px; text-transform: capitalize; }
+.builder-status { font-size: 13.5px; padding: 4px 12px; }
+.builder-start { margin: var(--space-4) 0; }
+
+/* Credit totals, visible on every step. */
+.advising-credit-strip {
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6);
+  margin: var(--space-4) 0; padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper);
+}
+.advising-credit-strip dt { font-size: 13px; }
+.advising-credit-strip dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Step bar: numbered steps on the left, side panels on the right. */
+.builder-nav {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding-bottom: var(--space-3); border-bottom: 1px solid var(--line);
+}
+.builder-steps { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.builder-steps li { display: flex; align-items: center; }
+.builder-steps li + li::before { content: ''; width: 20px; height: 1px; margin-right: var(--space-1); background: var(--line-strong); }
+.builder-step-button, .builder-panel-button {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: 8px 12px; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.builder-step-button:hover, .builder-panel-button:hover { color: var(--ink); background: var(--cream-deep); }
+.builder-step-button[aria-current="step"] { color: var(--ink); background: var(--peach-100); }
+.builder-step-marker {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border: 1.5px solid currentColor; border-radius: 50%; font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+.builder-step-button[aria-current="step"] .builder-step-marker { border-color: var(--accent); background: var(--accent); color: #fff; }
+.builder-step-marker.is-done { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.builder-panels { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.builder-panel-button { border-color: var(--line); font-weight: 500; }
+.builder-panel-button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); background: var(--paper); }
+
+/* One step at a time, with clear titles. */
+.builder-step { margin-top: var(--space-5); }
+.advising-schedule-builder .builder-step-title { margin: 0 0 var(--space-4); color: var(--ink); font-size: 19px; font-weight: 600; }
+.builder-step-count { color: var(--muted); font-size: 14px; font-weight: 500; }
+.builder-step-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.builder-step-head .builder-step-title { margin: 0; }
+.builder-subsection + .builder-subsection { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.builder-subsection h5, .builder-subsection-head h5 { margin: 0 0 var(--space-3); }
+.builder-subsection-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.builder-subsection-head h5 { margin: 0; }
+.builder-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+/* Course rows: code · name · hours · badge · action, aligned in columns. */
+.builder-course-list, .builder-check-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.builder-course-list li, .builder-check-row {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3rem 6.5rem 4.5rem; align-items: center; gap: var(--space-3);
+  padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px;
+}
+.builder-check-row { grid-template-columns: auto 6.5rem minmax(0, 1fr) 3rem 6.5rem; cursor: pointer; }
+.builder-course-list li > button, .builder-course-list li > .builder-remove { justify-self: end; }
+.builder-course-list li:first-child, .builder-check-row:first-child { border-top: 0; }
+.builder-course-hours { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.builder-remove { color: var(--danger-fg); font-weight: 500; font-size: 13.5px; }
+.builder-remove:hover:not(:disabled) { text-decoration: underline; }
+.builder-locked { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-input); background: var(--cream-deep); font-size: 14px; }
+
+/* Group cards: status badge next to the course, picker opens inside the card. */
+.advising-course-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.advising-course-title .badge { margin-left: 0; }
+.advising-draft-course.is-active { border-color: var(--accent); }
+.advising-draft-course .advising-slot-picker { margin-top: var(--space-3); }
+.advising-slot-remove { color: var(--danger-fg); font-weight: 500; font-size: 13px; }
+
+.builder-step-footer { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+
+@media (max-width: 640px) {
+  .builder-steps li + li::before { display: none; }
+  .builder-course-list li, .builder-check-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; }
+  .builder-check-row { grid-template-columns: auto 5.5rem minmax(0, 1fr); }
+  .builder-course-list li > :nth-child(n+4), .builder-check-row > :nth-child(n+5) { grid-column: 2 / -1; justify-self: start; }
 }

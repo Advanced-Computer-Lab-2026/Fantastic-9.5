@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { IconButton } from './IconButton.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useMandatoryRemovals } from '../hooks/useMandatoryRemovals.js';
 import { useConfirm } from '../hooks/useConfirm.js';
@@ -31,7 +32,7 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
   return <section className="card student-detail-section removal-section" aria-labelledby={`${prefix}-title`} aria-busy={removals.saving}>
     <header className="removal-heading">
       <h3 id={`${prefix}-title`}>Mandatory-course removals</h3>
-      <button type="button" className="btn-ghost btn-sm" onClick={removals.reload} disabled={removals.loading || removals.saving}>Refresh</button>
+      <IconButton icon="refresh" label="Refresh course removals" size="sm" onClick={removals.reload} busy={removals.loading} disabled={removals.saving} />
     </header>
     <p className="student-muted">Request an exception for a mandatory course. The course stays required until a Coordinator approves its removal.</p>
     {removals.notice && <p className="alert-success" role="status">{removals.notice}</p>}

@@ -35,6 +35,11 @@ export function listExtraHoursRequestsApi({ search, page, filters }, signal) {
   return request(`/api/extra-hours/requests?${query}`, { signal });
 }
 
+// #86 One request's details (Coordinator), when its details page is opened from a link.
+export function getExtraHoursRequestApi(requestId, signal) {
+  return request(`/api/extra-hours/requests/${encodeURIComponent(requestId)}`, { signal });
+}
+
 // #83 Options & Eligibility
 export async function getExtraHoursOptionsApi(studentId, termId = '') {
   const query = termId ? `?termId=${encodeURIComponent(termId)}` : '';

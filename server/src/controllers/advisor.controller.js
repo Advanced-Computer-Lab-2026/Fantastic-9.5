@@ -1,6 +1,7 @@
 import * as advisorService from '../services/advisor.service.js';
 import { EMAIL_DOMAINS } from '../constants/academicRules.js';
 import { BadRequestError } from '../utils/errors.js';
+import { SEARCH_MAX_LENGTH } from '../utils/search.js';
 import { sendSuccess } from '../utils/response.js';
 
 function advisorEmail(input) {
@@ -20,6 +21,13 @@ function advisorEmail(input) {
 
 export async function lookupAdvisor(req, res) {
   sendSuccess(res, await advisorService.lookupAdvisor(advisorEmail(req.query), req.user));
+}
+
+export async function searchAdvisors(req, res) {
+  const { q = '', ...rest } = req.query;
+  if (Object.keys(rest).length || typeof q !== 'string') throw new BadRequestError('Search advisors with a single "q" text.');
+  if (q.length > SEARCH_MAX_LENGTH) throw new BadRequestError(`Search text must be at most ${SEARCH_MAX_LENGTH} characters.`);
+  sendSuccess(res, await advisorService.searchAdvisors(q, req.user));
 }
 
 export async function listEligibleAdvisors(req, res) {

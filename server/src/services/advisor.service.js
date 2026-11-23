@@ -3,6 +3,9 @@ import { User } from '../models/User.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { createNotification } from './notification.service.js';
+import { matchEveryWord } from '../utils/search.js';
+
+const SEARCH_LIMIT = 200; // a safety cap; the dropdown scrolls
 
 async function findAdvisor(email, actor) {
   if (actor?.role !== 'coordinator') {
@@ -51,6 +54,20 @@ export async function lookupAdvisor(email, actor) {
   const user = await findAdvisor(email, actor);
   const profile = await AdvisorProfile.findOne({ user: user._id }).lean();
   return advisorDetails(user, profile);
+}
+
+// The Manage advisors dropdown: every advisor account (empty search) or those whose name or GUC email
+// matches every typed word, with their current membership, so the Coordinator can pick one from a list.
+export async function searchAdvisors(text, actor) {
+  if (actor?.role !== 'coordinator') {
+    throw new ForbiddenError('Only Coordinators can manage advising membership.');
+  }
+  const match = await matchEveryWord(text, (pattern) => ({ $or: [{ fullName: pattern }, { email: pattern }] }));
+  const users = await User.find({ role: 'advisor', ...match }).select('fullName email isActive')
+    .sort({ fullName: 1, email: 1 }).limit(SEARCH_LIMIT).lean();
+  const profiles = users.length ? await AdvisorProfile.find({ user: { $in: users.map((user) => user._id) } }).lean() : [];
+  const profileOf = new Map(profiles.map((profile) => [String(profile.user), profile]));
+  return { advisors: users.map((user) => advisorDetails(user, profileOf.get(String(user._id))).advisor) };
 }
 
 export async function listEligibleAdvisors(actor) {

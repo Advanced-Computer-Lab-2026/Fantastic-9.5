@@ -1,4 +1,5 @@
 import { SlotChangeForm } from '../components/SlotChangeForm.jsx';
+import { IconButton } from '../components/IconButton.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
@@ -23,7 +24,7 @@ function SummaryItem({ label, children }) {
 
 // #31 weekly calendar, #32 registered courses, #33 course details and #49 download/print
 // for one student. Without studentId it shows the signed-in student's own schedule.
-export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', onBack }) {
+export function StudentSchedulePage({ studentId = '', backLabel, onBack }) {
   const { data, meetings, loading, error, refresh } = useStudentSchedule(studentId);
   const [selectedId, setSelectedId] = useState('');
   const [tab, setTab] = useState('week');
@@ -36,10 +37,9 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
     <Navbar />
     <main className="page-main template-main">
       <BackLink label={backLabel} onClick={onBack} />
-      <PageHeader className="no-print" badge={<span className="badge badge-mint">{own ? 'My schedule' : 'Student schedule'}</span>}
+      <PageHeader className="no-print"
         title={own ? <>My weekly <span className="coral-text">schedule</span></>
-          : <>{student ? `${student.fullName}’s` : 'Student’s'} weekly <span className="coral-text">schedule</span></>}
-        subtitle="Course codes, lecture, tutorial and lab times and rooms for the current term. Days without classes are marked as days off." />
+          : <>{student ? `${student.fullName}’s` : 'Student’s'} weekly <span className="coral-text">schedule</span></>} />
 
       {loading && <LoadingState label="Loading schedule…" rows={4} />}
       {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
@@ -79,7 +79,7 @@ export function StudentSchedulePage({ studentId = '', backLabel = 'dashboard', o
           <section className="card template-preview schedule-week schedule-print-keep" aria-label="Weekly schedule" hidden={tab !== 'week'}>
             <div className="template-section-heading">
               <h2>Week at a glance</h2>
-              <button type="button" className="btn-ghost no-print" onClick={refresh}>Refresh</button>
+              <IconButton icon="refresh" label="Refresh schedule" onClick={refresh} />
             </div>
             {!own && !schedule.processedAt && !schedule.readyForReviewAt && <p className="schedule-note" role="status">
               Draft: the student cannot see this schedule until it is marked ready for review.</p>}

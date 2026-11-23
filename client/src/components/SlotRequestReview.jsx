@@ -1,4 +1,5 @@
 import './AdvisingWork.css';
+import { IconButton } from './IconButton.jsx';
 import { useState } from 'react';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 
@@ -12,7 +13,7 @@ export function Comparison({ id, resolved }) {
   async function decide(status) {
     if (await act('slot-requests/' + id + '/decision','PATCH',{status,replacementSlot,responseNote},'')) resolved(status);
   }
-  return <div>{error && <p role="alert">{error} <button onClick={refresh}>Refresh</button></p>}
+  return <div>{error && <p role="alert">{error} <IconButton icon="refresh" label="Refresh slot requests" size="sm" onClick={refresh} /></p>}
     {!data && !error && <p>Loading comparison…</p>}
     {data && <><p>Current: {describe(data.current)} · {data.current.remaining} seats left</p>
       <fieldset><legend>Replacement slots</legend>{!data.alternatives.length && <p>No alternatives available.</p>}

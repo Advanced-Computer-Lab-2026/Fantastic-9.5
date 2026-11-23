@@ -39,7 +39,7 @@ export function PendingWorkPage({ onBack }) {
       <Navbar />
       <main className="page-main">
         <div className="journey-head">
-          <BackLink variant="icon" label="dashboard" onClick={onBack} />
+          <BackLink variant="icon" onClick={onBack} />
           <PageHeader title="Pending work"
             subtitle={shown?.term ? termLabel(shown.term) : undefined} />
         </div>

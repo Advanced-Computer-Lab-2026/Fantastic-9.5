@@ -30,6 +30,7 @@ import { SubmittedPlansPage } from './pages/SubmittedPlansPage.jsx';
 import { SlotRequestsPage } from './pages/SlotRequestsPage.jsx';
 import { MandatoryRemovalRequestsPage } from './pages/MandatoryRemovalRequestsPage.jsx';
 import { CalendarPage } from './pages/CalendarPage.jsx';
+import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
 const pages = { notifications: NotificationsPage };
@@ -42,8 +43,15 @@ function AppRoutes() {
   const { user, loading } = useAuth();
   const page = useAppPage();
   const [templateId, setTemplateId] = useState('');
-  const [returnTo, setReturnTo] = useState('dashboard');
   const [studentId, setStudentId] = useState('');
+  // Term to pre-select when the Terms page opens Course offerings; dropped once you leave that page.
+  // (The hash updates after the click, so clear on leaving Course offerings, not on "not there yet".)
+  const [offeringsTermId, setOfferingsTermId] = useState('');
+  const [lastPage, setLastPage] = useState(page);
+  if (page !== lastPage) {
+    setLastPage(page);
+    if (lastPage === 'courseOfferings') setOfferingsTermId('');
+  }
 
   if (loading) {
     return (
@@ -56,14 +64,12 @@ function AppRoutes() {
   if (!user) return <LoginPage />;
   const Page = pages[page];
   if (Page) return <Page key={user.id} />;
-  if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} />;
-  if (user.role === 'admin' && page === 'catalogue') return <CataloguePage key={user.id} />;
+  if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} onViewOfferings={(termId) => { setOfferingsTermId(termId); setPage('courseOfferings'); }} />;
+  if (user.role === 'admin' && isRoute(page, 'catalogue')) return <CataloguePage key={user.id} />;
   if ((user.role === 'student' && user.profile?.studentType === 'advising' && page === 'academicHistory')
     || (['advisor', 'coordinator'].includes(user.role) && page.startsWith('academicHistory/'))) {
     const historyStudentId = user.role === 'student' ? user.id : page.slice('academicHistory/'.length);
-    return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId}
-      backLabel={user.role === 'student' ? 'dashboard' : 'student directory'}
-      onBack={() => setPage(user.role === 'student' ? 'dashboard' : 'students')} />;
+    return <AcademicHistoryPage key={`${user.id}:${historyStudentId}`} studentId={historyStudentId} onBack={goBack} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'myGraduationPlan') {
     return <MyGraduationPlanPage key={user.id} />;
@@ -71,70 +77,69 @@ function AppRoutes() {
   if (user.role === 'advisor' && page.startsWith('graduationPlan/')) {
     const [planStudentId, query] = page.slice('graduationPlan/'.length).split('?');
     return <GraduationPlanPage key={`${user.id}:${planStudentId}`} studentId={planStudentId}
-      initialTab={new URLSearchParams(query).get('tab') ?? ''} onBack={() => setPage('students')} />;
+      initialTab={new URLSearchParams(query).get('tab') ?? ''} onBack={goBack} />;
   }
   if (user.role === 'coordinator' && page === 'advisors') {
     return <AdvisorManagementPage key={user.id} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
-    return <WalletPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <WalletPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && /^extraHours(?:\/[a-f\d]{24})?$/i.test(page)) {
     return <ExtraHoursPage key={`${user.id}:${page}`} initialRequestId={page.split('/')[1]} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
-    return <SchedulingPreferencesPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <SchedulingPreferencesPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && page === 'schedule') {
-    return <StudentSchedulePage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <StudentSchedulePage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'normal' && page === 'swapGroups') {
-    return <SwapGroupsPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <SwapGroupsPage key={user.id} onBack={goBack} />;
   }
   if (user.role !== 'student' && page === 'studentSchedule' && studentId) {
-    return <StudentSchedulePage key={studentId} studentId={studentId} backLabel="student directory" onBack={() => setPage('students')} />;
+    return <StudentSchedulePage key={studentId} studentId={studentId} onBack={goBack} />;
   }
   if (user.role === 'coordinator' && page === 'assignGroup') {
-    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={() => setPage('students')} />;
+    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={goBack} />;
   }
   if (user.role === 'coordinator' && page === 'templates') {
-    return <ScheduleTemplateDirectoryPage onBack={() => setPage('students')}
-      onEdit={(id) => { setTemplateId(id); setReturnTo('templates'); setPage('editTemplate'); }} />;
+    return <ScheduleTemplateDirectoryPage onBack={goBack}
+      onEdit={(id) => { setTemplateId(id); setPage('editTemplate'); }} />;
   }
   if (user.role === 'coordinator' && (page === 'createTemplate' || page === 'editTemplate')) {
     return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
-      templateId={page === 'editTemplate' ? templateId : ''}
-      backLabel={returnTo === 'templates' ? 'templates' : 'student directory'} onBack={() => setPage(returnTo)} />;
+      templateId={page === 'editTemplate' ? templateId : ''} onBack={goBack} />;
   }
   if (['coordinator', 'admin'].includes(user.role) && page === 'scheduleActivity') {
-    return <ScheduleActivityPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <ScheduleActivityPage key={user.id} onBack={goBack} />;
   }
-  if (['coordinator', 'admin'].includes(user.role) && page === 'extraHoursFinance') {
+  if (['coordinator', 'admin'].includes(user.role) && isRoute(page, 'extraHoursFinance')) {
     return <ExtraHoursFinancePage key={user.id} />;
   }
-  if (user.role === 'coordinator' && page === 'extraHoursRequests') {
-    return <ExtraHoursRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  if (user.role === 'coordinator' && isRoute(page, 'extraHoursRequests')) {
+    return <ExtraHoursRequestsPage key={user.id} onBack={goBack} />;
   }
   if (['advisor', 'coordinator'].includes(user.role) && page === 'submittedPlans') {
-    return <SubmittedPlansPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <SubmittedPlansPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'slotRequests') return <MySlotRequestsPage key={user.id} />;
-  if (['coordinator', 'advisor'].includes(user.role) && page === 'slotRequests') {
-    return <SlotRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  if (['coordinator', 'advisor'].includes(user.role) && isRoute(page, 'slotRequests')) {
+    return <SlotRequestsPage key={user.id} onBack={goBack} />;
   }
-  if (user.role === 'coordinator' && page === 'removalRequests') {
-    return <MandatoryRemovalRequestsPage key={user.id} onBack={() => setPage('dashboard')} />;
+  if (user.role === 'coordinator' && isRoute(page, 'removalRequests')) {
+    return <MandatoryRemovalRequestsPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && page.split('?')[0] === 'calendar') {
-    return <CalendarPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <CalendarPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'coordinator' && page === 'pendingWork') {
-    return <PendingWorkPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <PendingWorkPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'admin' && page === 'courseOfferings') {
-    return <CourseOfferingsPage key={user.id} onBack={() => setPage('dashboard')} />;
+    return <CourseOfferingsPage key={user.id} initialTermId={offeringsTermId} onBack={goBack} />;
   }
-  if (['admin', 'coordinator', 'advisor'].includes(user.role) && page === 'students') {
+  if (['admin', 'coordinator', 'advisor'].includes(user.role) && isRoute(page, 'students')) {
     return <StudentDirectoryPage key={user.id}
       onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
       onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;

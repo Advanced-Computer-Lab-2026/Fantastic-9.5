@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconButton } from './IconButton.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useExtraHoursPayment } from '../hooks/useExtraHoursPayment.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
@@ -39,7 +40,7 @@ export function ExtraHoursPaymentForm({ request, money }) {
   return <section className="extra-hours-choice-result" aria-label="Payment">
     <h3>{details?.activated ? 'Payment' : 'Pay now'}</h3>
     {error && <div className="alert-error" role="alert">
-      <p>{error}</p><button type="button" className="btn-ghost" disabled={busy} onClick={reload}>Reload payment options</button>
+      <p>{error}</p><IconButton icon="refresh" label="Reload payment options" disabled={busy} onClick={reload} />
     </div>}
     {details?.activated && <p className="alert-success" role="status">
       Payment complete{details.payment?.method === 'wallet' ? ' from your wallet' : ' through the sandbox gateway'}.

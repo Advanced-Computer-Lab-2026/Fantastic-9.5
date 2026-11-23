@@ -11,7 +11,8 @@ export function ExtraHoursRequestDetails({ request }) {
   const { eligibility, student, term } = request;
   const graduating = eligibility?.graduatingWithinYear;
   return <article className="card" aria-labelledby="extra-hours-request-student">
-    <h2 id="extra-hours-request-student">{student.fullName}{student.studentId && ` · ${student.studentId}`}</h2>
+    <span className="record-eyebrow">Extra-hours request</span>
+    <h2 id="extra-hours-request-student" className="record-title">{student.fullName}{student.studentId && ` · ${student.studentId}`}</h2>
     <dl className="form-grid">
       <Field label="Requesting Advisor">{request.advisor}
         {request.advisorEmail && <><br /><span className="text-muted">{request.advisorEmail}</span></>}

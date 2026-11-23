@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconButton } from '../components/IconButton.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -24,11 +25,10 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
     .format(amount / data.minorUnitFactor);
   return <div className="page"><Navbar /><main className="page-main">
-    <BackLink href="#home" />
-    <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
+    <BackLink />
+    <PageHeader
       title={<>Extra-hours <span className="coral-text">settlement</span></>}
-      subtitle="Review approved requests and see your settlement history."
-      actions={section === 'requests' && <button type="button" className="btn-ghost" disabled={loading || saving} onClick={reload}>Reload requests</button>} />
+      actions={section === 'requests' && <IconButton icon="refresh" label="Reload requests" busy={loading} disabled={saving} onClick={reload} />} />
     <SectionTabs tabs={sections} active={section} onChange={setSection} label="Extra-hours sections" />
     {section === 'history' ? <ExtraHoursPaymentHistory />
       : loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">

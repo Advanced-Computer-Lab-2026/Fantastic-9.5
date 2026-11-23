@@ -1,4 +1,5 @@
 import { useExtraHoursHistory } from '../hooks/useExtraHoursHistory.js';
+import { IconButton } from './IconButton.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { LoadingState } from './LoadingState.jsx';
 
@@ -25,7 +26,7 @@ export function ExtraHoursPaymentHistory() {
   return <section className="card extra-hours-details" aria-label="Payment and deferred-charge history">
     <div className="extra-hours-summary">
       <h2>Payment and deferred-charge history</h2>
-      <button type="button" className="btn-ghost" onClick={reload}>Refresh history</button>
+      <IconButton icon="refresh" label="Refresh payment history" onClick={reload} />
     </div>
     {!data.records.length ? <EmptyState title="No settlement records yet">
       Payment attempts and confirmed installment charges will appear here.

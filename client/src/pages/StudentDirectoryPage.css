@@ -27,8 +27,7 @@
 }
 
 .student-detail-heading h2 {
-  margin-top: 4px;
-  font-size: 30px;
+  margin-top: 2px;
 }
 
 .student-detail-heading p,
@@ -76,7 +75,8 @@
 .student-detail-item p {
   margin-top: 3px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--value-size);
+  font-weight: var(--value-weight);
 }
 
 .student-detail-list {
@@ -87,9 +87,7 @@
 
 .student-detail-list h4 {
   margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 16px;
 }
 
 .student-history-row {

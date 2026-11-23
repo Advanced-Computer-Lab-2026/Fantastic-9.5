@@ -20,12 +20,15 @@ export function MandatoryRemovalRequestDetails({ requestId }) {
 
   return <article className="card removal-section" aria-label="Mandatory-course removal request details">
     <header className="removal-heading">
-      <h2>{data.course.code}{data.course.name && ` · ${data.course.name}`}</h2>
+      <div>
+        <span className="record-eyebrow">Course removal request</span>
+        <h2 className="record-title">{data.course.code}{data.course.name && ` · ${data.course.name}`}</h2>
+      </div>
       <span className={`badge ${REMOVAL_STATUS_BADGES[data.status]}`}>{REMOVAL_STATUS_LABELS[data.status]}</span>
     </header>
     <dl className="removal-fields">
       <Field label="Student">{data.student.fullName}{data.student.studentId && ` · ${data.student.studentId}`}</Field>
-      <Field label="Requesting Advisor">{data.advisor ? <>{data.advisor.fullName}<br /><span className="text-muted">{data.advisor.email}</span></> : 'Unknown advisor'}</Field>
+      <Field label="Requesting Advisor">{data.advisor ? data.advisor.fullName : 'Unknown advisor'}</Field>
       <Field label="Term">{data.term ? `${capitalize(data.term.season)} ${data.term.academicYear}` : 'Unavailable'}</Field>
       <Field label="Submitted (Cairo)">{formatRemovalTimestamp(data.submittedAt)}</Field>
       <Field label="Removal basis">{removalBasis(data)}</Field>

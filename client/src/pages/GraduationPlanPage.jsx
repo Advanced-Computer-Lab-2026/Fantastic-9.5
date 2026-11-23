@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { ExitExamRequestSection } from '../components/ExitExamRequestSection.jsx';
 import { GraduationPlanBuilder } from '../components/GraduationPlanBuilder.jsx';
@@ -101,10 +102,9 @@ export function GraduationPlanPage({ studentId, initialTab = '', onBack }) {
     exitExam: exitExamLabel(),
   } : {};
 
-  return <div className="plan-page"><Navbar /><main className="plan-main">
-    <BackLink label="student directory" onClick={onBack} />
-    <header className="plan-heading"><h1>Graduation <span className="coral-text">plan</span></h1>
-      <p>Assign every remaining course to an upcoming Winter, Spring or Summer term.</p></header>
+  return <div className="plan-page"><Navbar /><main className="page-main plan-main">
+    <BackLink onClick={onBack} />
+    <PageHeader title={<>Graduation <span className="coral-text">plan</span></>} />
 
     {loading && <p className="plan-muted" role="status">Loading remaining courses…</p>}
     {error && <section className="card plan-section"><p className="alert-error" role="alert">{error}</p>
@@ -112,7 +112,8 @@ export function GraduationPlanPage({ studentId, initialTab = '', onBack }) {
 
     {data && <>
       <section className="card plan-section" aria-label="Student">
-        <h2>{data.student.fullName}</h2>
+        <span className="record-eyebrow">Student</span>
+        <h2 className="record-title">{data.student.fullName}</h2>
         <p className="plan-muted">{data.student.studentId} · {data.student.email}</p>
         <dl className="plan-profile">
           <div><dt>Major</dt><dd>{data.student.major}</dd></div>

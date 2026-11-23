@@ -1,0 +1,28 @@
+/* Round icon-only button (refresh, edit), used across the site. */
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.icon-button svg { width: 19px; height: 19px; }
+.icon-button-sm { width: 36px; height: 36px; }
+.icon-button-sm svg { width: 17px; height: 17px; }
+.icon-button:hover:not(:disabled) { color: var(--accent); border-color: currentColor; }
+.icon-button-danger:hover:not(:disabled) { color: var(--danger-fg); background: var(--danger-bg); }
+.icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.icon-button.is-busy { opacity: 1; cursor: progress; }
+.icon-button.is-busy svg { animation: icon-button-spin 0.9s linear infinite; }
+@keyframes icon-button-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-button.is-busy svg { animation: none; } }
+@media print { .icon-button { display: none; } }

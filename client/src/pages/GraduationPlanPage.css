@@ -1,21 +1,17 @@
 .plan-page { min-height: 100vh; padding: 40px 24px var(--space-8); }
 .plan-main { max-width: var(--content-max); margin: 0 auto; }
-.plan-heading { margin: 28px 0; }
-.plan-heading h1 { font-size: 46px; }
-.plan-heading p { margin-top: 10px; color: var(--muted); }
 .plan-section { margin-bottom: var(--space-5); padding: 20px; min-width: 0; }
-.plan-section h2 { font-size: 32px; overflow-wrap: anywhere; }
+.plan-section h2 { overflow-wrap: anywhere; }
 .plan-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-2); }
 .plan-section-heading > span { font-size: 14px; color: var(--muted); }
 .plan-muted { font-size: 14px; color: var(--muted); margin-top: var(--space-2); }
 .plan-profile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: var(--space-5); }
-.plan-profile dt { color: var(--muted); font-size: 14px; }
 .plan-profile dd { margin-top: 4px; }
 .plan-alert { margin-bottom: var(--space-5); }
 .plan-alert ul { margin: var(--space-2) 0 0 var(--space-5); }
 .plan-table-scroll { max-width: 100%; overflow-x: auto; margin-top: var(--space-4); }
 .plan-table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 14px; }
-.plan-table th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+.plan-table th { font-size: var(--label-size); font-weight: var(--label-weight); color: var(--label-color); white-space: nowrap; border-bottom: 2px solid var(--line-strong); }
 .plan-table th, .plan-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .plan-table td span, .plan-table td strong { display: block; }
 .plan-table td strong { font-weight: 600; }
@@ -71,8 +67,6 @@
 
 @media (max-width: 640px) {
   .plan-page { padding: 24px 16px var(--space-8); }
-  .plan-heading h1 { font-size: 36px; }
-  .plan-section h2 { font-size: 26px; }
   .plan-profile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-table { min-width: 0; }
   .plan-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

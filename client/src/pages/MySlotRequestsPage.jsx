@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconButton } from '../components/IconButton.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -14,10 +15,10 @@ export function MySlotRequestsPage() {
   const { data, error, loading, pending, notice, actionError, reload, setPage, withdraw } = useOwnSlotRequests();
   const [confirm, setConfirm] = useState('');
   return <div className="page"><Navbar /><main className="page-main">
-    <BackLink href="#home" label="dashboard" />
-    <PageHeader title="My slot-change requests" subtitle="Track your requests and staff responses. Withdrawing a pending request leaves your schedule unchanged." />
+    <BackLink />
+    <PageHeader title="My slot-change requests" />
     <div className="student-detail-actions"><a className="btn-ghost" href="#schedule">My schedule</a>
-      <button className="btn-ghost" disabled={loading || Boolean(pending)} onClick={reload}>Refresh</button></div>
+      <IconButton icon="refresh" label="Refresh slot requests" busy={loading} disabled={Boolean(pending)} onClick={reload} /></div>
     {notice && <p className="alert-success" role="status">{notice}</p>}
     {actionError && <p className="alert-error" role="alert">{actionError}</p>}
     {loading && <LoadingState label="Loading your requests…" />}

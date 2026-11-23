@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconButton } from '../components/IconButton.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -29,10 +30,9 @@ export function ScheduleTemplateDirectoryPage({ onBack, onEdit }) {
   const showsList = view === 'search';
 
   return <div className="page template-page"><Navbar /><main className="page-main template-main">
-    <BackLink label="student directory" onClick={onBack} />
-    <PageHeader badge={<span className="badge badge-cloud">Normal students · Coordinator</span>}
-      title={<>Schedule <span className="coral-text">templates</span></>}
-      subtitle="Find a study group to review and update its standard schedule, or create a new template." />
+    <BackLink onClick={onBack} />
+    <PageHeader
+      title={<>Schedule <span className="coral-text">templates</span></>} />
     <SectionTabs label="Schedule template sections" tabs={TABS} active={view} onChange={goTo} />
 
     {view === 'search' && <section className="card template-details" aria-label="Search and filter templates">
@@ -67,7 +67,7 @@ export function ScheduleTemplateDirectoryPage({ onBack, onEdit }) {
 
     {showsList && <section className="card template-details" aria-label="Schedule template results" aria-busy={loading}>
       <div className="template-section-heading"><h2>Study groups</h2>
-        <button className="btn-quick" type="button" disabled={loading} onClick={refresh}>Refresh</button>
+        <IconButton icon="refresh" label="Refresh templates" busy={loading} onClick={refresh} />
       </div>
       <SelectableList items={templates} loading={loading} error={error}
         emptyMessage="No templates match these filters. Clear the filters or create a template."

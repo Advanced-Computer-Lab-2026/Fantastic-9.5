@@ -7,6 +7,7 @@ import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { ExtraHoursFinancialRecordDetails } from '../components/ExtraHoursFinancialRecordDetails.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
+import { useDetailRoute } from '../hooks/useDetailRoute.js';
 import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
 import * as extraHoursApi from '../api/extraHoursApi.js';
 import './ExtraHoursFinancePage.css';
@@ -25,8 +26,10 @@ export function ExtraHoursFinancePage() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
-  // #101 the selected record and its details
-  const [selected, setSelected] = useState(null);
+  // #101 the selected record opens at #extraHoursFinance/<type>/<id>; the filters stay as they were.
+  const recordRoute = useDetailRoute('extraHoursFinance');
+  const [selectedType = '', selectedId = ''] = recordRoute.id.split('/');
+  const selected = recordRoute.id ? { type: selectedType, id: selectedId } : null;
   const { detail, loading: detailLoading, error: detailError, refresh: refreshDetail } = useFinancialRecordDetails(selected);
 
   const { confirm, dialogProps } = useConfirm();
@@ -147,26 +150,20 @@ export function ExtraHoursFinancePage() {
     return <span className={`badge ${badgeMap[s.toLowerCase()] ?? 'badge-cloud'}`}>{s}</span>;
   };
 
-  const selectRecord = (record) => setSelected({ id: record.id, type: record.type });
+  const selectRecord = (record) => recordRoute.open(record.type, record.id);
 
   return (
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink href="#home" label="Dashboard" />
+        {selected ? <BackLink label="records" onClick={recordRoute.close} /> : <BackLink />}
 
-        <PageHeader
-          title={<>Extra Hours <span className="coral-text">Finance</span></>}
-          actions={
-            <button type="button" className="btn-primary" onClick={handleExport}>
-              Export to CSV
-            </button>
-          }
-        />
+        <PageHeader title={<>Extra hours <span className="coral-text">finance</span></>} />
 
         {error && <div className="alert-error finance-alert">{error}</div>}
         {successMessage && <div className="alert-success finance-alert">{successMessage}</div>}
 
+        {!selected && <>
         {/* Filter bar */}
         <div className="card finance-filter-card">
           <div className="finance-filters">
@@ -251,11 +248,10 @@ export function ExtraHoursFinancePage() {
           </EmptyState>
         ) : (
           <>
-            <p className="finance-hint">
-              {selected
-                ? 'The selected record is highlighted. Its full details are below the list.'
-                : 'Select a record to see its full details, the request behind it and the reversal audit.'}
-            </p>
+            {/* Table actions sit above the table, on the right. */}
+            <div className="finance-table-toolbar">
+              <button type="button" className="btn-primary btn-sm" onClick={handleExport}>Export to CSV</button>
+            </div>
             <div className="data-table-wrap">
               <table className="data-table finance-table">
                 <thead>
@@ -272,12 +268,11 @@ export function ExtraHoursFinancePage() {
                 <tbody>
                   {records.map((r) => {
                     const isSelected = selected?.id === r.id;
-                    return <tr key={r.id} className={isSelected ? 'finance-row-selected' : undefined}
+                    return <tr key={r.id} className={`clickable-row${isSelected ? ' finance-row-selected' : ''}`}
                       onClick={() => selectRecord(r)}>
                       <td data-label="Reference" className="cell-ref">
                         <button type="button" className="link-button"
-                          aria-expanded={isSelected} aria-controls="finance-record-details"
-                          onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
+                                                    onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
                           {r.reference}
                         </button>
                       </td>
@@ -285,8 +280,8 @@ export function ExtraHoursFinancePage() {
                         {new Date(r.date).toLocaleDateString()}
                       </td>
                       <td data-label="Student">
-                        <strong className="cell-nowrap">{r.student.fullName}</strong>
-                        <small className="cell-nowrap">ID: {r.student.studentId}</small>
+                        <span><strong className="cell-nowrap">{r.student.fullName}</strong>
+                          <small className="cell-nowrap">ID: {r.student.studentId}</small></span>
                       </td>
                       <td data-label="Settlement Option" className="text-capitalize">
                         {r.settlementOption}
@@ -298,10 +293,6 @@ export function ExtraHoursFinancePage() {
                         {statusBadge(r.status)}
                       </td>
                       <td data-label="Actions" className="row-actions">
-                        <button type="button" className="btn-ghost btn-sm"
-                          onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
-                          View details
-                        </button>
                         {r.canRefund && (
                           <button
                             type="button"
@@ -329,18 +320,19 @@ export function ExtraHoursFinancePage() {
           </>
         )}
 
-        {/* #101 the details of the selected record */}
-        <div id="finance-record-details" className="finance-record-details">
-          {selected && <ExtraHoursFinancialRecordDetails
+        </>}
+
+        {/* #101 the details of the selected record, on its own address */}
+        {selected && <div id="finance-record-details" className="finance-record-details">
+          <ExtraHoursFinancialRecordDetails
             detail={detail}
             loading={detailLoading}
             error={detailError}
             onRetry={refreshDetail}
-            onClose={() => setSelected(null)}
             onRefund={() => handleRefund(detail)}
             onCancelCharge={() => handleCancelCharge(detail)}
-          />}
-        </div>
+          />
+        </div>}
 
         <ConfirmDialog {...dialogProps} />
       </main>

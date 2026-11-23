@@ -51,14 +51,17 @@ One family: **Source Sans 3**, weights 400 to 800, loaded by the Google Fonts `<
 | Role | Current setting | Target range |
 | --- | --- | --- |
 | Page title (`h1`) | `--fs-h1`: `clamp(28px, 3.2vw, 33px)`, weight 800, `-0.025em` | 30 to 32px |
+| Record title (`.record-title`, under a `.record-eyebrow` type label) | 24px, weight 800 | 22 to 26px |
 | Section heading (`h2`) | `--fs-h2`: 20px, weight 700 | 20 to 24px |
-| Record or sub-section title (`h3`, `h4`) | 18px, weight 600 | 16 to 18px |
+| Sub-section title (`h3`, `h4`) | 18px, weight 700 | 16 to 18px |
+| Minor heading (`h5`, form `legend`) | 15 to 16px, weight 700 | 15 to 16px |
 | Body and values | 16px, weight 400, line-height 1.45 | 16px |
 | Table text, buttons, inputs | 14px, weight 500 | 14px |
-| Labels, table headers, hints | 13 to 14px, weight 500 to 600, `--muted` | 13 to 14px |
+| Field labels and table column titles | 14px, weight 700, `--ink` (`--label-size`, `--label-weight`, `--label-color`) | 14px |
+| Hints and secondary text | 13 to 14px, weight 400 to 500, `--muted` | 13 to 14px |
 | Badges and chips | 12.5 to 13px, weight 500 to 600 | 13px |
 
-Tune sizes once in the shared tokens, never per page. Use sentence case; don't uppercase labels. Use `font-variant-numeric: tabular-nums` for times, amounts and counts (already on `.data-table`).
+Titles are always `--ink` and bold, a clear step above field labels (14px bold) and values (16px regular); never shrink or fade a heading to label size. A details page names its record with `.record-eyebrow` (what kind of record) over `.record-title` (its name or reference), so the record is not mistaken for a section. Tune sizes once in the shared tokens, never per page. Use sentence case; don't uppercase labels. Use `font-variant-numeric: tabular-nums` for times, amounts and counts (already on `.data-table`).
 
 ### Spacing, shape and elevation
 
@@ -99,7 +102,8 @@ Disabled buttons switch to `--surface-hover` with muted text. Keep a text label 
 
 ### Forms
 
-- `.form-group` stacks a `.form-label` (14px, weight 500, muted) over a `.form-input` with a 6px gap.
+- `.form-group` stacks a `.form-label` (14px, weight 700, `--ink`) over a `.form-input` with a 6px gap.
+- Static details use `dl`/`dt`/`dd`: `index.css` gives every `dt` the bold label style and every `dd` a 16px regular `--ink` value (`--value-size`, `--value-weight`; zero specificity, so a page can still enlarge a headline value such as a status). For other markup add `.detail-value` to the value. Labels say what the data is, so they are never faded or lighter than their values.
 - `.form-input`: 42px, 1px `--border`, `--radius-input`, `--paper` fill. Hover darkens the border, focus is a brand border plus a 3px `--accent-soft` ring, `aria-invalid="true"` is a red border, disabled is `--cream-deep`. Selects draw their own chevron.
 - Group fields with `fieldset.form-section` (legend + `.form-grid`, two columns, one below 640px), add `.form-hint` for examples and finish with `.form-actions` holding one `btn-primary` (full width on phones).
 - Use real labels and example placeholders, never vague ones ("Enter…").
@@ -120,6 +124,8 @@ Disabled buttons switch to `--surface-hover` with muted text. Keep a text label 
 | `badge-coral` | `--danger-bg` / `--danger-ink` | Failed, rejected, cancelled |
 | `badge-cloud`, `journey-chip-neutral` | Outlined, no fill | Neutral or unknown states |
 
+Course types are categories, not statuses: use `CourseTypeBadge` (Core `--type-core-*` peach/brown, Elective `--type-elective-*` sage, HUMA `--type-huma-*` amber), the same chip everywhere a course type appears. Chips never wrap onto two lines.
+
 Only these badge classes exist. Workflow statuses take their tone from `statusTone` in `client/src/utils/pendingWork.js` (Ready for Student Review, Ready to Process and Reopened are accent; Pending Approval and Change Request Pending are pending; Schedule Assigned, Processed and Swap Completed are done; anything else keeps its label on a neutral chip). Always show the exact status label.
 
 ### Alerts and states
@@ -130,11 +136,17 @@ Only these badge classes exist. Workflow statuses take their tone from `statusTo
 
 ### Data tables
 
-- `.data-table` inside `.data-table-wrap` (its own panel surface; inside a `.card` the card is the surface). There is no header band: muted 13px headings over one rule, rows divided by 1px `--line`, a `--row-hover` tint on hover.
+- `.data-table` inside `.data-table-wrap` (its own panel surface; inside a `.card` the card is the surface). There is no header band: bold 14px `--ink` column titles over a 2px `--line-strong` rule, rows divided by 1px `--line`. In the stacked phone layout each cell's label is bold too.
+- **Only clickable rows react to hover.** A row that opens its record is `tr.clickable-row` with an `onClick`: pointer cursor and a `--peach-100` tint on hover and keyboard focus. Keep a real button on the record's name (`.link-button`, `stopPropagation`) so keyboard users can open it, and `stopPropagation` on any other control in the row. Rows that do nothing get no hover tint. A clickable row has no separate **Open** / **View details** button.
 - Put `data-label` on every cell except the row's title cell. Below 960px each row becomes a labelled stack, so nothing scrolls sideways.
-- Row actions stay visible in a right-aligned `td.row-actions` (`btn-ghost btn-sm`, destructive `btn-danger btn-sm`); the cell stays a table cell, never `display: flex`.
+- Row actions stay visible in a right-aligned `td.row-actions` (`btn-ghost btn-sm`, destructive `btn-danger btn-sm`); the cell stays a table cell, never `display: flex`. An empty actions cell is hidden in the stacked phone layout.
+- Table actions such as **Export to CSV** sit in a right-aligned toolbar directly above the table, not in the page header or the filters.
 - `.cell-ref` wraps long machine references; `.cell-nowrap` keeps names and amounts on one line. `.link-button` is a text button for a record's name.
 - Selectable master lists use `.pick-row` (`aria-pressed="true"` gives the accent tint and border).
+
+### Record details (rule 12)
+
+A record opened from a list gets its own address, `#<list>/<id>` (for example `#students/<userId>`, `#extraHoursFinance/payment/<id>`), through `useDetailRoute(base)` in `hooks/useDetailRoute.js`. The list and its details are the same page component, so search, filters, page and tab survive; App routes the list and its details with `isRoute(page, base)` from `utils/navigation.js`. `open(...parts)` pushes the address; `close()` goes Back to the list when you came from it (restoring scroll) and otherwise replaces the address, so Back never loops. When the details need the record itself, `useRecordById(id, loadedRow, fetchRecord)` uses the row already in the list or fetches it for a direct link. The page shows one top `BackLink` (**Back to results**) while details are open; detail components don't render their own. Keep side-by-side views (course offerings) on wide screens and show only the details at narrow widths.
 
 ### Toolbars, tabs and filters
 
@@ -162,6 +174,8 @@ Never use `window.confirm`. Use `useConfirm()` + `ConfirmDialog`: state the cons
 
 There is no icon package. Icons are inline SVG line icons (24px viewBox, `currentColor` stroke, round caps) such as the `BackLink` chevron. Keep one family and consistent sizes, give icon-only controls an accessible name and tooltip, and never use emoji as icons. Adding an icon package such as Lucide needs team sign-off.
 
+Icon-only controls use `IconButton` (`icon` = `refresh`, `edit`, `check`; `label` is the tooltip and accessible name; `busy` spins a refresh icon while loading; `size="sm"` for rows). Destructive actions keep a text button. The notifications bell is `NotificationBell` in the navigation: fixed top-right from 1200px, in the top bar below it.
+
 ## UI rules
 
 Recurring rules for the whole site. Apply them to shared components first, then check every page and role. Numeric sizes, the five-item notification preview, category colours and the schedule-overlay treatment are project choices, not universal standards.
@@ -180,7 +194,7 @@ Recurring rules for the whole site. Apply them to shared components first, then 
 ### Type and spacing
 
 5. **Shared type scale.** Use Source Sans 3 and the scale in [Typography](#typography). Tune it once in the tokens.
-6. **The value is the focal point.** A smaller, medium-weight label, then a darker, larger or semibold value with a small gap. Never style both the same, and don't fade labels until they are hard to read. Keep units, currency, term and date context with the value. Use semantic markup (`dl`/`dt`/`dd`) for static details. Don't uppercase long labels.
+6. **Labels are clear titles for their values.** A bold, dark 14px label, then a larger 16px regular-weight value with a small gap; table column titles use the same bold label style. Never style both the same, and never fade labels until they are hard to read. Keep units, currency, term and date context with the value. Use semantic markup (`dl`/`dt`/`dd`) for static details. Don't uppercase long labels.
 7. **Small spacing scale.** 4, 8, 12, 16, 24 and 32px. Smaller gaps inside a field or record, larger between sections. Reduce oversized title-to-status gaps and tall headers before shrinking text or controls.
 8. **Records stay readable at every size.** Let important names wrap. Put supporting metadata under the main value and keep status chips near the record's identity. At narrow widths stack meaningful groups instead of shrinking the desktop layout. When truncating, keep essential content available without a hover-only tooltip.
 

@@ -7,18 +7,16 @@ import { useNotifications } from '../hooks/useNotifications.js';
 import './NotificationsPage.css';
 
 export function NotificationsPage() {
-  const { notifications, pagination, page, status, loading, error, pendingId, actionError, notice,
-    unreadCount, loadPage, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, pagination, page, status, loading, error, pendingId, actionError,
+    unreadCount, loadPage, markAsRead, markAsUnread, markAllAsRead } = useNotifications();
 
   return (
     <div className="page notifications-page">
       <Navbar />
       <main className="page-main notifications-main">
-        <BackLink href="#home" />
+        <BackLink />
         <PageHeader title={<>My <span className="coral-text">notifications</span></>}
-          subtitle="Updates for you, with the latest first."
-          actions={<button type="button" className="btn-ghost" disabled={loading || Boolean(pendingId)}
-            onClick={() => loadPage(1)}>Refresh</button>} />
+ />
         <div className="notifications-toolbar">
           <label className="notifications-filter">
             <span className="form-label">Read status</span>
@@ -31,13 +29,11 @@ export function NotificationsPage() {
           </label>
           <div className="notifications-bulk">
             <button type="button" className="btn-primary" onClick={markAllAsRead}
-              disabled={loading || Boolean(pendingId) || !(unreadCount > 0)} aria-describedby="mark-all-scope">
+              disabled={loading || Boolean(pendingId) || !(unreadCount > 0)}>
               {pendingId === 'all' ? 'Marking all as read…' : 'Mark all as read'}
             </button>
-            <p id="mark-all-scope">Applies to all unread notifications, across every page and filter.</p>
           </div>
         </div>
-        {notice && <p className="card notifications-notice" role="status">{notice}</p>}
         {actionError && <p className="card notifications-error" role="alert">{actionError}</p>}
         {loading && <LoadingState label="Loading your notifications…" rows={4} />}
         {error && (
@@ -49,7 +45,7 @@ export function NotificationsPage() {
         {!loading && !error && (
           <>
             {notifications.length ? (
-              <NotificationList notifications={notifications} pendingId={pendingId} onMarkAsRead={markAsRead} />
+              <NotificationList notifications={notifications} pendingId={pendingId} onMarkAsRead={markAsRead} onMarkAsUnread={markAsUnread} />
             ) : (
               <section className="card notifications-empty">
                 <h2>{status === 'all' ? 'No notifications yet' : `No ${status} notifications`}</h2>

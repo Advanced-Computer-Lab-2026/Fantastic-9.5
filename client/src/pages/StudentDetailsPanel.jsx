@@ -2,7 +2,6 @@ import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
 import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
 import { LoadingState } from '../components/LoadingState.jsx';
-import { BackLink } from '../components/BackLink.jsx';
 import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
@@ -41,8 +40,6 @@ export function StudentDetailsPanel({
   error,
   isAdmin,
   updating,
-  onBack,
-  backLabel = "results",
   onToggleAccount,
   onAssignGroup,
   onViewSchedule,
@@ -57,7 +54,6 @@ export function StudentDetailsPanel({
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
-        <BackLink label={backLabel} onClick={onBack} />
         <p style={{ margin: '20px 0 4px' }}>Loading student details...</p>
         <LoadingState label="Loading student details…" rows={3} />
       </section>
@@ -66,7 +62,6 @@ export function StudentDetailsPanel({
   if (error) {
     return (
       <section className="card student-detail-state">
-        <BackLink label={backLabel} onClick={onBack} />
         <p className="alert-error" role="alert">
           {error}
         </p>
@@ -91,12 +86,11 @@ export function StudentDetailsPanel({
 
   return (
     <section className="student-detail-view">
-      <BackLink label={backLabel} onClick={onBack} />
 
       <header className="student-detail-heading">
         <div>
-          <span className="form-label">Student record</span>
-          <h2>{student.fullName}</h2>
+          <span className="record-eyebrow">Student</span>
+          <h2 className="record-title">{student.fullName}</h2>
           <p>{student.email}</p>
         </div>
         <span
@@ -272,7 +266,7 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
-      {['profile', 'schedule'].includes(tab) && student.studentType === 'advising' && <AdvisingInformation key={`advising-info-${student.userId}`} student={student.userId} canEdit={canManage && tab === 'profile'} />}
+      {tab === 'profile' && student.studentType === 'advising' && <AdvisingInformation key={`advising-info-${student.userId}`} student={student.userId} canEdit={canManage} />}
       {inBuilder && canManage && <SlotRequestReview key={`slot-requests-${student.userId}`} student={student.userId} />}
       {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">

@@ -24,11 +24,11 @@ const TABS = [
 const noFilters = { termId: '', publication: 'all', search: '' };
 
 // Sections: "search" (filters with the matching offerings listed live, plus details) and "create" (#22).
-export function CourseOfferingsPage({ onBack }) {
+export function CourseOfferingsPage({ onBack, initialTermId = '' }) {
   const { confirm, dialogProps } = useConfirm();
   const { terms, error: termsError } = useOfferingTerms();
   const [view, setView] = useState('search');
-  const [filters, setFilters] = useState(noFilters);
+  const [filters, setFilters] = useState({ ...noFilters, termId: initialTermId });
   const [selectedId, setSelectedId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -117,9 +117,8 @@ export function CourseOfferingsPage({ onBack }) {
       <Navbar />
       <main className="page-main">
         {onBack && <BackLink onClick={onBack} />}
-        <PageHeader badge={<span className="badge badge-mint">Administrator</span>}
-          title={<>Course <span className="coral-text">offerings</span></>}
-          subtitle="Publish, edit and monitor the groups and seats students are scheduled into." />
+        <PageHeader
+          title={<>Course <span className="coral-text">offerings</span></>} />
 
         <SectionTabs label="Course offering sections" tabs={TABS} active={view} onChange={goTo} />
 

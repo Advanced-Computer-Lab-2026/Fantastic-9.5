@@ -5,7 +5,7 @@ import { confirmInstallment, getInstallmentOptions } from '../services/extraHour
 import { getExtraHoursDocument } from '../services/extraHoursDocument.service.js';
 import { getMyExtraHoursHistory } from '../services/extraHoursStudentHistory.service.js';
 import * as extraHoursService from '../services/extraHours.service.js';
-import { listExtraHoursRequests } from '../services/extraHoursRequestList.service.js';
+import { getExtraHoursRequest, listExtraHoursRequests } from '../services/extraHoursRequestList.service.js';
 import { BadRequestError } from '../utils/errors.js';
 import { sendSuccess } from '../utils/response.js';
 import { SEARCH_MAX_LENGTH } from '../utils/search.js';
@@ -100,6 +100,13 @@ export async function searchRequests(req, res) {
     search: search.trim(), page: pageNumber, advisor, decision, settlementOption,
     settlementStatus: settlementStatus ? EXTRA_HOURS_SETTLEMENT_STATUS[settlementStatus] : '',
   }, req.user));
+}
+
+// One request in the Coordinator directory, for its details page (#86).
+export async function getRequestDetails(req, res) {
+  if (!/^[a-f\d]{24}$/i.test(req.params.requestId)) throw new BadRequestError('Choose a valid extra-hours request.');
+  res.set('Cache-Control', 'no-store');
+  sendSuccess(res, await getExtraHoursRequest(req.params.requestId, req.user));
 }
 
 // Get eligibility options & allowances for an advising student

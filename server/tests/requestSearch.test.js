@@ -12,7 +12,7 @@ import { DeferredCharge } from '../src/models/DeferredCharge.js';
 import { ExtraHoursPayment } from '../src/models/ExtraHoursPayment.js';
 import { ExtraHoursRequest } from '../src/models/ExtraHoursRequest.js';
 import { ExtraHoursReversal } from '../src/models/ExtraHoursReversal.js';
-import { listExtraHoursRequests } from '../src/services/extraHoursRequestList.service.js';
+import { getExtraHoursRequest, listExtraHoursRequests } from '../src/services/extraHoursRequestList.service.js';
 import { listRequests } from '../src/services/slotChangeList.service.js';
 import { listRemovalRequests } from '../src/services/mandatoryRemovalList.service.js';
 import { signSessionToken } from '../src/services/session.service.js';
@@ -288,6 +288,7 @@ test('User stories 65–68 Coordinator removal request directory', async (t) => 
     assert.equal(result.total, 2);
     assert.deepEqual(result.items.map((item) => item.status), ['pending', 'rejected']);
     assert.equal(result.items[0].student.studentId, '64-12345');
+    assert.equal(result.items[0].student.email, 'omar.khaled@student.guc.edu.eg');
     assert.equal(result.items[0].advisor.email, 'amr.talaat@guc.edu.eg');
     assert.equal(result.items[0].course.code, 'CSEN 301');
   });
@@ -299,7 +300,7 @@ test('User stories 65–68 Coordinator removal request directory', async (t) => 
     const [word] = seen.query.$and;
     assert.deepEqual(word.$or[0].student.$in.map(String), [ids.otherStudent]);
     assert.deepEqual(word.$or[1].course.$in, []);
-    assert.deepEqual(word.$or[2].requestedBy.$in, []);
+    assert.deepEqual(word.$or[2].student.$in, []);
   });
 
   await t.test('a course code matches the course', async (t) => {
@@ -310,21 +311,31 @@ test('User stories 65–68 Coordinator removal request directory', async (t) => 
     assert.deepEqual(seen.query.$and[0].$or[1].course.$in.map(String), [ids.course]);
   });
 
-  await t.test('the Advisor\'s name or GUC email matches the requesting Advisor', async (t) => {
+  await t.test('the student\'s GUC email matches the student', async (t) => {
     mockDirectory(t);
     const seen = mockList(t, MandatoryCourseRemovalRequest, []);
-    await listRemovalRequests({ page: 1, search: 'talaat' }, coordinator);
-    assert.deepEqual(seen.query.$and[0].$or[2].requestedBy.$in.map(String), [ids.advisor]);
-    await listRemovalRequests({ page: 1, search: 'amr.talaat@guc.edu.eg' }, coordinator);
-    assert.deepEqual(seen.query.$and[0].$or[2].requestedBy.$in.map(String), [ids.advisor]);
+    await listRemovalRequests({ page: 1, search: 'salma.adel@student.guc.edu.eg' }, coordinator);
+    assert.deepEqual(seen.query.$and[0].$or[2].student.$in.map(String), [ids.otherStudent]);
+    await listRemovalRequests({ page: 1, search: 'omar.khaled' }, coordinator);
+    assert.deepEqual(seen.query.$and[0].$or[2].student.$in.map(String), [ids.student]);
   });
 
-  await t.test('a student\'s name is not an Advisor match', async (t) => {
+  await t.test('an Advisor\'s name or email no longer matches', async (t) => {
+    mockDirectory(t);
+    const seen = mockList(t, MandatoryCourseRemovalRequest, []);
+    for (const search of ['talaat', 'amr.talaat@guc.edu.eg']) {
+      await listRemovalRequests({ page: 1, search }, coordinator);
+      assert.deepEqual(seen.query.$and[0].$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 0]);
+    }
+  });
+
+  await t.test('part of a student\'s email (e.g. their first name) matches only through the email', async (t) => {
     mockDirectory(t);
     const seen = mockList(t, MandatoryCourseRemovalRequest, []);
     await listRemovalRequests({ page: 1, search: 'Omar' }, coordinator);
     const [word] = seen.query.$and;
-    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 0]);
+    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 1]);
+    assert.deepEqual(word.$or[2].student.$in.map(String), [ids.student]);
   });
 
   await t.test('only Coordinators may list removal requests', async () => {
@@ -413,4 +424,28 @@ test('User stories 65–68 Coordinator removal request directory', async (t) => 
     assert.equal(history.data.decidedAt, '2026-11-03T10:00:00.000Z');
     assert.equal(history.data.decisionNote, decided.decisionNote);
   });
+});
+
+test('Story 86 one extra-hours request by id, for its details page', async (t) => {
+  const coordinator = { id: ids.coordinator, role: 'coordinator' };
+  const row = { _id: 'request-1', createdAt: new Date('2026-11-01'), items: [], totalHours: 2, totalAmount: 160000,
+    student: { _id: ids.student, fullName: 'Omar Khaled' }, requestedBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
+    decision: null, withdrawnAt: null };
+  t.mock.method(ExtraHoursRequest, 'findById', (id) => {
+    const query = { populate: () => query, lean: async () => (id === row._id ? row : null) };
+    return query;
+  });
+  t.mock.method(StudentProfile, 'findOne', () => chain({ user: ids.student, studentId: '64-12345' }));
+  t.mock.method(ExtraHoursPayment, 'find', () => chain([]));
+  t.mock.method(DeferredCharge, 'find', () => chain([]));
+  t.mock.method(ExtraHoursReversal, 'find', () => chain([]));
+
+  const { request } = await getExtraHoursRequest('request-1', coordinator);
+  assert.equal(request.id, 'request-1');
+  assert.deepEqual(request.student, { fullName: 'Omar Khaled', studentId: '64-12345' });
+  assert.equal(request.decision, 'pending');
+  await assert.rejects(getExtraHoursRequest('missing', coordinator), { statusCode: 404 });
+  for (const role of ['admin', 'advisor', 'student']) {
+    await assert.rejects(getExtraHoursRequest('request-1', { role }), { statusCode: 403 });
+  }
 });

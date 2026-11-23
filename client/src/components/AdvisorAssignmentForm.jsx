@@ -1,4 +1,5 @@
 import { useAdvisorAssignment } from '../hooks/useAdvisorAssignment.js';
+import { IconButton } from './IconButton.jsx';
 import './AdvisorAssignmentForm.css';
 
 export function AdvisorAssignmentForm({ student, onAssigned, onRefreshStudent }) {
@@ -19,9 +20,8 @@ export function AdvisorAssignmentForm({ student, onAssigned, onRefreshStudent })
       {loading && <p role="status">Loading available advisors…</p>}
       {error && <div className="advisor-assignment-error" role="alert">
         <p>{error}</p>
-        <button type="button" className="btn-ghost" disabled={saving || loading} onClick={stale ? onRefreshStudent : refresh}>
-          {stale ? 'Refresh student details' : 'Retry advisor list'}
-        </button>
+        <IconButton icon="refresh" label={stale ? 'Refresh student details' : 'Retry advisor list'}
+          busy={loading} disabled={saving} onClick={stale ? onRefreshStudent : refresh} />
       </div>}
       {!loading && !error && !advisors.length && <p className="student-muted">
         No active advisors are available. <a href="#advisors">Manage advisors</a> to add an advisor first.
@@ -43,7 +43,7 @@ export function AdvisorAssignmentForm({ student, onAssigned, onRefreshStudent })
           <button type="submit" className="btn-primary" disabled={saving || stale || !selected || advisorId === student.assignedAdvisor?.id}>
             {saving ? 'Saving advisor…' : student.assignedAdvisor ? 'Reassign advisor' : 'Assign advisor'}
           </button>
-          <button type="button" className="btn-ghost" onClick={refresh} disabled={saving || stale}>Refresh advisors</button>
+          <IconButton icon="refresh" label="Refresh advisors" onClick={refresh} disabled={saving || stale} />
         </div>
       </form>}
     </section>

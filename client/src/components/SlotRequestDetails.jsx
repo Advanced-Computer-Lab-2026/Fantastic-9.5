@@ -18,7 +18,10 @@ export function SlotRequestDetails({ requestId, onResolved }) {
     <button type="button" className="btn-ghost" onClick={reload}>Try again</button></div>;
   return <article className="card slot-request-details" aria-label="Slot-change request details">
     <div className="slot-request-details-head">
-      <h2>{data.course.code} · {componentLabel(data)}</h2>
+      <div>
+        <span className="record-eyebrow">Slot-change request</span>
+        <h2 className="record-title">{data.course.code} · {componentLabel(data)}</h2>
+      </div>
       <span className={`badge ${SLOT_REQUEST_STATUS_BADGES[data.status]}`}>{SLOT_REQUEST_STATUS_LABELS[data.status]}</span>
     </div>
     <div className="slot-request-field-grid">
