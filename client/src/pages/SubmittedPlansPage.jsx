@@ -170,11 +170,8 @@ export function SubmittedPlansPage({ onBack }) {
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink label="dashboard" onClick={onBack} />
-        <PageHeader badge={<span className="badge badge-mint">{isCoordinator ? 'Coordinator' : 'Advisor'}</span>}
-          title={<>Graduation <span className="coral-text">plans</span></>}
-          subtitle={isCoordinator ? 'Submitted graduation plans and exit-exam requests from Advisors, and where each one stands.'
-            : 'Your graduation plans and exit-exam requests, including any the Coordinator returned, and where each one stands.'} />
+        <BackLink onClick={onBack} />
+        <PageHeader title={<>Graduation <span className="coral-text">plans</span></>} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plans', label: 'Plans' }, { id: 'exams', label: 'Exit exams' }]} />
         {tab === 'exams' ? (isCoordinator ? <ExitExamRequests /> : <MyExitExams />) : <PlansSection isCoordinator={isCoordinator} />}

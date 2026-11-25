@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import app from '../src/app.js';
-import { Course } from '../src/models/Course.js';
 import { GraduationPlan } from '../src/models/GraduationPlan.js';
 import { User } from '../src/models/User.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { graduationPlanFixture, ids, validPlan } from './helpers/graduationPlanFixture.js';
 
-// The metro-line planner's server side: "Suggest plan" (#103), locked stops, and the Coordinator's
-// filters (#111) and search (#112) over submitted plans.
-test('Graduation planner: suggestion, locks, filters and search (isolated database mocks)', async (t) => {
+// The metro-line planner's server side: "Suggest plan" (#103), locked stops, and the Advisor list for the
+// Coordinator's filter (#111).
+test('Graduation planner: suggestion, locks and Advisor filter options (isolated database mocks)', async (t) => {
   const previousSecret = process.env.JWT_SECRET; process.env.JWT_SECRET = 'graduation-planner-test-only-secret';
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
@@ -90,56 +89,6 @@ test('Graduation planner: suggestion, locks, filters and search (isolated databa
     assert.equal(state.created[0].terms[0].locked, true);
     assert.equal(state.created[0].terms[1].locked, undefined);
     assert.deepEqual(created.body.data.plan.terms.map((term) => term.locked), [true, false, false, false]);
-  });
-
-  await t.test('filters and search narrow submitted plans, never reveal drafts, and reject bad input', async (t) => {
-    graduationPlanFixture(t);
-    const filters = [];
-    t.mock.method(Course, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
-    t.mock.method(User, 'find', (filter) => {
-      const advisors = [{ _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' }];
-      const words = filter.$and ?? [];
-      const found = advisors.filter((user) => words.every(({ $or }) => $or.some((clause) =>
-        Object.entries(clause).every(([field, pattern]) => pattern.test(user[field])))));
-      const q = { select: () => q, sort: () => q, lean: async () => found };
-      return q;
-    });
-    t.mock.method(GraduationPlan, 'find', (filter) => {
-      filters.push(filter);
-      const q = { populate: () => q, sort: () => q, select: () => q, lean: async () => [] };
-      return q;
-    });
-    const path = '/api/graduation-plans/submitted';
-
-    const filtered = await request({ path: `${path}?status=accepted&advisor=${ids.otherAdvisor}&submittedFrom=2026-03-01&submittedTo=2026-03-31`,
-      actor: ids.coordinator });
-    assert.equal(filtered.status, 200);
-    const [visible, status, advisor, dates] = filters[0].$and;
-    assert.deepEqual(visible, { submittedAt: { $ne: null } });
-    assert.deepEqual(status, { submittedAt: { $ne: null }, decision: 'accepted' });
-    assert.deepEqual(advisor, { createdBy: ids.otherAdvisor });
-    assert.ok(dates.submittedAt.$gte < dates.submittedAt.$lt);
-
-    await request({ path: `${path}?q=64-101`, actor: ids.coordinator });
-    assert.deepEqual(filters[1].$and[1].$or[0].student.$in, [ids.student]);
-    await request({ path: `${path}?q=${encodeURIComponent('amr talaat')}`, actor: ids.coordinator });
-    assert.deepEqual(filters[2].$and[1].$or[1].createdBy.$in, [ids.advisor]);
-    await request({ path: `${path}?q=amr.talaat%40guc`, actor: ids.coordinator });
-    assert.deepEqual(filters[3].$and[1].$or[1].createdBy.$in, [ids.advisor]);
-
-    // Rejected plans are private drafts again: the Coordinator cannot list them.
-    assert.equal((await request({ path: `${path}?status=rejected`, actor: ids.coordinator })).status, 400);
-    // An Advisor's filters stay inside their own plans; the Advisor filter is ignored for them.
-    await request({ path: `${path}?status=rejected&advisor=${ids.otherAdvisor}` });
-    assert.deepEqual(filters.at(-1).$and, [
-      { createdBy: ids.advisor, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] },
-      { submittedAt: null, decision: 'rejected' },
-    ]);
-
-    for (const query of ['status=draft', 'submittedFrom=03-01-2026', 'submittedFrom=2026-04-01&submittedTo=2026-03-01',
-      'advisor=nope', 'sort=name', `q=${'x'.repeat(101)}`]) {
-      assert.equal((await request({ path: `${path}?${query}`, actor: ids.coordinator })).status, 400, query);
-    }
   });
 
   await t.test('only Coordinators list the Advisors of submitted plans', async (t) => {

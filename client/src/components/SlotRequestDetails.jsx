@@ -1,6 +1,7 @@
 import { LoadingState } from './LoadingState.jsx';
 import { Comparison } from './SlotRequestReview.jsx';
-import { useSlotChangeRequestDetails } from '../hooks/useSlotChangeRequestDetails.js';
+import { getSlotChangeRequestApi } from '../api/slotChangeRequestsApi.js';
+import { useRequestDetails } from '../hooks/useRequestDetails.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 import { componentLabel, formatDateTime, sessionsText, SLOT_REQUEST_STATUS_BADGES, SLOT_REQUEST_STATUS_LABELS } from '../utils/slotRequestFormat.js';
 
@@ -11,13 +12,16 @@ function Field({ label, children }) {
 // #46: everything about the selected request. A pending request also shows the comparison with
 // alternatives (#47) and the approve / reject actions (#48).
 export function SlotRequestDetails({ requestId, onResolved }) {
-  const { data, error, loading, reload } = useSlotChangeRequestDetails(requestId);
+  const { data, error, loading, reload } = useRequestDetails(requestId, getSlotChangeRequestApi);
   if (loading) return <LoadingState label="Loading request…" />;
   if (error) return <div className="card"><p className="alert-error" role="alert">{error}</p>
     <button type="button" className="btn-ghost" onClick={reload}>Try again</button></div>;
   return <article className="card slot-request-details" aria-label="Slot-change request details">
     <div className="slot-request-details-head">
-      <h2>{data.course.code} · {componentLabel(data)}</h2>
+      <div>
+        <span className="record-eyebrow">Slot-change request</span>
+        <h2 className="record-title">{data.course.code} · {componentLabel(data)}</h2>
+      </div>
       <span className={`badge ${SLOT_REQUEST_STATUS_BADGES[data.status]}`}>{SLOT_REQUEST_STATUS_LABELS[data.status]}</span>
     </div>
     <div className="slot-request-field-grid">

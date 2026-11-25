@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { useStudentDirectory } from "../hooks/useStudentDirectory.js";
+import { useDetailRoute } from "../hooks/useDetailRoute.js";
 import { useStudentDetails } from "../hooks/useStudentDetails.js";
 import { useConfirm } from "../hooks/useConfirm.js";
 import { BackLink } from "../components/BackLink.jsx";
@@ -18,7 +19,6 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const {
     filters,
     students,
-    currentTerm,
     filterOptions,
     loading,
     error,
@@ -28,17 +28,20 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
     refresh,
     updateAccountStatus,
   } = useStudentDirectory();
-  const { selectedUserId, student: selectedStudent, loading: detailLoading, error: detailError,
-    open, close, refresh: refreshDetails, setStudent: setSelectedStudent } = useStudentDetails();
+  // Opening a student goes to #students/<userId>; the search and filters stay as they were.
+  const detail = useDetailRoute('students');
+  const selectedUserId = detail.id;
+  const { student: selectedStudent, loading: detailLoading, error: detailError,
+    refresh: refreshDetails, setStudent: setSelectedStudent } = useStudentDetails(selectedUserId);
   const [notice, setNotice] = useState("");
 
   function openStudent(userId) {
-    open(userId);
+    detail.open(userId);
     setNotice("");
   }
 
   function closeStudent() {
-    close();
+    detail.close();
     setNotice("");
   }
 
@@ -73,21 +76,16 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const hasActiveFilters = Object.values(filters).some(Boolean);
   const isAdmin = user?.role === "admin";
   const isAdvisor = user?.role === 'advisor';
-  const roleLabel = isAdmin ? "Administrator" : isAdvisor ? 'Advisor' : "Coordinator";
 
-  const termLabel = currentTerm ? ` · ${currentTerm.season} ${currentTerm.academicYear}` : "";
   const directoryName = isAdvisor ? "Advising students" : "Student directory";
   const pageTitle = selectedStudent ? "Student details" : directoryName;
-  const pageSubtitle = selectedStudent
-    ? "Academic profile, scheduling workflow, and account record."
-    : `Search and filter student records; results update as you type${termLabel}.`;
 
   return (
     <div className="page student-directory-page">
       <Navbar />
       <main className="page-main directory-main">
-        {!selectedUserId && <BackLink href="#home" />}
-        <PageHeader badge={<span className="badge badge-mint">{roleLabel}</span>} title={pageTitle} subtitle={pageSubtitle} />
+        {selectedUserId ? <BackLink label="search results" onClick={closeStudent} /> : <BackLink />}
+        <PageHeader title={pageTitle} />
 
         {error && (
           <p className="alert-error" role="alert">
@@ -107,8 +105,6 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
             error={detailError}
             isAdmin={isAdmin}
             updating={updatingUserId === selectedUserId}
-            backLabel="search results"
-            onBack={closeStudent}
             onToggleAccount={toggleAccountStatus}
             onAssignGroup={() => onAssignGroup(selectedUserId)}
             onViewSchedule={() => onViewSchedule(selectedUserId)}

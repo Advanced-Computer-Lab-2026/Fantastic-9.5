@@ -8,7 +8,7 @@ const STATUS_OPTIONS = [
   { value: 'rejected', label: 'Returned to me', advisorOnly: true },
 ];
 
-// #111 filters (status, Advisor, submission date) and #112 search (student ID, Advisor name or GUC email) for
+// #111 filters (status, Advisor, submission date) and #112 search (student ID or name, Advisor name or GUC email) for
 // submitted graduation plans. The server applies them; private drafts are never part of the list.
 export function SubmittedPlanFilters({ filters, onChange, advisors, isCoordinator, summary }) {
   const statusId = useId();
@@ -23,14 +23,14 @@ export function SubmittedPlanFilters({ filters, onChange, advisors, isCoordinato
   const chips = [
     filters.status && { key: 'status', label: statuses.find((option) => option.value === filters.status)?.label, onRemove: clear('status') },
     filters.advisor && { key: 'advisor', label: `Advisor: ${advisorName}`, onRemove: clear('advisor') },
-    filters.submittedFrom && { key: 'from', label: `From ${filters.submittedFrom}`, onRemove: clear('submittedFrom') },
-    filters.submittedTo && { key: 'to', label: `To ${filters.submittedTo}`, onRemove: clear('submittedTo') },
+    filters.fromDate && { key: 'from', label: `From ${filters.fromDate}`, onRemove: clear('fromDate') },
+    filters.toDate && { key: 'to', label: `To ${filters.toDate}`, onRemove: clear('toDate') },
   ].filter(Boolean);
 
   return (
     <div className="card plan-filters">
-      <InstantSearch value={filters.q} onChange={(q) => onChange({ ...filters, q })}
-        label={isCoordinator ? 'Search by student ID, Advisor name or GUC email' : 'Search by student ID'}
+      <InstantSearch value={filters.search} onChange={(search) => onChange({ ...filters, search })}
+        label={isCoordinator ? 'Search by student ID, name, or Advisor name or GUC email' : 'Search by student ID or name'}
         placeholder={isCoordinator ? 'e.g. 64-12345 or amr.talaat@guc.edu.eg' : 'e.g. 64-12345'} />
       <div className="plan-filters-row">
         <div className="form-group">
@@ -51,17 +51,17 @@ export function SubmittedPlanFilters({ filters, onChange, advisors, isCoordinato
         )}
         <div className="form-group">
           <label className="form-label" htmlFor={fromId}>Submitted from</label>
-          <input id={fromId} type="date" className="form-input" value={filters.submittedFrom} max={filters.submittedTo || undefined}
-            onChange={set('submittedFrom')} />
+          <input id={fromId} type="date" className="form-input" value={filters.fromDate} max={filters.toDate || undefined}
+            onChange={set('fromDate')} />
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor={toId}>Submitted to</label>
-          <input id={toId} type="date" className="form-input" value={filters.submittedTo} min={filters.submittedFrom || undefined}
-            onChange={set('submittedTo')} />
+          <input id={toId} type="date" className="form-input" value={filters.toDate} min={filters.fromDate || undefined}
+            onChange={set('toDate')} />
         </div>
       </div>
       <FilterChips chips={chips} summary={summary}
-        onClear={() => onChange({ ...filters, status: '', advisor: '', submittedFrom: '', submittedTo: '' })} />
+        onClear={() => onChange({ ...filters, status: '', advisor: '', fromDate: '', toDate: '' })} />
     </div>
   );
 }

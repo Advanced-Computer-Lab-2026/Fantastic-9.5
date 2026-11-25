@@ -3,6 +3,8 @@ export function ExtraHoursHistoryCard({
   userRole,
   onOpenDecision,
   onOpenCancel,
+  onWithdraw,
+  withdrawing,
 }) {
   if (!request) return null;
 
@@ -23,7 +25,7 @@ export function ExtraHoursHistoryCard({
 
   return (
     <div className="card extra-hours-card" style={{ marginBottom: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--line)', paddingBottom: '12px', marginBottom: '12px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--line)', paddingBottom: '12px', marginBottom: '12px' }}>
         <div>
           <span className={`badge ${statusBadgeClass}`}>{request.derivedStatus}</span>
           <h4 style={{ margin: '6px 0 2px 0', fontSize: '16px' }}>
@@ -33,9 +35,16 @@ export function ExtraHoursHistoryCard({
             Requested on {new Date(request.createdAt).toLocaleDateString()}
             {request.term ? ` · ${request.term.season} ${request.term.academicYear}` : ''}
           </span>
+          {request.withdrawnAt && <p className="text-muted">Withdrawn on {new Date(request.withdrawnAt).toLocaleDateString()}</p>}
         </div>
 
         <div style={{ display: 'flex', gap: '8px' }}>
+          {request.canWithdraw && onWithdraw && (
+            <button type="button" className="btn-ghost btn-sm" disabled={withdrawing}
+              onClick={() => onWithdraw(request)}>
+              Withdraw request
+            </button>
+          )}
           {isUndecided && (userRole === 'coordinator' || userRole === 'admin') && (
             <button
               type="button"

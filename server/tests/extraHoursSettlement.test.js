@@ -33,6 +33,23 @@ test('User story 90 extra-hours settlement choice (isolated mocks)', async (t) =
     assert.deepEqual(r.data.settlementOptions, ['payNow', 'deferred']); assert.deepEqual(s.requests, before); assert.equal(s.updates.length, 0);
     assert.deepEqual(s.reads[0], { student: ids.user, decision: 'approved' });
   });
+
+  await t.test('story 88 returns both approved courses with their saved credit hours and itemized prices', async (t) => {
+    const s = settlementFixture(t);
+    const [approved] = s.requests;
+    approved.items.push({ course: { _id: ids.lecture, code: 'CSEN 601', name: 'Computer Networks' },
+      hours: 3, kind: 'repeated', unitPrice: 100000, subtotal: 300000 });
+    approved.totalHours = 5;
+    approved.totalAmount = 460000;
+    const response = await request({ method: 'GET', path: '/me' });
+    assert.equal(response.status, 200);
+    assert.equal(response.data.requests.length, 1);
+    const [view] = response.data.requests;
+    assert.deepEqual(view.items, approved.items);
+    assert.deepEqual([view.totalHours, view.totalAmount], [5, 460000]);
+    assert.deepEqual(view.term, approved.term);
+    assert.equal(s.updates.length, 0);
+  });
   for (const option of ['payNow', 'deferred']) await t.test(`confirms ${option} once without payment, charge, schedule or activation`, async (t) => {
     const s = settlementFixture(t); const before = structuredClone(s.requests[0]);
     const r = await request({ input: body(option) }); assert.equal(r.status, 200);

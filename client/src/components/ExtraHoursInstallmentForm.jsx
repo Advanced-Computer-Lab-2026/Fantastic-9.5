@@ -1,4 +1,5 @@
 import { useConfirm } from '../hooks/useConfirm.js';
+import { IconButton } from './IconButton.jsx';
 import { useExtraHoursInstallment } from '../hooks/useExtraHoursInstallment.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
@@ -27,7 +28,7 @@ export function ExtraHoursInstallmentForm({ request, money }) {
   return <section className="extra-hours-choice-result" aria-label="Next university installment">
     <h3>Next university installment</h3>
     {error && <div className="alert-error" role="alert">
-      <p>{error}</p><button type="button" className="btn-ghost" disabled={saving} onClick={reload}>Reload installment details</button>
+      <p>{error}</p><IconButton icon="refresh" label="Reload installment details" disabled={saving} onClick={reload} />
     </div>}
     {details?.charge?.status === 'outstanding' && <>
       {details.activated

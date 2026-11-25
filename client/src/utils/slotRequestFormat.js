@@ -11,4 +11,3 @@ export const sessionsText = (sessions = []) => sessions
   .map((session) => `${capitalize(session.day).slice(0, 3)} ${timeLabel(session.startMinute)}–${timeLabel(session.endMinute)} (${session.room})`).join(', ');
 
 export const formatDateTime = (value) => new Date(value).toLocaleString();
-export const formatDay = (value) => new Date(`${value}T00:00:00`).toLocaleDateString();

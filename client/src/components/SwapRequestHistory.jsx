@@ -1,4 +1,5 @@
 import { EmptyState } from './EmptyState.jsx';
+import { IconButton } from './IconButton.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { useSwapRequestHistory } from '../hooks/useSwapRequestHistory.js';
 import { capitalize } from '../utils/scheduleFormat.js';
@@ -33,7 +34,7 @@ export function SwapRequestHistory({ onSubmitRequest }) {
   return <section className="card template-details" aria-label="My swap request history">
     <div className="template-section-heading">
       <h2>My swap requests</h2>
-      <button type="button" className="btn-ghost" onClick={() => refresh()}>Reload history</button>
+      <IconButton icon="refresh" label="Reload swap history" onClick={() => refresh()} />
     </div>
     <p className="template-muted">Every whole-schedule swap request you submitted, with the group you were in
       when you asked for it, the groups you wanted and the status of the request.</p>

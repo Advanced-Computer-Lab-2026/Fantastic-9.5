@@ -23,6 +23,16 @@
   --warning-soft: #fff2d4;
   --warning-ink: #704b0c;
   --warning-mark: #a46e13;
+  /* Course-type categories (never statuses): Core peach/brown, Elective sage, HUMA amber. */
+  --type-core-bg: var(--peach-100);
+  --type-core-fg: var(--brand-600);
+  --type-core-line: var(--peach-300);
+  --type-elective-bg: var(--success-bg);
+  --type-elective-fg: var(--success-fg);
+  --type-elective-line: #b9d2b1;
+  --type-huma-bg: var(--warning-soft);
+  --type-huma-fg: var(--warning-ink);
+  --type-huma-line: #e9cf93;
   --nav-hover: #ffdab9;
   --nav-line: #d8af90;
   --surface-hover: #f3e6d9;
@@ -98,6 +108,13 @@
 
   --fs-h1: clamp(28px, 3.2vw, 33px); /* page title */
   --fs-h2: 20px;                     /* panel title */
+  /* Field and column titles (labels, table headings): bold and dark, so it is always clear what the
+     data under them is. Their values are larger and regular weight. */
+  --label-size: 14px;
+  --label-weight: 700;
+  --label-color: var(--ink);
+  --value-size: 16px;
+  --value-weight: 400;
 
   /* Radius */
   --radius-badge: 4px;
@@ -162,6 +179,8 @@ body:has(.site-nav) {
 
 @media (min-width: 1200px) {
   body:has(.site-nav) { padding-left: var(--sidebar-width); }
+  /* Room for the notifications bell fixed in the top-right corner. */
+  .page-main > .page-header, .page-main > .journey-head { padding-right: 56px; }
 }
 
 :where(a) { color: var(--brand-500); }
@@ -197,10 +216,36 @@ h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -0.01em; }
 h3, h4 {
   font-family: var(--font-ui);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.01em;
   color: var(--ink);
+}
+
+h5 {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+/* Title scale, so a title is never mistaken for a value: page h1 > record title (24px) > section
+   h2 (20px) > sub-section h3/h4 (18px) > h5 (16px) > field labels and column titles (14px bold) over
+   values (16px regular).
+   Section titles are always --ink and bold; never shrink or fade them to label size. */
+
+/* Record identity on a details page: what kind of record (small label) over its name or reference. */
+.record-eyebrow { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
+.record-title {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* Page shell: every routed page uses .page > .page-main, then a PageHeader. */
@@ -337,10 +382,17 @@ h3, h4 {
 
 .form-label {
   font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  color: var(--label-color);
 }
+
+/* Label/value pairs (rule 6): a bold, dark label says what the data is; the value under it is larger and
+   regular weight. Zero specificity, so a page can still tune a pair (e.g. a big headline value). Use
+   dl/dt/dd for static details; for other markup add .detail-value to the value. */
+:where(dt) { color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1.35; }
+:where(dd) { margin: 3px 0 0; color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
+:where(.detail-value) { margin: 3px 0 0; color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Keep input boundaries visible on every surface. */
 .form-input {
@@ -460,14 +512,14 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
   font-variant-numeric: tabular-nums;
 }
 
-/* No header band: quiet headings over a single rule, then open rows. */
+/* No header band: bold column titles over a strong rule, then open rows. */
 .data-table th {
-  padding: 8px var(--space-4) 14px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px var(--space-4) 12px;
+  border-bottom: 2px solid var(--line-strong);
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: var(--label-size);
+  font-weight: var(--label-weight);
+  color: var(--label-color);
   vertical-align: bottom;
 }
 
@@ -478,8 +530,12 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 }
 
 .data-table tbody tr + tr td { border-top: 1px solid var(--line); }
-/* A light band under the hovered row keeps the eye on one line across wide tables. */
-.data-table tbody tr:hover td { background-color: var(--row-hover); }
+/* A row that opens its record: the whole row is the target and highlights on hover. Rows that do
+   nothing get no hover. Keep a real link or button (e.g. the name as .link-button) in the first cell so
+   keyboard users can open it too, and stopPropagation on any other controls in the row. */
+tr.clickable-row { cursor: pointer; }
+tbody tr.clickable-row:is(:hover, :focus-within) > td { background-color: var(--peach-100); }
+tr.clickable-row:hover .link-button { color: var(--accent); text-decoration: none; }
 .data-table small, .data-table td .text-muted { color: var(--muted); font-size: 13px; font-weight: 400; }
 /* Long machine references wrap inside their cell; names and amounts stay on one line. */
 .data-table .cell-ref { max-width: 26ch; font-size: 13px; overflow-wrap: anywhere; }
@@ -488,7 +544,11 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 /* The actions cell stays a table cell so its row line and height match the rest of the row. */
 .data-table .row-actions { text-align: right; white-space: nowrap; }
 .data-table .row-actions > * + * { margin-left: var(--space-2); }
-.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+/* An inline text action that reads as a link. */
+.link-button { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.link-button:hover:not(:disabled) { text-decoration: underline; }
+.link-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .data-table .link-button:hover { color: var(--accent); text-decoration: underline; }
 
 @media (max-width: 960px) {
@@ -508,12 +568,14 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
     content: attr(data-label);
     flex-shrink: 0;
     font-size: 13px;
-    font-weight: 400;
-    color: var(--muted);
+    font-weight: var(--label-weight);
+    color: var(--label-color);
     text-align: left;
   }
   .data-table td:not([data-label]):not(.row-actions) { display: block; text-align: left; font-size: 16px; }
   .data-table td.row-actions { justify-content: flex-start; padding-top: var(--space-3); }
+  /* A row with no actions shows no empty "Actions" line. */
+  .data-table td.row-actions:empty { display: none; }
   .data-table .row-actions > * + * { margin-left: 0; }
   .data-table-wrap { padding: var(--space-3) var(--j-panel-pad); }
 }
@@ -549,7 +611,7 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 
 /* Forms: group fields into labelled sections; the primary action closes the form. */
 .form-section { border: 0; min-width: 0; padding: 0 0 var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
-.form-section legend { padding: 0; margin-bottom: var(--space-3); font-family: var(--font-ui); font-size: 16px; font-weight: 600; }
+.form-section legend { padding: 0; margin-bottom: var(--space-3); font-family: var(--font-ui); font-size: 16px; font-weight: 700; color: var(--ink); }
 .form-section-hint { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--muted); font-size: 14px; }
 .form-grid { display: grid; gap: 0 var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-hint { color: var(--muted); font-size: 13px; }

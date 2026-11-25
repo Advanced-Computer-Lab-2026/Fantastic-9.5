@@ -56,10 +56,14 @@ export function decidePlanApi(planId, decision) {
 }
 
 // #110: submitted plans with their status (Advisor: the ones I submitted, Coordinator: all), narrowed by
-// #111 filters { status, advisor, submittedFrom, submittedTo } and #112 search text `q`. Empty values are left out.
+// #111 filters { status, advisor, fromDate, toDate } and #112 search text. Empty values are left out.
 export function getSubmittedPlansApi(filters = {}, signal) {
-  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
-  return request(`/api/graduation-plans/submitted${query.size ? `?${query}` : ''}`, { signal, cache: 'no-store' });
+  const query = new URLSearchParams();
+  for (const key of ['search', 'status', 'advisor', 'fromDate', 'toDate']) {
+    if (filters[key]) query.set(key, filters[key]);
+  }
+  const suffix = query.toString() ? `?${query}` : '';
+  return request(`/api/graduation-plans/submitted${suffix}`, { signal, cache: 'no-store' });
 }
 
 // #111: Advisors who have submitted plans, for the Coordinator's Advisor filter.

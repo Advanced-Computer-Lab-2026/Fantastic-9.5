@@ -5,14 +5,16 @@
 .advisor-assignment-selected span { display: block; overflow-wrap: anywhere; }
 .advisor-assignment form { display: grid; grid-template-columns: minmax(0, 680px) auto; gap: 12px 20px; }
 .advisor-assignment-choice { min-width: 0; }
-.advisor-assignment select { display: block; width: 100%; margin-top: 8px; }
+.advisor-assignment .advisor-search { margin-top: 8px; }
+.advisor-assignment .advisor-search .form-input { width: 100%; }
+.advisor-assignment-selected-label { display: block; color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); }
 .advisor-assignment-selected { font-weight: 500; }
 .advisor-assignment :is(.advisor-assignment-selected, #advisor-assignment-hint) { grid-column: 1 / -1; }
 .advisor-assignment-selected span { font-size: 14px; font-weight: 400; color: var(--muted); }
 .advisor-assignment-actions { display: flex; flex-wrap: wrap; gap: 12px; grid-column: 2; grid-row: 1; align-self: end; }
 .advisor-assignment button { min-height: 44px; }
-.advisor-assignment :is(button, select):disabled { opacity: .6; cursor: not-allowed; }
-.advisor-assignment :is(button, select, a):focus-visible { outline: 2px solid var(--brand-500); outline-offset: 4px; }
+.advisor-assignment :is(button, input):disabled { opacity: .6; cursor: not-allowed; }
+.advisor-assignment :is(button, a):focus-visible { outline: 2px solid var(--brand-500); outline-offset: 4px; }
 .advisor-assignment-error { color: var(--ink); background: var(--blush); padding: 16px; border-radius: var(--radius-input); margin-bottom: 16px; }
 .advisor-assignment-error button { margin-top: 12px; }
 .advisor-assignment a { color: var(--ink); text-underline-offset: 3px; }

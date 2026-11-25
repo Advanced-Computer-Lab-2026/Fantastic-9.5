@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useCalendar } from '../hooks/useCalendar.js';
+import { replaceUrl } from '../utils/navigation.js';
 import './CalendarPage.css';
 
 // #116: connect Google Calendar and push the processed schedule as weekly events.
@@ -20,16 +21,15 @@ export function CalendarPage({ onBack }) {
   }
   const returned = window.location.hash.includes('status=failed') ? 'The connection did not complete. Please try again.'
     : window.location.hash.includes('status=connected') ? 'Google Calendar is connected.' : '';
-  useEffect(() => { if (returned) window.history.replaceState(null, '', '#calendar'); }, [returned]);
+  useEffect(() => { if (returned) replaceUrl('#calendar'); }, [returned]);
 
   return (
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink label="dashboard" onClick={onBack} />
-        <PageHeader badge={<span className="badge badge-mint">Student</span>}
-          title={<>My <span className="coral-text">calendar</span></>}
-          subtitle="Add your processed schedule to Google Calendar. Syncing again replaces the earlier events." />
+        <BackLink onClick={onBack} />
+        <PageHeader
+          title={<>My <span className="coral-text">calendar</span></>} />
         {returned && <p role="status" className="card">{returned}</p>}
         {loading && <LoadingState label="Loading calendar status…" />}
         {error && (

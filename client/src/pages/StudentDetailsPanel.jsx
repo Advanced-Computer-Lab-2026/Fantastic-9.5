@@ -2,14 +2,16 @@ import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
 import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
 import { LoadingState } from '../components/LoadingState.jsx';
-import { BackLink } from '../components/BackLink.jsx';
 import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
 import { MandatoryCourseRemovalSection } from '../components/MandatoryCourseRemovalSection.jsx';
 import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
+import { CourseResultBadge } from '../components/CourseResultBadge.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { capitalize } from '../utils/scheduleFormat.js';
+import { sittingLabels } from '../utils/academicLabels.js';
 
 function formatDate(value) {
   if (!value) return "Not recorded";
@@ -17,6 +19,7 @@ function formatDate(value) {
   return Number.isNaN(date.valueOf()) ? "Not recorded" : date.toLocaleString();
 }
 
+// Advisor tabs and fields only apply to advising students (#14, #15); normal students never get them.
 const DETAIL_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'schedule', label: 'Schedule' },
@@ -26,11 +29,14 @@ const DETAIL_TABS = [
   { id: 'activity', label: 'Schedule activity' },
 ];
 
+const isBlank = (value) => value === null || value === undefined || value === '';
+
+// One label/value pair inside a <dl className="student-detail-items">.
 function DetailItem({ label, children }) {
   return (
     <div className="student-detail-item">
-      <span className="form-label">{label}</span>
-      <p>{children || "Not recorded"}</p>
+      <dt>{label}</dt>
+      <dd>{isBlank(children) ? "Not recorded" : children}</dd>
     </div>
   );
 }
@@ -41,8 +47,6 @@ export function StudentDetailsPanel({
   error,
   isAdmin,
   updating,
-  onBack,
-  backLabel = "results",
   onToggleAccount,
   onAssignGroup,
   onViewSchedule,
@@ -57,7 +61,6 @@ export function StudentDetailsPanel({
   if (loading) {
     return (
       <section className="card student-detail-state" aria-live="polite">
-        <BackLink label={backLabel} onClick={onBack} />
         <p style={{ margin: '20px 0 4px' }}>Loading student details...</p>
         <LoadingState label="Loading student details…" rows={3} />
       </section>
@@ -66,7 +69,6 @@ export function StudentDetailsPanel({
   if (error) {
     return (
       <section className="card student-detail-state">
-        <BackLink label={backLabel} onClick={onBack} />
         <p className="alert-error" role="alert">
           {error}
         </p>
@@ -77,8 +79,9 @@ export function StudentDetailsPanel({
   if (!student) return null;
 
   const scheduleEntries = student.scheduleDetails?.entries ?? [];
+  const isAdvising = student.studentType === 'advising';
   // Advisors and coordinators open advising students' history and transcript on its own page.
-  const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && student.studentType === 'advising';
+  const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && isAdvising;
 
   // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
@@ -87,64 +90,49 @@ export function StudentDetailsPanel({
   // Mandatory courses, removal requests, slot requests and the graduation plan live with the schedule builder.
   const inBuilder = tab === 'builder' && !isAdmin;
   const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'activity' || canViewActivity)
-    && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin)));
+    && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin))
+    && (item.id !== 'advisors' || isAdvising));
 
   return (
     <section className="student-detail-view">
-      <BackLink label={backLabel} onClick={onBack} />
 
+      {/* Identity, email and account status in one compact header; the status sits beside the name. */}
       <header className="student-detail-heading">
-        <div>
-          <span className="form-label">Student record</span>
-          <h2>{student.fullName}</h2>
-          <p>{student.email}</p>
+        <span className="record-eyebrow">{isAdvising ? "Advising student" : "Normal student"}</span>
+        <div className="student-detail-title">
+          <h2 className="record-title">{student.fullName}</h2>
+          <span className={`badge ${student.isActive ? "badge-mint" : "badge-cloud"}`}>
+            {student.isActive ? "Active account" : "Inactive account"}
+          </span>
         </div>
-        <span
-          className={`badge ${student.isActive ? "badge-mint" : "badge-cloud"}`}
-        >
-          {student.isActive ? "Active account" : "Inactive account"}
-        </span>
+        <p className="student-detail-meta">
+          <span>{student.studentId}</span>
+          <span aria-hidden="true"> · </span>
+          <span>{student.email}</span>
+        </p>
       </header>
 
       <SectionTabs label="Student detail sections" tabs={visibleTabs} active={tab} onChange={setTab} />
 
-      {tab === 'advisors' && user?.role === 'coordinator' && student.studentType === 'advising' && <AdvisorAssignmentForm
+      {tab === 'advisors' && user?.role === 'coordinator' && isAdvising && <AdvisorAssignmentForm
         key={`advisor-assignment-${student.userId}`} student={student} onAssigned={onAdvisorAssigned} onRefreshStudent={onRefresh} />}
 
       <div className="student-detail-grid student-detail-grid-single">
-        {tab === 'profile' && <section className="card student-detail-section">
-          <h3>Academic profile</h3>
-          <div className="student-detail-items">
-            <DetailItem label="Student ID">{student.studentId}</DetailItem>
-            <DetailItem label="Student type">
-              {student.studentType === "normal" ? "Normal" : "Advising"}
-            </DetailItem>
+        {tab === 'profile' && <section className="card student-detail-section" aria-labelledby="student-academic-heading">
+          <h3 id="student-academic-heading">Academic information</h3>
+          <dl className="student-detail-items">
             <DetailItem label="Faculty and major">
               {[student.faculty, student.major].filter(Boolean).join(" · ")}
             </DetailItem>
             <DetailItem label="Current semester">
-              {student.currentSemester}
+              {isBlank(student.currentSemester) ? null : `Semester ${student.currentSemester}`}
             </DetailItem>
-            <DetailItem label="Academic standing">
-              {student.academicStanding}
-            </DetailItem>
-            <DetailItem label="GPA">{student.gpa ?? "Not recorded"}</DetailItem>
-            <DetailItem label="Enrollment status">
-              {student.enrollmentStatus}
-            </DetailItem>
-            <DetailItem label="Study group">
-              {student.studyGroup ?? "Not assigned"}
-            </DetailItem>
-            <DetailItem label="Assigned advisor">
-              {student.assignedAdvisor?.fullName}
-            </DetailItem>
-            <DetailItem label="Advisor email">
-              {student.assignedAdvisor?.email}
-            </DetailItem>
-            <DetailItem label="Profile created">
-              {formatDate(student.profileCreatedAt)}
-            </DetailItem>
-          </div>
+            <DetailItem label="Academic standing">{capitalize(student.academicStanding)}</DetailItem>
+            <DetailItem label="GPA">{student.gpa}</DetailItem>
+            <DetailItem label="Enrollment status">{capitalize(student.enrollmentStatus)}</DetailItem>
+            {!isAdvising && <DetailItem label="Study group">{student.studyGroup ?? "Not assigned"}</DetailItem>}
+          </dl>
+          <p className="student-detail-record">Profile created {formatDate(student.profileCreatedAt)}</p>
         </section>}
 
         {tab === 'schedule' && <section className="card student-detail-section">
@@ -156,7 +144,7 @@ export function StudentDetailsPanel({
               Assign / reassign study group
             </button>}
           </div>
-          <div className="student-detail-items">
+          <dl className="student-detail-items">
             <DetailItem label="Current term">
               {student.currentTerm
                 ? `${student.currentTerm.season} ${student.currentTerm.academicYear}`
@@ -184,7 +172,7 @@ export function StudentDetailsPanel({
                 {`${student.scheduleDetails.template.major}, semester ${student.scheduleDetails.template.semester}, group ${student.scheduleDetails.template.groupNumber}`}
               </DetailItem>
             )}
-          </div>
+          </dl>
           {scheduleEntries.length > 0 && (
             <div className="student-detail-list">
               <h4>Scheduled courses</h4>
@@ -221,19 +209,20 @@ export function StudentDetailsPanel({
           <h3>Academic history</h3>
           {student.courseRecords.length ? (
             <div className="student-history-scroll" tabIndex={0} role="region" aria-label="Academic history records">
+            <ul className="student-record-list">
             {student.courseRecords.map((record) => (
-              <div className="student-history-row student-history-course" key={record._id}>
-                <strong>{record.course?.code ?? "Course"}</strong>
-                <span>
-                  {record.course?.name ?? "Course details unavailable"} ·{" "}
-                  {record.academicYear} · {record.sitting}
+              <li className="student-record" key={record._id}>
+                <div className="student-record-line">
+                  <strong>{record.course?.code ?? "Course"}</strong>
+                  <CourseResultBadge status={record.status} />
+                  {record.grade && <span className="student-record-grade">Grade <b>{record.grade}</b></span>}
+                </div>
+                <span className="student-record-meta">
+                  {record.course?.name ?? "Course details unavailable"} · {record.academicYear} · {sittingLabels[record.sitting] ?? record.sitting}
                 </span>
-                <span className="badge badge-cloud">
-                  {record.status}
-                  {record.grade ? ` · ${record.grade}` : ""}
-                </span>
-              </div>
+              </li>
             ))}
+            </ul>
             </div>
           ) : (
             <p className="student-muted">No academic records are available.</p>
@@ -250,20 +239,20 @@ export function StudentDetailsPanel({
         {tab === 'advisors' && <section className="card student-detail-section">
           <h3>Advisor history</h3>
           {student.advisorHistory.length ? (
-            student.advisorHistory.map((assignment) => (
-              <div className="student-history-row" key={assignment._id}>
-                <strong>
-                  {assignment.advisor?.fullName ?? "Advisor unavailable"}
-                </strong>
-                <span>{assignment.advisor?.email ?? ""}</span>
-                <span>
-                  {formatDate(assignment.assignedAt)}
-                  {assignment.endedAt
-                    ? ` – ${formatDate(assignment.endedAt)}`
-                    : " – Current"}
+            <ul className="student-record-list">
+            {student.advisorHistory.map((assignment) => (
+              <li className="student-record" key={assignment._id}>
+                <div className="student-record-line">
+                  <strong>{assignment.advisor?.fullName ?? "Advisor unavailable"}</strong>
+                  {!assignment.endedAt && <span className="badge badge-mint">Current</span>}
+                </div>
+                <span className="student-record-meta">
+                  {assignment.advisor?.email ?? ""}{assignment.advisor?.email ? " · " : ""}
+                  {formatDate(assignment.assignedAt)} – {assignment.endedAt ? formatDate(assignment.endedAt) : "now"}
                 </span>
-              </div>
-            ))
+              </li>
+            ))}
+            </ul>
           ) : (
             <p className="student-muted">
               No advisor assignments are recorded.
@@ -272,7 +261,8 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
-      {['profile', 'schedule'].includes(tab) && student.studentType === 'advising' && <AdvisingInformation key={`advising-info-${student.userId}`} student={student.userId} canEdit={canManage && tab === 'profile'} />}
+      {tab === 'profile' && isAdvising && <AdvisingInformation key={`advising-info-${student.userId}`} student={student.userId}
+        advisor={student.assignedAdvisor} canEdit={canManage} />}
       {inBuilder && canManage && <SlotRequestReview key={`slot-requests-${student.userId}`} student={student.userId} />}
       {tab === 'profile' && isAdmin && (
         <section className="card student-account-control">

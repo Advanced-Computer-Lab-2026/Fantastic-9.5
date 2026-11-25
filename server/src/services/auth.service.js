@@ -10,6 +10,18 @@ import {
   BadRequestError,
   NotFoundError,
 } from '../utils/errors.js';
+import { EMAIL_DOMAINS } from '../constants/academicRules.js';
+
+const NOT_GUC_EMAIL = `Use your GUC email address, ending in ${EMAIL_DOMAINS.staff} or ${EMAIL_DOMAINS.student}.`;
+
+// Only GUC addresses can belong to an account (#1), so anything else gets a specific message.
+function normalizeGucEmail(email) {
+  const normalized = String(email).trim().toLowerCase();
+  if (!Object.values(EMAIL_DOMAINS).some((domain) => normalized.endsWith(domain))) {
+    throw new BadRequestError(NOT_GUC_EMAIL);
+  }
+  return normalized;
+}
 
 // Requirement #1: Log in using GUC email and password
 export async function login(email, password) {
@@ -17,7 +29,7 @@ export async function login(email, password) {
     throw new BadRequestError('Email and password are required.');
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = normalizeGucEmail(email);
   const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
 
   if (!user) {
@@ -47,7 +59,7 @@ export async function requestPasswordReset(email) {
     throw new BadRequestError('Email is required.');
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = normalizeGucEmail(email);
   const user = await User.findOne({ email: normalizedEmail });
 
   if (!user || !user.isActive) {

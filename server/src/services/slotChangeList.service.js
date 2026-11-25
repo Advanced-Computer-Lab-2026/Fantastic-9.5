@@ -69,7 +69,7 @@ const REQUEST_POPULATE = [
   { path: 'offering', select: 'course slots', populate: { path: 'course', select: 'code name' } },
 ];
 
-function groupOf(offering, slotId) {
+export function groupOf(offering, slotId) {
   const slot = offering?.slots?.find((item) => String(item._id) === String(slotId));
   return slot ? { id: String(slot._id), groupNumber: slot.groupNumber, sessions: slot.sessions } : null;
 }

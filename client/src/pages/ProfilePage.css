@@ -13,7 +13,6 @@
   align-items: center;
   gap: var(--space-4);
 }
-.profile-schedule-heading h2 { font-size: 16px; }
 .profile-schedule-heading > .btn-primary { justify-self: start; }
 .profile-schedule-status { margin-top: var(--space-2); }
 .profile-schedule-status dd {
@@ -24,18 +23,9 @@
   line-height: 1.12;
   overflow-wrap: anywhere;
 }
-.profile-schedule-advisor {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--accent-line);
-}
-.profile-schedule-advisor dt { color: var(--muted); font-size: 14px; }
-.profile-schedule-advisor dd { overflow-wrap: anywhere; }
-.profile-schedule-advisor a { color: var(--accent-strong); }
+/* Personal, academic and advising groups inside one profile card. */
+.profile-group + .profile-group { margin-top: var(--space-5); }
+.profile-group h3 { margin-bottom: var(--space-2); }
 
 .profile-fields {
   display: grid;
@@ -44,8 +34,8 @@
 }
 
 .profile-fields > div { padding-block: var(--space-3); border-top: 1px solid var(--line); }
-.profile-fields dt { color: var(--muted); font-size: 14px; }
-.profile-fields dd { font-weight: 600; overflow-wrap: anywhere; }
+.profile-fields dd { overflow-wrap: anywhere; }
+.profile-advisor-email { display: block; margin-top: 2px; color: var(--accent-strong); font-size: 14px; }
 .profile-empty, .profile-error { margin-top: var(--space-3); }
 .profile-empty { color: var(--muted); }
 .profile-error { margin-bottom: var(--space-4); }

@@ -1,13 +1,13 @@
 import { useId, useState } from 'react';
+import { IconButton } from './IconButton.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useMandatoryRemovals } from '../hooks/useMandatoryRemovals.js';
 import { useConfirm } from '../hooks/useConfirm.js';
+import { REMOVAL_REASON_LABELS } from '../utils/removalRequestFormat.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { MandatoryRemovalDecision } from './MandatoryRemovalDecision.jsx';
 import './MandatoryCourseRemovalSection.css';
-
-const basisLabels = { makeup1: 'First makeup', makeup2: 'Second makeup', completedHours: 'Completed-hours deferral', restrictedPair: 'Restricted-pair deferral' };
 
 export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
   const { user } = useAuth();
@@ -32,7 +32,7 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
   return <section className="card student-detail-section removal-section" aria-labelledby={`${prefix}-title`} aria-busy={removals.saving}>
     <header className="removal-heading">
       <h3 id={`${prefix}-title`}>Mandatory-course removals</h3>
-      <button type="button" className="btn-ghost btn-sm" onClick={removals.reload} disabled={removals.loading || removals.saving}>Refresh</button>
+      <IconButton icon="refresh" label="Refresh course removals" size="sm" onClick={removals.reload} busy={removals.loading} disabled={removals.saving} />
     </header>
     <p className="student-muted">Request an exception for a mandatory course. The course stays required until a Coordinator approves its removal.</p>
     {removals.notice && <p className="alert-success" role="status">{removals.notice}</p>}
@@ -75,7 +75,7 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
           <header className="removal-heading"><strong>{request.code} · {request.name}</strong>
             <span className={`badge ${request.decision === 'approved' ? 'badge-mint' : request.decision === 'rejected' ? 'badge-cloud' : 'badge-butter'}`}>{request.decision ?? 'Pending'}</span>
           </header>
-          <p className="student-muted">{basisLabels[request.reasonType] ?? 'Legacy removal reason'} · {request.requestedBy} · {new Date(request.createdAt).toLocaleDateString()}</p>
+          <p className="student-muted">{REMOVAL_REASON_LABELS[request.reasonType] ?? 'Legacy removal reason'} · {request.requestedBy} · {new Date(request.createdAt).toLocaleDateString()}</p>
           {request.conflictingCourse && <p>Other course: {request.conflictingCourse.code} · {request.conflictingCourse.name}</p>}
           <p className="removal-reason">{request.reason}</p>
           {request.decision && <p className="removal-reason"><strong>{request.decidedBy ?? 'Coordinator'}’s response:</strong> {request.decisionNote || 'No response note recorded.'}</p>}

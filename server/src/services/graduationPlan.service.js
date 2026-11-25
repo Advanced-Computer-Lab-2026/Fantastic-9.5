@@ -19,8 +19,6 @@ import {
 } from '../constants/academicRules.js';
 import { User } from '../models/User.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
-import { startOfCampusDay } from '../utils/campusDate.js';
-import { matchEveryWord } from '../utils/search.js';
 import { allowanceFor } from './advisingSchedule.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { notifyCoordinators } from './notification.service.js';
@@ -458,62 +456,53 @@ export async function listPendingPlans(actor) {
 // #110: submitted plans and their status. A Coordinator sees every submitted plan. An Advisor sees the plans they
 // submitted plus their own plans the Coordinator rejected: a rejected plan is that Advisor's private draft again, and
 // listing it (status `rejected`, with the note) lets them return to it. Other private drafts never appear.
-// #111 filters (status, Advisor, submission date) and #112 search (student ID, Advisor name or GUC email) narrow
-// that same set, so a filter can never reveal a draft.
-export async function listSubmittedPlans(actor, query = {}) {
+// #111 filters (status, Advisor, submission date) and #112 search (student ID, student or Advisor name or email)
+// narrow that same set, so a filter can never reveal a draft.
+export async function listSubmittedPlans(actor, filters = {}) {
   if (actor?.role === 'advisor') await requireActiveAdvisor(actor);
   else if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Advisors and Coordinators can view submitted graduation plans.');
-  const isAdvisor = actor.role === 'advisor';
-  const visible = isAdvisor
+  const filter = actor.role === 'advisor'
     ? { createdBy: actor.id, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] }
     : { submittedAt: { $ne: null } };
-  const conditions = await listConditions(query, isAdvisor);
-  const plans = await GraduationPlan.find(conditions.length ? { $and: [visible, ...conditions] } : visible)
+  const plans = await GraduationPlan.find(filter)
     .populate('student', 'fullName email').populate('createdBy', 'fullName email')
     .sort({ updatedAt: -1 }).lean();
-  return {
-    plans: (await plansWithDetails(plans)).map((plan) => ({
-      ...plan,
-      status: !plan.submittedAt ? 'rejected' : plan.decision === 'accepted' ? 'accepted' : 'awaiting_decision',
-    })),
-  };
-}
+  let listed = (await plansWithDetails(plans)).map((plan) => ({
+    ...plan,
+    status: !plan.submittedAt ? 'rejected' : plan.decision === 'accepted' ? 'accepted' : 'awaiting_decision',
+  }));
 
-const STATUS_FILTERS = {
-  awaiting_decision: { submittedAt: { $ne: null }, decision: null },
-  accepted: { submittedAt: { $ne: null }, decision: 'accepted' },
-  rejected: { submittedAt: null, decision: 'rejected' },
-};
+  const search = String(filters.search ?? '').trim().toLowerCase();
+  if (search) {
+    listed = listed.filter((plan) =>
+      (plan.student?.studentId ?? '').toLowerCase().includes(search)
+      || (plan.student?.fullName ?? '').toLowerCase().includes(search)
+      || (plan.student?.email ?? '').toLowerCase().includes(search)
+      || (plan.advisor?.fullName ?? '').toLowerCase().includes(search)
+      || (plan.advisor?.email ?? '').toLowerCase().includes(search));
+  }
 
-async function listConditions({ status, advisor, submittedFrom, submittedTo, q } = {}, isAdvisor) {
-  const conditions = [];
-  if (status) {
-    // A rejected plan is a private draft of its Advisor again (#113), so the Coordinator cannot list it.
-    if (status === 'rejected' && !isAdvisor) {
-      throw new BadRequestError('Rejected plans return to their Advisor as private drafts, so they are not listed here.');
+  if (filters.status) {
+    listed = listed.filter((plan) => plan.status === filters.status);
+  }
+  if (filters.advisor) {
+    listed = listed.filter((plan) => plan.advisor?.id === String(filters.advisor));
+  }
+  if (filters.fromDate || filters.toDate) {
+    const from = filters.fromDate ? new Date(`${filters.fromDate}T00:00:00.000Z`) : null;
+    const to = filters.toDate ? new Date(`${filters.toDate}T23:59:59.999Z`) : null;
+    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) {
+      throw new BadRequestError('The submission date range is not valid.');
     }
-    conditions.push(STATUS_FILTERS[status]);
+    if (from && to && from > to) throw new BadRequestError('The start date must not be after the end date.');
+    listed = listed.filter((plan) => {
+      if (!plan.submittedAt) return false;
+      const submittedAt = new Date(plan.submittedAt);
+      return (!from || submittedAt >= from) && (!to || submittedAt <= to);
+    });
   }
-  if (advisor && !isAdvisor) conditions.push({ createdBy: advisor });
-  if (submittedFrom || submittedTo) {
-    conditions.push({ submittedAt: {
-      ...(submittedFrom ? { $gte: startOfCampusDay(submittedFrom) } : {}),
-      ...(submittedTo ? { $lt: startOfCampusDay(submittedTo, 1) } : {}),
-    } });
-  }
-  if (q) {
-    // Every typed word must match the student's ID, or the Advisor's name or GUC email.
-    const [students, advisors] = await Promise.all([
-      matchEveryWord(q, (pattern) => ({ studentId: pattern })).then((filter) => StudentProfile.find(filter).select('user').lean()),
-      matchEveryWord(q, (pattern) => ({ $or: [{ fullName: pattern }, { email: pattern }] }))
-        .then((filter) => User.find({ role: 'advisor', ...filter }).select('_id').lean()),
-    ]);
-    conditions.push({ $or: [
-      { student: { $in: students.map((profile) => profile.user) } },
-      { createdBy: { $in: advisors.map((user) => user._id) } },
-    ] });
-  }
-  return conditions;
+
+  return { plans: listed };
 }
 
 // #111: the Advisors who have submitted plans, for the Coordinator's Advisor filter.

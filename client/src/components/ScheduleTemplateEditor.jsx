@@ -1,4 +1,5 @@
 import { TemplateCoursePicker } from './TemplateCoursePicker.jsx';
+import { IconButton } from './IconButton.jsx';
 import { TemplateWeekPreview } from './TemplateWeekPreview.jsx';
 import { useScheduleTemplate } from '../hooks/useScheduleTemplate.js';
 
@@ -79,7 +80,7 @@ export function ScheduleTemplateEditor({ templateId = '' }) {
       </section>
       <section className="card template-offerings" aria-label="Published courses and groups" aria-busy={loading}>
         <div className="template-section-heading"><h2>Courses & groups</h2>
-          {ready && <button type="button" className="btn-quick" disabled={loading} onClick={template.refresh}>Refresh offerings</button>}
+          {ready && <IconButton icon="refresh" label="Refresh offerings" busy={loading} onClick={template.refresh} />}
         </div>
         <p className="template-muted">Select published courses and all required lecture, tutorial and lab groups. {editing ? 'Updating' : 'Creating'} a template does not reserve seats.</p>
         {loading ? <p className="template-empty" role="status">Loading template options…</p>

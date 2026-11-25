@@ -1,6 +1,7 @@
 import { LoadingState } from './LoadingState.jsx';
 import { useTranscript } from '../hooks/useTranscript.js';
-import { resultLabels, sittingLabels } from '../utils/academicLabels.js';
+import { sittingLabels } from '../utils/academicLabels.js';
+import { AcademicCourseCell } from './AcademicCourseTable.jsx';
 
 export function TranscriptPanel({ studentId, academicYears, academicYear, onYearChange }) {
   const { data, loading, error, retry, download, downloading, downloadError, notice } = useTranscript(studentId, academicYear);
@@ -23,11 +24,11 @@ export function TranscriptPanel({ studentId, academicYears, academicYear, onYear
         {data.sittings.map((group) => <section className="transcript-sitting" key={group.sitting} aria-label={`${sittingLabels[group.sitting]} results`}>
           <h3>{sittingLabels[group.sitting]}</h3>
           <div className="academic-table-scroll" tabIndex={0} role="region" aria-label={`${sittingLabels[group.sitting]} transcript`}>
-            <table className="academic-table"><thead><tr><th scope="col">Course</th><th scope="col">Credit hours</th><th scope="col">Result</th><th scope="col">Grade</th></tr></thead>
-              <tbody>{group.results.map((result) => <tr key={result.id}><td><strong>{result.course.code}</strong><span>{result.course.name}</span></td>
-                <td className="academic-number" data-label="Credit hours">{result.course.creditHours ?? 'Unavailable'}</td>
-                <td data-label="Result"><span className={`badge ${result.status === 'passed' ? 'badge-mint' : 'badge-cloud'}`}>{resultLabels[result.status]}</span></td>
-                <td data-label="Grade">{result.grade ?? (result.status === 'current' ? 'Pending' : 'Not recorded')}</td></tr>)}</tbody>
+            <table className="academic-table"><thead><tr><th scope="col">Course and result</th><th scope="col">Credit hours</th></tr></thead>
+              <tbody>{group.results.map((result) => <tr key={result.id}>
+                <AcademicCourseCell course={result.course} status={result.status} showStatus grade={result.grade}
+                  gradeExpected={['passed', 'failed'].includes(result.status)} />
+                <td className="academic-number" data-label="Credit hours">{result.course.creditHours ?? 'Unavailable'}</td></tr>)}</tbody>
             </table></div>
         </section>)}</div>}
     </>}

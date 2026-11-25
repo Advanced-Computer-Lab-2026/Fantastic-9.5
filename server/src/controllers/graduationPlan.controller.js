@@ -32,7 +32,7 @@ export async function listPendingPlans(req, res) {
 
 export async function listSubmittedPlans(req, res) {
   res.set('Cache-Control', 'no-store');
-  sendSuccess(res, await graduationPlanService.listSubmittedPlans(req.user, req.validated));
+  sendSuccess(res, await graduationPlanService.listSubmittedPlans(req.user, req.query));
 }
 
 export async function listPlanAdvisors(req, res) {

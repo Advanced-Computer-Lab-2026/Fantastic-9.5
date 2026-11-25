@@ -94,10 +94,8 @@ export function MyGraduationPlanPage() {
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink href="#home" />
-        <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
-          title={<>My graduation <span className="coral-text">plan</span></>}
-          subtitle="Your accepted graduation plan, term by term, and the exit-exam requests made for you." />
+        <BackLink />
+        <PageHeader title={<>My graduation <span className="coral-text">plan</span></>} />
         <AcceptedPlan />
         <h2 className="my-plan-section-title">Exit-exam requests</h2>
         <ExitExamRequests />

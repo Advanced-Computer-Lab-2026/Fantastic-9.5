@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { CourseTypeBadge } from './CourseTypeBadge.jsx';
+import { IconButton } from './IconButton.jsx';
 import { BackLink } from './BackLink.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { OfferingEditForm } from './OfferingEditForm.jsx';
@@ -30,22 +32,23 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
       <BackLink label="offerings" className="offering-close" onClick={onClose} />
       <div className="offering-detail-header">
         <div>
-          <span className="form-label">Offering details</span>
-          <h2 id="offering-detail-title">{offering.course.code}</h2>
+          <span className="record-eyebrow">Course offering</span>
+          <div className="offering-detail-title">
+            <h2 id="offering-detail-title" className="record-title">{offering.course.code}</h2>
+            <span className={`badge ${offering.isPublished ? 'badge-mint' : 'badge-butter'}`}>
+              {offering.isPublished ? 'published' : 'unpublished'}
+            </span>
+          </div>
           <p className="text-muted">{offering.course.name}</p>
         </div>
-        <span className={`badge ${offering.isPublished ? 'badge-mint' : 'badge-butter'}`}>
-          {offering.isPublished ? 'published' : 'unpublished'}
-        </span>
-      </div>
-
-      <div className="offering-actions">
-        <button className={offering.isPublished ? 'btn-ghost' : 'btn-primary'} type="button"
-          onClick={() => onPublication(offering, !offering.isPublished)}>
-          {offering.isPublished ? 'Unpublish offering' : 'Publish offering'}
-        </button>
-        <button className="btn-ghost" type="button" onClick={() => setEditing(true)}>Edit offering</button>
-        <button className="btn-danger" type="button" onClick={() => onDelete(offering)}>Delete offering</button>
+        <div className="offering-actions">
+          <IconButton icon="edit" label={`Edit ${offering.course.code} offering`} onClick={() => setEditing(true)} />
+          <button className={offering.isPublished ? 'btn-ghost' : 'btn-primary'} type="button"
+            onClick={() => onPublication(offering, !offering.isPublished)}>
+            {offering.isPublished ? 'Unpublish offering' : 'Publish offering'}
+          </button>
+          <button className="btn-danger" type="button" onClick={() => onDelete(offering)}>Delete offering</button>
+        </div>
       </div>
 
       {!offering.isPublished && <p className="alert-error">This offering is unpublished and cannot be used for scheduling.</p>}
@@ -53,7 +56,8 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
       <dl className="summary-grid">
         <SummaryItem label="Academic year" value={offering.term.academicYear} />
         <SummaryItem label="Term" value={capitalize(offering.term.season)} />
-        <SummaryItem label="Credit hours" value={`${offering.course.creditHours} · ${offering.course.type}`} />
+        <SummaryItem label="Credit hours" value={offering.course.creditHours} />
+        <SummaryItem label="Type" value={<CourseTypeBadge type={offering.course.type} />} />
         <SummaryItem label="Eligible groups" value={offering.eligibleGroups.map((group) => `${group.major} sem ${group.semester}`).join(', ') || 'None'} />
         <SummaryItem label="Instructor(s)" value={offering.instructors.join(', ') || 'Unassigned'} />
         <SummaryItem label="Assigned students" value={String(seated)} />
@@ -77,8 +81,7 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
                 <td data-label="Room">{[...new Set(slot.sessions.map((item) => item.room))].join(', ')}</td>
                 <td data-label="Seats"><strong>{slot.remainingCapacity}</strong> left · {slot.assignedCount} of {slot.capacity} taken</td>
                 <td className="row-actions">
-                  <button className="btn-ghost btn-sm" type="button" onClick={() => setEditing(true)}
-                    aria-label={`Edit ${slot.type} group ${slot.groupNumber}`}>Edit</button>
+                  <IconButton icon="edit" label={`Edit ${slot.type} group ${slot.groupNumber}`} size="sm" onClick={() => setEditing(true)} />
                   <button className="btn-danger btn-sm" type="button" onClick={() => onDeleteSlot(offering, slot)}
                     aria-label={`Delete ${slot.type} group ${slot.groupNumber}`}>Delete</button>
                 </td>

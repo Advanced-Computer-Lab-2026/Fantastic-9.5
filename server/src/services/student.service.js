@@ -5,6 +5,7 @@
 import mongoose from 'mongoose';
 import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
+import { notifyAdvisorAssigned } from './advisorNotification.service.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { CourseRecord } from '../models/CourseRecord.js';
 import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
@@ -211,7 +212,7 @@ export async function getStudentDetails(userId, actor) {
 // #14: Only the current advisor pointer and retained assignment history change.
 export async function assignAdvisor(studentId, { advisorId, expectedAdvisorId }, actor) {
   if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can assign advisors.');
-  return mongoose.connection.transaction(async (session) => {
+  const outcome = await mongoose.connection.transaction(async (session) => {
     const student = await User.findOne({ _id: studentId, role: 'student' }).session(session).select('_id').lean();
     const profile = await StudentProfile.findOne({ user: studentId }).session(session).lean();
     if (!student || !profile) throw new NotFoundError('This student no longer exists. Return to the student directory.');
@@ -238,9 +239,12 @@ export async function assignAdvisor(studentId, { advisorId, expectedAdvisorId },
     }
     const now = new Date();
     await AdvisorAssignment.updateMany({ student: studentId, endedAt: null }, { $set: { endedAt: now } }, { session });
-    await AdvisorAssignment.create([{ student: studentId, advisor: advisorId, assignedBy: actor.id, assignedAt: now }], { session });
-    return { userId: studentId, assignedAdvisor: { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }, assignedAt: now };
+    const [assignment] = await AdvisorAssignment.create([{ student: studentId, advisor: advisorId, assignedBy: actor.id, assignedAt: now }], { session });
+    return { assignmentId: assignment?._id, result: { userId: studentId, assignedAdvisor: { id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }, assignedAt: now } };
   });
+  // #119 tell the newly assigned Advisor once the assignment has committed.
+  await notifyAdvisorAssigned({ advisorId, studentId, assignmentId: outcome.assignmentId });
+  return outcome.result;
 }
 
 export async function listAdvisingStudents(filters = {}) {

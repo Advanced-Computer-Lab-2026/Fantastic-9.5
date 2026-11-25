@@ -1,4 +1,5 @@
 import { LoadingState } from '../components/LoadingState.jsx';
+import { IconButton } from '../components/IconButton.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -13,10 +14,9 @@ export function GroupAssignmentPage({ studentId, onBack }) {
   return <div className="page template-page">
     <Navbar />
     <main className="page-main template-main">
-      <BackLink label="student directory" disabled={saving} onClick={onBack} />
-      <PageHeader badge={<span className="badge badge-mint">Coordinator</span>}
-        title={<>Assign a <span className="coral-text">study group</span></>}
-        subtitle="Choose a published template, review its meetings, then assign the student’s processed schedule." />
+      <BackLink disabled={saving} onClick={onBack} />
+      <PageHeader
+        title={<>Assign a <span className="coral-text">study group</span></>} />
       {notice && <p className="alert-success" role="status">{notice}</p>}
       {loading && <LoadingState label="Loading available groups…" />}
       {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
@@ -40,7 +40,7 @@ export function GroupAssignmentPage({ studentId, onBack }) {
         </section>
         <section className="card template-details" aria-label="Published study groups">
           <div className="template-section-heading"><h2>Published groups</h2>
-            <button type="button" className="btn-ghost" disabled={saving} onClick={assignment.refresh}>Reload groups</button></div>
+            <IconButton icon="refresh" label="Reload groups" disabled={saving} onClick={assignment.refresh} /></div>
           <p className="template-muted">Groups match this student’s major and semester. Select one to review it.</p>
           <fieldset className="template-fieldset" disabled={saving}>
             <SelectableList items={data.templates} emptyMessage="No published groups match this student. Create and publish a template first."

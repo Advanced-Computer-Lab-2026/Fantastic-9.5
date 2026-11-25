@@ -21,7 +21,8 @@ export function ScheduleActivityTable({ studentId = '' }) {
   const exportRows = async () => {
     setExporting(true); setExportError('');
     try {
-      const blob = await exportScheduleActivityApi({ studentId, filters });
+      // Export exactly the page currently shown in the table, with the same filters.
+      const blob = await exportScheduleActivityApi({ studentId, page, filters });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url; link.download = 'schedule-activity.csv'; link.click();
@@ -32,8 +33,14 @@ export function ScheduleActivityTable({ studentId = '' }) {
   };
   return (
     <>
-      <ActivityFilters filters={filters} onApply={setFilters} studentId={studentId} total={data?.total} loading={loading}
-        onExport={exportRows} exporting={exporting} exportError={exportError} />
+      <ActivityFilters filters={filters} onApply={setFilters} studentId={studentId} total={data?.total} loading={loading} />
+      {/* Table actions sit above the table, on the right. */}
+      {data?.items?.length > 0 && <div className="activity-table-toolbar">
+        <button type="button" className="btn-primary btn-sm" onClick={exportRows} disabled={exporting}>
+          {exporting ? 'Exporting…' : 'Export displayed history'}
+        </button>
+      </div>}
+      {exportError && <p className="alert-error" role="alert">{exportError}</p>}
       <ActivityResults {...{ studentId, data, error, loading, page, setPage, reload }} filtered={Object.values(filters).some(Boolean)} />
     </>
   );
@@ -43,9 +50,9 @@ const EMPTY_FILTERS = { action: '', from: '', to: '', search: '' };
 const SEARCH_DELAY_MS = 300;
 const formatDay = (value) => new Date(`${value}T00:00:00`).toLocaleDateString();
 
-// #124 action type and date range; #125 search by student ID or staff name / GUC email. Selects and dates
+// #124 action type and date range; #125 search by student ID or email, or staff name / GUC email. Selects and dates
 // apply at once; typing waits briefly so the history is not reloaded on every letter.
-function ActivityFilters({ filters, onApply, studentId, total, loading, onExport, exporting, exportError }) {
+function ActivityFilters({ filters, onApply, studentId, total, loading }) {
   const [search, setSearch] = useState(filters.search);
 
   useEffect(() => {
@@ -70,7 +77,7 @@ function ActivityFilters({ filters, onApply, studentId, total, loading, onExport
     <section className="activity-filters" aria-label="Search and filter schedule history">
       <div className="activity-filter-bar">
         <InstantSearch className="activity-filter-search" label="Search history"
-          placeholder={studentId ? 'Staff name or GUC email' : 'Student ID, staff name or GUC email'}
+          placeholder={studentId ? 'Staff name or GUC email' : 'Student ID or email, staff name or email'}
           value={search} onChange={setSearch} />
         <label className="form-group">
           <span className="form-label">Action</span>
@@ -91,10 +98,6 @@ function ActivityFilters({ filters, onApply, studentId, total, loading, onExport
         </label>
       </div>
       <FilterChips chips={chips} summary={summary} onClear={clear} />
-      <button type="button" className="btn-primary btn-sm" onClick={onExport} disabled={exporting}>
-        {exporting ? 'Exporting…' : 'Export displayed history'}
-      </button>
-      {exportError && <p className="alert-error" role="alert">{exportError}</p>}
     </section>
   );
 }

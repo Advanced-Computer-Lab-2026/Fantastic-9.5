@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { decidePlanApi, getPlanAdvisorsApi, getSubmittedPlansApi } from '../api/graduationPlansApi.js';
 import { useDebouncedValue } from './useDebouncedValue.js';
 
-export const EMPTY_PLAN_FILTERS = { q: '', status: '', advisor: '', submittedFrom: '', submittedTo: '' };
+export const EMPTY_PLAN_FILTERS = { search: '', status: '', advisor: '', fromDate: '', toDate: '' };
 
 // #110: submitted graduation plans and their statuses, narrowed on the server by #111 filters and #112 search
 // (the search text is debounced); #113: the Coordinator's decision on one of them. Coordinators also get the
@@ -12,19 +12,19 @@ export function useSubmittedPlans(filters, isCoordinator) {
   const [result, setResult] = useState(null);
   const [advisors, setAdvisors] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
-  const q = useDebouncedValue(filters.q);
-  const { status, advisor, submittedFrom, submittedTo } = filters;
+  const search = useDebouncedValue(filters.search);
+  const { status, advisor, fromDate, toDate } = filters;
 
-  const text = q.trim();
-  const requestKey = JSON.stringify([text, status, advisor, submittedFrom, submittedTo, reloadKey]);
+  const text = search.trim();
+  const requestKey = JSON.stringify([text, status, advisor, fromDate, toDate, reloadKey]);
 
   useEffect(() => {
     const controller = new AbortController();
-    getSubmittedPlansApi({ q: text, status, advisor, submittedFrom, submittedTo }, controller.signal)
+    getSubmittedPlansApi({ search: text, status, advisor, fromDate, toDate }, controller.signal)
       .then((data) => { if (!controller.signal.aborted) setResult({ requestKey, plans: data.plans ?? [], error: '' }); })
       .catch((error) => { if (!controller.signal.aborted) setResult({ requestKey, plans: [], error: error.message }); });
     return () => controller.abort();
-  }, [requestKey, text, status, advisor, submittedFrom, submittedTo]);
+  }, [requestKey, text, status, advisor, fromDate, toDate]);
 
   useEffect(() => {
     if (!isCoordinator) return undefined;

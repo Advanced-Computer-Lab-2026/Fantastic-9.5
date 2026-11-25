@@ -1,4 +1,5 @@
 import { LoadingState } from '../components/LoadingState.jsx';
+import { IconButton } from '../components/IconButton.jsx';
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
@@ -44,9 +45,8 @@ export function SwapGroupsPage({ onBack }) {
     <Navbar />
     <main className="page-main template-main">
       <BackLink onClick={onBack} />
-      <PageHeader badge={<span className="badge badge-mint">Whole-schedule swap</span>}
-        title={<>Swap your whole <span className="coral-text">schedule</span></>}
-        subtitle="Your current group and schedule are fixed by the Coordinator. Select one or more desired groups with exactly the same subjects and submit your request before the deadline. You can also browse open requests from students who want to take your group." />
+      <PageHeader
+        title={<>Swap your whole <span className="coral-text">schedule</span></>} />
 
       <SectionTabs label="Swap page sections" active={tab} onChange={setTab} tabs={[
         { id: 'request', label: 'Your swap request' },
@@ -136,8 +136,8 @@ function SwapRequestSection({
       <section className="card template-details" aria-label="Eligible groups">
         <div className="template-section-heading">
           <h2>Eligible groups</h2>
-          <button type="button" className="btn-ghost" disabled={loading || submitting}
-            onClick={() => refresh()}>Reload groups</button>
+          <IconButton icon="refresh" label="Reload groups" busy={loading} disabled={submitting}
+            onClick={() => refresh()} />
         </div>
         <p className="template-muted">Only groups in this term with exactly the same subjects as yours are listed.
           Select the groups you would accept.</p>
@@ -203,7 +203,7 @@ function SwapCandidatesSection() {
   return <><ConfirmDialog {...dialogProps} /><section className="card template-details" aria-label="Open swap requests">
     <div className="template-section-heading">
       <h2>Open swap requests</h2>
-      <button type="button" className="btn-ghost" onClick={() => refresh()}>Reload requests</button>
+      <IconButton icon="refresh" label="Reload swap requests" onClick={() => refresh()} />
     </div>
     <p className="template-muted">These students share your exact subjects and want your group. Completing a swap
       moves you into their group and them into yours; identities stay hidden here.</p>

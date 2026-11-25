@@ -33,3 +33,8 @@ export function removeAdvisorApi(email, signal) {
 export function getEligibleAdvisorsApi(signal) {
   return request('/api/advisors', { signal });
 }
+
+// Suggestions for the Manage advisors search: advisors whose name or email matches every typed word.
+export function searchAdvisorsApi(q, signal) {
+  return request(`/api/advisors/search?${new URLSearchParams({ q })}`, { signal });
+}

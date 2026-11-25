@@ -1,15 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import app from '../src/app.js';
 import { Course } from '../src/models/Course.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemovalRequest.js';
 import { SlotChangeRequest } from '../src/models/SlotChangeRequest.js';
 import { StudentProfile } from '../src/models/StudentProfile.js';
 import { User } from '../src/models/User.js';
+import { DeferredCharge } from '../src/models/DeferredCharge.js';
+import { ExtraHoursPayment } from '../src/models/ExtraHoursPayment.js';
+import { ExtraHoursRequest } from '../src/models/ExtraHoursRequest.js';
+import { ExtraHoursReversal } from '../src/models/ExtraHoursReversal.js';
+import { getExtraHoursRequest, listExtraHoursRequests } from '../src/services/extraHoursRequestList.service.js';
 import { listRequests } from '../src/services/slotChangeList.service.js';
 import { listRemovalRequests } from '../src/services/mandatoryRemovalList.service.js';
+import { signSessionToken } from '../src/services/session.service.js';
 import * as slotChangeListController from '../src/controllers/slotChangeList.controller.js';
 import * as removalListController from '../src/controllers/mandatoryRemovalList.controller.js';
+import { searchRequests as searchExtraHours } from '../src/controllers/extraHours.controller.js';
 import { matchEveryWord, searchPatterns } from '../src/utils/search.js';
 
 // Isolated tests for #44 (search slot-change requests) and #66 (search mandatory-course removal requests).
@@ -37,8 +46,11 @@ const regexMatches = (condition, value) => condition instanceof RegExp && condit
 function matchingDocs(docs, filter) {
   return docs.filter((doc) => Object.entries(filter).every(([key, condition]) => {
     if (key === '$or') return condition.some((part) => matchingDocs([doc], part).length);
+    if (key === '$and') return condition.every((part) => matchingDocs([doc], part).length);
     if (condition instanceof RegExp) return regexMatches(condition, doc[key]);
     if (condition?.$in) return condition.$in.map(String).includes(String(doc[key]));
+    if (condition?.$ne === null) return doc[key] != null;
+    if (condition === null) return doc[key] == null;
     return String(doc[key]) === String(condition);
   }));
 }
@@ -61,11 +73,11 @@ function mockDirectory(t) {
 }
 
 // Captures the query the list ran so the test can assert on it.
-function mockList(t, Model, items) {
+function mockList(t, Model, items, distinctIds = []) {
   const seen = {};
   t.mock.method(Model, 'countDocuments', async (query) => { seen.query = query; return items.length; });
-  t.mock.method(Model, 'find', () => chain(items));
-  t.mock.method(Model, 'distinct', async () => []);
+  t.mock.method(Model, 'find', (query) => { seen.listQuery = query; return chain(items); });
+  t.mock.method(Model, 'distinct', async () => distinctIds);
   return seen;
 }
 
@@ -91,6 +103,110 @@ test('search helper', async (t) => {
     const result = await matchEveryWord('omar 64', (pattern) => ({ word: pattern.source }));
     assert.deepEqual(result, { $and: [{ word: 'omar' }, { word: '64' }] });
   });
+});
+
+test('Story 85 Coordinator search by university student ID', async (t) => {
+  const coordinator = { id: ids.coordinator, role: 'coordinator' };
+  mockDirectory(t);
+  const rows = Array.from({ length: 22 }, (_, index) => ({
+    _id: `request-${index}`, student: index === 21 ? ids.otherStudent : ids.student,
+    createdAt: new Date(Date.UTC(2026, 10, index + 1)), items: [], totalHours: 2, totalAmount: 160000,
+    requestedBy: ids.advisor, settlementOption: index === 20 ? 'payNow' : null,
+    decision: index === 20 ? 'approved' : null,
+    withdrawnAt: index === 19 ? new Date() : null,
+  }));
+  const matching = (filter) => matchingDocs(rows, filter).sort((a, b) => b.createdAt - a.createdAt);
+  t.mock.method(ExtraHoursRequest, 'distinct', async () => [ids.advisor]);
+  t.mock.method(ExtraHoursRequest, 'countDocuments', async (filter) => matching(filter).length);
+  t.mock.method(ExtraHoursRequest, 'find', (filter) => {
+    let start = 0;
+    let limit = rows.length;
+    const query = {
+      select: () => query, sort: () => query, populate: () => query,
+      skip: (value) => { start = value; return query; },
+      limit: (value) => { limit = value; return query; },
+      lean: async () => matching(filter).slice(start, start + limit).map((row) => ({ ...row,
+        student: { _id: row.student, fullName: row.student === ids.student ? 'Omar Khaled' : 'Salma Adel' },
+        requestedBy: { _id: row.requestedBy, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' } })),
+    };
+    return query;
+  });
+  const payments = [{ request: 'request-20', status: 'succeeded' }];
+  t.mock.method(ExtraHoursPayment, 'find', (filter) => chain(matchingDocs(payments, filter)));
+  t.mock.method(DeferredCharge, 'find', () => chain([]));
+  t.mock.method(ExtraHoursReversal, 'find', () => chain([]));
+
+  const response = await callController(searchExtraHours, { search: ' 64-12345 ' }, coordinator);
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+  const first = response.body.data;
+  assert.equal(first.total, 21);
+  assert.equal(first.pages, 2);
+  assert.equal(first.items.length, 20);
+  assert.ok(first.items.every(({ student }) => student.studentId === '64-12345'));
+  assert.equal(first.items[0].status, 'Paid');
+  assert.equal(first.items[1].status, 'Withdrawn');
+  const second = await listExtraHoursRequests({ search: '12345', page: 2 }, coordinator);
+  assert.deepEqual(second.items.map(({ id }) => id), ['request-0']);
+  assert.equal((await listExtraHoursRequests({ search: '', page: 1 }, coordinator)).total, 22);
+  for (const search of ['.*', ids.student, 'Omar']) {
+    assert.equal((await listExtraHoursRequests({ search, page: 1 }, coordinator)).total, 0);
+  }
+  for (const role of ['admin', 'advisor', 'student']) {
+    await assert.rejects(listExtraHoursRequests({ search: '', page: 1 }, { role }), { statusCode: 403 });
+  }
+  for (const query of [{ search: ['64', '61'] }, { search: 'a'.repeat(101) }, { page: '0' }, { page: '1e2' }, { student: ids.student }]) {
+    await assert.rejects(callController(searchExtraHours, query, coordinator), { statusCode: 400 });
+  }
+
+  const reviewed = rows[20];
+  reviewed.eligibility = { allowanceHours: 30, graduatingWithinYear: false };
+  reviewed.items = [{ course: { _id: ids.course, code: 'CSEN 301', name: 'Data Structures' },
+    hours: 2, kind: 'new', unitPrice: 80000, subtotal: 160000 }];
+  reviewed.decisionNote = 'Approved two extra hours.';
+  reviewed.decidedBy = { fullName: 'Mona Saleh' };
+  reviewed.decidedAt = new Date('2026-11-22T07:00:00Z');
+  const combined = { search: '12345', advisor: ids.advisor, decision: 'approved', settlementOption: 'payNow', settlementStatus: 'paid' };
+  const result = (await callController(searchExtraHours, combined)).body.data;
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.options.advisors, [{ id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' }]);
+  const [item] = result.items;
+  assert.equal(item.advisor, 'Amr Talaat');
+  assert.equal(item.student.fullName, 'Omar Khaled');
+  assert.equal(item.submittedAt.toISOString(), reviewed.createdAt.toISOString());
+  assert.deepEqual(item.eligibility, reviewed.eligibility);
+  assert.equal(item.items[0].name, 'Data Structures');
+  assert.equal(item.items[0].hours, 2);
+  assert.equal(item.items[0].unitPrice, 80000);
+  assert.equal(item.items[0].subtotal, 160000);
+  assert.equal(item.decisionNote, reviewed.decisionNote);
+  assert.equal(item.decidedBy, 'Mona Saleh');
+  assert.equal(item.settlementOption, 'payNow');
+  assert.equal(item.settlementStatus, 'Paid');
+  for (const filter of [{ search: '61-305' }, { advisor: ids.coordinator }, { decision: 'rejected' },
+    { settlementOption: 'deferred' }, { settlementStatus: 'refunded' }]) {
+    const empty = (await callController(searchExtraHours, { ...combined, ...filter })).body.data;
+    assert.equal(empty.total, 0);
+    assert.deepEqual(empty.options, result.options);
+  }
+  for (const query of [{ advisor: 'invalid' }, { decision: 'paid' }, { settlementOption: 'wallet' },
+    { settlementStatus: ['paid', 'failed'] }]) {
+    await assert.rejects(callController(searchExtraHours, query), { statusCode: 400 });
+  }
+
+  const withdrawn = (await callController(searchExtraHours, { decision: 'withdrawn' })).body.data;
+  assert.deepEqual(withdrawn.items.map(({ id }) => id), ['request-19']);
+  const pending = (await callController(searchExtraHours, { decision: 'pending', settlementOption: 'unchosen' })).body.data;
+  assert.equal(pending.total, 20);
+
+  // The newest request is unpaid. It must not occupy a result slot or affect the paid page count.
+  for (const row of rows.slice(0, 21)) {
+    Object.assign(row, { decision: 'approved', settlementOption: 'payNow', withdrawnAt: null });
+    if (row !== reviewed) payments.push({ request: row._id, status: 'succeeded' });
+  }
+  const paidPage = (await callController(searchExtraHours, { settlementStatus: 'paid', page: '2' })).body.data;
+  assert.equal(paidPage.total, 21);
+  assert.equal(paidPage.pages, 2);
+  assert.deepEqual(paidPage.items.map(({ id }) => id), ['request-0']);
 });
 
 test('User story 44 search advising-student slot-change requests', async (t) => {
@@ -151,7 +267,7 @@ test('User story 44 search advising-student slot-change requests', async (t) => 
   });
 });
 
-test('User story 66 search mandatory-course removal requests', async (t) => {
+test('User stories 65–68 Coordinator removal request directory', async (t) => {
   const coordinator = { id: ids.coordinator, role: 'coordinator' };
   const removals = [
     { _id: ids.removal, student: { _id: ids.student, fullName: 'Omar Khaled', email: 'omar.khaled@student.guc.edu.eg' },
@@ -172,6 +288,7 @@ test('User story 66 search mandatory-course removal requests', async (t) => {
     assert.equal(result.total, 2);
     assert.deepEqual(result.items.map((item) => item.status), ['pending', 'rejected']);
     assert.equal(result.items[0].student.studentId, '64-12345');
+    assert.equal(result.items[0].student.email, 'omar.khaled@student.guc.edu.eg');
     assert.equal(result.items[0].advisor.email, 'amr.talaat@guc.edu.eg');
     assert.equal(result.items[0].course.code, 'CSEN 301');
   });
@@ -183,7 +300,7 @@ test('User story 66 search mandatory-course removal requests', async (t) => {
     const [word] = seen.query.$and;
     assert.deepEqual(word.$or[0].student.$in.map(String), [ids.otherStudent]);
     assert.deepEqual(word.$or[1].course.$in, []);
-    assert.deepEqual(word.$or[2].requestedBy.$in, []);
+    assert.deepEqual(word.$or[2].student.$in, []);
   });
 
   await t.test('a course code matches the course', async (t) => {
@@ -194,26 +311,57 @@ test('User story 66 search mandatory-course removal requests', async (t) => {
     assert.deepEqual(seen.query.$and[0].$or[1].course.$in.map(String), [ids.course]);
   });
 
-  await t.test('the Advisor\'s name or GUC email matches the requesting Advisor', async (t) => {
+  await t.test('the student\'s GUC email matches the student', async (t) => {
     mockDirectory(t);
     const seen = mockList(t, MandatoryCourseRemovalRequest, []);
-    await listRemovalRequests({ page: 1, search: 'talaat' }, coordinator);
-    assert.deepEqual(seen.query.$and[0].$or[2].requestedBy.$in.map(String), [ids.advisor]);
-    await listRemovalRequests({ page: 1, search: 'amr.talaat@guc.edu.eg' }, coordinator);
-    assert.deepEqual(seen.query.$and[0].$or[2].requestedBy.$in.map(String), [ids.advisor]);
+    await listRemovalRequests({ page: 1, search: 'salma.adel@student.guc.edu.eg' }, coordinator);
+    assert.deepEqual(seen.query.$and[0].$or[2].student.$in.map(String), [ids.otherStudent]);
+    await listRemovalRequests({ page: 1, search: 'omar.khaled' }, coordinator);
+    assert.deepEqual(seen.query.$and[0].$or[2].student.$in.map(String), [ids.student]);
   });
 
-  await t.test('a student\'s name is not an Advisor match', async (t) => {
+  await t.test('an Advisor\'s name or email no longer matches', async (t) => {
+    mockDirectory(t);
+    const seen = mockList(t, MandatoryCourseRemovalRequest, []);
+    for (const search of ['talaat', 'amr.talaat@guc.edu.eg']) {
+      await listRemovalRequests({ page: 1, search }, coordinator);
+      assert.deepEqual(seen.query.$and[0].$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 0]);
+    }
+  });
+
+  await t.test('part of a student\'s email (e.g. their first name) matches only through the email', async (t) => {
     mockDirectory(t);
     const seen = mockList(t, MandatoryCourseRemovalRequest, []);
     await listRemovalRequests({ page: 1, search: 'Omar' }, coordinator);
     const [word] = seen.query.$and;
-    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 0]);
+    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 1]);
+    assert.deepEqual(word.$or[2].student.$in.map(String), [ids.student]);
   });
 
   await t.test('only Coordinators may list removal requests', async () => {
     for (const role of ['advisor', 'admin', 'student']) {
       await assert.rejects(listRemovalRequests({ page: 1 }, { id: ids.advisor, role }), /Only Coordinators/);
+    }
+  });
+
+  await t.test('filters by requesting Advisor, derived status and Cairo dates before counting and paging', async (t) => {
+    mockDirectory(t);
+    const seen = mockList(t, MandatoryCourseRemovalRequest, [], [ids.advisor]);
+    const result = await callController(removalListController.listRemovalRequests, {
+      page: '2', search: '64-12345', advisor: ids.advisor, status: 'pending', from: '2026-04-24', to: '2026-04-24',
+    });
+    assert.deepEqual(seen.listQuery, seen.query);
+    assert.equal(seen.query.requestedBy, ids.advisor);
+    assert.equal(seen.query.decision, null);
+    assert.deepEqual(seen.query.createdAt, { $gte: new Date('2026-04-23T22:00:00Z'), $lt: new Date('2026-04-24T21:00:00Z') });
+    assert.deepEqual(seen.query.$and[0].$or[0].student.$in, [ids.student]);
+    assert.equal(result.body.data.page, 2);
+    assert.deepEqual(result.body.data.options.advisors, [
+      { id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
+    ]);
+    for (const status of ['approved', 'rejected']) {
+      await listRemovalRequests({ status, to: '2026-11-02' }, coordinator);
+      assert.deepEqual(seen.query, { decision: status, createdAt: { $lt: new Date('2026-11-02T22:00:00Z') } });
     }
   });
 
@@ -223,8 +371,81 @@ test('User story 66 search mandatory-course removal requests', async (t) => {
     const ok = await callController(removalListController.listRemovalRequests, { search: 'csen', page: '1' });
     assert.equal(ok.body.ok, true);
     assert.equal(ok.headers['Cache-Control'], 'no-store');
-    await assert.rejects(callController(removalListController.listRemovalRequests, { status: 'pending' }), /Search removal requests/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { student: ids.student }), /Search removal requests/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { advisor: 'invalid' }), /valid Advisor/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { status: 'withdrawn' }), /status is not valid/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { status: ['approved', 'pending'] }), /single value/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { to: '2026-02-30' }), /valid submission dates/);
+    await assert.rejects(callController(removalListController.listRemovalRequests, { from: '2026-11-03', to: '2026-11-02' }), /start date/);
     await assert.rejects(callController(removalListController.listRemovalRequests, { page: '0' }), /page number/);
     await assert.rejects(callController(removalListController.listRemovalRequests, { search: 'x'.repeat(101) }), /at most 100/);
   });
+
+  await t.test('opens the selected request and its decision through the Coordinator-only route', async (t) => {
+    mockDirectory(t);
+    process.env.JWT_SECRET ??= 'isolated-removal-directory-test-secret';
+    t.mock.method(User, 'findById', (id) => chain({ _id: id, isActive: true, role: id === ids.coordinator ? 'coordinator' : 'advisor' }));
+    const pending = { ...removals[0], reasonType: 'restrictedPair', reasonCategory: 'deferral', reason: 'Both courses are mandatory.',
+      conflictingCourse: { code: 'MATH 301', name: 'Mathematics' } };
+    const decided = { ...removals[1], reasonType: undefined, reasonCategory: 'deferral', reason: 'Original removal reason.',
+      decidedBy: { fullName: 'Test Coordinator', passwordHash: 'private' }, decidedAt: new Date('2026-11-03T10:00:00Z'), decisionNote: 'Keep this course mandatory.' };
+    const findDetails = t.mock.method(MandatoryCourseRemovalRequest, 'findById', (id) =>
+      chain([pending, decided].find((request) => request._id === id) ?? null));
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    await once(server, 'listening');
+    const get = (path, userId) => fetch(`http://127.0.0.1:${server.address().port}/api/mandatory-course-removals/${path}`, {
+      headers: userId ? { Cookie: `session=${signSessionToken(userId)}` } : {},
+    });
+
+    assert.equal((await get(pending._id)).status, 401);
+    assert.equal((await get(pending._id, ids.advisor)).status, 403);
+    assert.equal((await get('invalid', ids.coordinator)).status, 400);
+    assert.equal((await get(`${pending._id}?student=other`, ids.coordinator)).status, 400);
+    assert.equal(findDetails.mock.callCount(), 0);
+    assert.equal((await get(ids.request, ids.coordinator)).status, 404);
+
+    const response = await get(pending._id, ids.coordinator);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const { data } = await response.json();
+    assert.equal(data.id, pending._id);
+    assert.equal(data.student.studentId, '64-12345');
+    assert.equal(data.reason, pending.reason);
+    assert.equal(data.status, 'pending');
+    assert.deepEqual(data.conflictingCourse, pending.conflictingCourse);
+    assert.equal(data.decidedAt, null);
+
+    const history = await (await get(decided._id, ids.coordinator)).json();
+    assert.equal(history.data.status, 'rejected');
+    assert.equal(history.data.reasonType, null);
+    assert.equal(history.data.reasonCategory, 'deferral');
+    assert.equal(history.data.decidedBy, 'Test Coordinator');
+    assert.equal(history.data.decidedAt, '2026-11-03T10:00:00.000Z');
+    assert.equal(history.data.decisionNote, decided.decisionNote);
+  });
+});
+
+test('Story 86 one extra-hours request by id, for its details page', async (t) => {
+  const coordinator = { id: ids.coordinator, role: 'coordinator' };
+  const row = { _id: 'request-1', createdAt: new Date('2026-11-01'), items: [], totalHours: 2, totalAmount: 160000,
+    student: { _id: ids.student, fullName: 'Omar Khaled' }, requestedBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
+    decision: null, withdrawnAt: null };
+  t.mock.method(ExtraHoursRequest, 'findById', (id) => {
+    const query = { populate: () => query, lean: async () => (id === row._id ? row : null) };
+    return query;
+  });
+  t.mock.method(StudentProfile, 'findOne', () => chain({ user: ids.student, studentId: '64-12345' }));
+  t.mock.method(ExtraHoursPayment, 'find', () => chain([]));
+  t.mock.method(DeferredCharge, 'find', () => chain([]));
+  t.mock.method(ExtraHoursReversal, 'find', () => chain([]));
+
+  const { request } = await getExtraHoursRequest('request-1', coordinator);
+  assert.equal(request.id, 'request-1');
+  assert.deepEqual(request.student, { fullName: 'Omar Khaled', studentId: '64-12345' });
+  assert.equal(request.decision, 'pending');
+  await assert.rejects(getExtraHoursRequest('missing', coordinator), { statusCode: 404 });
+  for (const role of ['admin', 'advisor', 'student']) {
+    await assert.rejects(getExtraHoursRequest('request-1', { role }), { statusCode: 403 });
+  }
 });

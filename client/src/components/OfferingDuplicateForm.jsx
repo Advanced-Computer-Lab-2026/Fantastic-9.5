@@ -5,9 +5,11 @@ import { capitalize } from '../utils/scheduleFormat.js';
 const termName = (term) => `${term.academicYear} · ${capitalize(term.season)}`;
 
 // Year first, then season. The term chosen on the other side is disabled so a term can't be picked twice.
-function TermPicker({ label, terms, year, termId, blockedId, onYear, onTerm }) {
-  const years = [...new Set(terms.map((term) => term.academicYear))].sort();
-  const inYear = terms.filter((term) => term.academicYear === year);
+function TermPicker({ label, terms, year, termId, blockedId, season, onYear, onTerm }) {
+  // Once the other side is chosen, only terms of the same season are offered.
+  const options = season ? terms.filter((term) => term.season === season) : terms;
+  const years = [...new Set(options.map((term) => term.academicYear))].sort();
+  const inYear = options.filter((term) => term.academicYear === year);
   return (
     <fieldset className="duplicate-picker">
       <legend className="form-label">{label}</legend>
@@ -44,9 +46,14 @@ export function OfferingDuplicateForm({ terms, onCopied, onViewTarget }) {
   const wrongOrder = source && target && new Date(source.termStartDate) >= new Date(target.termStartDate);
   const problem = wrongOrder ? 'The source term must come before the target term.' : '';
 
-  const pick = (setYear, setId) => ({
+  const pick = (setYear, setId, other) => ({
     onYear: (value) => { setYear(value); setId(''); reset(); },
-    onTerm: (value) => { setId(value); reset(); },
+    onTerm: (value) => {
+      setId(value); reset();
+      // Source and target must share a season: drop the other side if it no longer matches.
+      const chosen = terms.find((term) => term._id === value);
+      if (chosen && other.term && other.term.season !== chosen.season) { other.setId(''); other.setYear(''); }
+    },
   });
 
   async function submit(event) {
@@ -65,8 +72,8 @@ export function OfferingDuplicateForm({ terms, onCopied, onViewTarget }) {
           term already offers are skipped, never overwritten. Review and publish the copies before scheduling uses them.
         </p>
         <div className="duplicate-terms">
-          <TermPicker label="Copy from (source)" terms={terms} year={sourceYear} termId={sourceId} blockedId={targetId} {...pick(setSourceYear, setSourceId)} />
-          <TermPicker label="Copy into (target)" terms={terms} year={targetYear} termId={targetId} blockedId={sourceId} {...pick(setTargetYear, setTargetId)} />
+          <TermPicker label="Copy from (source)" terms={terms} year={sourceYear} termId={sourceId} blockedId={targetId} season={target?.season} {...pick(setSourceYear, setSourceId, { term: target, setId: setTargetId, setYear: setTargetYear })} />
+          <TermPicker label="Copy into (target)" terms={terms} year={targetYear} termId={targetId} blockedId={sourceId} season={source?.season} {...pick(setTargetYear, setTargetId, { term: source, setId: setSourceId, setYear: setSourceYear })} />
         </div>
         {problem && <div className="alert-error" role="alert">{problem}</div>}
         {error && <div className="alert-error" role="alert">{error}</div>}

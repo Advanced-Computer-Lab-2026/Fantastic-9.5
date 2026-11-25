@@ -1,4 +1,3 @@
-import { BackLink } from './BackLink.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { capitalize } from '../utils/scheduleFormat.js';
 import './ExtraHoursFinancialRecordDetails.css';
@@ -45,7 +44,7 @@ function Fact({ label, children }) {
 // #101 The complete details of one extra-hours financial record: the student, the
 // request behind it, the payment or deferred charge and the reversal audit.
 export function ExtraHoursFinancialRecordDetails({
-  detail, loading, error, onRetry, onClose, onRefund, onCancelCharge,
+  detail, loading, error, onRetry, onRefund, onCancelCharge,
 }) {
   if (loading) return <section className="card finance-detail" aria-label="Financial record details">
     <LoadingState label="Loading the record details…" rows={4} />
@@ -55,7 +54,6 @@ export function ExtraHoursFinancialRecordDetails({
     <p className="alert-error" role="alert">{error}</p>
     <div className="finance-detail-actions">
       <button type="button" className="btn-ghost" onClick={onRetry}>Try again</button>
-      <BackLink label="records" onClick={onClose} />
     </div>
   </section>;
 
@@ -65,12 +63,13 @@ export function ExtraHoursFinancialRecordDetails({
 
   return <section className="card finance-detail" aria-label="Financial record details">
     <div className="template-section-heading">
-      <div className="finance-detail-heading">
-        {statusBadge(detail.status)}
-        <h2>{detail.reference}</h2>
-        <span className="form-label">{detail.type === 'payment' ? 'Payment' : 'Deferred charge'}</span>
+      <div>
+        <span className="record-eyebrow">{detail.type === 'payment' ? 'Payment' : 'Deferred charge'}</span>
+        <div className="finance-detail-heading">
+          <h2 className="record-title">{detail.reference}</h2>
+          {statusBadge(detail.status)}
+        </div>
       </div>
-      <BackLink label="records" onClick={onClose} />
     </div>
 
     <dl className="finance-facts">
@@ -111,8 +110,7 @@ export function ExtraHoursFinancialRecordDetails({
           <tbody>
             {request.items.map((item) => <tr key={item.courseId}>
               <td data-label="Course">
-                <strong>{item.code}</strong>
-                <small>{item.name}</small>
+                <strong>{item.code}</strong> <small>{item.name}</small>
               </td>
               <td data-label="Kind">{capitalize(item.kind)}</td>
               <td data-label="Hours">{item.hours}</td>

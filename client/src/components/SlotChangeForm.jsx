@@ -15,7 +15,7 @@ export function SlotChangeForm({ courses }) {
     if (await act('me/slot-requests','POST',{ offering: selected.offering, currentSlot: slot, slotType: selected.slotType,
       preferenceNote: note },'Request submitted. Your current slot stays assigned until approval.')) { select(''); setNote(''); }
   }
-  return <form className="card advising-work no-print" onSubmit={submit}><h2>Request a slot change</h2>
+  return <form className="card advising-work no-print" onSubmit={submit}><h2>Request a slot change</h2><a href="#slotRequests" className="btn-ghost">View my requests</a>
     <label>Current slot <select required value={slot} onChange={e => select(e.target.value)}><option value="">Select a slot</option>
       {options.map(o => <option key={o.currentSlot} value={o.currentSlot}>{o.label}</option>)}</select></label>
     <label>Preferred group or day (optional) <input maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>

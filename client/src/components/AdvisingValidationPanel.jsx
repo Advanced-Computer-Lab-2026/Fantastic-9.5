@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton.jsx';
 import { LoadingState } from './LoadingState.jsx';
 
 const issueLabels = {
@@ -14,12 +15,10 @@ const issueLabels = {
 // #79 Every validation issue in the draft, re-checked after each saved edit.
 export function AdvisingValidationPanel({ validation }) {
   const data = validation.data;
-  return <section className="student-detail-list advising-validation" aria-live="polite">
-    <div className="advising-draft-course-head">
-      <h4>Validation issues</h4>
-      <button type="button" className="btn-ghost btn-sm" disabled={validation.loading} onClick={validation.refresh}>
-        {validation.loading ? 'Checking…' : 'Check again'}
-      </button>
+  return <section className="builder-subsection advising-validation" aria-live="polite">
+    <div className="builder-subsection-head">
+      <h5>Schedule checks</h5>
+      <IconButton icon="refresh" label="Run checks again" size="sm" busy={validation.loading} onClick={validation.refresh} />
     </div>
     {validation.loading || !data && !validation.error ? <LoadingState label="Checking the schedule…" />
       : validation.error ? <p className="alert-error" role="alert">{validation.error}</p>

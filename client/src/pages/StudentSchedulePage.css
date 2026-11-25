@@ -1,6 +1,6 @@
 .schedule-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .schedule-summary-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.schedule-summary-item p { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.schedule-summary-item p { color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); overflow-wrap: anywhere; }
 .schedule-note { background: var(--blush); border: 1px solid var(--line-strong); border-radius: var(--radius-input); padding: 12px 16px; font-size: 14px; margin: 12px 0 0; }
 
 /* #32 registered courses beside #33 course details */
@@ -12,7 +12,7 @@
 .course-details h2 { margin: 4px 0; }
 .course-groups { display: grid; gap: 12px; margin-top: 16px; }
 .course-group { border: 1px solid var(--line); border-radius: var(--radius-input); padding: 12px; }
-.course-group h3 { font-family: var(--font-ui); font-size: 14px; font-weight: 600; letter-spacing: 0; margin-bottom: 8px; }
+.course-group h3 { font-family: var(--font-ui); font-size: 16px; letter-spacing: 0; margin-bottom: 8px; }
 .course-group ul { list-style: none; display: grid; gap: 6px; }
 .course-group li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -26,7 +26,7 @@
 .schedule-print-header h1 { font-size: 28px; margin: 6px 0; }
 .schedule-print-header p { font-size: 12px; color: var(--muted); }
 .schedule-print-table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
-.schedule-print-table th { text-align: left; font-size: 10px; font-weight: 500; letter-spacing: 0.042em; text-transform: uppercase; color: var(--faint); }
+.schedule-print-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--ink); }
 .schedule-print-table th, .schedule-print-table td { border-bottom: 1px solid var(--line-strong); padding: 6px 8px; vertical-align: top; }
 .schedule-print-table td span { display: block; color: var(--muted); }
 .schedule-print-table tfoot td { font-weight: 600; border-bottom: 0; }
@@ -45,6 +45,17 @@
 @page schedule-sheet { size: A4 landscape; margin: 12mm; }
 @media print {
   body:has(.schedule-page) { background: var(--paper); }
+  /* Browsers otherwise discard the lecture/tutorial/lab fills from the on-screen week view. */
+  .schedule-page .timetable,
+  .schedule-page .timetable-head,
+  .schedule-page .timetable-day,
+  .schedule-page .timetable-block {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .schedule-page .timetable-block { background: var(--sage) !important; border-left-color: var(--sage-strong) !important; }
+  .schedule-page .timetable-block.type-tutorial { background: var(--butter) !important; border-left-color: var(--butter-strong) !important; }
+  .schedule-page .timetable-block.type-lab { background: var(--blush) !important; border-left-color: var(--blush-strong) !important; }
   .schedule-page { page: schedule-sheet; padding: 0; min-height: 0; }
   .schedule-page .site-nav, .schedule-page .no-print { display: none !important; }
   .schedule-page .print-only { display: block; }
@@ -59,3 +70,4 @@
 @media print {
   .schedule-print-keep[hidden] { display: block; }
 }
+.course-details-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }

@@ -13,8 +13,17 @@ Fantastic-9.5/
 │       ├── config/  # DB connection
 │       ├── app.js
 │       └── server.js
+├── docs/            # team documentation (see below)
 └── README.md
 ```
+
+## Documentation
+
+- [`docs/AGENTS.md`](docs/AGENTS.md): conventions, architecture rules, shared building blocks and commands.
+- [`docs/design.md`](docs/design.md): the design guide (theme, tokens, components and UI rules). Read it before building any UI.
+- [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): user stories by `#ID`, with grading notes.
+- [`docs/DATA_MODELS.md`](docs/DATA_MODELS.md): the shared Mongoose models.
+- [`docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md`](docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md): integration contract for mandatory-course removals.
 
 ## Setup
 
@@ -124,7 +133,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 
 ## Personal profile (requirement #4)
 
-After signing in, choose **My profile** in the floating navigation. Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+After signing in, choose **My profile** in the navigation (the sidebar on desktop, the menu button on smaller screens). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
 
 `GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
 
@@ -137,7 +146,7 @@ npm run test:profile
 
 ## In-app notifications (requirement #5)
 
-Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+Choose **Notifications** in the navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
 
 - `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
@@ -248,7 +257,7 @@ Run `npm test` in `server/` for isolated tests of access controls, repeat attemp
 
 ## Whole-schedule swap request (requirement #35)
 
-Normal students choose **Swap groups** in the floating navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
+Normal students choose **Swap groups** in the navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
 
 - `GET /api/schedules/me/swap-request` returns the current group, the current schedule, the eligible groups and the active request.
 - `POST /api/schedules/me/swap-request` with `{ "groupNumbers": [1, 2] }` submits the request. The server revalidates eligibility, rejects empty, duplicate or repeated selections, enforces only one open request per student (one transaction) and blocks submissions after the swap deadline.
@@ -313,7 +322,7 @@ Mandatory-course removal requests and Coordinator decisions (#64/#69) are availa
 Both request lists have a search box that updates the results as you type (the server is asked once typing pauses). Search is case-insensitive and every typed word must match, in any order, so `khaled omar` and `CSEN 301` work.
 
 - **Slot changes (#44):** Advisors and Coordinators open **Slot changes** and search by student ID, student name or course code. The search combines with the #45 filters and the Advisor's own-students scope, shows as a removable chip, and **Clear all** clears it. `GET /api/slot-change-requests?search=…`.
-- **Course removals (#66):** Coordinators open **Course removals** to see every mandatory-course removal request (the #65 list, newest first, with derived status) and search by student ID, course code, or the requesting Advisor's name or GUC email. A student's name is not searched, as the requirement does not list it. The list is read-only; decisions stay on the student's **Planning** tab, and filters (#67) and request details (#68) extend the same page. `GET /api/mandatory-course-removals?search=…&page=1` is Coordinator-only and accepts no other parameters.
+- **Course removals (#65–#68)** — Coordinators open **Requests → Course removals** to see requests across all terms, newest first. Search by student ID, course code, or the requesting Advisor's name or GUC email. Combine search with the requesting Advisor, derived status, and an inclusive submission date range in Cairo time. Choose **View details** to see the original reason, any restricted-pair course, and the recorded decision. **Back to results** restores the search, filters, and page. Decisions are made on the student's **Planning** tab. The Coordinator-only API provides `GET /api/mandatory-course-removals` with optional `page`, `search`, `advisor` (user ID), `status`, `from`, and `to` (`YYYY-MM-DD`), plus `GET /api/mandatory-course-removals/:requestId` for details.
 
 Run `node --test tests/requestSearch.test.js` from `server/` for isolated tests (mocked models, no database).
 
@@ -342,3 +351,18 @@ The server starts a MongoDB change-stream consumer after connecting. It needs a 
 Notifications follow committed swap, advising-review, slot decision, process/reopen activity, extra-hours, payment, deferred-charge, refund, graduation-plan and exit-exam records. They do not create or approve those records. The graduation-plan decision producer (#113) must persist its documented coordinator decision before it can generate a notification. Open swaps use the same anonymous eligibility rules as the swap page.
 
 Run the focused tests from `server/`: `node --test tests/advisingWork.test.js`.
+
+## Advisor notifications (#119)
+
+Advisors get an in-app notification in their **Notifications** inbox when a Coordinator assigns them an advising student, and when one of their assigned students submits or withdraws a slot-change request. Each message names the student, their ID and, for slot changes, the slot type and course code. Notifications are sent only after the assignment or request is saved and are never duplicated; if one cannot be written, the action itself still succeeds. No new setting or endpoint is needed. Test with `cd server && node --test tests/advisorNotification.test.js`.
+
+## My slot-change requests (#41–#42)
+
+Advising students choose **Scheduling → Slot changes** or **View my requests** in the schedule request form. The page shows their request history across terms, all four statuses, the staff response and the approved replacement group. Missing course/group references remain visible with a fallback label.
+
+**Withdraw request** asks for confirmation and changes only an owned Pending request to Withdrawn. It preserves the request history, schedule and seats. There is no additional deadline restriction on withdrawal. A concurrent staff decision or withdrawal is protected by the atomic Pending condition; a stale action returns a conflict and refreshes the list.
+
+- `GET /api/slot-change-requests/me?page=1`: 20 owned records per page.
+- `PATCH /api/slot-change-requests/me/:requestId/withdraw`: no body or query parameters.
+- Both require an active advising-student session. Foreign and missing request IDs return the same 404.
+- Isolated verification: `cd server && node --test tests/studentSlotRequest.test.js`.

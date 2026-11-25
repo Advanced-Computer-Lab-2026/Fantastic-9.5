@@ -1,43 +1,42 @@
 import { capitalize, sessionsLabel } from '../utils/scheduleFormat.js';
 
+const isComplete = (course) => course.requiredSlotTypes.length > 0 && course.requiredSlotTypes.every((type) => course.slots[type]);
+
 // Courses in an advising draft with their assigned lecture, tutorial and lab groups.
-// #72 remove a non-mandatory course, #76/#77 open the group picker, #78 remove a group.
-export function AdvisingDraftCourses({ entries, activeCourseId, saving, readOnly = false, onChooseGroups, onRemoveCourse, onRemoveSlot }) {
-  if (!entries.length) {
-    return <p className="student-muted">No courses are in the draft yet. Select the mandatory courses, then add eligible courses.</p>;
-  }
+// #76/#77 open the group picker (rendered inside the course's card via `renderPicker`), #78 remove a group.
+export function AdvisingDraftCourses({ entries, activeCourseId, saving, readOnly = false, onChooseGroups, onRemoveSlot, renderPicker }) {
+  if (!entries.length) return <p className="student-muted">No courses in this schedule.</p>;
   return <div className="advising-draft-courses">
     {entries.map((course) => {
+      const complete = isComplete(course);
       const anyAssigned = course.requiredSlotTypes.some((type) => course.slots[type]);
-      return <article className={`advising-draft-course${activeCourseId === course.courseId ? ' is-active' : ''}`} key={course.courseId}>
+      const active = activeCourseId === course.courseId;
+      return <article className={`advising-draft-course${active ? ' is-active' : ''}`} key={course.courseId}>
         <header className="advising-draft-course-head">
-          <div>
-            <strong>{course.code}</strong> <span>{course.name} · {course.creditHours} hours</span>
-            {course.mandatory && <span className="badge badge-butter">Mandatory</span>}
+          <div className="advising-course-title">
+            <strong>{course.code}</strong>
+            <span>{course.name}</span>
+            <span className={`badge ${complete ? 'badge-mint' : 'badge-butter'}`}>{complete ? 'Groups assigned' : 'Needs groups'}</span>
           </div>
-          {!readOnly && <div className="advising-draft-course-actions">
-            <button type="button" className="btn-ghost btn-sm" disabled={saving} onClick={() => onChooseGroups(course)}
-              aria-pressed={activeCourseId === course.courseId}>
-              {anyAssigned ? 'Change groups' : 'Choose groups'}
-            </button>
-            {course.removable && <button type="button" className="btn-danger btn-sm" disabled={saving} onClick={() => onRemoveCourse(course)}>
-              Remove course
-            </button>}
-          </div>}
+          {!readOnly && !active && <button type="button" className={complete ? 'btn-ghost btn-sm' : 'btn-primary btn-sm'}
+            disabled={saving || !course.requiredSlotTypes.length} onClick={() => onChooseGroups(course)}>
+            {anyAssigned ? 'Change groups' : 'Choose groups'}
+          </button>}
         </header>
-        <ul className="advising-draft-slots">
+        {!active && <ul className="advising-draft-slots">
           {course.requiredSlotTypes.length ? course.requiredSlotTypes.map((type) => {
             const slot = course.slots[type];
             return <li key={type}>
               <span className="advising-slot-type">{capitalize(type)}</span>
               {slot ? <>
                 <span>Group {slot.groupNumber} · {sessionsLabel(slot.sessions)}</span>
-                {!readOnly && <button type="button" className="btn-ghost btn-sm" disabled={saving} onClick={() => onRemoveSlot(course, type)}
-                  aria-label={`Remove ${course.code} ${type} group ${slot.groupNumber}`}>Remove group</button>}
-              </> : <span className="badge badge-cloud">Not assigned</span>}
+                {!readOnly && <button type="button" className="link-button advising-slot-remove" disabled={saving} onClick={() => onRemoveSlot(course, type)}
+                  aria-label={`Remove ${course.code} ${type} group ${slot.groupNumber}`}>Remove</button>}
+              </> : <span className="student-muted">Not assigned</span>}
             </li>;
-          }) : <li className="student-muted">This offering has no groups yet. Ask an Administrator to add them.</li>}
-        </ul>
+          }) : <li className="student-muted">No groups exist for this offering yet.</li>}
+        </ul>}
+        {active && renderPicker?.(course)}
       </article>;
     })}
   </div>;

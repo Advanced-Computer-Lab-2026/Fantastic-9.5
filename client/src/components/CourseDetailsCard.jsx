@@ -1,11 +1,12 @@
 import { capitalize, timeLabel } from '../utils/scheduleFormat.js';
+import { CourseTypeBadge } from './CourseTypeBadge.jsx';
 
 // #33: one registered course with its assigned lecture, tutorial and lab groups.
 export function CourseDetailsCard({ course, onClose }) {
   return <section className="card template-details course-details" aria-label={`${course.code} details`}>
     <div className="template-section-heading">
       <div>
-        <span className="form-label">{course.type} course · {course.creditHours} credit hours</span>
+        <span className="course-details-meta"><CourseTypeBadge type={course.type} /><span className="form-label">{course.creditHours} credit hours</span></span>
         <h2>{course.code}</h2>
         <p className="template-muted">{course.name}</p>
       </div>
