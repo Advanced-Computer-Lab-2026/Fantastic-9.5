@@ -49,19 +49,29 @@ export function submitGraduationPlanApi(planId, expectedVersion) {
   });
 }
 
-// #113: the Coordinator's pending plans and decision.
-export function getPendingPlansApi(signal) {
-  return request('/api/graduation-plans/pending', { signal, cache: 'no-store' });
-}
-
+// #113: the Coordinator's decision on a submitted plan.
 export function decidePlanApi(planId, decision) {
   return request(`/api/graduation-plans/${encodeURIComponent(planId)}/decision`,
     { method: 'PATCH', body: JSON.stringify(decision) });
 }
 
-// #110: submitted plans with their status (Advisor: the ones I submitted, Coordinator: all).
-export function getSubmittedPlansApi(signal) {
-  return request('/api/graduation-plans/submitted', { signal, cache: 'no-store' });
+// #110: submitted plans with their status (Advisor: the ones I submitted, Coordinator: all), narrowed by
+// #111 filters { status, advisor, submittedFrom, submittedTo } and #112 search text `q`. Empty values are left out.
+export function getSubmittedPlansApi(filters = {}, signal) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  return request(`/api/graduation-plans/submitted${query.size ? `?${query}` : ''}`, { signal, cache: 'no-store' });
+}
+
+// #111: Advisors who have submitted plans, for the Coordinator's Advisor filter.
+export function getPlanAdvisorsApi(signal) {
+  return request('/api/graduation-plans/submitted/advisors', { signal, cache: 'no-store' });
+}
+
+// #103 "Suggest plan": the server places the remaining required courses around my locked stops. Nothing is saved.
+export function suggestGraduationPlanApi(studentId, terms) {
+  return request(`/api/graduation-plans/students/${encodeURIComponent(studentId)}/suggestion`, {
+    method: 'POST', body: JSON.stringify({ terms }),
+  });
 }
 
 // #114: my own accepted graduation plan (null until the Coordinator accepts one).

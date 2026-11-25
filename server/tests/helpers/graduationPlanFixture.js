@@ -78,6 +78,10 @@ export function graduationPlanFixture(t) {
     const profile = state.profiles.find((item) => item.user === String(filter.user));
     return query(profile ? { ...profile, user: state.users.find((user) => user._id === profile.user) } : null);
   });
+  // Student IDs for list rows (#110) and the student-ID search (#112): { user: { $in } } or { $and: [{ studentId }] }.
+  t.mock.method(StudentProfile, 'find', (filter) => query(state.profiles.filter((profile) => (filter.user?.$in
+    ? filter.user.$in.map(String).includes(profile.user)
+    : (filter.$and ?? []).every((clause) => clause.studentId.test(profile.studentId))))));
   t.mock.method(CourseRecord, 'find', (filter) => query(state.records.filter((record) => record.student === String(filter.student))));
   t.mock.method(Course, 'find', (filter) => query(state.courses
     .filter((course) => course.curriculum.some((entry) => entry.major === filter['curriculum.major']))));

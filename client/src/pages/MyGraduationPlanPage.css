@@ -11,3 +11,5 @@
 .my-plan-request { margin-bottom: var(--space-3); padding: 20px; }
 .my-plan-request h2 { font-size: 24px; }
 .my-plan-meta { margin: var(--space-2) 0; font-size: 14px; color: var(--muted); }
+.my-plan-line { padding: var(--space-5); margin-bottom: var(--space-5); min-width: 0; }
+.my-plan-section-title { margin: var(--space-6) 0 var(--space-3); font-size: 28px; }

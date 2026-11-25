@@ -1,13 +1,11 @@
-import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
-import { SectionTabs } from '../components/SectionTabs.jsx';
+import { PlanLineView } from '../components/PlanLineView.jsx';
 import { useExitExamsForMe } from '../hooks/useExitExamsForMe.js';
 import { useMyGraduationPlan } from '../hooks/useMyGraduationPlan.js';
-import { termLabel } from '../utils/graduationPlanFormat.js';
 import './MyGraduationPlanPage.css';
 
 const EXAM_STATUS = {
@@ -45,28 +43,9 @@ function AcceptedPlan() {
             Accepted {formatDate(plan.acceptedAt)}
             {plan.advisor ? ` · Prepared by ${plan.advisor.fullName}` : ''}
           </p>
-          {plan.exitExamCourse && (
-            <p className="my-plan-exam" role="status">
-              <strong>{plan.exitExamCourse.code} {plan.exitExamCourse.name}</strong> is covered by an approved exit exam, so it is not placed in a term.
-            </p>
-          )}
-          <div className="my-plan-terms">
-            {plan.terms.map((term) => (
-              <section key={`${term.academicYear}:${term.season}`} className="card my-plan-term"
-                aria-label={termLabel(term)}>
-                <div className="my-plan-term-heading">
-                  <h2>{termLabel(term)}</h2>
-                  <span>{term.creditHours} credit hours</span>
-                </div>
-                <ul>
-                  {term.courses.map((course) => (
-                    <li key={course.id}><strong>{course.code}</strong> {course.name}
-                      <span>{course.creditHours} credit hours</span></li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <section className="card my-plan-line" aria-label="Accepted graduation plan">
+            <PlanLineView terms={plan.terms} exitExamCourse={plan.exitExamCourse} label="My accepted graduation plan" />
+          </section>
         </>
       )}
     </>
@@ -109,8 +88,8 @@ function ExitExamRequests() {
   );
 }
 
+// #114 and #115 on one screen: the accepted plan as a read-only metro line, then the exit-exam requests.
 export function MyGraduationPlanPage() {
-  const [tab, setTab] = useState('plan');
   return (
     <div className="page">
       <Navbar />
@@ -118,10 +97,10 @@ export function MyGraduationPlanPage() {
         <BackLink href="#home" />
         <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
           title={<>My graduation <span className="coral-text">plan</span></>}
-          subtitle="Your accepted graduation plan and the exit-exam requests made for you." />
-        <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
-          tabs={[{ id: 'plan', label: 'Plan' }, { id: 'exam', label: 'Exit exam' }]} />
-        {tab === 'exam' ? <ExitExamRequests /> : <AcceptedPlan />}
+          subtitle="Your accepted graduation plan, term by term, and the exit-exam requests made for you." />
+        <AcceptedPlan />
+        <h2 className="my-plan-section-title">Exit-exam requests</h2>
+        <ExitExamRequests />
       </main>
     </div>
   );

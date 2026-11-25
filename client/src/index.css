@@ -543,6 +543,9 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 
 /* Compact buttons for row actions; declared last so they win over the base button padding. */
 .btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { min-height: 36px; padding: 0 16px; font-size: 13px; }
+/* Square icon-only buttons (Icon component); the button keeps an aria-label and title. */
+.btn-icon, .btn-ghost.btn-icon, .btn-primary.btn-icon { width: var(--j-control-sm); padding: 0; }
+.btn-sm.btn-icon { width: 36px; padding: 0; }
 
 /* Forms: group fields into labelled sections; the primary action closes the form. */
 .form-section { border: 0; min-width: 0; padding: 0 0 var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--line); }

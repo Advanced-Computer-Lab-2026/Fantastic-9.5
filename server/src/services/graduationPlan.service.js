@@ -17,7 +17,10 @@ import {
   STANDARD_TERM_CREDIT_HOURS,
   TERM_SEASONS,
 } from '../constants/academicRules.js';
+import { User } from '../models/User.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
+import { startOfCampusDay } from '../utils/campusDate.js';
+import { matchEveryWord } from '../utils/search.js';
 import { allowanceFor } from './advisingSchedule.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 import { notifyCoordinators } from './notification.service.js';
@@ -233,7 +236,8 @@ function planView(plan, issues = []) {
   return {
     issues,
     id: String(plan._id),
-    terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String) })),
+    terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String),
+      locked: Boolean(term.locked) })),
     exitExamRequest: plan.exitExamRequest ? String(plan.exitExamRequest) : null,
     submittedAt: plan.submittedAt ?? null, createdAt: plan.createdAt, updatedAt: plan.updatedAt,
     decision: plan.decision ?? null, decisionNote: plan.decisionNote ?? null,
@@ -254,7 +258,8 @@ function validPlanFields(terms, context, { requireComplete = false } = {}) {
   }
   return {
     fields: { exitExamRequest,
-      terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses })) },
+      terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses,
+        ...(term.locked ? { locked: true } : {}) })) },
     issues: incomplete,
   };
 }
@@ -415,6 +420,16 @@ async function plansWithDetails(plans) {
   const courses = await Course.find({ _id: { $in: plans.flatMap((plan) => plan.terms.flatMap((term) => term.courses)) } })
     .select('code name creditHours').lean();
   const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  const studentIds = new Map((await StudentProfile.find({ user: { $in: plans.map((plan) => plan.student?._id).filter(Boolean) } })
+    .select('user studentId').lean()).map((profile) => [String(profile.user), profile.studentId]));
+  // The failed course an approved exit exam replaces, so review screens can say why it is off the line.
+  const examIds = plans.map((plan) => plan.exitExamRequest).filter(Boolean);
+  const examCourses = new Map(examIds.length ? (await ExitExamRequest.find({ _id: { $in: examIds } })
+    .populate('course', 'code name').lean()).map((exam) => [String(exam._id), exam.course]) : []);
+  const examCourseOf = (plan) => {
+    const course = plan.exitExamRequest && examCourses.get(String(plan.exitExamRequest));
+    return course?.code ? { code: course.code, name: course.name } : null;
+  };
   return plans.map((plan) => ({
     ...planView(plan),
     // Course codes for the review screens; `terms[].courses` keeps the plain IDs.
@@ -425,7 +440,9 @@ async function plansWithDetails(plans) {
         return { id: String(id), code: course?.code ?? 'Unavailable', name: course?.name ?? '', creditHours: course?.creditHours ?? 0 };
       }),
     })),
-    student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email } : null,
+    student: plan.student ? { id: String(plan.student._id), fullName: plan.student.fullName, email: plan.student.email,
+      studentId: studentIds.get(String(plan.student._id)) ?? null } : null,
+    exitExamCourse: examCourseOf(plan),
     advisor: plan.createdBy ? { id: String(plan.createdBy._id), fullName: plan.createdBy.fullName, email: plan.createdBy.email } : null,
   }));
 }
@@ -441,13 +458,17 @@ export async function listPendingPlans(actor) {
 // #110: submitted plans and their status. A Coordinator sees every submitted plan. An Advisor sees the plans they
 // submitted plus their own plans the Coordinator rejected: a rejected plan is that Advisor's private draft again, and
 // listing it (status `rejected`, with the note) lets them return to it. Other private drafts never appear.
-export async function listSubmittedPlans(actor) {
+// #111 filters (status, Advisor, submission date) and #112 search (student ID, Advisor name or GUC email) narrow
+// that same set, so a filter can never reveal a draft.
+export async function listSubmittedPlans(actor, query = {}) {
   if (actor?.role === 'advisor') await requireActiveAdvisor(actor);
   else if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Advisors and Coordinators can view submitted graduation plans.');
-  const filter = actor.role === 'advisor'
+  const isAdvisor = actor.role === 'advisor';
+  const visible = isAdvisor
     ? { createdBy: actor.id, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] }
     : { submittedAt: { $ne: null } };
-  const plans = await GraduationPlan.find(filter)
+  const conditions = await listConditions(query, isAdvisor);
+  const plans = await GraduationPlan.find(conditions.length ? { $and: [visible, ...conditions] } : visible)
     .populate('student', 'fullName email').populate('createdBy', 'fullName email')
     .sort({ updatedAt: -1 }).lean();
   return {
@@ -456,6 +477,51 @@ export async function listSubmittedPlans(actor) {
       status: !plan.submittedAt ? 'rejected' : plan.decision === 'accepted' ? 'accepted' : 'awaiting_decision',
     })),
   };
+}
+
+const STATUS_FILTERS = {
+  awaiting_decision: { submittedAt: { $ne: null }, decision: null },
+  accepted: { submittedAt: { $ne: null }, decision: 'accepted' },
+  rejected: { submittedAt: null, decision: 'rejected' },
+};
+
+async function listConditions({ status, advisor, submittedFrom, submittedTo, q } = {}, isAdvisor) {
+  const conditions = [];
+  if (status) {
+    // A rejected plan is a private draft of its Advisor again (#113), so the Coordinator cannot list it.
+    if (status === 'rejected' && !isAdvisor) {
+      throw new BadRequestError('Rejected plans return to their Advisor as private drafts, so they are not listed here.');
+    }
+    conditions.push(STATUS_FILTERS[status]);
+  }
+  if (advisor && !isAdvisor) conditions.push({ createdBy: advisor });
+  if (submittedFrom || submittedTo) {
+    conditions.push({ submittedAt: {
+      ...(submittedFrom ? { $gte: startOfCampusDay(submittedFrom) } : {}),
+      ...(submittedTo ? { $lt: startOfCampusDay(submittedTo, 1) } : {}),
+    } });
+  }
+  if (q) {
+    // Every typed word must match the student's ID, or the Advisor's name or GUC email.
+    const [students, advisors] = await Promise.all([
+      matchEveryWord(q, (pattern) => ({ studentId: pattern })).then((filter) => StudentProfile.find(filter).select('user').lean()),
+      matchEveryWord(q, (pattern) => ({ $or: [{ fullName: pattern }, { email: pattern }] }))
+        .then((filter) => User.find({ role: 'advisor', ...filter }).select('_id').lean()),
+    ]);
+    conditions.push({ $or: [
+      { student: { $in: students.map((profile) => profile.user) } },
+      { createdBy: { $in: advisors.map((user) => user._id) } },
+    ] });
+  }
+  return conditions;
+}
+
+// #111: the Advisors who have submitted plans, for the Coordinator's Advisor filter.
+export async function listPlanAdvisors(actor) {
+  if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can filter plans by Advisor.');
+  const ids = await GraduationPlan.distinct('createdBy', { submittedAt: { $ne: null } });
+  const advisors = await User.find({ _id: { $in: ids } }).select('fullName email').sort({ fullName: 1 }).lean();
+  return { advisors: advisors.map((user) => ({ id: String(user._id), fullName: user.fullName, email: user.email })) };
 }
 
 // #114: an advising student's own graduation plan, only once the Coordinator accepted it. Drafts, plans awaiting a

@@ -20,6 +20,8 @@ const plannedTermSchema = new mongoose.Schema(
       type: [{ type: ObjectId, ref: 'Course' }],
       validate: [nonEmpty('A planned term needs at least one course'), uniqueBy(String, 'Duplicate course in a term')],
     },
+    // The Advisor locked this stop on the planner: "Suggest plan" never moves its courses.
+    locked: { type: Boolean, default: false },
   },
   { _id: false }
 );

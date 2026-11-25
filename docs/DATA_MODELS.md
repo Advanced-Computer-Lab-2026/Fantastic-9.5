@@ -139,6 +139,7 @@ New optional `dedupeKey`: a partial unique index on `(recipient, dedupeKey)` (on
 - Submitting (#107) sets `submittedAt` once the plan is complete; it is then read-only and awaits the Coordinator's decision. Only one plan per student awaits a decision at a time.
 - Updates (#104) and deletes (#105) are allowed only for `createdBy` while `submittedAt` is null; `__v` is the version a client must send back. Deleting removes the draft document; submitted plans are never deleted.
 - `exitExamRequest` is set when an approved exit exam replaces the one failed course left out of the plan (#103).
+- Optional `terms[].locked` (default false): the Advisor locked that stop on the planner, so "Suggest plan" (`POST /api/graduation-plans/students/:studentId/suggestion`, saves nothing) never moves its courses. It is a planning aid, not a rule.
 
 ### `ExitExamRequest` (Sprint 2, #108)
 `student`, `course`, `reasonType` (`notOffered | noValidPlacement | other`), `reason`, `requestedBy`, `decision` (`approved | rejected`, null while pending), `decidedAt`, `decidedBy`.

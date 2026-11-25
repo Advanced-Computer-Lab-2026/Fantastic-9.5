@@ -3,108 +3,60 @@ import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { ExitExamRequestSection } from '../components/ExitExamRequestSection.jsx';
-import { GraduationPlanBuilder } from '../components/GraduationPlanBuilder.jsx';
-import { GraduationPlanStatusBar } from '../components/GraduationPlanStatusBar.jsx';
-import { SavedGraduationPlan } from '../components/SavedGraduationPlan.jsx';
+import { GraduationPlanner } from '../components/GraduationPlanner.jsx';
+import { Icon } from '../components/Icon.jsx';
+import { PlanLineView } from '../components/PlanLineView.jsx';
 import { useExitExamRequests } from '../hooks/useExitExamRequests.js';
 import { useGraduationPlan } from '../hooks/useGraduationPlan.js';
-import { assignmentsFromPlan, termLabel, termTotals, toPlanTerms } from '../utils/graduationPlanFormat.js';
+import { termLabel } from '../utils/graduationPlanFormat.js';
 import './GraduationPlanPage.css';
 
 const STANDING_LABELS = { good: 'Good standing', probation: 'Probation' };
 const SAVED_MESSAGES = {
   created: 'Saved as your private draft. Only you can see it until it is submitted.',
-  updated: 'Your draft graduation plan was updated.',
-  deleted: 'Your draft graduation plan was deleted. You can create a new plan.',
+  updated: 'Your draft graduation plan was saved.',
+  deleted: 'Your draft graduation plan was deleted. You can start a new plan.',
   submitted: 'Graduation plan submitted. It is now read-only while it awaits the Coordinator’s decision.',
 };
-const STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+const EXAM_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
 
-// #103–#107 graduation plan and #108 exit exam for one advising student, split into tabs: Plan
-// (summary or saved plan), Remaining courses and Electives while building, and Exit exam.
+// A submitted plan as a read-only line: its term course IDs resolved against the planning options.
+function submittedTerms(data) {
+  const courses = new Map([...data.requiredCourses, ...data.electiveOptions].map((course) => [course.id, course]));
+  return data.plan.terms.map((term) => ({
+    ...term,
+    courses: term.courses.map((id) => courses.get(id) ?? { id, code: 'Unavailable', name: 'No longer open for planning', creditHours: 0 }),
+  }));
+}
+
+// #103–#107 graduation plan and #108 exit exam for one advising student. A draft (or no plan yet) opens the
+// metro-line planner; a submitted plan is shown read-only on the same line.
 export function GraduationPlanPage({ studentId, initialTab = '', onBack }) {
-  const { data, loading, error, refresh, savePlan, deletePlan, submitPlan, saving, saveError, saved, clearFeedback } = useGraduationPlan(studentId);
+  const { data, loading, error, refresh, savePlan, deletePlan, submitPlan, saving, saveError, saved } = useGraduationPlan(studentId);
   const exitExam = useExitExamRequests(studentId);
-  const [assignments, setAssignments] = useState({});
-  const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState(initialTab === 'exitExam' ? 'exitExam' : 'plan');
 
-  const allCourses = data ? [...data.requiredCourses, ...data.electiveOptions] : [];
-  const building = Boolean(data && (!data.plan || editing));
-  const totals = data ? termTotals(assignments, data.terms, allCourses) : [];
-  const unassignedCount = data
-    ? data.requiredCourses.filter((course) => !assignments[course.id] && !course.approvedExitExam).length : 0;
-  const electivesPlanned = data ? data.electiveOptions.filter((course) => assignments[course.id]).length : 0;
-
-  // The page always opens on Plan; course tabs exist only while building or editing.
-  const tabIds = building ? ['plan', 'remaining', 'electives', 'exitExam'] : ['plan', 'exitExam'];
-  const activeTab = tabIds.includes(tab) ? tab : 'plan';
-
-  function assign(courseId, key) {
-    setAssignments((current) => {
-      const next = { ...current };
-      if (key) next[courseId] = key; else delete next[courseId];
-      return next;
-    });
-  }
-
-  function startEditing() {
-    clearFeedback();
-    setAssignments(assignmentsFromPlan(data.plan, allCourses));
-    setEditing(true);
-    setTab('remaining');
-  }
-
-  function stopEditing() {
-    clearFeedback();
-    setAssignments({});
-    setEditing(false);
-    setTab('plan');
-  }
-
-  function reload() {
-    stopEditing();
-    refresh();
-  }
-
-  async function save(event) {
-    event.preventDefault();
-    if (await savePlan(toPlanTerms(assignments, data.terms))) {
-      setAssignments({});
-      setEditing(false);
-      setTab('plan');
-    }
-  }
-
-  async function remove() {
-    const done = await deletePlan();
-    if (done) setTab('');
-    return done;
-  }
+  const plan = data?.plan;
+  const submitted = Boolean(plan?.submittedAt);
+  const examCourse = plan?.exitExamRequest && data
+    ? data.requiredCourses.find((course) => course.approvedExitExam?.id === plan.exitExamRequest) : null;
 
   function planLabel() {
-    if (!data.plan) return 'Plan · Not saved';
-    if (data.plan.submittedAt) return 'Plan · Submitted';
-    return editing ? 'Plan · Editing' : 'Plan · Draft';
+    if (!plan) return 'Plan · Not saved';
+    if (plan.decision === 'accepted') return 'Plan · Accepted';
+    if (submitted) return 'Plan · Submitted';
+    return plan.decision === 'rejected' ? 'Plan · Returned' : 'Plan · Draft';
   }
-
   function exitExamLabel() {
     const latest = exitExam.data?.requests[0];
-    if (latest) return `Exit exam · ${STATUS_LABELS[latest.status]}`;
+    if (latest) return `Exit exam · ${EXAM_LABELS[latest.status]}`;
     return exitExam.data?.eligible ? 'Exit exam · Available' : 'Exit exam';
   }
-
-  const tabLabels = data ? {
-    plan: planLabel(),
-    remaining: `Remaining courses (${unassignedCount ? `${unassignedCount} unassigned` : 'all assigned'})`,
-    electives: `Electives (${electivesPlanned}/${data.electivesNeeded})`,
-    exitExam: exitExamLabel(),
-  } : {};
 
   return <div className="plan-page"><Navbar /><main className="plan-main">
     <BackLink label="student directory" onClick={onBack} />
     <header className="plan-heading"><h1>Graduation <span className="coral-text">plan</span></h1>
-      <p>Assign every remaining course to an upcoming Winter, Spring or Summer term.</p></header>
+      <p>Place every remaining course on the line, one stop per upcoming Winter, Spring or Summer term.</p></header>
 
     {loading && <p className="plan-muted" role="status">Loading remaining courses…</p>}
     {error && <section className="card plan-section"><p className="alert-error" role="alert">{error}</p>
@@ -122,30 +74,44 @@ export function GraduationPlanPage({ studentId, initialTab = '', onBack }) {
         </dl>
       </section>
 
-      {saved && !editing && <p className="alert-success plan-alert" role="status">{SAVED_MESSAGES[saved]}</p>}
-      {building && saveError && <div className="alert-error plan-alert" role="alert">
+      {saved && <p className="alert-success plan-alert" role="status">{SAVED_MESSAGES[saved]}</p>}
+      {saveError && <div className="alert-error plan-alert" role="alert">
         <p>{saveError.message}</p>
         {saveError.details.length > 1 && <ul>{saveError.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
-        {saveError.status === 409 && <button type="button" className="btn-ghost plan-alert-action" onClick={reload}>
+        {saveError.status === 409 && <button type="button" className="btn-ghost plan-alert-action" onClick={refresh}>
           Reload saved plan</button>}
       </div>}
 
-      <SectionTabs label="Graduation plan sections" active={activeTab} onChange={setTab}
-        tabs={tabIds.map((id) => ({ id, label: tabLabels[id] }))} />
+      <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
+        tabs={[{ id: 'plan', label: planLabel() }, { id: 'exitExam', label: exitExamLabel() }]} />
 
-      {activeTab === 'exitExam'
-        ? <ExitExamRequestSection exitExam={exitExam} />
-        : building
-          ? <form onSubmit={save} noValidate>
-            <GraduationPlanStatusBar unassignedCount={unassignedCount} electivesPlanned={electivesPlanned}
-              electivesNeeded={data.electivesNeeded} overLimitTerms={totals.filter((term) => term.hours > term.creditLimit)}
-              editing={editing} saving={saving} hasAssignments={Object.keys(assignments).length > 0} onCancel={stopEditing} />
-            <GraduationPlanBuilder tab={activeTab} options={data} assignments={assignments} onAssign={assign}
-              onClear={() => setAssignments({})} totals={totals} unassignedCount={unassignedCount}
-              electivesPlanned={electivesPlanned} saving={saving} editing={editing} onStart={() => setTab('remaining')} />
-          </form>
-          : <SavedGraduationPlan key={data.plan.id} plan={data.plan} courses={allCourses} onEdit={startEditing}
-            onDelete={remove} onSubmit={submitPlan} onReload={reload} busy={saving} error={saveError} />}
+      {tab === 'exitExam' && <ExitExamRequestSection exitExam={exitExam} />}
+      {tab === 'plan' && submitted && (
+        <section className="card plan-section" aria-label="Submitted plan">
+          <div className="plan-section-heading">
+            <h2>{plan.decision === 'accepted' ? 'Accepted plan' : 'Submitted plan'}</h2>
+            <span className={`badge badge-with-icon ${plan.decision === 'accepted' ? 'badge-mint' : 'badge-butter'}`}>
+              <Icon name={plan.decision === 'accepted' ? 'check' : 'clock'} size={14} />
+              {plan.decision === 'accepted' ? 'Accepted' : 'Awaiting decision'}</span>
+          </div>
+          <p className="plan-muted">Submitted {new Date(plan.submittedAt).toLocaleDateString()}. The whole plan is read-only
+            {plan.decision === 'accepted' ? '.' : ' until the Coordinator decides.'}</p>
+          {plan.decision === 'accepted' && plan.decisionNote && <p><strong>Coordinator’s note:</strong> {plan.decisionNote}</p>}
+          <PlanLineView terms={submittedTerms(data)} exitExamCourse={examCourse} label="Submitted plan line" />
+        </section>
+      )}
+      {tab === 'plan' && !submitted && <>
+        {plan?.decision === 'rejected' && (
+          <div className="plan-notice plan-alert" role="status">
+            <strong>The Coordinator returned this plan.</strong> {plan.decisionNote} Correct it and submit again.
+          </div>
+        )}
+        {plan?.issues?.length > 0 && !saved && (
+          <p className="plan-muted plan-alert">Your saved draft still has {plan.issues.length} open item{plan.issues.length === 1 ? '' : 's'}; the checklist below shows what is left.</p>
+        )}
+        <GraduationPlanner key={plan ? `${plan.id}:${plan.version}` : 'new'} studentId={studentId} options={data} saving={saving}
+          onSave={savePlan} onSubmit={submitPlan} onDelete={deletePlan} />
+      </>}
     </>}
   </main></div>;
 }

@@ -9,16 +9,14 @@ import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useMyExitExams } from '../hooks/useMyExitExams.js';
 import { usePendingExitExams } from '../hooks/usePendingExitExams.js';
-import { useSubmittedPlans } from '../hooks/useSubmittedPlans.js';
-import { termLabel } from '../utils/graduationPlanFormat.js';
+import { EMPTY_PLAN_FILTERS, useSubmittedPlans } from '../hooks/useSubmittedPlans.js';
+import { SubmittedPlanFilters } from '../components/SubmittedPlanFilters.jsx';
+import { SubmittedPlanReview } from '../components/SubmittedPlanReview.jsx';
+import { Icon } from '../components/Icon.jsx';
+import { PLAN_STATUS, formatPlanDate, termLabel } from '../utils/graduationPlanFormat.js';
 import './SubmittedPlansPage.css';
 
-const STATUS = {
-  awaiting_decision: { label: 'Awaiting decision', badge: 'badge-butter' },
-  accepted: { label: 'Accepted', badge: 'badge-mint' },
-  rejected: { label: 'Rejected', badge: 'badge-cloud' },
-};
-const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : 'Not recorded');
+const formatDate = formatPlanDate;
 
 function ErrorCard({ message, onRetry }) {
   return (
@@ -29,23 +27,37 @@ function ErrorCard({ message, onRetry }) {
   );
 }
 
-// #110: submitted plans with their status. A Coordinator sees every one and decides on those awaiting a
-// decision (#113); an Advisor sees the ones they submitted. Private drafts are never listed.
-function PlansTable({ isCoordinator }) {
-  const { plans, loading, error, reload, decide } = useSubmittedPlans();
+// #110: submitted plans with their status, searched (#112) and filtered (#111) on the server, then one plan
+// selected for its read-only line and, for a Coordinator, the Accept / Reject decision (#113).
+// Private drafts are never listed.
+function PlansSection({ isCoordinator }) {
+  const [filters, setFilters] = useState(EMPTY_PLAN_FILTERS);
+  const { plans, advisors, loading, error, reload, decide } = useSubmittedPlans(filters, isCoordinator);
   const [openId, setOpenId] = useState('');
-  const columns = isCoordinator ? 6 : 5;
+  const open = plans.find((plan) => plan.id === openId);
+  const filtered = Object.values(filters).some(Boolean);
+  const summary = loading ? 'Loading…' : `${plans.length} plan${plans.length === 1 ? '' : 's'}`;
+
+  if (open) {
+    return <SubmittedPlanReview plan={open} isCoordinator={isCoordinator} onClose={() => setOpenId('')}
+      onDecide={async (decision, note) => { await decide(open, decision, note); setOpenId(''); }} />;
+  }
   return (
     <>
+      <SubmittedPlanFilters filters={filters} onChange={setFilters} advisors={advisors} isCoordinator={isCoordinator} summary={summary} />
       {loading && <LoadingState label="Loading graduation plans…" />}
       {error && <ErrorCard message={error} onRetry={reload} />}
       {!loading && !error && plans.length === 0 && (
-        <EmptyState title="No submitted plans yet">
-          {isCoordinator ? 'Plans appear here once an Advisor submits them.'
-            : 'Submit a finished graduation plan from a student’s Build schedule tab and it will be listed here.'}
-        </EmptyState>
+        filtered
+          ? <EmptyState title="No plans match" action={<button type="button" className="btn-ghost"
+            onClick={() => setFilters(EMPTY_PLAN_FILTERS)}>Clear search and filters</button>}>
+            Try another student ID, Advisor or date range.</EmptyState>
+          : <EmptyState title="No submitted plans yet">
+            {isCoordinator ? 'Plans appear here once an Advisor submits them.'
+              : 'Submit a finished graduation plan from a student’s planner and it will be listed here.'}
+          </EmptyState>
       )}
-      {plans.length > 0 && (
+      {!loading && plans.length > 0 && (
         <div className="card submitted-plans-scroll" role="region" aria-label="Submitted graduation plans" tabIndex={0}>
           <table className="submitted-plans-table">
             <thead>
@@ -54,49 +66,32 @@ function PlansTable({ isCoordinator }) {
                 {isCoordinator && <th scope="col">Advisor</th>}
                 <th scope="col">Submitted</th>
                 <th scope="col">Status</th>
-                <th scope="col">Planned terms</th>
+                <th scope="col">Terms</th>
                 <th scope="col"><span className="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {plans.map((plan) => {
-                const status = STATUS[plan.status] ?? STATUS.awaiting_decision;
+                const status = PLAN_STATUS[plan.status] ?? PLAN_STATUS.awaiting_decision;
+                const last = plan.termDetails.at(-1);
                 const reviewing = isCoordinator && plan.status === 'awaiting_decision';
-                return [
+                return (
                   <tr key={plan.id}>
                     <td><strong>{plan.student?.fullName ?? 'Unknown student'}</strong>
-                      <span>{plan.student?.email}</span></td>
-                    {isCoordinator && <td>{plan.advisor?.fullName ?? 'Unknown Advisor'}</td>}
-                    <td>{plan.submittedAt ? formatDate(plan.submittedAt) : 'Not resubmitted'}</td>
-                    <td><span className={`badge ${status.badge}`}>{status.label}</span>
-                      {plan.status !== 'awaiting_decision' && <span>{plan.status === 'rejected' ? 'Returned' : 'Decided'} {formatDate(plan.decidedAt)}</span>}
-                      {plan.decisionNote && plan.status !== 'awaiting_decision' && <span className="submitted-plans-note">{plan.decisionNote}</span>}</td>
+                      <span>{plan.student?.studentId ?? 'No student ID'} · {plan.student?.email}</span></td>
+                    {isCoordinator && <td><strong>{plan.advisor?.fullName ?? 'Unknown Advisor'}</strong>
+                      <span>{plan.advisor?.email}</span></td>}
+                    <td>{plan.submittedAt ? formatPlanDate(plan.submittedAt) : 'Not resubmitted'}</td>
+                    <td><span className={`badge badge-with-icon ${status.badge}`}><Icon name={status.icon} size={14} />{status.label}</span></td>
+                    <td>{plan.termDetails.length} term{plan.termDetails.length === 1 ? '' : 's'}
+                      {last && <span>Graduates after {termLabel(last)}</span>}</td>
                     <td>
-                      <ul className="submitted-plans-terms">
-                        {plan.termDetails.map((term) => (
-                          <li key={`${term.academicYear}:${term.season}`}>
-                            <strong>{termLabel(term)}</strong> {term.courses.map((course) => course.code).join(', ')}
-                          </li>
-                        ))}
-                      </ul>
+                      <button type="button" className={`${reviewing ? 'btn-primary' : 'btn-ghost'} btn-sm btn-icon`}
+                        aria-label={`${reviewing ? 'Review' : 'View'} plan for ${plan.student?.fullName ?? 'student'}`}
+                        title={reviewing ? 'Review' : 'View'} onClick={() => setOpenId(plan.id)}><Icon name="eye" /></button>
                     </td>
-                    <td>
-                      {reviewing && <button type="button" className="btn-primary btn-sm" aria-expanded={openId === plan.id}
-                        onClick={() => setOpenId(openId === plan.id ? '' : plan.id)}>{openId === plan.id ? 'Close' : 'Review'}</button>}
-                      {!isCoordinator && plan.student && <a className={`${plan.status === 'rejected' ? 'btn-primary' : 'btn-ghost'} btn-sm`}
-                        href={`#graduationPlan/${plan.student.id}`}>{plan.status === 'rejected' ? 'Revise plan' : 'Open plan'}</a>}
-                    </td>
-                  </tr>,
-                  reviewing && openId === plan.id && (
-                    <tr key={`${plan.id}:decision`} className="submitted-plans-decision">
-                      <td colSpan={columns}>
-                        <DecisionForm options={[{ value: 'accepted', label: 'Accept plan', primary: true },
-                          { value: 'rejected', label: 'Reject and return to Advisor' }]}
-                        onDecide={async (decision, note) => { await decide(plan, decision, note); setOpenId(''); }} />
-                      </td>
-                    </tr>
-                  ),
-                ];
+                  </tr>
+                );
               })}
             </tbody>
           </table>
@@ -182,7 +177,7 @@ export function SubmittedPlansPage({ onBack }) {
             : 'Your graduation plans and exit-exam requests, including any the Coordinator returned, and where each one stands.'} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plans', label: 'Plans' }, { id: 'exams', label: 'Exit exams' }]} />
-        {tab === 'exams' ? (isCoordinator ? <ExitExamRequests /> : <MyExitExams />) : <PlansTable isCoordinator={isCoordinator} />}
+        {tab === 'exams' ? (isCoordinator ? <ExitExamRequests /> : <MyExitExams />) : <PlansSection isCoordinator={isCoordinator} />}
       </main>
     </div>
   );

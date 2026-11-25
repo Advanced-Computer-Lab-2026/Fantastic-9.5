@@ -4,7 +4,7 @@ import {
 } from '../api/graduationPlansApi.js';
 
 // Loads the planning options for one student, creates a plan (#103), updates (#104), deletes (#105)
-// or submits (#107) my draft.
+// or submits (#107) my draft. Terms come from the metro-line planner and may carry stop locks.
 export function useGraduationPlan(studentId) {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);
@@ -62,7 +62,30 @@ export function useGraduationPlan(studentId) {
   }
 
   const deletePlan = () => runPlanAction(deleteGraduationPlanApi, 'deleted');
-  const submitPlan = () => runPlanAction(submitGraduationPlanApi, 'submitted');
+
+  // #107: saves unsaved changes first (the server submits the stored terms), then submits that version.
+  async function submitPlan(terms, needsSave) {
+    setSaving(true); setSaveError(null); setSaved('');
+    let plan = data?.plan;
+    try {
+      if (needsSave || !plan) {
+        plan = (plan
+          ? await updateGraduationPlanApi(plan.id, { terms, expectedVersion: plan.version })
+          : await createGraduationPlanApi({ student: studentId, terms })).plan;
+      }
+      await submitGraduationPlanApi(plan.id, plan.version);
+      setSaved('submitted');
+      setRevision((value) => value + 1);
+      return true;
+    } catch (error) {
+      setSaveError({ message: error.message, details: error.details ?? [], status: error.status });
+      // A save that went through before the submit failed is now the draft: reload it.
+      if (plan && plan !== data?.plan) setRevision((value) => value + 1);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return { data, error: current ? result.error : '', loading: !current,
     refresh, savePlan, deletePlan, submitPlan, saving, saveError, saved, clearFeedback: () => { setSaveError(null); setSaved(''); } };
