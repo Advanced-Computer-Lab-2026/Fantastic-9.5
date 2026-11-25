@@ -66,7 +66,7 @@ export function ExtraHoursFinancialRecordDetails({
       <div>
         <span className="record-eyebrow">{detail.type === 'payment' ? 'Payment' : 'Deferred charge'}</span>
         <div className="finance-detail-heading">
-          <h2 className="record-title">{detail.reference}</h2>
+          <h2 className="record-title">{detail.reference ?? (detail.type === 'payment' ? 'Payment record' : 'Deferred charge')}</h2>
           {statusBadge(detail.status)}
         </div>
       </div>

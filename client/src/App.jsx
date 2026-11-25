@@ -12,6 +12,7 @@ import { ScheduleTemplateDirectoryPage } from './pages/ScheduleTemplateDirectory
 import { GroupAssignmentPage } from './pages/GroupAssignmentPage.jsx';
 import { SchedulingPreferencesPage } from './pages/SchedulingPreferencesPage.jsx';
 import { WalletPage } from './pages/WalletPage.jsx';
+import { PaymentRecordUnavailable } from './components/PaymentRecordUnavailable.jsx';
 import { ExtraHoursPage } from './pages/ExtraHoursPage.jsx';
 import { ExtraHoursRequestsPage } from './pages/ExtraHoursRequestsPage.jsx';
 import { StudentSchedulePage } from './pages/StudentSchedulePage.jsx';
@@ -85,8 +86,13 @@ function AppRoutes() {
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'wallet') {
     return <WalletPage key={user.id} onBack={goBack} />;
   }
-  if (user.role === 'student' && user.profile?.studentType === 'advising' && /^extraHours(?:\/[a-f\d]{24})?$/i.test(page)) {
-    return <ExtraHoursPage key={`${user.id}:${page}`} initialRequestId={page.split('/')[1]} />;
+  const paymentHistoryRoute = isRoute(page, 'extraHours/history');
+  const advisingStudent = user.role === 'student' && user.profile?.studentType === 'advising';
+  if (advisingStudent && (paymentHistoryRoute || /^extraHours(?:\/[a-f\d]{24})?$/i.test(page))) {
+    return <ExtraHoursPage key={user.id} page={page} />;
+  }
+  if (page.startsWith('extraHours/history/') && !advisingStudent) {
+    return <PaymentRecordUnavailable />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'preferences') {
     return <SchedulingPreferencesPage key={user.id} onBack={goBack} />;
@@ -117,6 +123,7 @@ function AppRoutes() {
   if (['coordinator', 'admin'].includes(user.role) && isRoute(page, 'extraHoursFinance')) {
     return <ExtraHoursFinancePage key={user.id} />;
   }
+  if (page.startsWith('extraHoursFinance/')) return <PaymentRecordUnavailable />;
   if (user.role === 'coordinator' && isRoute(page, 'extraHoursRequests')) {
     return <ExtraHoursRequestsPage key={user.id} onBack={goBack} />;
   }

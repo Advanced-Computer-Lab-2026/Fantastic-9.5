@@ -205,17 +205,20 @@ export async function listFinancialRecords(filters = {}, actor) {
   return filtered;
 }
 
-// #101 The complete details of one extra-hours financial record. The record is
-// addressed by its own type and id; no student or staff identity is accepted from
-// the client, and the reading never mutates a financial record.
-export async function getFinancialRecordDetails(recordType, recordId, actor) {
-  assertFinanceAccess(actor);
+// The complete details of one extra-hours financial record, addressed by its own type
+// and id. `ownerId` restricts the lookup to that student's own records: the owner is
+// part of the query, so somebody else's record is simply not found (#97/#101).
+export async function loadFinancialRecordDetail(recordType, recordId, { ownerId = null } = {}) {
   if (!FINANCIAL_RECORD_TYPES.includes(recordType)) {
     throw new BadRequestError('Choose a payment or a deferred charge.');
   }
 
   const isPayment = recordType === 'payment';
-  const query = (isPayment ? ExtraHoursPayment : DeferredCharge).findById(recordId)
+  const Model = isPayment ? ExtraHoursPayment : DeferredCharge;
+  const query = ownerId
+    ? Model.findOne({ _id: recordId, student: ownerId })
+    : Model.findById(recordId);
+  query
     .populate('student', 'fullName email')
     // The nested populates must hang off the parent populate: a chained
     // `populate('request.requestedBy')` is silently ignored.
@@ -232,11 +235,7 @@ export async function getFinancialRecordDetails(recordType, recordId, actor) {
   // Only a wallet payment points at a wallet transaction.
   if (isPayment) query.populate('walletTransaction');
   const record = await query.lean();
-  if (!record) {
-    throw new NotFoundError(isPayment
-      ? 'That extra-hours payment could not be found.'
-      : 'That deferred charge could not be found.');
-  }
+  if (!record) return null;
 
   const reversal = await ExtraHoursReversal.findOne(isPayment ? { payment: record._id } : { deferredCharge: record._id })
     .populate('performedBy', 'fullName email role')
@@ -335,6 +334,20 @@ export async function getFinancialRecordDetails(recordType, recordId, actor) {
     canCancel: !isPayment && record.status === 'outstanding' && !reversal,
   };
 
+  return detail;
+}
+
+// #101 Staff details of one extra-hours financial record. The record is addressed by
+// its own type and id; no student or staff identity is accepted from the client, and
+// the read never mutates a financial record.
+export async function getFinancialRecordDetails(recordType, recordId, actor) {
+  assertFinanceAccess(actor);
+  const detail = await loadFinancialRecordDetail(recordType, recordId);
+  if (!detail) {
+    throw new NotFoundError(recordType === 'payment'
+      ? 'That extra-hours payment could not be found.'
+      : 'That deferred charge could not be found.');
+  }
   return detail;
 }
 

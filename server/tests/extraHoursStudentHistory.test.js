@@ -102,6 +102,34 @@ test('Story 97 advising student payment and deferred-charge history', async (t) 
     assert.equal(s.updates.length, 0);
   });
 
+  await t.test('details expose only owned records and no staff actions', async (t) => {
+    const s = fixture(t);
+    const records = [
+      [ExtraHoursPayment, 'payment', payment(ids.template, 'succeeded', { day: '14' })],
+      [DeferredCharge, 'deferred', charge(ids.offering, 'outstanding', { day: '16' })],
+    ];
+    const query = (value) => ({
+      populate() { return this; },
+      lean: async () => value,
+    });
+    t.mock.method(ExtraHoursReversal, 'findOne', () => query(null));
+    for (const [Model, type, record] of records) {
+      t.mock.method(Model, 'findOne', (filter) => {
+        assert.equal(filter.student, ids.user);
+        return query(filter._id === record._id
+          ? { ...record, student: { _id: record.student }, request: null, walletTransaction: null }
+          : null);
+      });
+      const response = await history({ query: `/${type}/${record._id}` });
+      assert.equal(response.status, 200);
+      assert.equal(response.cacheControl, 'no-store');
+      assert.equal(response.data.id, record._id);
+      assert.equal(response.data.canRefund, false);
+      assert.equal(response.data.canCancel, false);
+      assert.equal((await history({ query: `/${type}/${ids.other}` })).status, 404);
+    }
+  });
+
   await t.test('a settlement choice alone does not create a history entry', async (t) => {
     const s = fixture(t);
     s.requests[0].settlementOption = 'deferred';

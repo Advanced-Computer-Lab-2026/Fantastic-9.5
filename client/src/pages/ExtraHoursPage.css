@@ -17,3 +17,10 @@
 @media (max-width: 720px) {
   .extra-hours-choices { grid-template-columns: minmax(0, 1fr); }
 }
+
+.data-table .payment-history-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

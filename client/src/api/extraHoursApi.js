@@ -103,6 +103,11 @@ export async function getFinancialRecordDetailsApi(recordType, recordId, signal)
   return request(`/api/extra-hours/finance/records/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
 }
 
+// #97/#101 The same details for the owning student's own record (#94/#97 history).
+export async function getMyFinancialRecordDetailsApi(recordType, recordId, signal) {
+  return request(`/api/extra-hours/me/history/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
+}
+
 // #102 Refund paid charge or cancel deferred charge
 export async function refundOrCancelFinancialRecordApi(requestId, payload) {
   return request(`/api/extra-hours/finance/${requestId}/refund-or-cancel`, {

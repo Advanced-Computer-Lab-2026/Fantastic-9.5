@@ -2,8 +2,9 @@ import { WALLET_CURRENCY, WALLET_MINOR_UNIT_FACTOR } from '../constants/academic
 import { DeferredCharge } from '../models/DeferredCharge.js';
 import { ExtraHoursPayment } from '../models/ExtraHoursPayment.js';
 import { ExtraHoursReversal } from '../models/ExtraHoursReversal.js';
-import { deriveFinancialStatus, reversalKey } from './extraHoursFinance.service.js';
+import { deriveFinancialStatus, loadFinancialRecordDetail, reversalKey } from './extraHoursFinance.service.js';
 import { requireAdvisingStudent } from './extraHoursSettlement.service.js';
+import { NotFoundError } from '../utils/errors.js';
 
 export async function getMyExtraHoursHistory(actor) {
   await requireAdvisingStudent(actor);
@@ -42,4 +43,14 @@ export async function getMyExtraHoursHistory(actor) {
   const records = [...paymentRecords, ...deferredRecords].sort((a, b) =>
     new Date(b.date) - new Date(a.date) || b.id.localeCompare(a.id));
   return { records, currency: WALLET_CURRENCY, minorUnitFactor: WALLET_MINOR_UNIT_FACTOR };
+}
+
+// #97/#101 One of the student's own payment or deferred-charge records, so its history
+// row can open a dedicated page. Ownership is part of the lookup: another student's
+// record is never found, which avoids revealing that it exists.
+export async function getMyFinancialRecordDetails(recordType, recordId, actor) {
+  await requireAdvisingStudent(actor);
+  const detail = await loadFinancialRecordDetail(recordType, recordId, { ownerId: actor.id });
+  if (!detail) throw new NotFoundError('That extra-hours record could not be found.');
+  return { ...detail, canRefund: false, canCancel: false };
 }

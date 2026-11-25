@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconButton } from '../components/IconButton.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { BackLink } from '../components/BackLink.jsx';
@@ -10,27 +10,84 @@ import { ExtraHoursSettlementForm } from '../components/ExtraHoursSettlementForm
 import { ExtraHoursPaymentForm } from '../components/ExtraHoursPaymentForm.jsx';
 import { ExtraHoursInstallmentForm } from '../components/ExtraHoursInstallmentForm.jsx';
 import { ExtraHoursPaymentHistory } from '../components/ExtraHoursPaymentHistory.jsx';
+import { ExtraHoursFinancialRecordDetails } from '../components/ExtraHoursFinancialRecordDetails.jsx';
+import { getMyFinancialRecordDetailsApi } from '../api/extraHoursApi.js';
+import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
+import { isRoute, previousPage, replaceRoute } from '../utils/navigation.js';
 import { useExtraHoursSettlement } from '../hooks/useExtraHoursSettlement.js';
 import './ExtraHoursPage.css';
 
 const sections = [{ id: 'requests', label: 'Approved requests' }, { id: 'history', label: 'Payment history' }];
 
-export function ExtraHoursPage({ initialRequestId = '' }) {
+const historyRoute = 'extraHours/history';
+
+export function ExtraHoursPage({ page }) {
+  const [route] = page.split('?');
+  const section = isRoute(page, historyRoute) ? 'history' : 'requests';
+  const detailOpen = route.startsWith(`${historyRoute}/`);
+  const match = /^extraHours\/history\/(payment|deferred)\/([a-f\d]{24})$/i.exec(route);
+  const record = match ? { type: match[1].toLowerCase(), id: match[2] } : null;
+  const { detail, loading: detailLoading, error: detailError, status, refresh } =
+    useFinancialRecordDetails(record, getMyFinancialRecordDetailsApi);
+  const listPosition = useRef(null);
+  const detailMain = useRef(null);
+
+  useEffect(() => {
+    if (detailOpen) {
+      detailMain.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    } else if (section === 'history' && listPosition.current) {
+      const { top, link } = listPosition.current;
+      listPosition.current = null;
+      const frame = requestAnimationFrame(() => {
+        window.scrollTo(0, top);
+        link?.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [detailOpen, section, route]);
+
+  function rememberList(link) {
+    listPosition.current = { top: window.scrollY, link };
+  }
+
+  function backToHistory() {
+    if (previousPage() === historyRoute) window.history.back();
+    else replaceRoute(historyRoute);
+  }
+
+  function changeSection(next) {
+    if (next === section) return;
+    replaceRoute(next === 'history' ? historyRoute : 'extraHours');
+  }
+
   const settlement = useExtraHoursSettlement();
   const { data, loading, error, saving, saveError, reload } = settlement;
-  const [selectedId, setSelectedId] = useState(initialRequestId);
-  const [section, setSection] = useState('requests');
+  const [selectedId, setSelectedId] = useState({ route: '', id: '' });
+  const requestId = section === 'requests' ? route.split('/')[1] : '';
+  const activeRequestId = selectedId.route === route ? selectedId.id : requestId;
   const requests = data?.requests ?? [];
-  const selected = requests.find((item) => item._id === selectedId) ?? requests[0];
+  const selected = requests.find((item) => item._id === activeRequestId) ?? requests[0];
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
     .format(amount / data.minorUnitFactor);
-  return <div className="page"><Navbar /><main className="page-main">
+  return <div className="page"><Navbar />
+    {detailOpen && <main className="page-main" ref={detailMain} tabIndex={-1}>
+      <BackLink label="payment history" onClick={backToHistory} />
+      <PageHeader title={record?.type === 'deferred' ? 'Deferred charge details' : 'Payment details'} />
+      {!record ? <EmptyState title="Invalid payment record link">
+        Open a record from your payment history.
+      </EmptyState> : [401, 403, 404].includes(status) ? <EmptyState title="Payment record unavailable">
+        This record may be missing or you may not have permission to view it.
+      </EmptyState> : <ExtraHoursFinancialRecordDetails
+        detail={detail} loading={detailLoading} error={detailError} onRetry={refresh} />}
+    </main>}
+    <main className={detailOpen ? undefined : "page-main"} hidden={detailOpen}>
     <BackLink />
     <PageHeader
       title={<>Extra-hours <span className="coral-text">settlement</span></>}
       actions={section === 'requests' && <IconButton icon="refresh" label="Reload requests" busy={loading} disabled={saving} onClick={reload} />} />
-    <SectionTabs tabs={sections} active={section} onChange={setSection} label="Extra-hours sections" />
-    {section === 'history' ? <ExtraHoursPaymentHistory />
+    <SectionTabs tabs={sections} active={section} onChange={changeSection} label="Extra-hours sections" />
+    {section === 'history' ? <ExtraHoursPaymentHistory onOpenRecord={rememberList} />
       : loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">
       <p className="alert-error" role="alert">{error}</p><button type="button" className="btn-primary" onClick={reload}>Try again</button>
     </section> : data && !requests.length ? <section className="card"><EmptyState title="No approved extra-hours requests"
@@ -42,7 +99,7 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
         <h2 id="extra-hours-request-heading">Approved request</h2>
         <label className="form-group"><span className="form-label">Academic term and request</span>
           <select className="form-input" disabled={saving} value={selected._id} onChange={(event) => {
-            setSelectedId(event.target.value); settlement.clearFeedback();
+            setSelectedId({ route, id: event.target.value }); settlement.clearFeedback();
           }}>
             {requests.map((item) => <option key={item._id} value={item._id}>
               {item.term ? `${item.term.season} ${item.term.academicYear}` : 'Unavailable term'} · {money(item.totalAmount)}
@@ -69,5 +126,6 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
             saving={saving} onConfirm={settlement.confirm} />}
       </section>
     </>}
-  </main></div>;
+    </main>
+  </div>;
 }
