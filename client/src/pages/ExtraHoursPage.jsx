@@ -10,6 +10,7 @@ import { ExtraHoursSettlementForm } from '../components/ExtraHoursSettlementForm
 import { ExtraHoursPaymentForm } from '../components/ExtraHoursPaymentForm.jsx';
 import { ExtraHoursInstallmentForm } from '../components/ExtraHoursInstallmentForm.jsx';
 import { ExtraHoursPaymentHistory } from '../components/ExtraHoursPaymentHistory.jsx';
+import { ExtraHoursDocument } from '../components/ExtraHoursDocument.jsx';
 import { ExtraHoursFinancialRecordDetails } from '../components/ExtraHoursFinancialRecordDetails.jsx';
 import { getMyFinancialRecordDetailsApi } from '../api/extraHoursApi.js';
 import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
@@ -29,6 +30,7 @@ export function ExtraHoursPage({ page }) {
   const record = match ? { type: match[1].toLowerCase(), id: match[2] } : null;
   const { detail, loading: detailLoading, error: detailError, status, refresh } =
     useFinancialRecordDetails(record, getMyFinancialRecordDetailsApi);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const listPosition = useRef(null);
   const detailMain = useRef(null);
 
@@ -68,8 +70,20 @@ export function ExtraHoursPage({ page }) {
   const activeRequestId = selectedId.route === route ? selectedId.id : requestId;
   const requests = data?.requests ?? [];
   const selected = requests.find((item) => item._id === activeRequestId) ?? requests[0];
-  const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data.currency })
-    .format(amount / data.minorUnitFactor);
+  const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data?.currency ?? 'EGP' })
+    .format(amount / (data?.minorUnitFactor ?? 100));
+  const showPaymentActions = detail?.request?.settlementOption === 'payNow'
+    && detail.payment?.method === 'gateway'
+    && (['pending', 'failed', 'cancelled'].includes(detail.status)
+      || (detail.status === 'succeeded' && !detail.request.activatedAt));
+  const showDocument = detail?.request && detail.reference && (
+    (detail.payment?.status === 'succeeded' && detail.payment.reference === detail.reference) || detail.status === 'outstanding'
+  );
+
+  function refreshPaymentRecord() {
+    refresh();
+    setHistoryRevision((value) => value + 1);
+  }
   return <div className="page"><Navbar />
     {detailOpen && <main className="page-main" ref={detailMain} tabIndex={-1}>
       <BackLink label="payment history" onClick={backToHistory} />
@@ -79,7 +93,11 @@ export function ExtraHoursPage({ page }) {
       </EmptyState> : [401, 403, 404].includes(status) ? <EmptyState title="Payment record unavailable">
         This record may be missing or you may not have permission to view it.
       </EmptyState> : <ExtraHoursFinancialRecordDetails
-        detail={detail} loading={detailLoading} error={detailError} onRetry={refresh} />}
+        detail={detail} loading={detailLoading} error={detailError} onRetry={refresh}>
+        {showPaymentActions && <ExtraHoursPaymentForm key={detail.id} recordId={detail.id} money={money}
+          request={{ ...detail.request, _id: detail.request.id }} onRecordChange={refreshPaymentRecord} />}
+        {showDocument && <ExtraHoursDocument key={detail.id} requestId={detail.request.id} expectedReference={detail.reference} />}
+      </ExtraHoursFinancialRecordDetails>}
     </main>}
     <main className={detailOpen ? undefined : "page-main"} hidden={detailOpen}>
     <BackLink />
@@ -87,7 +105,7 @@ export function ExtraHoursPage({ page }) {
       title={<>Extra-hours <span className="coral-text">settlement</span></>}
       actions={section === 'requests' && <IconButton icon="refresh" label="Reload requests" busy={loading} disabled={saving} onClick={reload} />} />
     <SectionTabs tabs={sections} active={section} onChange={changeSection} label="Extra-hours sections" />
-    {section === 'history' ? <ExtraHoursPaymentHistory onOpenRecord={rememberList} />
+    {section === 'history' ? <ExtraHoursPaymentHistory onOpenRecord={rememberList} recordRevision={historyRevision} />
       : loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">
       <p className="alert-error" role="alert">{error}</p><button type="button" className="btn-primary" onClick={reload}>Try again</button>
     </section> : data && !requests.length ? <section className="card"><EmptyState title="No approved extra-hours requests"

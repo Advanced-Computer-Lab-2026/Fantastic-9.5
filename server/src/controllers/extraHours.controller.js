@@ -45,7 +45,7 @@ export async function pay(req, res) {
 
 export async function refreshPayment(req, res) {
   res.set('Cache-Control', 'no-store');
-  sendSuccess(res, await checkPayment(req.params.requestId, req.user));
+  sendSuccess(res, await checkPayment(req.params.requestId, req.user, req.body?.recordId));
 }
 
 export async function retryPayment(req, res) {

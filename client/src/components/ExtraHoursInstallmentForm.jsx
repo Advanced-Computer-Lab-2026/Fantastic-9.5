@@ -3,7 +3,6 @@ import { IconButton } from './IconButton.jsx';
 import { useExtraHoursInstallment } from '../hooks/useExtraHoursInstallment.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
-import { ExtraHoursDocument } from './ExtraHoursDocument.jsx';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
 const dateLabel = (date) => dateFormat.format(new Date(`${date}T00:00:00Z`));
@@ -34,9 +33,10 @@ export function ExtraHoursInstallmentForm({ request, money }) {
       {details.activated
         ? <p className="alert-success" role="status">Deferred to next installment. Your extra hours are active and the approved courses are in your draft.</p>
         : <p role="status">The installment charge is outstanding. The extra hours are not active.</p>}
-      <ExtraHoursDocument requestId={request._id} />
+      <a href={`#extraHours/history/deferred/${details.charge.id}`} className="payment-history-link">Open deferred charge details</a>
     </>}
-    {details?.charge?.status === 'cancelled' && <p role="status">This installment charge was cancelled.</p>}
+    {details?.charge?.status === 'cancelled' && <p role="status">This installment charge was cancelled.{' '}
+      <a href={`#extraHours/history/deferred/${details.charge.id}`} className="payment-history-link">Open deferred charge details</a></p>}
     {details && !details.charge && !details.canReview && <p>This request is no longer available for installment confirmation.</p>}
     {stale && <p role="status">The approved request changed. Use Reload requests to review its latest courses and cost.</p>}
     {details?.canReview && !stale && (details.installment ? <>

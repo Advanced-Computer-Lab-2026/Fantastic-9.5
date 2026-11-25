@@ -144,10 +144,6 @@ export function ExtraHoursFinancePage() {
     }
   };
 
-  // The list row carries `requestId`, the detail view carries `request.id`; both
-  // point at the same extra-hours request.
-  const requestIdOf = (record) => record.requestId ?? record.request?.id;
-
   const handleRefund = async (record) => {
     const confirmed = await confirm({
       title: 'Refund Extra-Hours Payment',
@@ -159,7 +155,8 @@ export function ExtraHoursFinancePage() {
 
     try {
       setError('');
-      await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
+      await extraHoursApi.refundOrCancelFinancialRecordApi(record.request.id, {
+        recordId: record.id,
         reason: 'Refunded by administrator/coordinator',
       });
       setSuccessMessage(`Refund of ${record.amountEgp} EGP successfully credited to student's wallet.`);
@@ -181,7 +178,8 @@ export function ExtraHoursFinancePage() {
 
     try {
       setError('');
-      await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
+      await extraHoursApi.refundOrCancelFinancialRecordApi(record.request.id, {
+        recordId: record.id,
         reason: 'Cancelled by administrator/coordinator',
       });
       setSuccessMessage(`Deferred charge of ${record.amountEgp} EGP successfully cancelled.`);
@@ -344,7 +342,6 @@ export function ExtraHoursFinancePage() {
                         <th>Settlement Option</th>
                         <th>Amount</th>
                         <th>Status</th>
-                        <th className="row-actions">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -378,26 +375,6 @@ export function ExtraHoursFinancePage() {
                           </td>
                           <td data-label="Status">
                             <StatusBadge status={r.status} />
-                          </td>
-                          <td data-label="Actions" className="row-actions">
-                            {r.canRefund && (
-                              <button
-                                type="button"
-                                className="btn-danger btn-sm"
-                                onClick={(event) => { event.stopPropagation(); handleRefund(r); }}
-                              >
-                                Refund to Wallet
-                              </button>
-                            )}
-                            {r.canCancel && (
-                              <button
-                                type="button"
-                                className="btn-ghost btn-sm"
-                                onClick={(event) => { event.stopPropagation(); handleCancelCharge(r); }}
-                              >
-                                Cancel Charge
-                              </button>
-                            )}
                           </td>
                         </tr>;
                       })}

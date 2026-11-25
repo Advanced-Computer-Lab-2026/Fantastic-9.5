@@ -30,18 +30,29 @@ export function validateSettlementChoice(req, res, next) {
 export function validatePaymentStart(req, res, next) {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)
-    || Object.keys(body).some((key) => !['method', 'expectedVersion'].includes(key))
+    || Object.keys(body).some((key) => !['method', 'expectedVersion', 'recordId'].includes(key))
     || !PAYMENT_METHODS.includes(body.method)) throw new BadRequestError('Choose wallet or sandbox gateway payment.');
   if (!Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) {
     throw new BadRequestError('Reload the approved request before paying.');
   }
-  req.body = { method: body.method, expectedVersion: body.expectedVersion };
+  const recordId = body.recordId === undefined ? undefined : validatePaymentRecordId(body.recordId);
+  if (recordId && body.method !== 'gateway') throw new BadRequestError('Only a sandbox payment can be continued.');
+  req.body = { method: body.method, expectedVersion: body.expectedVersion, recordId };
   next();
 }
 
+function validatePaymentRecordId(value) {
+  if (typeof value !== 'string' || !/^[a-f\d]{24}$/i.test(value)) throw new BadRequestError('Choose a valid payment record.');
+  return value.toLowerCase();
+}
+
 export function validatePaymentCheck(req, res, next) {
-  if (req.body !== undefined && (!req.body || typeof req.body !== 'object'
-    || Array.isArray(req.body) || Object.keys(req.body).length)) throw new BadRequestError('Checking payment requires no payment details.');
+  const body = req.body;
+  if (body !== undefined && (!body || typeof body !== 'object' || Array.isArray(body)
+    || Object.keys(body).some((key) => key !== 'recordId'))) {
+    throw new BadRequestError('Checking payment accepts only a record reference.');
+  }
+  if (body?.recordId !== undefined) req.body = { recordId: validatePaymentRecordId(body.recordId) };
   next();
 }
 

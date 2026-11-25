@@ -4,14 +4,12 @@ import { useConfirm } from '../hooks/useConfirm.js';
 import { useExtraHoursPayment } from '../hooks/useExtraHoursPayment.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
-import { ExtraHoursDocument } from './ExtraHoursDocument.jsx';
 
-export function ExtraHoursPaymentForm({ request, money }) {
+export function ExtraHoursPaymentForm({ request, money, recordId, onRecordChange }) {
   const [method, setMethod] = useState('');
   const [showOptions, setShowOptions] = useState(false);
-  const [showReceipt, setShowReceipt] = useState(false);
   const { confirm, dialogProps } = useConfirm();
-  const { details, loading, busy, error, reload, submit, retry, cancel } = useExtraHoursPayment(request._id);
+  const { details, loading, busy, error, reload, submit, retry, cancel } = useExtraHoursPayment(request._id, onRecordChange, recordId);
   const amount = money(details?.amount ?? request.totalAmount);
   const stale = (details?.canStart && details.version !== request.version)
     || ((details?.canStart || details?.canRetry) && details.amount !== request.totalAmount);
@@ -37,8 +35,15 @@ export function ExtraHoursPaymentForm({ request, money }) {
   }
 
   if (loading) return <LoadingState label="Loading payment options…" />;
+  const payment = details?.payment;
+  if (payment && payment.id !== recordId) return <p>
+    <a href={`#extraHours/history/payment/${payment.id}`} className="payment-history-link">
+      {recordId ? 'Open latest payment attempt' : 'Open payment details'}
+    </a>
+  </p>;
+  if (recordId && !payment && !error) return null;
   return <section className="extra-hours-choice-result" aria-label="Payment">
-    <h3>{details?.activated ? 'Payment' : 'Pay now'}</h3>
+    <h3>{recordId ? 'Payment actions' : 'Pay now'}</h3>
     {error && <div className="alert-error" role="alert">
       <p>{error}</p><IconButton icon="refresh" label="Reload payment options" disabled={busy} onClick={reload} />
     </div>}
@@ -65,10 +70,10 @@ export function ExtraHoursPaymentForm({ request, money }) {
       {details.canCancel && <button className="btn-ghost" type="button" disabled={busy} onClick={cancelCheckout}>Cancel sandbox checkout</button>}
     </div>}
     {stale && <p role="status">The approved request changed. Use Reload requests to review its latest courses and cost.</p>}
-    {details?.canStart && !stale && !showOptions && <div className="form-actions">
+    {!recordId && details?.canStart && !stale && !showOptions && <div className="form-actions">
       <button className="btn-primary" type="button" onClick={() => setShowOptions(true)}>Pay now · {amount}</button>
     </div>}
-    {details?.canStart && !stale && showOptions && <>
+    {!recordId && details?.canStart && !stale && showOptions && <>
       <form onSubmit={pay}>
         <fieldset className="form-section" disabled={busy}>
           <legend>Choose how to pay {amount}</legend>
@@ -95,11 +100,6 @@ export function ExtraHoursPaymentForm({ request, money }) {
         </button>
         <button className="btn-ghost" type="button" disabled={busy} onClick={() => { setShowOptions(false); setMethod(''); }}>Close</button></div>
       </form>
-    </>}
-    {details?.payment?.status === 'succeeded' && <>
-      <div className="form-actions"><button className="btn-ghost" type="button" aria-expanded={showReceipt}
-        onClick={() => setShowReceipt((value) => !value)}>{showReceipt ? 'Hide receipt' : 'View payment receipt'}</button></div>
-      {showReceipt && <ExtraHoursDocument requestId={request._id} />}
     </>}
     <ConfirmDialog {...dialogProps} />
     {busy && <p role="status">Checking payment…</p>}

@@ -159,10 +159,12 @@ export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion
   method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
 });
 export const getExtraHoursPaymentApi = (id, signal) => settlementRequest(`/${id}/payment`, { signal });
-export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal) => settlementRequest(`/${id}/payment`, {
-  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion }),
+export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal, recordId) => settlementRequest(`/${id}/payment`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion, recordId }),
 });
-export const checkExtraHoursPaymentApi = (id, signal) => settlementRequest(`/${id}/payment/check`, { method: 'POST', signal });
+export const checkExtraHoursPaymentApi = (id, signal, recordId) => settlementRequest(`/${id}/payment/check`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recordId }),
+});
 export const retryExtraHoursPaymentApi = (id, expectedVersion, expectedAttempt, signal) => settlementRequest(`/${id}/payment/retry`, {
   method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedVersion, expectedAttempt }),
 });

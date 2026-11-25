@@ -15,8 +15,8 @@ const methods = { wallet: 'University wallet', gateway: 'Stripe sandbox' };
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const dueDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 
-export function ExtraHoursPaymentHistory({ onOpenRecord }) {
-  const { data, error, loading, reload } = useExtraHoursHistory();
+export function ExtraHoursPaymentHistory({ onOpenRecord, recordRevision }) {
+  const { data, error, loading, reload } = useExtraHoursHistory(recordRevision);
   if (loading) return <LoadingState label="Loading payment history…" />;
   if (error) return <section className="card">
     <p className="alert-error" role="alert">{error}</p>

@@ -54,7 +54,7 @@ test('Story 92 next-installment confirmation (isolated database)', async (t) => 
     const before = structuredClone(s.db);
     const results = await Promise.all([confirm(), confirm()]);
     const result = { amount: 160000, version: 2, activated: true, canReview: false, installment: null,
-      charge: { amount: 160000, status: 'outstanding', installment } };
+      charge: { id: String(s.db.charges[0]._id), amount: 160000, status: 'outstanding', installment } };
     for (const response of results) {
       assert.equal(response.status, 200, JSON.stringify(response));
       assert.deepEqual(response.data, result);

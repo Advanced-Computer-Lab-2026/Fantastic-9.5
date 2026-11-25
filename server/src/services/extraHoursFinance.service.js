@@ -270,6 +270,7 @@ export async function loadFinancialRecordDetail(recordType, recordId, { ownerId 
       : null,
     request: request ? {
       id: String(request._id),
+      version: request.__v ?? 0,
       totalHours: request.totalHours,
       totalAmount: request.totalAmount,
       totalAmountEgp: request.totalAmount / 100,
@@ -330,8 +331,8 @@ export async function loadFinancialRecordDetail(recordType, recordId, { ownerId 
       reason: reversal.reason ?? null,
       date: reversal.createdAt ?? null,
     } : null,
-    canRefund: isPayment && record.status === 'succeeded' && !reversal,
-    canCancel: !isPayment && record.status === 'outstanding' && !reversal,
+    canRefund: isPayment && request?.decision === 'approved' && record.status === 'succeeded' && !reversal,
+    canCancel: !isPayment && request?.decision === 'approved' && record.status === 'outstanding' && !reversal,
   };
 
   return detail;
@@ -352,7 +353,7 @@ export async function getFinancialRecordDetails(recordType, recordId, actor) {
 }
 
 // #102 Refund a paid charge or cancel an unpaid deferred charge for an eligible request
-export async function refundOrCancelCharge(requestId, { reason }, actor) {
+export async function refundOrCancelCharge(requestId, { reason, recordId }, actor) {
   assertFinanceAccess(actor, 'Only a Coordinator or Administrator can refund or cancel extra-hours charges.');
 
   const session = await mongoose.startSession();
@@ -386,6 +387,10 @@ export async function refundOrCancelCharge(requestId, { reason }, actor) {
 
     if (!payment && !charge) {
       throw new BadRequestError('No settled payment or deferred charge found for this request.');
+    }
+
+    if (recordId && String((payment ?? charge)._id) !== recordId.toLowerCase()) {
+      throw new ConflictError('This record is no longer the eligible settlement for the request.');
     }
 
     let reversalRecord = null;
