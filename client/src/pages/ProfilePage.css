@@ -1,11 +1,48 @@
-.profile-main { max-width: 960px; }
+.profile-main { max-width: 1040px; }
 
-.profile-card h2 { margin-bottom: var(--space-4); }
+/* Identity header: avatar beside the name, then role, email and ID as one row of facts. */
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.profile-identity-text { min-width: 0; }
+.profile-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--peach-100);
+  color: var(--brand-600);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.profile-avatar-sm { width: 44px; height: 44px; font-size: 16px; }
+.profile-name {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-3);
+}
+.profile-meta dd { margin-top: 2px; font-size: 15px; }
+
+/* Student schedule: the page's main call to action. */
 .profile-schedule {
   background: var(--accent-soft);
   border-color: var(--accent-line);
   border-inline-start: 4px solid var(--accent);
   padding: clamp(var(--space-4), 3vw, var(--space-6));
+  margin-top: var(--space-6);
 }
 .profile-schedule-heading {
   display: grid;
@@ -23,20 +60,36 @@
   line-height: 1.12;
   overflow-wrap: anywhere;
 }
-/* Personal, academic and advising groups inside one profile card. */
-.profile-group + .profile-group { margin-top: var(--space-5); }
-.profile-group h3 { margin-bottom: var(--space-2); }
 
-.profile-fields {
+/* Academic facts as stat tiles: small muted label over a large value. */
+.profile-section { margin-top: var(--space-6); }
+.profile-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--space-5);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
 }
+.profile-stat {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.profile-stat dd {
+  margin-top: var(--space-2);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.profile-stat dd .badge { font-size: 14px; padding: 3px 10px; }
 
-.profile-fields > div { padding-block: var(--space-3); border-top: 1px solid var(--line); }
-.profile-fields dd { overflow-wrap: anywhere; }
-.profile-advisor-email { display: block; margin-top: 2px; color: var(--accent-strong); font-size: 14px; }
-.profile-empty, .profile-error { margin-top: var(--space-3); }
+/* Advisor contact. */
+.profile-advisor { margin-top: var(--space-6); }
+.profile-advisor-heading { font-size: 18px; }
+.profile-advisor-body { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.profile-advisor-name { font-weight: 600; }
+.profile-advisor-email { display: block; margin-top: 2px; color: var(--accent-strong); font-size: 14px; overflow-wrap: anywhere; }
+
 .profile-empty { color: var(--muted); }
 .profile-error { margin-bottom: var(--space-4); }
 
@@ -44,6 +97,13 @@
   .profile-main { margin-inline-start: 0; }
 }
 
+@media (max-width: 860px) {
+  .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 480px) {
-  .profile-fields, .profile-schedule-heading { grid-template-columns: minmax(0, 1fr); }
+  .profile-identity { flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+  .profile-avatar { width: 56px; height: 56px; font-size: 20px; }
+  .profile-schedule-heading { grid-template-columns: minmax(0, 1fr); }
+  .profile-stats { grid-template-columns: minmax(0, 1fr); }
 }

@@ -1,39 +1,53 @@
+import { initials } from '../utils/initials.js';
+
 const roleLabels = {
   admin: 'Administrator', coordinator: 'Coordinator', advisor: 'Advisor', student: 'Student',
 };
 
-function Fields({ fields }) {
-  return (
-    <dl className="profile-fields">
-      {fields.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value ?? 'Not recorded'}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-// #4 the signed-in user's own profile as separate groups: schedule status first (its main action),
-// then personal identity, academic information and, for advising students only, their advisor (#15).
+// #4 the signed-in user's own profile: who they are first (identity header), then for students
+// academic facts as stat tiles, their schedule status (its main action) and, for advising
+// students only, their advisor (#15).
 export function ProfileDetails({ profile }) {
   const student = profile.student;
-  const personal = [
-    ['Full name', profile.fullName],
-    ['GUC email', profile.email],
-    ['Role', roleLabels[profile.role] || profile.role],
-  ];
-  if (student) personal.push(['Student ID', student.studentId]);
-  const academic = student ? [
-    ['Student type', student.studentType === 'advising' ? 'Advising Student' : 'Normal Student'],
-    ['Major', student.major],
+  const probation = student?.academicStanding && student.academicStanding !== 'good';
+  const stats = student ? [
     ['Current semester', student.currentSemester ? `Semester ${student.currentSemester}` : null],
-    ['Academic standing', student.academicStanding === 'good' ? 'Good' : 'Probation'],
+    ['Major', student.major],
+    ['Academic standing', student.academicStanding
+      ? <span className={`badge ${probation ? 'badge-coral' : 'badge-mint'}`}>{probation ? 'Probation' : 'Good'}</span>
+      : null],
+    ['Student type', student.studentType === 'advising' ? 'Advising Student' : 'Normal Student'],
   ] : null;
+  const advisor = student?.assignedAdvisor;
 
   return (
     <>
+      <section className="card profile-identity" aria-labelledby="profile-name">
+        <span className="profile-avatar" aria-hidden="true">{initials(profile.fullName)}</span>
+        <div className="profile-identity-text">
+          <h2 id="profile-name" className="profile-name">{profile.fullName ?? 'Not recorded'}</h2>
+          <dl className="profile-meta">
+            <div><dt>Role</dt><dd><span className="badge badge-cloud">{roleLabels[profile.role] || profile.role}</span></dd></div>
+            <div><dt>GUC email</dt><dd>{profile.email ?? 'Not recorded'}</dd></div>
+            {student && <div><dt>Student ID</dt><dd>{student.studentId ?? 'Not recorded'}</dd></div>}
+          </dl>
+        </div>
+      </section>
+
+      {stats && (
+        <section aria-labelledby="profile-academic-heading" className="profile-section">
+          <h2 id="profile-academic-heading">Academic information</h2>
+          <dl className="profile-stats">
+            {stats.map(([label, value]) => (
+              <div key={label} className="profile-stat">
+                <dt>{label}</dt>
+                <dd>{value ?? 'Not recorded'}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {student && (
         <section className="card profile-schedule" aria-labelledby="profile-scheduling-heading">
           <div className="profile-schedule-heading">
@@ -52,40 +66,26 @@ export function ProfileDetails({ profile }) {
         </section>
       )}
 
-      <section className="card profile-card" aria-labelledby="profile-information-heading">
-        <h2 id="profile-information-heading">My profile</h2>
-        <section className="profile-group" aria-labelledby="profile-personal-heading">
-          <h3 id="profile-personal-heading">Personal information</h3>
-          <Fields fields={personal} />
-        </section>
-        {academic && (
-          <section className="profile-group" aria-labelledby="profile-academic-heading">
-            <h3 id="profile-academic-heading">Academic information</h3>
-            <Fields fields={academic} />
-          </section>
-        )}
-        {student?.studentType === 'advising' && (
-          <section className="profile-group" aria-labelledby="profile-advising-heading">
-            <h3 id="profile-advising-heading">Advising</h3>
-            <dl className="profile-fields">
+      {student?.studentType === 'advising' && (
+        <section className="card profile-advisor" aria-labelledby="profile-advising-heading">
+          <h2 id="profile-advising-heading" className="profile-advisor-heading">Assigned advisor</h2>
+          {advisor?.fullName ? (
+            <div className="profile-advisor-body">
+              <span className="profile-avatar profile-avatar-sm" aria-hidden="true">{initials(advisor.fullName)}</span>
               <div>
-                <dt>Assigned advisor</dt>
-                <dd>
-                  {student.assignedAdvisor?.fullName ?? 'No advisor assigned yet'}
-                  {student.assignedAdvisor?.email && (
-                    <a className="profile-advisor-email" href={`mailto:${student.assignedAdvisor.email}`}>{student.assignedAdvisor.email}</a>
-                  )}
-                </dd>
+                <p className="profile-advisor-name">{advisor.fullName}</p>
+                {advisor.email && <a className="profile-advisor-email" href={`mailto:${advisor.email}`}>{advisor.email}</a>}
               </div>
-            </dl>
-          </section>
-        )}
-        {profile.role === 'student' && !student && (
-          <p className="profile-empty" role="status">
-            Your academic profile is not available yet. Contact an administrator to complete your record.
-          </p>
-        )}
-      </section>
+            </div>
+          ) : <p className="text-muted">No advisor assigned yet</p>}
+        </section>
+      )}
+
+      {profile.role === 'student' && !student && (
+        <p className="card profile-empty" role="status">
+          Your academic profile is not available yet. Contact an administrator to complete your record.
+        </p>
+      )}
     </>
   );
 }

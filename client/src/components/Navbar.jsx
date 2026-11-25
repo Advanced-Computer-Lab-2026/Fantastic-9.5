@@ -3,6 +3,7 @@ import { NotificationBell } from './NotificationBell.jsx';
 import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 import './Navbar.css';
+import { initials } from '../utils/initials.js';
 
 // The same links are shown on every page (the current one is highlighted), so the bar never
 // shifts while moving around. Each role sees only the pages it may open.
@@ -65,13 +66,6 @@ const ROLE_LABELS = {
   advisor: 'Advisor',
   student: 'Student',
 };
-
-// First and last initials for the account avatar, e.g. "Mona Saleh" -> "MS".
-function initials(fullName = '') {
-  const words = fullName.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return '?';
-  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
-}
 
 // Site navigation: a sidebar from 1200px, a top bar below it. On narrow screens the links
 // collapse behind a menu button; the menu closes on Escape, on an outside click and whenever
