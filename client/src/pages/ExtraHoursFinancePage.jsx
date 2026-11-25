@@ -260,7 +260,7 @@ export function ExtraHoursFinancePage() {
                     <th>Date</th>
                     <th>Student</th>
                     <th>Settlement Option</th>
-                    <th>Amount</th>
+                    <th className="cell-num">Amount</th>
                     <th>Status</th>
                     <th className="row-actions">Actions</th>
                   </tr>
@@ -286,7 +286,7 @@ export function ExtraHoursFinancePage() {
                       <td data-label="Settlement Option" className="text-capitalize">
                         {r.settlementOption}
                       </td>
-                      <td data-label="Amount" className="cell-nowrap finance-amount">
+                      <td data-label="Amount" className="cell-num finance-amount">
                         {r.amountEgp.toFixed(2)} EGP
                       </td>
                       <td data-label="Status">

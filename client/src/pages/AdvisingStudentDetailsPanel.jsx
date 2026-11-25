@@ -239,7 +239,7 @@ export function AdvisingStudentDetailsPanel({
                     <tr>
                       <th>Course Code</th>
                       <th>Course Name</th>
-                      <th>Credit Hours</th>
+                      <th className="cell-num">Credit Hours</th>
                       <th>Attempt History</th>
                     </tr>
                   </thead>
@@ -248,7 +248,7 @@ export function AdvisingStudentDetailsPanel({
                       <tr key={course.courseId}>
                         <td><strong>{course.code}</strong></td>
                         <td data-label="Course name">{course.name}</td>
-                        <td data-label="Credit hours">{course.creditHours} hrs</td>
+                        <td data-label="Credit hours" className="cell-num">{course.creditHours} hrs</td>
                         <td data-label="Attempt history">
                           {course.records.map((r, i) => (
                             <span key={i} className="badge badge-cloud attempt-badge">

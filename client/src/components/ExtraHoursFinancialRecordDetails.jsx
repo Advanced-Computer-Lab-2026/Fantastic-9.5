@@ -102,9 +102,9 @@ export function ExtraHoursFinancialRecordDetails({
             <tr>
               <th>Course</th>
               <th>Kind</th>
-              <th>Hours</th>
-              <th>Price / hour</th>
-              <th>Subtotal</th>
+              <th className="cell-num">Hours</th>
+              <th className="cell-num">Price / hour</th>
+              <th className="cell-num">Subtotal</th>
             </tr>
           </thead>
           <tbody>
@@ -113,9 +113,9 @@ export function ExtraHoursFinancialRecordDetails({
                 <strong>{item.code}</strong> <small>{item.name}</small>
               </td>
               <td data-label="Kind">{capitalize(item.kind)}</td>
-              <td data-label="Hours">{item.hours}</td>
-              <td data-label="Price / hour">{money(item.unitPrice)}</td>
-              <td data-label="Subtotal">{money(item.subtotal)}</td>
+              <td data-label="Hours" className="cell-num">{item.hours}</td>
+              <td data-label="Price / hour" className="cell-num">{money(item.unitPrice)}</td>
+              <td data-label="Subtotal" className="cell-num">{money(item.subtotal)}</td>
             </tr>)}
           </tbody>
         </table>

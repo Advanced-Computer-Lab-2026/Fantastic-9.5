@@ -34,7 +34,7 @@ export function ExtraHoursPaymentHistory() {
       <table className="data-table" aria-label="Extra-hours settlement records">
         <thead><tr>
           <th scope="col">Date</th><th scope="col">Settlement option</th><th scope="col">Details</th>
-          <th scope="col">Amount</th><th scope="col">Status</th>
+          <th scope="col" className="cell-num">Amount</th><th scope="col">Status</th>
         </tr></thead>
         <tbody>{data.records.map((record) => {
           const deferred = record.settlementOption === 'deferred';
@@ -48,7 +48,7 @@ export function ExtraHoursPaymentHistory() {
                 {dueDate.format(new Date(`${record.installment.dueDate}T00:00:00Z`))}
               </time></small>
             </> : <>{methods[record.method]}{record.attempt && <> · Attempt {record.attempt}</>}</>}</td>
-            <td data-label="Amount">{money.format(record.amount / data.minorUnitFactor)}</td>
+            <td data-label="Amount" className="cell-num">{money.format(record.amount / data.minorUnitFactor)}</td>
             <td data-label="Status"><span className={`badge ${badge}`}>{label}</span></td>
           </tr>;
         })}</tbody>

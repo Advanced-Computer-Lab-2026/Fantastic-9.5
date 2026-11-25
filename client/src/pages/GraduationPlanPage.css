@@ -11,7 +11,7 @@
 .plan-alert ul { margin: var(--space-2) 0 0 var(--space-5); }
 .plan-table-scroll { max-width: 100%; overflow-x: auto; margin-top: var(--space-4); }
 .plan-table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 14px; }
-.plan-table th { font-size: var(--label-size); font-weight: var(--label-weight); color: var(--label-color); white-space: nowrap; border-bottom: 2px solid var(--line-strong); }
+.plan-table th { font-size: var(--th-size); font-weight: var(--th-weight); color: var(--th-color); text-transform: uppercase; letter-spacing: var(--th-tracking); white-space: nowrap; border-bottom: 1px solid var(--line-strong); }
 .plan-table th, .plan-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .plan-table td span, .plan-table td strong { display: block; }
 .plan-table td strong { font-weight: 600; }

@@ -4,7 +4,7 @@
 .submitted-plans-filter-grid .form-group { margin: 0; }
 .submitted-plans-clear { margin-top: var(--space-3); }
 .submitted-plans-table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; font-size: 14px; }
-.submitted-plans-table th { font-size: var(--label-size); font-weight: var(--label-weight); color: var(--label-color); white-space: nowrap; border-bottom: 2px solid var(--line-strong); }
+.submitted-plans-table th { font-size: var(--th-size); font-weight: var(--th-weight); color: var(--th-color); text-transform: uppercase; letter-spacing: var(--th-tracking); white-space: nowrap; border-bottom: 1px solid var(--line-strong); }
 .submitted-plans-table th, .submitted-plans-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .submitted-plans-table tbody tr:last-child td { border-bottom: 0; }
 .submitted-plans-table td > strong, .submitted-plans-table td > span { display: block; }

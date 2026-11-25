@@ -26,7 +26,8 @@
 .schedule-print-header h1 { font-size: 28px; margin: 6px 0; }
 .schedule-print-header p { font-size: 12px; color: var(--muted); }
 .schedule-print-table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
-.schedule-print-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--ink); }
+.schedule-print-table th { text-align: left; font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: var(--th-tracking); }
+.schedule-print-table .cell-num { text-align: right; }
 .schedule-print-table th, .schedule-print-table td { border-bottom: 1px solid var(--line-strong); padding: 6px 8px; vertical-align: top; }
 .schedule-print-table td span { display: block; color: var(--muted); }
 .schedule-print-table tfoot td { font-weight: 600; border-bottom: 0; }

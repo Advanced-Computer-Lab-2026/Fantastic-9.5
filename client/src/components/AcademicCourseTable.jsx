@@ -29,7 +29,7 @@ export function AcademicCourseTable({ courses, remaining = false, emptyMessage, 
   return <>
     <div id={tableId} className="academic-table-scroll" tabIndex={0} role="region" aria-label={`${label} table`}>
     <table className="academic-table">
-      <thead><tr><th scope="col">{remaining ? 'Course' : 'Course and result'}</th><th scope="col">Credit hours</th>
+      <thead><tr><th scope="col">{remaining ? 'Course' : 'Course and result'}</th><th scope="col" className="cell-num">Credit hours</th>
         {remaining ? <><th scope="col">Prerequisites</th><th scope="col">Offering season</th></>
           : <th scope="col">Academic year / sitting</th>}
       </tr></thead>
@@ -39,7 +39,7 @@ export function AcademicCourseTable({ courses, remaining = false, emptyMessage, 
           {remaining ? <AcademicCourseCell course={course} />
             : <AcademicCourseCell course={course} status={item.status} grade={item.grade} showStatus={item.status !== 'passed'}
               gradeExpected={item.status === 'passed'} />}
-          <td className="academic-number" data-label="Credit hours">{course.creditHours ?? 'Unavailable'}</td>
+          <td className="academic-number cell-num" data-label="Credit hours">{course.creditHours ?? 'Unavailable'}</td>
           {remaining ? <><td data-label="Prerequisites"><div>{course.prerequisites.length ? course.prerequisites.map((prerequisite, index) =>
             <span key={prerequisite.id ?? index}>{prerequisite.code} · {prerequisite.name}</span>) : 'None'}</div></td>
             <td data-label="Offering season">{course.offeringSeasons.map((season) => sittingLabels[season]).join(', ')}</td></>

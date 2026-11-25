@@ -24,11 +24,11 @@ export function TranscriptPanel({ studentId, academicYears, academicYear, onYear
         {data.sittings.map((group) => <section className="transcript-sitting" key={group.sitting} aria-label={`${sittingLabels[group.sitting]} results`}>
           <h3>{sittingLabels[group.sitting]}</h3>
           <div className="academic-table-scroll" tabIndex={0} role="region" aria-label={`${sittingLabels[group.sitting]} transcript`}>
-            <table className="academic-table"><thead><tr><th scope="col">Course and result</th><th scope="col">Credit hours</th></tr></thead>
+            <table className="academic-table"><thead><tr><th scope="col">Course and result</th><th scope="col" className="cell-num">Credit hours</th></tr></thead>
               <tbody>{group.results.map((result) => <tr key={result.id}>
                 <AcademicCourseCell course={result.course} status={result.status} showStatus grade={result.grade}
                   gradeExpected={['passed', 'failed'].includes(result.status)} />
-                <td className="academic-number" data-label="Credit hours">{result.course.creditHours ?? 'Unavailable'}</td></tr>)}</tbody>
+                <td className="academic-number cell-num" data-label="Credit hours">{result.course.creditHours ?? 'Unavailable'}</td></tr>)}</tbody>
             </table></div>
         </section>)}</div>}
     </>}

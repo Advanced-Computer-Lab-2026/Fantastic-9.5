@@ -7,7 +7,7 @@
 .academic-empty { color: var(--muted); padding: 24px 0; }
 .academic-table-scroll { max-width: 100%; overflow-x: auto; margin-top: 16px; }
 .academic-table { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 14px; }
-.academic-table th { font-size: var(--label-size); font-weight: var(--label-weight); color: var(--label-color); white-space: nowrap; border-bottom: 2px solid var(--line-strong); }
+.academic-table th { font-size: var(--th-size); font-weight: var(--th-weight); color: var(--th-color); text-transform: uppercase; letter-spacing: var(--th-tracking); white-space: nowrap; border-bottom: 1px solid var(--line-strong); }
 .academic-table th, .academic-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .academic-table td:first-child { width: 55%; }
 /* Course code, result chip and grade on one line, the course name under them. */
@@ -19,6 +19,7 @@
 /* Prerequisite lists stack one per line. */
 .academic-table td > div:not(.academic-course-line) > span { display: block; margin-top: var(--space-1); color: var(--muted); }
 .academic-number { font-variant-numeric: tabular-nums; }
+@media (min-width: 641px) { .academic-table th.cell-num, .academic-table td.cell-num { text-align: right; } }
 .academic-course-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .academic-year { display: flex; flex-direction: column; gap: 6px; max-width: 280px; margin: 20px 0; }
 .transcript-sitting { margin-top: 28px; }

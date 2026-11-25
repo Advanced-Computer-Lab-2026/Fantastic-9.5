@@ -54,11 +54,11 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
           <strong>{selected.totalHours} extra credit hours · {money(selected.totalAmount)}</strong></div>
         {selected.decisionNote && <p>Coordinator’s note: {selected.decisionNote}</p>}
         <div className="data-table-wrap"><table className="data-table"><caption>Approved courses and cost</caption>
-          <thead><tr><th scope="col">Course</th><th scope="col">Type</th><th scope="col">Hours</th><th scope="col">Price per hour</th><th scope="col">Subtotal</th></tr></thead>
+          <thead><tr><th scope="col">Course</th><th scope="col">Type</th><th scope="col" className="cell-num">Hours</th><th scope="col" className="cell-num">Price per hour</th><th scope="col" className="cell-num">Subtotal</th></tr></thead>
           <tbody>{selected.items.map((item, index) => <tr key={item.course?._id ?? index}>
             <td data-label="Course">{item.course ? `${item.course.code} — ${item.course.name}` : 'Course no longer available'}</td>
-            <td data-label="Type">{item.kind === 'repeated' ? 'Repeated' : 'New'}</td><td data-label="Hours">{item.hours}</td>
-            <td data-label="Price per hour">{money(item.unitPrice)}</td><td data-label="Subtotal">{money(item.subtotal)}</td>
+            <td data-label="Type">{item.kind === 'repeated' ? 'Repeated' : 'New'}</td><td data-label="Hours" className="cell-num">{item.hours}</td>
+            <td data-label="Price per hour" className="cell-num">{money(item.unitPrice)}</td><td data-label="Subtotal" className="cell-num">{money(item.subtotal)}</td>
           </tr>)}</tbody>
         </table></div>
         {selected.settlementOption === 'payNow'

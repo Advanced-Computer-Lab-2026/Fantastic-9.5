@@ -56,12 +56,15 @@ One family: **Source Sans 3**, weights 400 to 800, loaded by the Google Fonts `<
 | Sub-section title (`h3`, `h4`) | 18px, weight 700 | 16 to 18px |
 | Minor heading (`h5`, form `legend`) | 15 to 16px, weight 700 | 15 to 16px |
 | Body and values | 16px, weight 400, line-height 1.45 | 16px |
-| Table text, buttons, inputs | 14px, weight 500 | 14px |
-| Field labels and table column titles | 14px, weight 700, `--ink` (`--label-size`, `--label-weight`, `--label-color`) | 14px |
+| Table text | 14px, weight 400, `--ink`; the row identifier (name, code, reference) 600 via `<strong>` or `.link-button` | 14px |
+| Buttons, inputs | 14px, weight 500 | 14px |
+| Field labels (`dt`, data-label stacks) | 13px, weight 600, `--muted` (`--label-size`, `--label-weight`, `--label-color`) | 13px |
+| Form labels (`.form-label`) | 14px, weight 600, `--ink` (`--form-label-color`) | 14px |
+| Table column titles (`th`) | 12px, weight 600, `--muted`, uppercase, `0.05em` tracking (`--th-*`) over a 1px `--line-strong` rule | 12px |
 | Hints and secondary text | 13 to 14px, weight 400 to 500, `--muted` | 13 to 14px |
 | Badges and chips | 12.5 to 13px, weight 500 to 600 | 13px |
 
-Titles are always `--ink` and bold, a clear step above field labels (14px bold) and values (16px regular); never shrink or fade a heading to label size. A details page names its record with `.record-eyebrow` (what kind of record) over `.record-title` (its name or reference), so the record is not mistaken for a section. Tune sizes once in the shared tokens, never per page. Use sentence case; don't uppercase labels. Use `font-variant-numeric: tabular-nums` for times, amounts and counts (already on `.data-table`).
+Values are what people scan for, so they carry the emphasis: labels and column titles are small and muted, values are larger and `--ink`. Headings stay `--ink` and bold for navigation; never shrink or fade a heading to label size. A details page names its record with `.record-eyebrow` (what kind of record) over `.record-title` (its name or reference), so the record is not mistaken for a section. Tune sizes once in the shared tokens, never per page. Use sentence case; only table column titles are uppercased (by CSS, so write them in sentence case). Use `font-variant-numeric: tabular-nums` for times, amounts and counts (already on `.data-table`), and put `.cell-num` on the `th` and `td`s of numeric columns (hours, amounts, counts) so they right-align.
 
 ### Spacing, shape and elevation
 
@@ -102,8 +105,8 @@ Disabled buttons switch to `--surface-hover` with muted text. Keep a text label 
 
 ### Forms
 
-- `.form-group` stacks a `.form-label` (14px, weight 700, `--ink`) over a `.form-input` with a 6px gap.
-- Static details use `dl`/`dt`/`dd`: `index.css` gives every `dt` the bold label style and every `dd` a 16px regular `--ink` value (`--value-size`, `--value-weight`; zero specificity, so a page can still enlarge a headline value such as a status). For other markup add `.detail-value` to the value. Labels say what the data is, so they are never faded or lighter than their values.
+- `.form-group` stacks a `.form-label` (14px, weight 600, `--ink`; form labels are instructions, so they stay dark) over a `.form-input` with a 6px gap.
+- Static details use `dl`/`dt`/`dd`: `index.css` gives every `dt` the muted label style and every `dd` a 16px regular `--ink` value (`--value-size`, `--value-weight`; zero specificity, so a page can still enlarge a headline value such as a status). For other markup add `.detail-value` to the value. Labels are scaffolding people read once, so they stay quieter than their values; the eye should land on the data.
 - `.form-input`: 42px, 1px `--border`, `--radius-input`, `--paper` fill. Hover darkens the border, focus is a brand border plus a 3px `--accent-soft` ring, `aria-invalid="true"` is a red border, disabled is `--cream-deep`. Selects draw their own chevron.
 - Group fields with `fieldset.form-section` (legend + `.form-grid`, two columns, one below 640px), add `.form-hint` for examples and finish with `.form-actions` holding one `btn-primary` (full width on phones).
 - Use real labels and example placeholders, never vague ones ("Enter…").
@@ -197,7 +200,7 @@ Recurring rules for the whole site. Apply them to shared components first, then 
 ### Type and spacing
 
 5. **Shared type scale.** Use Source Sans 3 and the scale in [Typography](#typography). Tune it once in the tokens.
-6. **Labels are clear titles for their values.** A bold, dark 14px label, then a larger 16px regular-weight value with a small gap; table column titles use the same bold label style. Never style both the same, and never fade labels until they are hard to read. Keep units, currency, term and date context with the value. Use semantic markup (`dl`/`dt`/`dd`) for static details. Don't uppercase long labels.
+6. **Values lead; labels support them.** A small, muted, semibold 13px label, then a larger 16px `--ink` value with a small gap, so the eye lands on the data. Table column titles are 12px uppercase muted headings, and row text is regular weight with only the row's identifier bold. Form labels stay dark because people read them as instructions. Keep muted text at readable contrast (`--muted` on `--surface`). Keep units, currency, term and date context with the value. Use semantic markup (`dl`/`dt`/`dd`) for static details. Right-align numeric columns with `.cell-num`.
 7. **Small spacing scale.** 4, 8, 12, 16, 24 and 32px. Smaller gaps inside a field or record, larger between sections. Reduce oversized title-to-status gaps and tall headers before shrinking text or controls.
 8. **Records stay readable at every size.** Let important names wrap. Put supporting metadata under the main value and keep status chips near the record's identity. At narrow widths stack meaningful groups instead of shrinking the desktop layout. When truncating, keep essential content available without a hover-only tooltip.
 

@@ -38,15 +38,15 @@ export function ExtraHoursRequestDetails({ request }) {
     <div className="data-table-wrap">
       <table className="data-table" aria-label="Requested courses and itemized costs">
         <thead><tr>
-          <th scope="col">Course</th><th scope="col">Type</th><th scope="col">Hours</th>
-          <th scope="col">Price per hour</th><th scope="col">Subtotal</th>
+          <th scope="col">Course</th><th scope="col">Type</th><th scope="col" className="cell-num">Hours</th>
+          <th scope="col" className="cell-num">Price per hour</th><th scope="col" className="cell-num">Subtotal</th>
         </tr></thead>
         <tbody>{request.items.map((course, index) => <tr key={course.courseId ?? index}>
           <td data-label="Course"><strong>{course.code}</strong> · {course.name}</td>
           <td data-label="Type">{capitalize(course.kind)}</td>
-          <td data-label="Hours">{course.hours}</td>
-          <td data-label="Price per hour">{formatExtraHoursCost(course.unitPrice)}</td>
-          <td data-label="Subtotal">{formatExtraHoursCost(course.subtotal)}</td>
+          <td data-label="Hours" className="cell-num">{course.hours}</td>
+          <td data-label="Price per hour" className="cell-num">{formatExtraHoursCost(course.unitPrice)}</td>
+          <td data-label="Subtotal" className="cell-num">{formatExtraHoursCost(course.subtotal)}</td>
         </tr>)}</tbody>
       </table>
     </div>

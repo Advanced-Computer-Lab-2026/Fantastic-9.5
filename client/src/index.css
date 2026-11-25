@@ -108,13 +108,20 @@
 
   --fs-h1: clamp(28px, 3.2vw, 33px); /* page title */
   --fs-h2: 20px;                     /* panel title */
-  /* Field and column titles (labels, table headings): bold and dark, so it is always clear what the
-     data under them is. Their values are larger and regular weight. */
-  --label-size: 14px;
-  --label-weight: 700;
-  --label-color: var(--ink);
+  /* Labels are scaffolding: people read them once, then scan the values. So a field label is small,
+     semibold and muted, and the value under it is larger and dark. Form labels stay dark (people read
+     them as instructions), and table column titles are small uppercase muted headings. */
+  --label-size: 13px;
+  --label-weight: 600;
+  --label-color: var(--muted);
+  --form-label-color: var(--ink);
   --value-size: 16px;
   --value-weight: 400;
+  --value-color: var(--ink);
+  --th-size: 12px;
+  --th-weight: 600;
+  --th-color: var(--muted);
+  --th-tracking: 0.05em;
 
   /* Radius */
   --radius-badge: 4px;
@@ -230,13 +237,13 @@ h5 {
   color: var(--ink);
 }
 
-/* Title scale, so a title is never mistaken for a value: page h1 > record title (24px) > section
-   h2 (20px) > sub-section h3/h4 (18px) > h5 (16px) > field labels and column titles (14px bold) over
-   values (16px regular).
+/* Emphasis order: page h1 > record title (24px) > key values (16px dark) > section h2 (20px) >
+   sub-section h3/h4 (18px) > h5 (16px) > field labels (13px semibold muted) and column titles
+   (12px uppercase muted). Headings guide navigation; values are what people scan for.
    Section titles are always --ink and bold; never shrink or fade them to label size. */
 
 /* Record identity on a details page: what kind of record (small label) over its name or reference. */
-.record-eyebrow { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
+.record-eyebrow { display: block; color: var(--muted); font-size: var(--label-size); font-weight: var(--label-weight); }
 .record-title {
   margin-top: 2px;
   font-family: var(--font-display);
@@ -382,17 +389,17 @@ h5 {
 
 .form-label {
   font-family: var(--font-ui);
-  font-size: var(--label-size);
+  font-size: 14px;
   font-weight: var(--label-weight);
-  color: var(--label-color);
+  color: var(--form-label-color);
 }
 
-/* Label/value pairs (rule 6): a bold, dark label says what the data is; the value under it is larger and
-   regular weight. Zero specificity, so a page can still tune a pair (e.g. a big headline value). Use
+/* Label/value pairs (rule 6): a small, muted label says what the data is; the value under it is larger
+   and dark, so the eye lands on the data. Zero specificity, so a page can still tune a pair (e.g. a big headline value). Use
    dl/dt/dd for static details; for other markup add .detail-value to the value. */
 :where(dt) { color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1.35; }
-:where(dd) { margin: 3px 0 0; color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
-:where(.detail-value) { margin: 3px 0 0; color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
+:where(dd) { margin: 3px 0 0; color: var(--value-color); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
+:where(.detail-value) { margin: 3px 0 0; color: var(--value-color); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Keep input boundaries visible on every surface. */
 .form-input {
@@ -508,20 +515,29 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
   border-collapse: collapse;
   text-align: left;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-/* No header band: bold column titles over a strong rule, then open rows. */
+/* No header band: small uppercase muted column titles over a rule, then open rows. The row's
+   identifier (name, code, reference) is the one bold thing in a row: wrap it in <strong> or a .link-button. */
 .data-table th {
-  padding: 8px var(--space-4) 12px;
-  border-bottom: 2px solid var(--line-strong);
+  padding: 8px var(--space-4) 10px;
+  border-bottom: 1px solid var(--line-strong);
   font-family: var(--font-ui);
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  color: var(--label-color);
+  font-size: var(--th-size);
+  font-weight: var(--th-weight);
+  color: var(--th-color);
+  text-transform: uppercase;
+  letter-spacing: var(--th-tracking);
+  white-space: nowrap;
   vertical-align: bottom;
 }
+.data-table strong { font-weight: 600; }
+/* Numeric columns (hours, amounts, counts): right-aligned so digits line up. Put .cell-num on both
+   the <th> and its <td>s. */
+.cell-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .data-table td {
   padding: 11px var(--space-4);
@@ -567,7 +583,7 @@ tr.clickable-row:hover .link-button { color: var(--accent); text-decoration: non
   .data-table td[data-label]::before {
     content: attr(data-label);
     flex-shrink: 0;
-    font-size: 13px;
+    font-size: var(--label-size);
     font-weight: var(--label-weight);
     color: var(--label-color);
     text-align: left;
