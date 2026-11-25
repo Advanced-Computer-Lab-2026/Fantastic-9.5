@@ -26,7 +26,7 @@ const DETAIL_TABS = [
   { id: 'builder', label: 'Build schedule' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
-  { id: 'activity', label: 'Schedule activity' },
+  { id: 'activity', label: 'Processing history' },
 ];
 
 const isBlank = (value) => value === null || value === undefined || value === '';
@@ -190,7 +190,7 @@ export function StudentDetailsPanel({
         </section>}
 
         {tab === 'activity' && canViewActivity && <section className="card student-detail-section">
-          <h3>Schedule processing and reopening history</h3>
+          <h3>Schedule processing history</h3>
           <ScheduleActivityTable key={`activity-${student.userId}`} studentId={student.userId} />
         </section>}
       {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={`builder-${student.userId}`} studentId={student.userId} onChanged={onScheduleChanged} />}

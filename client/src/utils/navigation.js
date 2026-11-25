@@ -31,7 +31,7 @@ const PAGE_NAMES = {
   templates: 'templates',
   createTemplate: 'template',
   editTemplate: 'template',
-  scheduleActivity: 'schedule history',
+  scheduleActivity: 'schedule processing history',
   extraHoursFinance: 'extra hours finance',
   extraHoursRequests: 'extra hours requests',
   submittedPlans: 'graduation plans',
