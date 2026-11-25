@@ -8,8 +8,7 @@ function id(value) {
 }
 
 export function validatePreferenceQuery(req, res, next) {
-  if (Object.keys(req.query).some((key) => key !== 'term')) throw new BadRequestError('Use only an academic term to view your preferences.');
-  req.termId = req.query.term === undefined ? undefined : id(req.query.term);
+  if (Object.keys(req.query).length) throw new BadRequestError('Preferences use the active advising term automatically.');
   next();
 }
 

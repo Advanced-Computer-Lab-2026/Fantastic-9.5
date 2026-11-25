@@ -29,7 +29,6 @@ function toItem(row, minutesPerDay) {
 }
 
 export function useSchedulingPreferences() {
-  const [term, setTerm] = useState('');
   const [data, setData] = useState(null);
   const [items, setItems] = useState([]);
   const [note, setNote] = useState('');
@@ -45,21 +44,18 @@ export function useSchedulingPreferences() {
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    getMyPreferencesApi(term, controller.signal).then((result) => {
+    getMyPreferencesApi(controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       setData({ ...result, observedAt: Date.now() }); setItems((result.preference?.items ?? []).map(toRow));
       setNote(result.preference?.note ?? ''); setError('');
     }).catch((requestError) => { if (!controller.signal.aborted) setError(requestError.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [term, refreshKey]);
+  }, [refreshKey]);
   const serverNow = data ? new Date(data.serverTime).getTime() + Math.max(0, now - data.observedAt) : now;
   const canEdit = Boolean(!loading && !error && data?.canEdit && serverNow < new Date(data.term?.advisingDeadline).getTime());
   function reload() {
     setLoading(true); setError(''); setSaveError(''); setNotice(''); setRefreshKey((key) => key + 1);
-  }
-  function changeTerm(value) {
-    setTerm(value); setData(null); setItems([]); setNote(''); setLoading(true); setError(''); setSaveError(''); setNotice('');
   }
   function changeItem(key, changes) {
     setItems((current) => current.map((item) => item.key === key ? { ...item, ...changes } : item)); setNotice(''); setSaveError('');
@@ -82,7 +78,7 @@ export function useSchedulingPreferences() {
     } catch (requestError) { setSaveError(requestError.message); }
     finally { setSaving(false); }
   }
-  return { data, items, note, loading, error, saveError, saving, notice, canEdit, reload, changeTerm, changeItem, move, save,
+  return { data, items, note, loading, error, saveError, saving, notice, canEdit, reload, changeItem, move, save,
     add: () => { setItems((current) => [...current, toRow({ kind: data.kinds[0], day: data.weekDays[0] })]); setNotice(''); },
     remove: (key) => { setItems((current) => current.filter((item) => item.key !== key)); setNotice(''); },
     changeNote: (value) => { setNote(value); setNotice(''); } };

@@ -4,7 +4,7 @@ import { sendSuccess } from '../utils/response.js';
 import { BadRequestError } from '../utils/errors.js';
 
 export async function getMine(req, res) {
-  sendSuccess(res, await preferenceService.getMyPreferences(req.termId, req.user));
+  sendSuccess(res, await preferenceService.getMyPreferences(req.user));
 }
 
 export async function saveMine(req, res) {

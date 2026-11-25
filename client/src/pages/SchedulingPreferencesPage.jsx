@@ -1,3 +1,5 @@
+import { EmptyState } from '../components/EmptyState.jsx';
+import { capitalize } from '../utils/scheduleFormat.js';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { useState } from 'react';
@@ -27,22 +29,24 @@ export function SchedulingPreferencesPage({ onBack }) {
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={preferences.reload}>Try again</button></section>}
     {!loading && !error && data && <>
-      <section className="card preferences-term">
-        <label className="form-group"><span className="form-label">Academic term</span>
-          <select className="form-input" disabled={saving || !data.terms.length} value={data.term?._id ?? ''} onChange={(event) => preferences.changeTerm(event.target.value)}>
-            {!data.terms.length && <option value="">No academic terms configured</option>}
-            {data.terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {term.season}</option>)}
-          </select>
-        </label>
-        {data.term && <div><span className={`badge ${canEdit ? 'badge-mint' : 'badge-cloud'}`}>{canEdit ? 'Open for preferences' : 'Read only'}</span>
-          <p className="preference-muted">Advising deadline: {dateLabel(data.term.advisingDeadline)} (your local time).</p>
-          <p className="preference-muted">{data.preference ? `Last saved: ${dateLabel(data.preference.updatedAt)}` : 'No preferences submitted for this term.'}</p>
-        </div>}
-      </section>
-      {!data.term ? <section className="card preference-empty">An Administrator needs to configure an academic term before you can submit preferences.</section> : <>
+      {!data.term ? <section className="card">
+        <EmptyState title="No active advising term">
+          You can edit scheduling preferences when an academic term is active and its advising deadline is still open.
+        </EmptyState>
+      </section> : <>
+        <section className="card preferences-term" aria-label="Active advising term">
+          <dl><dt className="form-label">Active advising term</dt>
+            <dd><strong>{capitalize(data.term.season)} {data.term.academicYear}</strong></dd>
+          </dl>
+          <div><span className={`badge ${canEdit ? 'badge-mint' : 'badge-cloud'}`}>{canEdit ? 'Open for preferences' : 'Read only'}</span>
+            <p className="preference-muted">Advising deadline: {dateLabel(data.term.advisingDeadline)} (your local time).</p>
+            <p className="preference-muted">{data.preference ? `Last saved: ${dateLabel(data.preference.updatedAt)}` : 'No preferences submitted for this term.'}</p>
+          </div>
+        </section>
         <section className="card preferences-guidance"><h2>Requests, in priority order</h2>
           <p>Preferences are not guaranteed. Mandatory courses, prerequisites, published offerings, capacity, timetable clashes, credit-hour limits and approved extra-hour rules still apply.</p>
-          {!canEdit && <p className="preferences-closed" role="status">The advising deadline has passed. You can view your saved preferences, but changes are closed.</p>}
+          {!canEdit && <p className="preferences-closed" role="status">{data.term.advisingDeadline ? 'The advising deadline has passed. You can view your saved preferences, but changes are closed.'
+            : 'An advising deadline needs to be configured before you can edit preferences.'}</p>}
         </section>
         {notice && <p className="alert-success" role="status">{notice}</p>}
         <SectionTabs label="Preference sections" tabs={TABS} active={tab} onChange={setTab} />

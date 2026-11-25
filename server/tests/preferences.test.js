@@ -50,7 +50,7 @@ test('User story 57 own preferences (isolated database mocks)', async (t) => {
     assert.equal(r.data.note, ''); assert.equal(r.data.__v, 1);
     assert.deepEqual(s.updateOptions, { new: true, runValidators: true });
     assert.deepEqual(s.updateQuery, { student: ids.user, term: ids.term, $or: [{ __v: 0 }, { __v: { $exists: false } }] });
-    const saved = await request({ method: 'GET', query: `?term=${ids.term}` }); assert.deepEqual(saved.data.preference.items, input.items);
+    const saved = await request({ method: 'GET' }); assert.deepEqual(saved.data.preference.items, input.items);
     assert.ok(saved.data.preference.updatedAt);
   });
   await t.test('allows note-only preferences, no preferences and full-day ranges', async (t) => {
@@ -72,7 +72,7 @@ test('User story 57 own preferences (isolated database mocks)', async (t) => {
   });
   await t.test('deadline boundary and late validation reject writes but permit reading', async (t) => {
     const s = preferenceFixture(t);
-    const deadline = new Date('2026-10-06T10:00:00Z'); s.terms[0].advisingDeadline = deadline;
+    const deadline = s.terms[0].advisingDeadline;
     t.mock.timers.enable({ apis: ['Date'], now: deadline.getTime() - 1 });
     assert.equal((await request()).status, 200);
     t.mock.timers.tick(1);
@@ -140,11 +140,29 @@ test('User story 57 own preferences (isolated database mocks)', async (t) => {
   ]) await t.test(`rejects ${label} without writing`, async (t) => {
     const s = preferenceFixture(t); mutate(s); assert.equal((await request()).status, 400); assert.equal(s.writes.length, 0);
   });
-  await t.test('query ownership injection and missing terms are rejected', async (t) => {
-    preferenceFixture(t);
-    for (const query of ['?student=someone-else', '?term=bad']) assert.equal((await request({ method: 'GET', query })).status, 400);
-    assert.equal((await request({ method: 'GET', query: `?term=${ids.other}` })).status, 404);
-    assert.equal((await request({ input: { ...body(), term: ids.other } })).status, 404);
+  await t.test('rejects a term override and stale saves without writing', async (t) => {
+    const s = preferenceFixture(t);
+    for (const query of ['?student=someone-else', `?term=${ids.term}`]) {
+      assert.equal((await request({ method: 'GET', query })).status, 400);
+    }
+    s.terms.push({ ...s.terms[0], _id: ids.other, termStartDate: new Date(Date.now() + 86_400_000) });
+    assert.equal((await request({ method: 'GET' })).data.term._id, ids.term);
+    assert.equal((await request({ input: { ...body(), term: ids.other } })).status, 409);
+    assert.equal(s.writes.length, 0);
+  });
+  await t.test('past and future terms do not substitute for an active term', async (t) => {
+    const s = preferenceFixture(t);
+    const now = Date.now();
+    s.terms = [
+      { ...s.terms[0], termStartDate: new Date(now - 2 * 86_400_000), termEndDate: new Date(now - 86_400_000) },
+      { ...s.terms[0], _id: ids.other, termStartDate: new Date(now + 86_400_000), termEndDate: new Date(now + 3 * 86_400_000) },
+    ];
+    const result = await request({ method: 'GET' });
+    assert.equal(result.status, 200);
+    assert.equal(result.data.term, null);
+    assert.equal(result.data.canEdit, false);
+    assert.equal((await request()).status, 409);
+    assert.equal(s.writes.length, 0);
   });
   await t.test('login immediately includes the student profile needed for preferences navigation', async (t) => {
     const s = preferenceFixture(t); s.passwordHash = await bcrypt.hash('IsolatedTestPassword123!', 4);

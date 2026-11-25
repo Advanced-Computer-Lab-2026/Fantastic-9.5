@@ -1,5 +1,6 @@
 .preference-muted { color: var(--muted); font-size: 14px; }
 .preferences-term { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: center; }
+.preferences-term dd { margin: var(--space-1) 0 0; }
 .preferences-term p { margin-top: 8px; }
 .preferences-page .card { margin-bottom: 20px; }
 .preferences-page .form-group { margin: 0; }
