@@ -5,7 +5,7 @@ import { capitalize } from '../utils/scheduleFormat.js';
 function DetailItem({ label, children }) {
   return (
     <div className="course-detail-item">
-      <span className="form-label">{label}</span>
+      <span className="data-label">{label}</span>
       <p>{children || 'Not recorded'}</p>
     </div>
   );

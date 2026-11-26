@@ -24,6 +24,10 @@ export async function sync(req, res) {
   sendSuccess(res, await calendarService.syncCalendar(req.user));
 }
 
+export async function unsync(req, res) {
+  sendSuccess(res, await calendarService.unsyncCalendar(req.user));
+}
+
 export async function disconnect(req, res) {
   sendSuccess(res, await calendarService.disconnectCalendar(req.user));
 }

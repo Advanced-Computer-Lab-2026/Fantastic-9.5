@@ -45,7 +45,7 @@ export function StudentPreferencesSection({ studentId, embedded = false }) {
           ) : <p className="student-muted">The student submitted a note but no ranked preferences.</p>}
           {preference.note && (
             <div className="student-detail-item">
-              <span className="form-label">Student note</span>
+              <span className="data-label">Student note</span>
               <p>{preference.note}</p>
             </div>
           )}

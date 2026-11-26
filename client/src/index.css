@@ -399,6 +399,7 @@ h5 {
    dl/dt/dd for static details; for other markup add .detail-value to the value. */
 :where(dt) { color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1.35; }
 :where(dd) { margin: 3px 0 0; color: var(--value-color); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
+:where(.data-label) { display: block; color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1.35; }
 :where(.detail-value) { margin: 3px 0 0; color: var(--value-color); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* Keep input boundaries visible on every surface. */

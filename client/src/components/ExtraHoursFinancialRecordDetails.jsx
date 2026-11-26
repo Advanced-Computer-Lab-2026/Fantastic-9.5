@@ -36,7 +36,7 @@ function staffLabel(staff) {
 
 function Fact({ label, children }) {
   return <div className="finance-fact">
-    <dt className="form-label">{label}</dt>
+    <dt className="data-label">{label}</dt>
     <dd>{children}</dd>
   </div>;
 }

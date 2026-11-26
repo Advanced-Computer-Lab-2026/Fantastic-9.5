@@ -62,11 +62,11 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
       </div>
       <div className="edit-grid">
         {isNew && (
-          <label className="form-group"><span className="form-label">Group number</span>
+          <label className="form-group"><span className="data-label">Group number</span>
             <input className="form-input" type="number" min="1" required value={slot.groupNumber} onChange={(event) => onChange({ groupNumber: Number(event.target.value) })} />
           </label>
         )}
-        <label className="form-group"><span className="form-label">Maximum capacity</span>
+        <label className="form-group"><span className="data-label">Maximum capacity</span>
           <input className="form-input" type="number" min={isNew ? 1 : Math.max(1, slot.assignedCount)} required value={slot.capacity}
             onChange={(event) => onChange({ capacity: event.target.value })} />
         </label>
@@ -78,11 +78,11 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
   return (
     <form className="offering-edit" onSubmit={submit}>
       <div className="offering-step-heading">
-        <div><span className="form-label">Edit offering</span><h3>{offering.course.code} · {offering.term.academicYear}</h3></div>
+        <div><span className="data-label">Edit offering</span><h3>{offering.course.code} · {offering.term.academicYear}</h3></div>
         <button className="btn-ghost" type="button" onClick={onCancel}>Cancel</button>
       </div>
 
-      <label className="form-group"><span className="form-label">Instructor(s)</span>
+      <label className="form-group"><span className="data-label">Instructor(s)</span>
         <input className="form-input" value={instructors} onChange={(event) => setInstructors(event.target.value)} placeholder="e.g. Dr. Amr Talaat, Dr. Sara Nabil" />
       </label>
       <fieldset className="group-fieldset">

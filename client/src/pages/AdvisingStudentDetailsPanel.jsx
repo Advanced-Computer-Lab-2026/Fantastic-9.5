@@ -43,7 +43,7 @@ function formatPreferenceItem(item) {
 function DetailItem({ label, children }) {
   return (
     <div className="student-detail-item">
-      <span className="form-label">{label}</span>
+      <span className="data-label">{label}</span>
       <p>{children || 'Not recorded'}</p>
     </div>
   );
@@ -211,7 +211,7 @@ export function AdvisingStudentDetailsPanel({
               </ol>
               {preferenceNote && (
                 <div style={{ marginTop: '16px', padding: '12px', background: 'var(--blush)', borderRadius: 'var(--radius-input)', border: '1px solid var(--line)' }}>
-                  <span className="form-label">Student note:</span>
+                  <span className="data-label">Student note</span>
                   <p style={{ margin: '4px 0 0', color: 'var(--ink)', fontSize: '14px' }}>{preferenceNote}</p>
                 </div>
               )}

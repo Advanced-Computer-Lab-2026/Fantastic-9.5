@@ -6,7 +6,7 @@ import { capitalize } from '../utils/scheduleFormat.js';
 import { componentLabel, formatDateTime, sessionsText, SLOT_REQUEST_STATUS_BADGES, SLOT_REQUEST_STATUS_LABELS } from '../utils/slotRequestFormat.js';
 
 function Field({ label, children }) {
-  return <div className="slot-request-field"><span className="form-label">{label}</span><p>{children}</p></div>;
+  return <div className="slot-request-field"><span className="data-label">{label}</span><p>{children}</p></div>;
 }
 
 // #46: everything about the selected request. A pending request also shows the comparison with

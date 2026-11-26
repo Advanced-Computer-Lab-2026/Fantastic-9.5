@@ -140,10 +140,22 @@ export async function getCalendarStatus(actor) {
   };
 }
 
+const RECONNECT_MESSAGE = 'Your Google Calendar link can no longer be read. Reconnect your calendar and try again.';
+
+// A token encrypted under a different key (e.g. another server's JWT_SECRET on a shared database)
+// cannot be read: mark the link broken so the page offers Reconnect instead of failing with a 500.
+async function readToken(connection, field) {
+  try { return decrypt(connection[field]); }
+  catch {
+    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { status: 'error', lastSyncError: RECONNECT_MESSAGE } });
+    throw new BadRequestError(RECONNECT_MESSAGE);
+  }
+}
+
 // Google access tokens last about an hour: renew with the refresh token instead of failing the sync.
 async function freshAccessToken(connection) {
   const stillValid = connection.tokenExpiresAt && connection.tokenExpiresAt.getTime() - Date.now() > 60 * 1000;
-  if (stillValid || !connection.tokenExpiresAt) return decrypt(connection.accessToken);
+  if (stillValid || !connection.tokenExpiresAt) return readToken(connection, 'accessToken');
   const config = providerConfig[connection.provider];
   if (!connection.refreshToken) {
     await CalendarConnection.updateOne({ _id: connection._id }, { $set: { status: 'error', lastSyncError: 'Calendar access expired. Reconnect your calendar.' } });
@@ -153,7 +165,7 @@ async function freshAccessToken(connection) {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     signal: AbortSignal.timeout(15_000),
     body: new URLSearchParams({ client_id: config.clientId(), client_secret: config.clientSecret(),
-      refresh_token: decrypt(connection.refreshToken), grant_type: 'refresh_token' }),
+      refresh_token: await readToken(connection, 'refreshToken'), grant_type: 'refresh_token' }),
   });
   const token = await response.json().catch(() => ({}));
   if (!response.ok || !token.access_token) {
@@ -256,22 +268,62 @@ export async function syncCalendar(actor) {
   }
 }
 
-// Disconnecting removes the events this app added (best effort: the student may already have deleted
-// them or revoked access), revokes the Google token, then forgets the connection.
-export async function disconnectCalendar(actor) {
+// Deletes every event an earlier sync added (only events this connection owns; see removeCalendarEvent).
+// Each removed id is forgotten right away, so a failure part-way keeps exactly the ids still in the
+// calendar and a retry finishes the job. Returns how many confirmed (non-pending) events were removed.
+async function removeTrackedEvents(connection, lock, accessToken) {
+  const remaining = [...(connection.syncedEvents ?? [])];
+  let removed = 0;
+  while (remaining.length) {
+    const [item] = remaining;
+    await removeCalendarEvent(accessToken, item, String(connection._id));
+    remaining.shift();
+    if (!item.pending) removed += 1;
+    const saved = await CalendarConnection.updateOne(lock, { $set: { syncedEvents: remaining, syncLeaseUntil: leaseEnd() } });
+    if (!saved.matchedCount) throw new ConflictError('The calendar connection changed. Try again.');
+  }
+  return removed;
+}
+
+// Removes the class events this app added while keeping the calendar connected.
+export async function unsyncCalendar(actor) {
   assertStudent(actor);
-  const locked = await lockConnection(actor);
-  if (!locked) return { disconnected: true };
+  const locked = await lockConnection(actor, { connectedOnly: true });
+  if (!locked) throw new NotFoundError('Connect a calendar before removing synced events.');
   const { connection, lock } = locked;
   try {
     const accessToken = await freshAccessToken(connection);
-    for (const event of connection.syncedEvents ?? []) {
-      const renewed = await CalendarConnection.updateOne(lock, { $set: { syncLeaseUntil: leaseEnd() } });
-      if (!renewed.matchedCount) return { disconnected: false };
-      await removeCalendarEvent(accessToken, event, String(connection._id)).catch(() => {});
-    }
+    const eventsRemoved = await removeTrackedEvents(connection, lock, accessToken);
+    await CalendarConnection.updateOne(lock, { $set: { lastSyncedAt: null, lastSyncError: null } });
+    return { eventsRemoved };
+  } finally {
+    await releaseConnection(lock);
+  }
+}
+
+// Disconnecting first deletes the events this app added, then revokes the Google token and forgets the
+// connection. If Google refuses a delete, the connection stays so the student can retry. If access is
+// already lost (revoked, or a token this server cannot read) the events cannot be reached any more:
+// the connection is still removed and the response says how many were left behind.
+export async function disconnectCalendar(actor) {
+  assertStudent(actor);
+  const locked = await lockConnection(actor);
+  if (!locked) return { disconnected: true, eventsRemoved: 0, eventsLeft: 0 };
+  const { connection, lock } = locked;
+  let accessToken;
+  try { accessToken = await freshAccessToken(connection); }
+  catch {
+    await CalendarConnection.deleteOne(lock);
+    return { disconnected: true, eventsRemoved: 0,
+      eventsLeft: connection.syncedEvents?.filter((item) => !item.pending).length ?? 0 };
+  }
+  try {
+    const eventsRemoved = await removeTrackedEvents(connection, lock, accessToken);
     await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(accessToken)}`, { method: 'POST' }).catch(() => {});
-  } catch { /* access already expired or revoked: nothing more to clean up remotely */ }
-  await CalendarConnection.deleteOne(lock);
-  return { disconnected: true };
+    await CalendarConnection.deleteOne(lock);
+    return { disconnected: true, eventsRemoved, eventsLeft: 0 };
+  } catch (error) {
+    await releaseConnection(lock);
+    throw error;
+  }
 }

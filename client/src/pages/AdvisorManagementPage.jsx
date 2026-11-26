@@ -29,7 +29,7 @@ export function AdvisorManagementPage() {
         <PageHeader title={<>Manage <span className="coral-text">advisors</span></>} />
 
         <section className="card advisor-management" aria-label="Advisor lookup and membership" aria-busy={loading || saving}>
-          <label className="form-label" id="advisor-email-label" htmlFor="advisor-email">Find an advisor</label>
+          <label className="data-label" id="advisor-email-label" htmlFor="advisor-email">Find an advisor</label>
           <AdvisorSearchBox value={email} disabled={saving} onChange={changeEmail}
             onSelect={(found) => changeEmail(found.email)} />
 
@@ -46,17 +46,17 @@ export function AdvisorManagementPage() {
             <h2 id="advisor-name">{advisor.fullName}</h2>
             <dl className="advisor-fields">
               <div>
-                <dt className="form-label">GUC email</dt>
+                <dt className="data-label">GUC email</dt>
                 <dd>{advisor.email}</dd>
               </div>
               <div>
-                <dt className="form-label">Account status</dt>
+                <dt className="data-label">Account status</dt>
                 <dd><span className={`badge ${advisor.isActive ? 'badge-mint' : 'badge-cloud'}`}>
                   {advisor.isActive ? 'Active account' : 'Deactivated account'}
                 </span></dd>
               </div>
               <div>
-                <dt className="form-label">Advising membership</dt>
+                <dt className="data-label">Advising membership</dt>
                 <dd><span className={`badge ${advisor.isInAdvisingSystem ? 'badge-mint' : 'badge-cloud'}`}>
                   {advisor.isInAdvisingSystem ? 'In advising system' : 'Not in advising system'}
                 </span></dd>

@@ -6,7 +6,7 @@ export function CourseDetailsCard({ course, onClose }) {
   return <section className="card template-details course-details" aria-label={`${course.code} details`}>
     <div className="template-section-heading">
       <div>
-        <span className="course-details-meta"><CourseTypeBadge type={course.type} /><span className="form-label">{course.creditHours} credit hours</span></span>
+        <span className="course-details-meta"><CourseTypeBadge type={course.type} /><span className="data-label">{course.creditHours} credit hours</span></span>
         <h2>{course.code}</h2>
         <p className="template-muted">{course.name}</p>
       </div>
