@@ -89,6 +89,8 @@ export async function getStudentSchedule(studentUserId, actor) {
   const term = await findCurrentTerm();
   const schedule = term ? await Schedule.findOne({ student: studentUserId, term: term._id }).lean() : null;
   const resolved = schedule ? await resolveScheduleEntries(schedule.entries) : null;
+  // The project is itself a valid study plan; companion courses are optional (#60).
+  if (resolved && schedule.bachelorProject && !schedule.entries.length) resolved.complete = true;
   const available = Boolean(schedule) && (actor.role !== 'student' || isVisibleToStudent(profile, schedule, resolved));
 
   return {

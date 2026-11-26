@@ -6,6 +6,10 @@ export async function listOfferings(req, res) {
   sendSuccess(res, await offeringService.listOfferings(req.filters));
 }
 
+export async function listInstructorSuggestions(req, res) {
+  sendSuccess(res, await offeringService.listInstructorSuggestions());
+}
+
 export async function getCourseRequirements(req, res) {
   sendSuccess(res, await offeringService.getCourseRequirements(req.params.courseId));
 }

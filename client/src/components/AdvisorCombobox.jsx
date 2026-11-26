@@ -8,7 +8,7 @@ const matches = (advisor, query) => words(query).every((word) =>
 // Editable combobox over an already loaded advisor list (#14, UI rule 17). Typing filters by name or
 // email; a choice is only made explicitly (Enter on the highlighted option, or a click). Escape, Tab
 // or a click elsewhere closes the list and restores the chosen advisor's name without changing it.
-export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelect, disabled, describedBy }) {
+export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelect, disabled, describedBy, optionLabel = 'advisor', placeholder = 'Search by name or email, e.g. Rana Mansour' }) {
   const listId = useId();
   const box = useRef(null);
   const [query, setQuery] = useState('');
@@ -57,14 +57,14 @@ export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelec
   return <div className="advisor-search" ref={box}
     onBlur={(event) => { if (!box.current?.contains(event.relatedTarget)) dismiss(); }}>
     <input id={id} className="form-input" type="text" role="combobox" autoComplete="off" spellCheck={false}
-      placeholder="Search by name or email, e.g. Rana Mansour" value={inputValue} disabled={disabled}
+      placeholder={placeholder} value={inputValue} disabled={disabled}
       aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={activeId}
       aria-describedby={describedBy}
       onChange={(event) => { setQuery(event.target.value); setTyped(true); setOpen(true); setActive(0); }}
       onClick={openList} onKeyDown={onKeyDown} />
-    {open && <ul id={listId} role="listbox" className="advisor-search-list" aria-label="Eligible advisors">
+    {open && <ul id={listId} role="listbox" className="advisor-search-list" aria-label={`Eligible ${optionLabel}s`}>
       {!shown.length ? <li className="advisor-search-state" role="presentation">
-        No advisor matches “{query.trim()}”. Search by part of a name or email.
+        No {optionLabel} matches “{query.trim()}”. Search by part of a name or email.
       </li> : shown.map((advisor, index) => <li key={advisor.userId} id={`${listId}-${index}`} role="option"
         aria-selected={index === active} className={`advisor-search-option${index === active ? ' is-active' : ''}`}
         onPointerDown={(event) => event.preventDefault()} onClick={() => choose(advisor)} onPointerEnter={() => setActive(index)}>

@@ -24,9 +24,9 @@ const TABS = [
 const noFilters = { termId: '', publication: 'all', search: '' };
 
 // Sections: "search" (filters with the matching offerings listed live, plus details) and "create" (#22).
-export function CourseOfferingsPage({ onBack, initialTermId = '' }) {
+export function CourseOfferingsPage({ onBack, initialTermId = '', userId }) {
   const { confirm, dialogProps } = useConfirm();
-  const { terms, error: termsError } = useOfferingTerms();
+  const { terms, loading: termsLoading, error: termsError } = useOfferingTerms();
   const [view, setView] = useState('search');
   const [filters, setFilters] = useState({ ...noFilters, termId: initialTermId });
   const [selectedId, setSelectedId] = useState('');
@@ -157,7 +157,7 @@ export function CourseOfferingsPage({ onBack, initialTermId = '' }) {
           </div>
         )}
 
-        {view === 'create' && <OfferingCreateForm terms={terms} onCreated={created} />}
+        {view === 'create' && <OfferingCreateForm terms={terms} termsLoading={termsLoading} userId={userId} onCreated={created} />}
         {view === 'duplicate' && <OfferingDuplicateForm terms={terms} onViewTarget={reviewCopies} />}
         <ConfirmDialog {...dialogProps} />
       </main>

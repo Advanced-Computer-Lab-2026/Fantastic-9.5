@@ -53,6 +53,7 @@ export function StudentSchedulePage({ studentId = '', backLabel, onBack }) {
             {data.term && ` · ${capitalize(data.term.season)} ${data.term.academicYear}`} · {schedule.totalCreditHours} credit hours
             · Days off: {dayList(schedule.daysOff)}</p>
           <p>Printed {new Date().toLocaleDateString()}</p>
+          {schedule.bachelorProjectSeason && <p>Bachelor project: {capitalize(schedule.bachelorProjectSeason)}</p>}
         </header>}
         <section className="card template-details no-print" aria-label="Schedule summary">
           <div className="schedule-summary">
@@ -70,7 +71,8 @@ export function StudentSchedulePage({ studentId = '', backLabel, onBack }) {
           <h2>No schedule to show</h2>
           <p className="template-empty">{data.message}</p>
         </section> : <>
-          {own && student.studentType === 'advising' && schedule.readyForReviewAt && !schedule.processedAt && data.slotChangesOpen && <SlotChangeForm courses={schedule.courses} />}
+          {own && student.studentType === 'advising' && schedule.courses.some(course => course.groups.length > 0)
+            && schedule.readyForReviewAt && !schedule.processedAt && data.slotChangesOpen && <SlotChangeForm courses={schedule.courses} />}
           <SectionTabs label="Schedule sections" tabs={TABS} active={tab} onChange={setTab} />
           {data.canExport && <ScheduleExportActions student={student} term={data.term} schedule={schedule} />}
           {own && !data.canExport && <p className="schedule-note no-print" role="status">
@@ -85,7 +87,9 @@ export function StudentSchedulePage({ studentId = '', backLabel, onBack }) {
               Draft: the student cannot see this schedule until it is marked ready for review.</p>}
             {!own && !schedule.complete && <p className="alert-error" role="alert">
               This schedule is incomplete: a course offering is missing or a required lecture, tutorial or lab group is not assigned.</p>}
-            {meetings.length === 0 ? <p className="template-empty">This schedule has no class sessions yet.</p>
+            {meetings.length === 0 ? <p className="template-empty">{schedule.bachelorProjectSeason
+              ? `Bachelor project scheduled for ${capitalize(schedule.bachelorProjectSeason)}. No accompanying class sessions are assigned.`
+              : 'This schedule has no class sessions yet.'}</p>
               : <WeekCalendar meetings={meetings} weekDays={data.weekDays} emptyDayLabel="No classes" markDaysOff />}
           </section>
           {data.canExport && <section className="print-only" aria-hidden="true">

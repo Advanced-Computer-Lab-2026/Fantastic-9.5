@@ -15,11 +15,11 @@ export function SessionsEditor({ sessions, onChange, label }) {
           </label>
           <label className="form-group"><span className="form-label">Start</span>
             <input className="form-input" type="time" required value={session.startMinute === null ? '' : timeLabel(session.startMinute)}
-              onChange={(event) => update(index, { startMinute: minutesFromTime(event.target.value) })} />
+              onInput={(event) => update(index, { startMinute: minutesFromTime(event.target.value) })} />
           </label>
           <label className="form-group"><span className="form-label">End</span>
             <input className="form-input" type="time" required value={session.endMinute === null ? '' : timeLabel(session.endMinute)}
-              onChange={(event) => update(index, { endMinute: minutesFromTime(event.target.value) })} />
+              onInput={(event) => update(index, { endMinute: minutesFromTime(event.target.value) })} />
           </label>
           <label className="form-group"><span className="form-label">Room</span>
             <input className="form-input" required value={session.room} maxLength={40} placeholder="e.g. C3.201" onChange={(event) => update(index, { room: event.target.value })} />
@@ -30,9 +30,9 @@ export function SessionsEditor({ sessions, onChange, label }) {
           )}
         </div>
       ))}
-      <button type="button" className="btn-ghost btn-sm" onClick={() => onChange([...sessions, blankSession()])}>
-        Add weekly session
-      </button>
+      <div className="form-actions"><button type="button" className="btn-ghost btn-sm" onClick={() => onChange([...sessions, blankSession()])}>
+        Add session to {capitalize(label)}
+      </button></div>
     </div>
   );
 }

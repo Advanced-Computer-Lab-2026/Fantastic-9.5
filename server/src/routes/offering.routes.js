@@ -13,6 +13,7 @@ router.get('/', validateOfferingQuery, offeringController.listOfferings);
 router.post('/', validateOfferingCreate, offeringController.createOffering);
 router.post('/duplicate', validateDuplication, offeringController.duplicateOfferings);
 router.get('/course-requirements/:courseId', offeringController.getCourseRequirements);
+router.get('/instructors', offeringController.listInstructorSuggestions);
 router.get('/:offeringId', offeringController.getOffering);
 router.patch('/:offeringId', validateOfferingUpdate, offeringController.updateOffering);
 router.patch('/:offeringId/publication', validatePublication, offeringController.setPublication);

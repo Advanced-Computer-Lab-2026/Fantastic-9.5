@@ -11,6 +11,7 @@ const router = Router();
 router.get('/:userId/advising-info', requireAuth, requireRole('advisor', 'coordinator', 'admin'), work.details);
 router.put('/:userId/bachelor-project', requireAuth, requireRole('advisor', 'coordinator'), work.project);
 router.get('/:userId/slot-requests', requireAuth, requireRole('advisor', 'coordinator'), work.pending);
+router.get('/me/slot-preview/:offering/:type/:slot', requireAuth, requireRole('student'), work.preview);
 router.post('/me/slot-requests', requireAuth, requireRole('student'), work.submit);
 router.get('/slot-requests/:id/alternatives', requireAuth, requireRole('advisor', 'coordinator'), work.compare);
 router.patch('/slot-requests/:id/decision', requireAuth, requireRole('advisor', 'coordinator'), work.decide);

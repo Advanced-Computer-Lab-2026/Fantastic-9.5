@@ -3,26 +3,46 @@ import { IconButton } from './IconButton.jsx';
 import { useState } from 'react';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 
-const time = minute => String(Math.floor(minute / 60)).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
-const describe = slot => 'Group ' + slot.group + ' · ' + slot.sessions.map(s => s.day + ' ' + time(s.startMinute) + '–' + time(s.endMinute) + ' ' + s.room).join(', ');
+import { SlotChangePreview } from './SlotChangePreview.jsx';
+import { sessionsLabel } from '../utils/scheduleFormat.js';
 
 export function Comparison({ id, resolved }) {
   const { data, error, busy, act, refresh } = useAdvisingWork('slot-requests/' + id + '/alternatives');
   const [replacementSlot, choose] = useState('');
   const [responseNote, note] = useState('');
+  const proposed = data?.alternatives.find(slot => slot.id === replacementSlot);
+  const approvable = proposed && proposed.remaining > 0 && proposed.clashes.length === 0;
   async function decide(status) {
     if (await act('slot-requests/' + id + '/decision','PATCH',{status,replacementSlot,responseNote},'')) resolved(status);
   }
-  return <div>{error && <p role="alert">{error} <IconButton icon="refresh" label="Refresh slot requests" size="sm" onClick={refresh} /></p>}
-    {!data && !error && <p>Loading comparison…</p>}
-    {data && <><p>Current: {describe(data.current)} · {data.current.remaining} seats left</p>
-      <fieldset><legend>Replacement slots</legend>{!data.alternatives.length && <p>No alternatives available.</p>}
-        {data.alternatives.map(s => <label key={s.id}><input type="radio" name={'replacement-' + id} checked={s.id === replacementSlot}
-          disabled={busy || !s.remaining || Boolean(s.clashes.length)} onChange={() => choose(s.id)} /> {describe(s)} · {s.remaining} seats left · {s.clashes.join(', ') || 'No clashes'}</label>)}</fieldset></>}
+  return <div className="slot-comparison">
+    {error && <div className="alert-error" role="alert">{error} <IconButton icon="refresh" label="Retry comparison" size="sm" onClick={refresh} /></div>}
+    {!data && !error && <p role="status">Loading comparison…</p>}
+    {data && <>
+      <p>Current group {data.current.group} · {data.current.remaining} seats left</p>
+      <fieldset><legend>Replacement slots</legend>
+        {!data.alternatives.length && <p>No alternatives available.</p>}
+        {data.alternatives.map(slot => <label key={slot.id}>
+          <input type="radio" name={'replacement-' + id} checked={slot.id === replacementSlot}
+            disabled={busy} onChange={() => choose(slot.id)} />
+          <span>Group {slot.group} · {sessionsLabel(slot.sessions)} · {slot.remaining} seats left
+            {' · '}{slot.clashes.length ? `Clashes with ${slot.clashes.join(', ')}` : 'No clashes'}</span>
+        </label>)}
+      </fieldset>
+      <SlotChangePreview comparison={data} proposed={proposed} />
+      {proposed && !approvable && <p role="status" className="form-hint">
+        This group cannot be approved because it is {proposed.remaining <= 0 ? 'full' : 'in conflict with an assigned session'}.
+      </p>}
+    </>}
     {(data || error) && <>
-      <label>Response (optional) <input value={responseNote} maxLength={500} onChange={e => note(e.target.value)} /></label>
-      <button className="btn-primary" disabled={busy || !data || !replacementSlot} onClick={() => decide('approved')}>Approve replacement</button>
-      <button className="btn-ghost" disabled={busy} onClick={() => decide('rejected')}>Reject request</button></>}</div>;
+      <label className="form-group"><span className="form-label">Response (optional)</span>
+        <input className="form-input" value={responseNote} maxLength={500} onChange={event => note(event.target.value)} /></label>
+      <div className="form-actions">
+        <button className="btn-ghost" type="button" disabled={busy} onClick={() => decide('rejected')}>Reject request</button>
+        <button className="btn-primary" type="button" disabled={busy || !approvable} onClick={() => decide('approved')}>Approve replacement</button>
+      </div>
+    </>}
+  </div>;
 }
 export function SlotRequestReview({ student }) {
   const { data, error, refresh } = useAdvisingWork(student + '/slot-requests');

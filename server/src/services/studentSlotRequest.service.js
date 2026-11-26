@@ -46,6 +46,11 @@ export async function withdrawOwn(id, actor) {
     if (!await SlotChangeRequest.exists(scope)) throw new NotFoundError('This slot-change request is not available.');
     throw new ConflictError('This request is no longer pending. Refresh to see its latest status.');
   }
-  await notifyWithdrawal(id, actor.id);
+  // Withdrawal has committed; a notification lookup failure must not invite a retry.
+  try {
+    await notifyWithdrawal(id, actor.id);
+  } catch (error) {
+    console.error('Slot-change withdrawal notification failed:', error.message);
+  }
   return { id, status: 'withdrawn' };
 }
