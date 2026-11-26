@@ -1,9 +1,9 @@
-.calendar-card { display: grid; gap: var(--space-4); max-width: 720px; padding: var(--space-5); }
+.calendar-card { display: grid; gap: var(--space-4); max-width: 720px; padding: var(--j-panel-pad); }
 .calendar-card-head { display: flex; align-items: center; gap: var(--space-3); }
 .calendar-card-head h2 { margin: 0; }
 .calendar-card-icon {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px;
-  border-radius: var(--radius-input); background: var(--cream-deep); font-size: 22px;
+  border-radius: var(--radius-input); background: var(--cream-deep);
 }
 .calendar-card-status { margin-left: auto; }
 .calendar-card-lead { margin: 0; color: var(--muted); max-width: 52ch; }
@@ -15,8 +15,10 @@
 .calendar-card-actions .btn-primary { text-decoration: none; display: inline-flex; align-items: center; }
 .calendar-card-note { margin: 0; font-size: 13px; color: var(--muted); }
 
-.calendar-card { margin-bottom: var(--space-5); }
 .calendar-card-actions .btn-ghost { text-decoration: none; display: inline-flex; align-items: center; }
-.calendar-view { margin-top: var(--space-5); display: grid; gap: var(--space-3); padding: var(--space-5); }
+@media (max-width: 640px) {
+  .calendar-card-actions .btn-primary { flex-basis: 100%; justify-content: center; }
+}
+.calendar-view { display: grid; gap: var(--space-3); padding: var(--j-panel-pad); }
 .calendar-view h2 { margin: 0; }
 .calendar-embed { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--paper); }

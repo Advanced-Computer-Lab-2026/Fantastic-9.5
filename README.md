@@ -146,11 +146,12 @@ npm run test:profile
 
 ## In-app notifications (requirement #5)
 
-Choose **Notifications** in the navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+Choose **Notifications** in the navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page and read/unread labels. Open a notification to see its full details and related action; opening an unread notification marks it as read. Its detail page can also mark it unread. The inbox keeps its selected filter and page when you return from a detail.
 
 - `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
+- `GET /api/notifications/:notificationId` returns `{ ok: true, data: { notification } }` for a notification owned by the session user.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
-- Both endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
+- Notification endpoints use the session user as recipient. Repeated read actions preserve the original read timestamp. Missing and foreign notifications return the same 404 response.
 - Notification generation belongs to the features that produce the updates. This feature does not send emails or create sample notifications in the shared database.
 
 Run isolated API tests:

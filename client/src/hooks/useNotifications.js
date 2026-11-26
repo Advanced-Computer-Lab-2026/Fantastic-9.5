@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { getNotificationsApi, markNotificationReadApi, markNotificationUnreadApi, markAllNotificationsReadApi } from '../api/notificationsApi.js';
+import { getNotificationsApi, markAllNotificationsReadApi } from '../api/notificationsApi.js';
 import { NOTIFICATION_REFRESH_MS } from './useUnreadNotificationCount.js';
 
 export function useNotifications() {
-  const [request, setRequest] = useState({ page: 1, status: 'all', version: 0 });
+  const [request, setRequest] = useState(() => {
+    const saved = window.history.state?.notificationListState;
+    return {
+      page: Number.isInteger(saved?.page) && saved.page > 0 ? saved.page : 1,
+      status: ['all', 'unread', 'read'].includes(saved?.status) ? saved.status : 'all',
+      version: 0,
+    };
+  });
   const [state, setState] = useState({ notifications: [], pagination: null, loading: true, error: '' });
   const [pendingId, setPendingId] = useState('');
   const [actionError, setActionError] = useState('');
@@ -38,6 +45,10 @@ export function useNotifications() {
   }, []);
 
   function loadPage(page, status = request.status) {
+    window.history.replaceState({
+      ...(window.history.state ?? {}),
+      notificationListState: { page, status },
+    }, '');
     actionController.current?.abort();
     actionController.current = null;
     setPendingId('');
@@ -46,32 +57,15 @@ export function useNotifications() {
     setRequest((current) => ({ page, status, version: current.version + 1 }));
   }
 
-  async function markAsRead(id, read = true) {
+  async function markAllAsRead() {
     if (actionController.current) return;
     const controller = new AbortController();
     actionController.current = controller;
-    setPendingId(id);
+    setPendingId('all');
     setActionError('');
     try {
-      if (id === 'all') {
-        await markAllNotificationsReadApi(controller.signal);
-        // Re-fetch in the background; the list stays on screen.
-        if (!controller.signal.aborted) setRequest((current) => ({ ...current, version: current.version + 1 }));
-      } else {
-        const { notification } = await (read ? markNotificationReadApi : markNotificationUnreadApi)(id, controller.signal);
-        // Update that one notification in place, so an open notification stays open.
-        if (!controller.signal.aborted) {
-          setState((current) => {
-            const before = current.notifications.find((item) => item.id === id);
-            const change = before && Boolean(before.readAt) !== Boolean(notification.readAt) ? (notification.readAt ? -1 : 1) : 0;
-            return {
-              ...current,
-              notifications: current.notifications.map((item) => (item.id === id ? { ...item, readAt: notification.readAt } : item)),
-              unreadCount: Math.max(0, (current.unreadCount ?? 0) + change),
-            };
-          });
-        }
-      }
+      await markAllNotificationsReadApi(controller.signal);
+      if (!controller.signal.aborted) setRequest((current) => ({ ...current, version: current.version + 1 }));
     } catch (error) {
       if (!controller.signal.aborted) setActionError(error.message);
     } finally {
@@ -83,5 +77,5 @@ export function useNotifications() {
   }
 
   return { ...state, page: state.pagination?.page ?? request.page, status: request.status,
-    pendingId, actionError, loadPage, markAsRead, markAsUnread: (id) => markAsRead(id, false), markAllAsRead: () => markAsRead('all') };
+    pendingId, actionError, loadPage, markAllAsRead };
 }

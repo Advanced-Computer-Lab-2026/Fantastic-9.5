@@ -21,6 +21,10 @@ export async function getNotificationsApi(page, status, signal) {
   return data;
 }
 
+export async function getNotificationApi(id, signal) {
+  return request(`/api/notifications/${encodeURIComponent(id)}`, { signal });
+}
+
 export async function markNotificationReadApi(id, signal) {
   const data = await request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', signal });
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));

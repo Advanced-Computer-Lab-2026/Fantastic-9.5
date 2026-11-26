@@ -128,13 +128,13 @@ function ActivityResults({ studentId, data, error, loading, page, setPage, reloa
         <table className="data-table">
           <thead>
             <tr>
-              {!studentId && <th>Student ID</th>}
-              <th>Action</th>
-              <th>Schedule version</th>
-              <th>Staff member</th>
-              <th>Role</th>
-              <th>Date and time</th>
-              <th>Reopening reason</th>
+              {!studentId && <th scope="col">Student ID</th>}
+              <th scope="col">Action</th>
+              <th scope="col">Schedule version</th>
+              <th scope="col">Staff member</th>
+              <th scope="col">Role</th>
+              <th scope="col">Date and time</th>
+              <th scope="col">Reopening reason</th>
             </tr>
           </thead>
           <tbody>

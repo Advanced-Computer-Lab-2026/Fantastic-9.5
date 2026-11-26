@@ -1,4 +1,5 @@
 import { workflowStatusBadges } from '../utils/scheduleFormat.js';
+import { isTextSelected } from '../utils/textSelection.js';
 import { IconButton } from './IconButton.jsx';
 import { EmptyState } from "./EmptyState.jsx";
 import { LoadingState } from "./LoadingState.jsx";
@@ -14,9 +15,6 @@ function formatDay(value) {
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? "Not recorded" : date.toLocaleDateString();
 }
-
-// A click that ends a text selection (dragging across a name or email to copy it) must not open the record.
-const selectingText = () => Boolean(window.getSelection?.()?.toString());
 
 // Results table for the student directory. Clicking anywhere on a row opens that student's details;
 // the name is a real link to the student's own address (#students/<userId>) for keyboard users, new
@@ -60,7 +58,7 @@ export function StudentResultsTable({ students, loading, onOpenStudent, onRefres
             <tbody>
               {students.map((student) => (
                 <tr key={student.userId} className="clickable-row"
-                  onClick={() => { if (!selectingText()) onOpenStudent(student.userId); }}>
+                  onClick={() => { if (!isTextSelected()) onOpenStudent(student.userId); }}>
                   <td>
                     <a className="link-button directory-student-link" href={`#students/${encodeURIComponent(student.userId)}`}
                       onClick={(event) => event.stopPropagation()}>

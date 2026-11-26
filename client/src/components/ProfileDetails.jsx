@@ -53,7 +53,7 @@ export function ProfileDetails({ profile }) {
       )}
 
       <section className="card profile-card" aria-labelledby="profile-information-heading">
-        <h2 id="profile-information-heading">My profile</h2>
+        <h2 id="profile-information-heading">Profile information</h2>
         <section className="profile-group" aria-labelledby="profile-personal-heading">
           <h3 id="profile-personal-heading">Personal information</h3>
           <Fields fields={personal} />

@@ -92,20 +92,26 @@ after(async () => {
 });
 
 for (const role of ['student', 'advisor', 'coordinator', 'admin']) {
-  test(`${role} lists only own notifications and can mark them read`, async () => {
+  test(`${role} lists and opens only own notifications, and can mark them read`, async () => {
     fixtures(role);
     const result = await request(`/api/notifications?recipient=${other}&userId=${other}`);
     assert.equal(result.status, 200);
     assert.equal(result.body.data.pagination.total, 1);
     assert.deepEqual(result.body.data.notifications.map((item) => item.id), [ownId]);
     assert.equal(result.body.data.notifications[0].recipient, undefined);
+    const detail = await request(`/api/notifications/${ownId}`);
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.data.notification.id, ownId);
+    assert.equal(detail.body.data.notification.title, 'Your schedule');
+    assert.equal(detail.body.data.notification.recipient, undefined);
     assert.equal((await request(`/api/notifications/${ownId}/read`, { method: 'PATCH' })).status, 200);
     assert.ok(records[0].readAt instanceof Date);
   });
 }
 
-test('both endpoints require authentication', async () => {
+test('notification listing, detail and read endpoints require authentication', async () => {
   assert.equal((await request('/api/notifications', { auth: false })).status, 401);
+  assert.equal((await request(`/api/notifications/${ownId}`, { auth: false })).status, 401);
   assert.equal((await request(`/api/notifications/${ownId}/read`, { auth: false, method: 'PATCH' })).status, 401);
 });
 
@@ -118,6 +124,10 @@ test('deactivated sessions cannot list or change notifications', async () => {
 
 test('foreign and nonexistent notifications return the same 404 without modifying data', async () => {
   fixtures();
+  const foreignDetail = await request(`/api/notifications/${otherId}`);
+  const missingDetail = await request('/api/notifications/64b000000000000000000099');
+  assert.equal(foreignDetail.status, 404);
+  assert.deepEqual(foreignDetail.body, missingDetail.body);
   const foreign = await request(`/api/notifications/${otherId}/read`, { method: 'PATCH', body: { recipient: other } });
   const missing = await request('/api/notifications/64b000000000000000000099/read', { method: 'PATCH' });
   assert.equal(foreign.status, 404);
@@ -160,7 +170,10 @@ test('client cannot override recipient, content or read timestamp', async () => 
 
 test('invalid notification ID is rejected before database access', async () => {
   fixtures();
+  assert.equal((await request('/api/notifications/not-an-id')).status, 400);
   assert.equal((await request('/api/notifications/not-an-id/read', { method: 'PATCH' })).status, 400);
+  assert.equal(Notification.find.mock.callCount(), 0);
+  assert.equal(Notification.findOne.mock.callCount(), 0);
   assert.equal(Notification.findOneAndUpdate.mock.callCount(), 0);
 });
 

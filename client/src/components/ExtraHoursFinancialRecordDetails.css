@@ -28,7 +28,7 @@
 }
 
 .finance-fact dt {
-  margin-bottom: 2px;
+  margin-bottom: var(--space-1);
 }
 
 .finance-fact dd {

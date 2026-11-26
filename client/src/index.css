@@ -106,7 +106,7 @@
   --font-ui: var(--j-font);
   --font-mono: var(--j-font);
 
-  --fs-h1: clamp(28px, 3.2vw, 33px); /* page title */
+  --fs-h1: clamp(30px, 3.2vw, 32px); /* page title */
   --fs-h2: 20px;                     /* panel title */
   /* Field and column titles (labels, table headings): bold and dark, so it is always clear what the
      data under them is. Their values are larger and regular weight. */
@@ -303,7 +303,6 @@ h5 {
 
 @media (max-width: 720px) {
   .page { padding: var(--space-4) var(--space-3) 40px; }
-  .page-header h1 { font-size: 28px; }
 }
 
 @media (max-width: 640px) {
@@ -573,10 +572,9 @@ tr.clickable-row:hover .link-button { color: var(--accent); text-decoration: non
     text-align: left;
   }
   .data-table td:not([data-label]):not(.row-actions) { display: block; text-align: left; font-size: 16px; }
-  .data-table td.row-actions { justify-content: flex-start; padding-top: var(--space-3); }
+  .data-table td.row-actions { display: block; padding-top: var(--space-3); text-align: left; white-space: normal; }
   /* A row with no actions shows no empty "Actions" line. */
   .data-table td.row-actions:empty { display: none; }
-  .data-table .row-actions > * + * { margin-left: 0; }
   .data-table-wrap { padding: var(--space-3) var(--j-panel-pad); }
 }
 

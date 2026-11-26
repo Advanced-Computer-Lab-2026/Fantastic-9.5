@@ -42,17 +42,21 @@ export function CalendarPage({ onBack }) {
           <section className="card calendar-card" aria-label="Google Calendar">
             <div className="calendar-card-head">
               <span className="calendar-card-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
                   strokeLinecap="round" strokeLinejoin="round" focusable="false">
                   <rect x="3" y="5" width="18" height="16" rx="2" />
                   <path d="M16 3v4M8 3v4M3 10h18" />
                 </svg>
               </span>
               <h2>Google Calendar</h2>
-              {status.available && <span className={`badge calendar-card-status ${status.connected ? 'badge-mint' : 'badge-cloud'}`}>
+              {(status.available || status.connected) && <span className={`badge calendar-card-status ${status.connected ? 'badge-mint' : 'badge-cloud'}`}>
                 {status.connected ? 'Connected' : 'Not connected'}</span>}
             </div>
-            {!status.available && <p className="calendar-card-lead">Calendar connection is not configured on this server.</p>}
+            {!status.available && <p className="calendar-card-lead" role="status">
+              {status.connected
+                ? 'New Google Calendar connections are not configured on this server. Your existing connection is saved here.'
+                : 'Google Calendar connections are not configured on this server.'}
+            </p>}
             {status.available && !status.connected && (
               <>
                 <p className="calendar-card-lead">Keep your classes in the calendar you already use. Your processed schedule is added as weekly events.</p>

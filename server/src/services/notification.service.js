@@ -53,6 +53,12 @@ export async function listNotifications(userId, page = 1, status = 'all') {
   };
 }
 
+export async function getNotification(userId, notificationId) {
+  const notification = await Notification.findOne({ _id: notificationId, recipient: userId }).select(fields).lean();
+  if (!notification) throw new NotFoundError('This notification is not available in your inbox.');
+  return { notification: toNotification(notification) };
+}
+
 export async function markAsRead(userId, notificationId) {
   const owned = { _id: notificationId, recipient: userId };
   // The ownership condition is part of the atomic write. Preserve the first read time.

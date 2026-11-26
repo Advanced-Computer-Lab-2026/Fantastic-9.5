@@ -8,7 +8,7 @@ import './NotificationsPage.css';
 
 export function NotificationsPage() {
   const { notifications, pagination, page, status, loading, error, pendingId, actionError,
-    unreadCount, loadPage, markAsRead, markAsUnread, markAllAsRead } = useNotifications();
+    unreadCount, loadPage, markAllAsRead } = useNotifications();
 
   return (
     <div className="page notifications-page">
@@ -45,7 +45,7 @@ export function NotificationsPage() {
         {!loading && !error && (
           <>
             {notifications.length ? (
-              <NotificationList notifications={notifications} pendingId={pendingId} onMarkAsRead={markAsRead} onMarkAsUnread={markAsUnread} />
+              <NotificationList notifications={notifications} />
             ) : (
               <section className="card notifications-empty">
                 <h2>{status === 'all' ? 'No notifications yet' : `No ${status} notifications`}</h2>

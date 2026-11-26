@@ -8,7 +8,7 @@ const matches = (advisor, query) => words(query).every((word) =>
 // Editable combobox over an already loaded advisor list (#14, UI rule 17). Typing filters by name or
 // email; a choice is only made explicitly (Enter on the highlighted option, or a click). Escape, Tab
 // or a click elsewhere closes the list and restores the chosen advisor's name without changing it.
-export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelect, disabled, describedBy }) {
+export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelect, disabled, describedBy, emptyOptionLabel }) {
   const listId = useId();
   const box = useRef(null);
   const [query, setQuery] = useState('');
@@ -16,13 +16,17 @@ export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelec
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const selected = advisors.find((advisor) => advisor.userId === value);
-  const shown = typed ? advisors.filter((advisor) => matches(advisor, query)) : advisors;
-  const inputValue = typed ? query : selected?.fullName ?? '';
+  const matching = typed ? advisors.filter((advisor) => matches(advisor, query)) : advisors;
+  const shown = emptyOptionLabel
+    ? [{ userId: '', fullName: emptyOptionLabel, email: '', isEmpty: true }, ...matching]
+    : matching;
+  const inputValue = typed ? query : selected?.fullName ?? emptyOptionLabel ?? '';
 
   function openList() {
     if (disabled) return;
     setOpen(true);
-    setActive(Math.max(0, shown.findIndex((advisor) => advisor.userId === value)));
+    const selectedIndex = shown.findIndex((advisor) => advisor.userId === value);
+    setActive(selectedIndex < 0 ? 0 : selectedIndex);
   }
   function dismiss() {
     setOpen(false);
@@ -72,7 +76,7 @@ export function AdvisorCombobox({ id, advisors, value, currentAdvisorId, onSelec
           <strong>{advisor.fullName}</strong>
           <span>{advisor.email}</span>
         </span>
-        {advisor.userId === currentAdvisorId ? <span className="badge badge-mint">Current advisor</span>
+        {advisor.isEmpty ? null : advisor.userId === currentAdvisorId ? <span className="badge badge-mint">Current advisor</span>
           : advisor.userId === value ? <span className="badge badge-butter">Chosen</span> : null}
       </li>)}
     </ul>}

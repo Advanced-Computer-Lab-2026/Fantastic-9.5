@@ -17,7 +17,7 @@
 .profile-schedule-status { margin-top: var(--space-2); }
 .profile-schedule-status dd {
   color: var(--accent-strong);
-  font-size: clamp(26px, 4vw, 40px);
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -35,7 +35,7 @@
 
 .profile-fields > div { padding-block: var(--space-3); border-top: 1px solid var(--line); }
 .profile-fields dd { overflow-wrap: anywhere; }
-.profile-advisor-email { display: block; margin-top: 2px; color: var(--accent-strong); font-size: 14px; }
+.profile-advisor-email { display: block; margin-top: var(--space-1); color: var(--accent-strong); font-size: 14px; }
 .profile-empty, .profile-error { margin-top: var(--space-3); }
 .profile-empty { color: var(--muted); }
 .profile-error { margin-bottom: var(--space-4); }

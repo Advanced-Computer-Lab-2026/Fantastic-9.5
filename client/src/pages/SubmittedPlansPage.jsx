@@ -6,19 +6,29 @@ import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
+import { AdvisorCombobox } from '../components/AdvisorCombobox.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useMyExitExams } from '../hooks/useMyExitExams.js';
 import { usePendingExitExams } from '../hooks/usePendingExitExams.js';
 import { useSubmittedPlans } from '../hooks/useSubmittedPlans.js';
 import { termLabel } from '../utils/graduationPlanFormat.js';
+import { isTextSelected } from '../utils/textSelection.js';
 import './SubmittedPlansPage.css';
 
 const STATUS = {
-  awaiting_decision: { label: 'Awaiting decision', badge: 'badge-butter' },
-  accepted: { label: 'Accepted', badge: 'badge-mint' },
-  rejected: { label: 'Rejected', badge: 'badge-cloud' },
+  awaiting_decision: { label: 'Awaiting decision', className: 'journey-chip journey-chip-pending' },
+  accepted: { label: 'Accepted', className: 'badge badge-mint' },
+  rejected: { label: 'Rejected', className: 'badge badge-cloud' },
 };
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : 'Not recorded');
+const EMPTY_FILTERS = { search: '', status: '', advisor: '', fromDate: '', toDate: '' };
+
+function initialFilters(userId) {
+  const saved = window.history.state?.submittedPlansFilters;
+  return saved?.userId === userId && saved.filters
+    ? { ...EMPTY_FILTERS, ...saved.filters }
+    : { ...EMPTY_FILTERS };
+}
 
 function ErrorCard({ message, onRetry }) {
   return (
@@ -31,21 +41,27 @@ function ErrorCard({ message, onRetry }) {
 
 // #110: submitted plans with their status. A Coordinator sees every one and decides on those awaiting a
 // decision (#113); an Advisor sees the ones they submitted. Private drafts are never listed.
-function PlansTable({ isCoordinator }) {
-  const [filters, setFilters] = useState({
-    search: '',
-    status: '',
-    advisor: '',
-    fromDate: '',
-    toDate: '',
-  });
+function PlansTable({ isCoordinator, userId }) {
+  const [filters, setFilterState] = useState(() => initialFilters(userId));
+  const setFilters = (update) => {
+    const next = typeof update === 'function' ? update(filters) : update;
+    window.history.replaceState({
+      ...(window.history.state ?? {}),
+      submittedPlansFilters: { userId, filters: next },
+    }, '');
+    setFilterState(next);
+  };
   const { plans, loading, error, reload, decide } = useSubmittedPlans(filters);
+  const advisorData = useSubmittedPlans({}, isCoordinator);
   const [openId, setOpenId] = useState('');
   const columns = isCoordinator ? 6 : 5;
   const advisorOptions = isCoordinator
-    ? [...new Map(plans.map((plan) => [plan.advisor?.id, plan.advisor]).filter(([id]) => id)).values()]
+    ? [...new Map(advisorData.plans.map((plan) => {
+      const advisor = plan.advisor;
+      return [advisor?.id, advisor && { userId: advisor.id, fullName: advisor.fullName, email: advisor.email }];
+    }).filter(([id]) => id)).values()]
     : [];
-  const clearFilters = () => setFilters({ search: '', status: '', advisor: '', fromDate: '', toDate: '' });
+  const clearFilters = () => setFilters({ ...EMPTY_FILTERS });
   const hasFilters = Object.values(filters).some(Boolean);
   return (
     <>
@@ -54,7 +70,7 @@ function PlansTable({ isCoordinator }) {
           <div className="form-group">
             <label className="form-label" htmlFor="submitted-plan-search">Search</label>
             <input id="submitted-plan-search" className="form-input" type="search"
-              placeholder="Student ID or Advisor name/email"
+              placeholder={isCoordinator ? 'Student ID, student or advisor name/email' : 'Student ID, name or email'}
               value={filters.search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} />
           </div>
           <div className="form-group">
@@ -70,39 +86,43 @@ function PlansTable({ isCoordinator }) {
           {isCoordinator && (
             <div className="form-group">
               <label className="form-label" htmlFor="submitted-plan-advisor">Advisor</label>
-              <select id="submitted-plan-advisor" className="form-input" value={filters.advisor}
-                onChange={(event) => setFilters((current) => ({ ...current, advisor: event.target.value }))}>
-                <option value="">All Advisors</option>
-                {advisorOptions.map((advisor) => (
-                  <option key={advisor.id} value={advisor.id}>{advisor.fullName}</option>
-                ))}
-              </select>
+              <AdvisorCombobox id="submitted-plan-advisor" advisors={advisorOptions} value={filters.advisor}
+                onSelect={(advisor) => setFilters((current) => ({ ...current, advisor }))}
+                disabled={advisorData.loading || Boolean(advisorData.error)}
+                emptyOptionLabel={advisorData.loading ? 'Loading advisors…' : 'All advisors'} />
             </div>
           )}
           <div className="form-group">
             <label className="form-label" htmlFor="submitted-plan-from">Submitted from</label>
-            <input id="submitted-plan-from" className="form-input" type="date" value={filters.fromDate}
+            <input id="submitted-plan-from" className="form-input" type="date" max={filters.toDate || undefined} value={filters.fromDate}
               onChange={(event) => setFilters((current) => ({ ...current, fromDate: event.target.value }))} />
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="submitted-plan-to">Submitted to</label>
-            <input id="submitted-plan-to" className="form-input" type="date" value={filters.toDate}
+            <input id="submitted-plan-to" className="form-input" type="date" min={filters.fromDate || undefined} value={filters.toDate}
               onChange={(event) => setFilters((current) => ({ ...current, toDate: event.target.value }))} />
           </div>
+          {advisorData.error && <p className="alert-error submitted-plans-advisor-error" role="alert">
+            Could not load advisor choices. {advisorData.error}{' '}
+            <button type="button" className="link-button" onClick={advisorData.reload}>Retry</button>
+          </p>}
         </div>
         {hasFilters && <button type="button" className="btn-ghost submitted-plans-clear" onClick={clearFilters}>Clear filters</button>}
       </div>
       {loading && <LoadingState label="Loading graduation plans…" />}
       {error && <ErrorCard message={error} onRetry={reload} />}
       {!loading && !error && plans.length === 0 && (
-        <EmptyState title="No submitted plans yet">
-          {isCoordinator ? 'Plans appear here once an Advisor submits them.'
-            : 'Submit a finished graduation plan from a student’s Build schedule tab and it will be listed here.'}
+        <EmptyState
+          title={hasFilters ? 'No plans match these filters' : 'No submitted plans yet'}
+          action={hasFilters && <button type="button" className="btn-ghost" onClick={clearFilters}>Clear filters</button>}>
+          {hasFilters ? 'Try changing or clearing the filters to see other submitted plans.'
+            : isCoordinator ? 'Plans appear here once an Advisor submits them.'
+              : 'Submit a finished graduation plan from a student’s Build schedule tab and it will be listed here.'}
         </EmptyState>
       )}
       {plans.length > 0 && (
-        <div className="card submitted-plans-scroll" role="region" aria-label="Submitted graduation plans" tabIndex={0}>
-          <table className="submitted-plans-table">
+        <div className="data-table-wrap submitted-plans-scroll" role="region" aria-label="Submitted graduation plans" tabIndex={0}>
+          <table className="data-table submitted-plans-table">
             <thead>
               <tr>
                 <th scope="col">Student</th>
@@ -122,17 +142,22 @@ function PlansTable({ isCoordinator }) {
                 const planHref = opensPlan ? `#graduationPlan/${plan.student.id}` : '';
                 return [
                   <tr key={plan.id} className={opensPlan ? 'clickable-row' : undefined}
-                    onClick={opensPlan ? () => { window.location.hash = planHref; } : undefined}>
+                    onClick={opensPlan ? () => { if (!isTextSelected()) window.location.hash = planHref; } : undefined}>
                     <td>{opensPlan
-                      ? <a className="link-button" href={planHref} onClick={(event) => event.stopPropagation()}>{plan.student.fullName}</a>
+                      ? <a className="link-button" href={planHref} onClick={(event) => {
+                        event.stopPropagation();
+                        if (isTextSelected()) event.preventDefault();
+                      }}>{plan.student.fullName}</a>
                       : <strong>{plan.student?.fullName ?? 'Unknown student'}</strong>}
-                      <span>{plan.student?.email}</span></td>
-                    {isCoordinator && <td>{plan.advisor?.fullName ?? 'Unknown Advisor'}</td>}
-                    <td>{plan.submittedAt ? formatDate(plan.submittedAt) : 'Not resubmitted'}</td>
-                    <td><span className={`badge ${status.badge}`}>{status.label}</span>
+                      <small>{plan.student?.email}</small></td>
+                    {isCoordinator && <td data-label="Advisor">{plan.advisor?.fullName ?? 'Unknown Advisor'}</td>}
+                    <td data-label="Submitted">{plan.submittedAt ? formatDate(plan.submittedAt) : 'Not resubmitted'}</td>
+                    <td data-label="Status"><div className="submitted-plans-status">
+                      <span className={status.className}>{status.label}</span>
                       {plan.status !== 'awaiting_decision' && <span>{plan.status === 'rejected' ? 'Returned' : 'Decided'} {formatDate(plan.decidedAt)}</span>}
-                      {plan.decisionNote && plan.status !== 'awaiting_decision' && <span className="submitted-plans-note">{plan.decisionNote}</span>}</td>
-                    <td>
+                      {plan.decisionNote && plan.status !== 'awaiting_decision' && <span className="submitted-plans-note">{plan.decisionNote}</span>}
+                    </div></td>
+                    <td data-label="Planned terms">
                       <ul className="submitted-plans-terms">
                         {plan.termDetails.map((term) => (
                           <li key={`${term.academicYear}:${term.season}`}>
@@ -141,7 +166,7 @@ function PlansTable({ isCoordinator }) {
                         ))}
                       </ul>
                     </td>
-                    <td>
+                    <td className="row-actions" data-label={reviewing || (opensPlan && plan.status === 'rejected') ? 'Actions' : undefined}>
                       {reviewing && <button type="button" className="btn-primary btn-sm" aria-expanded={openId === plan.id}
                         onClick={() => setOpenId(openId === plan.id ? '' : plan.id)}>{openId === plan.id ? 'Close' : 'Review'}</button>}
                       {opensPlan && plan.status === 'rejected' && <a className="btn-primary btn-sm" href={planHref}
@@ -191,9 +216,9 @@ function ExitExamRequests() {
 }
 
 const EXAM_STATUS = {
-  pending: { label: 'Awaiting decision', badge: 'badge-butter' },
-  approved: { label: 'Approved', badge: 'badge-mint' },
-  rejected: { label: 'Rejected', badge: 'badge-cloud' },
+  pending: { label: 'Awaiting decision', className: 'journey-chip journey-chip-pending' },
+  approved: { label: 'Approved', className: 'badge badge-mint' },
+  rejected: { label: 'Rejected', className: 'badge badge-cloud' },
 };
 
 // The Advisor's own exit-exam requests. A rejected one links back to the exit-exam form to send a new request.
@@ -214,7 +239,7 @@ function MyExitExams() {
         return (
           <section key={request.id} className="card submitted-plans-exam" aria-label={`Exit exam ${request.course.code}`}>
             <h3>{request.student?.fullName ?? 'Unknown student'} · {request.course.code} {request.course.name}{' '}
-              <span className={`badge ${status.badge}`}>{status.label}</span></h3>
+              <span className={status.className}>{status.label}</span></h3>
             <p className="submitted-plans-meta">Requested {formatDate(request.createdAt)}
               {request.decidedAt ? ` · Decided ${formatDate(request.decidedAt)}` : ''}</p>
             <p>{request.reason}</p>
@@ -240,7 +265,7 @@ export function SubmittedPlansPage({ onBack }) {
         <PageHeader title={<>Graduation <span className="coral-text">plans</span></>} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plans', label: 'Plans' }, { id: 'exams', label: 'Exit exams' }]} />
-        {tab === 'exams' ? (isCoordinator ? <ExitExamRequests /> : <MyExitExams />) : <PlansTable isCoordinator={isCoordinator} />}
+        {tab === 'exams' ? (isCoordinator ? <ExitExamRequests /> : <MyExitExams />) : <PlansTable isCoordinator={isCoordinator} userId={user.id} />}
       </main>
     </div>
   );

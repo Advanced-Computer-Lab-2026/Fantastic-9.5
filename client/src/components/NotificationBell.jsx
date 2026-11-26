@@ -18,9 +18,8 @@ function timeAgo(value) {
   return date.toLocaleDateString();
 }
 
-// Bell in the top-right corner of every page, with the unread count. Hovering (or focusing) it shows
-// the latest five notifications, Mark all as read and View all; clicking opens the notifications page.
-// Opening the panel never marks anything read.
+// Bell in the top-right corner of every page. Hover, focus or click opens the latest-five preview;
+// opening the panel never marks anything read.
 export function NotificationBell({ userId, active }) {
   const unreadCount = useUnreadNotificationCount(userId);
   const panelId = useId();
@@ -89,7 +88,9 @@ export function NotificationBell({ userId, active }) {
   }
 
   return (
-    <div className="notification-bell-wrap no-print" onMouseEnter={show} onMouseLeave={hideSoon}
+    <div className="notification-bell-wrap no-print"
+      onPointerEnter={(event) => { if (event.pointerType === 'mouse') show(); }}
+      onPointerLeave={(event) => { if (event.pointerType === 'mouse') hideSoon(); }}
       onFocus={show} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hideSoon(); }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return;
@@ -99,15 +100,15 @@ export function NotificationBell({ userId, active }) {
         bell.current?.focus();
         returningFocus.current = false;
       }}>
-      <a ref={bell} href="#notifications" className="notification-bell" aria-label={label}
-        aria-current={active ? 'page' : undefined} aria-expanded={open} aria-controls={panelId}>
+      <button ref={bell} type="button" className={`notification-bell${active ? ' is-active' : ''}`}
+        aria-label={label} title={label} aria-expanded={open} aria-controls={panelId} onClick={show}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         {unreadCount > 0 && <span className="notification-bell-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
-      </a>
+      </button>
 
       <section id={panelId} className="notification-preview" hidden={!open} aria-label="Latest notifications">
         <header className="notification-preview-head">
@@ -124,7 +125,8 @@ export function NotificationBell({ userId, active }) {
               : <ul className="notification-preview-list">
                 {preview.notifications.map((notification) => (
                   <li key={notification.id}>
-                    <a href="#notifications" className={`notification-preview-item${notification.readAt ? '' : ' is-unread'}`}>
+                    <a href={`#notifications/${encodeURIComponent(notification.id)}`}
+                      className={`notification-preview-item${notification.readAt ? '' : ' is-unread'}`}>
                       <span className="notification-preview-dot" aria-hidden="true" />
                       <span className="notification-preview-text">
                         <strong>{notification.title}</strong>

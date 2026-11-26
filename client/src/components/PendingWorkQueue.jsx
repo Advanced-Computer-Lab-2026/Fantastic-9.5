@@ -11,12 +11,12 @@ export function PendingWorkQueue({ groups }) {
       <div className="data-table-wrap">
         <table className="data-table">
           <thead>
-            <tr><th>Student</th><th>Advisor</th><th>Workflow status</th><th>Blocking step</th><th>Pending requests</th></tr>
+            <tr><th scope="col">Student</th><th scope="col">Advisor</th><th scope="col">Workflow status</th><th scope="col">Blocking step</th><th scope="col">Pending requests</th></tr>
           </thead>
           <tbody>
             {group.students.map((student) => (
               <tr key={student.userId}>
-                <td data-label="Student"><strong>{student.fullName}</strong><br /><span className="text-muted">{student.studentId}</span></td>
+                <td><strong>{student.fullName}</strong><br /><span className="text-muted">{student.studentId}</span></td>
                 <td data-label="Advisor">{student.advisor?.fullName ?? <span className="text-muted">No advisor assigned</span>}</td>
                 <td data-label="Workflow status">
                   <span className="pending-row-status">

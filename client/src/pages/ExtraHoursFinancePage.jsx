@@ -10,6 +10,7 @@ import { useConfirm } from '../hooks/useConfirm.js';
 import { useDetailRoute } from '../hooks/useDetailRoute.js';
 import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
 import * as extraHoursApi from '../api/extraHoursApi.js';
+import { isTextSelected } from '../utils/textSelection.js';
 import './ExtraHoursFinancePage.css';
 
 export function ExtraHoursFinancePage() {
@@ -138,6 +139,7 @@ export function ExtraHoursFinancePage() {
       refunded: 'badge-cloud',
       cancelled: 'badge-cloud',
       failed: 'badge-coral',
+      pending: 'badge-butter',
     };
     return <span className={`badge ${badgeMap[s.toLowerCase()] ?? 'badge-cloud'}`}>{s}</span>;
   };
@@ -152,8 +154,8 @@ export function ExtraHoursFinancePage() {
 
         <PageHeader title={<>Extra hours <span className="coral-text">finance</span></>} />
 
-        {error && <div className="alert-error finance-alert">{error}</div>}
-        {successMessage && <div className="alert-success finance-alert">{successMessage}</div>}
+        {error && <div className="alert-error finance-alert" role="alert">{error}</div>}
+        {successMessage && <div className="alert-success finance-alert" role="status">{successMessage}</div>}
 
         {!selected && <>
         {/* Filter bar */}
@@ -210,6 +212,7 @@ export function ExtraHoursFinancePage() {
                 id="fromDate"
                 type="date"
                 className="form-input"
+                max={toDate || undefined}
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
               />
@@ -221,6 +224,7 @@ export function ExtraHoursFinancePage() {
                 id="toDate"
                 type="date"
                 className="form-input"
+                min={fromDate || undefined}
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
               />
@@ -250,25 +254,30 @@ export function ExtraHoursFinancePage() {
               <table className="data-table finance-table">
                 <thead>
                   <tr>
-                    <th>Reference</th>
-                    <th>Date</th>
-                    <th>Student</th>
-                    <th>Settlement Option</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th className="row-actions">Actions</th>
+                    <th scope="col">Reference</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Settlement Option</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="row-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {records.map((r) => {
-                    const isSelected = selected?.id === r.id;
-                    return <tr key={r.id} className={`clickable-row${isSelected ? ' finance-row-selected' : ''}`}
-                      onClick={() => selectRecord(r)}>
-                      <td data-label="Reference" className="cell-ref">
-                        <button type="button" className="link-button"
-                                                    onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
+                    return <tr key={r.id} className="clickable-row"
+                      onClick={() => { if (!isTextSelected()) selectRecord(r); }}>
+                      <td className="cell-ref">
+                        <a className="link-button" href={`#extraHoursFinance/${r.type}/${r.id}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                              event.preventDefault();
+                              if (!isTextSelected()) selectRecord(r);
+                            }
+                          }}>
                           {r.reference}
-                        </button>
+                        </a>
                       </td>
                       <td data-label="Date">
                         {new Date(r.date).toLocaleDateString()}
@@ -299,7 +308,7 @@ export function ExtraHoursFinancePage() {
                         {r.canCancel && (
                           <button
                             type="button"
-                            className="btn-ghost btn-sm"
+                            className="btn-danger btn-sm"
                             onClick={(event) => { event.stopPropagation(); handleCancelCharge(r); }}
                           >
                             Cancel Charge

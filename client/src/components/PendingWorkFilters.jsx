@@ -12,7 +12,7 @@ export function PendingWorkFilters({ totals, summary, onSummary, options, status
     <>
       <div className="pending-summary" role="group" aria-label="Students shown">
         {summaries.map(({ value, label, count }) => (
-          <button key={value} type="button" className={`pending-summary-option${value === SUMMARY_PENDING && count > 0 ? ' pending-summary-attention' : ''}`}
+          <button key={value} type="button" className={`journey-pill journey-pill-outline pending-summary-option${value === SUMMARY_PENDING && count > 0 ? ' pending-summary-attention' : ''}`}
             aria-pressed={summary === value} onClick={() => onSummary(value)}>
             {label}
             <span className="pending-summary-count">{count}</span>

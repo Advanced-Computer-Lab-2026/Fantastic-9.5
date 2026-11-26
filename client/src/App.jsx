@@ -1,6 +1,7 @@
 import { MySlotRequestsPage } from './pages/MySlotRequestsPage.jsx';
 import { useState } from 'react';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { NotificationDetailPage } from './pages/NotificationDetailPage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
@@ -64,6 +65,9 @@ function AppRoutes() {
   if (!user) return <LoginPage />;
   const Page = pages[page];
   if (Page) return <Page key={user.id} />;
+  if (page.startsWith('notifications/')) {
+    return <NotificationDetailPage key={`${user.id}:${page}`} notificationId={page.slice('notifications/'.length)} />;
+  }
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} onViewOfferings={(termId) => { setOfferingsTermId(termId); setPage('courseOfferings'); }} />;
   if (user.role === 'admin' && isRoute(page, 'catalogue')) return <CataloguePage key={user.id} />;
   if ((user.role === 'student' && user.profile?.studentType === 'advising' && page === 'academicHistory')

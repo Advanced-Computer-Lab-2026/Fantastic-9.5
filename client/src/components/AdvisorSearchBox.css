@@ -1,18 +1,19 @@
 /* Advisor search inputs with a dropdown of matching advisors (Manage advisors, advisor assignment). */
 .advisor-search { position: relative; }
+.advisor-search > .form-input { width: 100%; }
 .advisor-search-list {
-  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
+  position: absolute; z-index: 20; top: calc(100% + var(--space-1)); left: 0; right: 0;
   max-height: 320px; overflow-y: auto; margin: 0; padding: var(--space-1); list-style: none;
   border: 1px solid var(--line-strong); border-radius: var(--radius-input); background: var(--paper);
-  box-shadow: 0 12px 28px rgba(40, 20, 10, 0.12);
+  box-shadow: var(--shadow-deep);
 }
 .advisor-search-option {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  padding: 10px 12px; border-radius: calc(var(--radius-input) - 2px); cursor: pointer;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-input); cursor: pointer;
 }
 .advisor-search-option.is-active { background: var(--peach-100); }
 .advisor-search-name { display: grid; min-width: 0; }
 .advisor-search-name span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .advisor-search-option .badge { flex: none; }
-.advisor-search-state { padding: 10px 12px; color: var(--muted); font-size: 14px; }
+.advisor-search-state { padding: var(--space-2) var(--space-3); color: var(--muted); font-size: 14px; }
 @media (max-width: 520px) { .advisor-search-option { flex-direction: column; align-items: flex-start; } }

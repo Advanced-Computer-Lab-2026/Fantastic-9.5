@@ -14,6 +14,13 @@ export async function listNotifications(req, res) {
   sendSuccess(res, await notificationService.listNotifications(req.user.id, Number(rawPage ?? 1), status));
 }
 
+export async function getNotification(req, res) {
+  if (!/^[a-f0-9]{24}$/i.test(req.params.notificationId)) {
+    throw new BadRequestError('Choose a valid notification to view.');
+  }
+  sendSuccess(res, await notificationService.getNotification(req.user.id, req.params.notificationId));
+}
+
 export async function markAsRead(req, res) {
   if (!/^[a-f0-9]{24}$/i.test(req.params.notificationId)) {
     throw new BadRequestError('Choose a valid notification to mark as read.');
