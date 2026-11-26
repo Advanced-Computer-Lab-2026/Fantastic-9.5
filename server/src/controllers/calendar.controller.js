@@ -8,7 +8,7 @@ export function startOAuth(req, res) {
 export async function callback(req, res) {
   const clientUrl = process.env.CLIENT_URL ?? 'http://localhost:5173';
   try {
-    await calendarService.completeOAuth({ provider: req.params.provider, code: req.query.code, state: req.query.state });
+    await calendarService.completeOAuth({ provider: req.params.provider, code: req.query.code, state: req.query.state }, req.user);
     res.redirect(`${clientUrl}/#calendar?status=connected`);
   } catch {
     // The browser is mid-redirect, so a JSON error would strand the student on a blank page.

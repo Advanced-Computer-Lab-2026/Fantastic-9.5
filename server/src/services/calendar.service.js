@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { CalendarConnection } from '../models/CalendarConnection.js';
 import { Schedule } from '../models/Schedule.js';
-import { ForbiddenError, NotFoundError, BadRequestError } from '../utils/errors.js';
-import { UNIVERSITY_TIMEZONE } from '../constants/academicRules.js';
+import { ForbiddenError, NotFoundError, BadRequestError, ConflictError } from '../utils/errors.js';
+import { buildCalendarEvents, calendarTermBounds, newProviderEventId, removeCalendarEvent, saveCalendarEvent } from './calendarEvents.service.js';
 import { loadOfferings, resolveScheduleEntries } from './scheduleView.service.js';
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
 
@@ -36,12 +36,12 @@ function assertStudent(actor) {
 }
 
 function redirectUri() {
-  return process.env.CALENDAR_OAUTH_REDIRECT_URI ?? `${process.env.SERVER_URL ?? 'http://localhost:4000'}/api/calendar/oauth/callback`;
+  return process.env.CALENDAR_OAUTH_REDIRECT_URI ?? `${process.env.SERVER_URL ?? 'http://localhost:4000'}/api/calendar/oauth/google/callback`;
 }
 
 export function startOAuth(provider, actor) {
   assertStudent(actor);
-  const config = providerConfig[provider];
+  const config = provider === 'google' ? providerConfig.google : null;
   if (!config?.clientId() || !config.clientSecret()) throw new BadRequestError('Calendar OAuth is not configured for this provider.');
   const payload = `${actor.id}.${Date.now()}`;
   const signature = crypto.createHmac('sha256', key()).update(payload).digest('base64url');
@@ -62,38 +62,61 @@ function userFromState(state) {
     throw new BadRequestError('The calendar authorization expired or is invalid.');
   }
   const [userId, issuedAt] = payload.split('.');
-  if (!userId || Date.now() - Number(issuedAt) > 10 * 60 * 1000) throw new BadRequestError('The calendar authorization expired. Please try again.');
+  const age = Date.now() - Number(issuedAt);
+  if (!userId || !Number.isFinite(age) || age < 0 || age > 10 * 60 * 1000) throw new BadRequestError('The calendar authorization expired. Please try again.');
   return userId;
 }
 
 // The id_token arrives straight from Google's token endpoint over TLS, so its payload can be read without re-verifying.
-function emailFromIdToken(idToken) {
-  try { return JSON.parse(Buffer.from(String(idToken).split('.')[1], 'base64url').toString('utf8')).email ?? undefined; }
-  catch { return undefined; }
+function accountFromIdToken(idToken) {
+  try { return JSON.parse(Buffer.from(String(idToken).split('.')[1], 'base64url').toString('utf8')); }
+  catch { return {}; }
 }
 
-export async function completeOAuth({ provider, code, state }) {
+export async function completeOAuth({ provider, code, state }, actor) {
+  assertStudent(actor);
   const user = userFromState(state);
-  const config = providerConfig[provider];
+  if (user !== String(actor.id)) throw new ForbiddenError('Connect Google Calendar from your own signed-in session.');
+  if (typeof code !== 'string' || !code) throw new BadRequestError('Google Calendar authorization was not completed.');
+  const config = provider === 'google' ? providerConfig.google : null;
   if (!config) throw new BadRequestError('That calendar provider is not supported.');
   const response = await fetch(config.token, {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    signal: AbortSignal.timeout(15_000),
     body: new URLSearchParams({ code, client_id: config.clientId(), client_secret: config.clientSecret(),
       redirect_uri: redirectUri(), grant_type: 'authorization_code' }),
   });
   const token = await response.json();
   if (!response.ok || !token.access_token) throw new BadRequestError('The calendar provider did not authorize the connection.');
-  await CalendarConnection.findOneAndUpdate(
-    { user, provider },
-    { user, provider, accessToken: encrypt(token.access_token), refreshToken: token.refresh_token ? encrypt(token.refresh_token) : undefined,
-      tokenExpiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : null, scopes: config.scope.split(' '), accountEmail: emailFromIdToken(token.id_token), status: 'connected', lastSyncError: null },
-    { upsert: true, new: true, runValidators: true },
-  );
+  const account = accountFromIdToken(token.id_token);
+  if (!account?.sub) throw new BadRequestError('Google did not identify the connected account. Try connecting again.');
+  const existing = await CalendarConnection.findOne({ user, provider })
+    .select('+googleAccountId').lean();
+  const sameAccount = existing?.googleAccountId
+    ? existing.googleAccountId === account.sub
+    : Boolean(account.email && existing?.accountEmail === account.email.toLowerCase());
+  if (existing?.syncedEvents?.length && !sameAccount) {
+    throw new ConflictError('Disconnect the previous Google account before switching accounts.');
+  }
+  const fields = {
+    accessToken: encrypt(token.access_token), googleAccountId: account.sub, accountEmail: account.email,
+    tokenExpiresAt: token.expires_in ? new Date(Date.now() + token.expires_in * 1000) : null,
+    scopes: config.scope.split(' '), status: 'connected', lastSyncError: null,
+  };
+  if (token.refresh_token) fields.refreshToken = encrypt(token.refresh_token);
+  if (existing) {
+    const updated = await CalendarConnection.updateOne({ _id: existing._id, ...leaseAvailable(),
+      updatedAt: existing.updatedAt }, { $set: fields,
+      ...(!sameAccount && !token.refresh_token && { $unset: { refreshToken: 1 } }) });
+    if (!updated.matchedCount) throw new ConflictError('The calendar connection changed. Try connecting again.');
+  } else {
+    await CalendarConnection.create({ user, provider, ...fields });
+  }
   return { user };
 }
 
 function calendarConfigured(provider) {
-  const config = providerConfig[provider];
+  const config = provider === 'google' ? providerConfig.google : null;
   return Boolean(config?.clientId() && config.clientSecret());
 }
 
@@ -102,15 +125,18 @@ export async function getCalendarStatus(actor) {
   assertStudent(actor);
   const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google' })
     .select('status accountEmail lastSyncedAt lastSyncError syncedEvents').lean();
+  const { term, schedule } = await processedScheduleFor(actor.id);
   return {
     provider: 'google',
+    term: calendarTermBounds(term),
+    canSync: Boolean(schedule),
     available: calendarConfigured('google'),
     connected: connection?.status === 'connected',
     status: connection?.status ?? null,
     accountEmail: connection?.accountEmail ?? null,
     lastSyncedAt: connection?.lastSyncedAt ?? null,
     lastSyncError: connection?.lastSyncError ?? null,
-    syncedEvents: connection?.syncedEvents?.length ?? 0,
+    syncedEvents: connection?.syncedEvents?.filter((item) => !item.pending).length ?? 0,
   };
 }
 
@@ -125,6 +151,7 @@ async function freshAccessToken(connection) {
   }
   const response = await fetch(config.token, {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    signal: AbortSignal.timeout(15_000),
     body: new URLSearchParams({ client_id: config.clientId(), client_secret: config.clientSecret(),
       refresh_token: decrypt(connection.refreshToken), grant_type: 'refresh_token' }),
   });
@@ -138,90 +165,113 @@ async function freshAccessToken(connection) {
   return token.access_token;
 }
 
-// A re-sync replaces the events of the previous one, so the calendar never shows a class twice.
-async function removeEvent(accessToken, eventId) {
-  const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`,
-    { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } });
-  // 404 and 410 mean the student already deleted it themselves.
-  if (!response.ok && ![404, 410].includes(response.status)) {
-    throw new BadRequestError('The calendar provider could not replace the earlier events. Try again.');
+const leaseDurationMs = 2 * 60 * 1000;
+const leaseAvailable = () => ({ $or: [
+  { syncLeaseUntil: { $exists: false } }, { syncLeaseUntil: { $lte: new Date() } },
+] });
+const leaseEnd = () => new Date(Date.now() + leaseDurationMs);
+
+async function processedScheduleFor(student) {
+  const term = await findCurrentTerm();
+  const schedule = term && await Schedule.findOne({
+    student, term: term._id, processedAt: { $type: 'date' },
+  }).lean();
+  return { term, schedule };
+}
+
+async function lockConnection(actor, { connectedOnly = false } = {}) {
+  const filter = { user: actor.id, provider: 'google', ...(connectedOnly && { status: 'connected' }) };
+  const leaseId = crypto.randomUUID();
+  const connection = await CalendarConnection.findOneAndUpdate({ ...filter, ...leaseAvailable() },
+    { $set: { syncLeaseId: leaseId, syncLeaseUntil: leaseEnd() } }, { new: true })
+    .select('+accessToken +refreshToken').lean();
+  if (!connection && await CalendarConnection.exists(filter)) {
+    throw new ConflictError('A calendar operation is already in progress. Try again in a moment.');
   }
+  return connection ? { connection, lock: { _id: connection._id, syncLeaseId: leaseId } } : null;
 }
 
-function datesBetween(start, end) {
-  const dates = [];
-  for (let date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) dates.push(new Date(date));
-  return dates;
-}
-const dayIndex = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
-const localDate = (date) => date.toISOString().slice(0, 10);
-const hhmm = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}:00`;
-
-async function providerCreate(accessToken, event) {
-  const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
-    method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-    body: JSON.stringify(event),
-  });
-  const data = await response.json();
-  if (!response.ok || !data.id) throw new BadRequestError('The calendar provider rejected an event. Reconnect and try again.');
-  return data.id;
+function releaseConnection(lock) {
+  return CalendarConnection.updateOne(lock, { $unset: { syncLeaseId: 1, syncLeaseUntil: 1 } });
 }
 
 export async function syncCalendar(actor) {
   assertStudent(actor);
-  const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google', status: 'connected' })
-    .select('+accessToken +refreshToken').lean();
-  if (!connection) throw new NotFoundError('Connect a calendar before syncing your schedule.');
-  const term = await findCurrentTerm();
-  const schedule = term && await Schedule.findOne({ student: actor.id, term: term._id, processedAt: { $ne: null } }).lean();
-  if (!term || !schedule) throw new BadRequestError('Only a processed schedule can be synchronized.');
-  const entries = await resolveScheduleEntries(schedule.entries, await loadOfferings(schedule.entries));
-  const accessToken = await freshAccessToken(connection);
+  const locked = await lockConnection(actor, { connectedOnly: true });
+  if (!locked) throw new NotFoundError('Connect a calendar before syncing your schedule.');
+  const { connection, lock } = locked;
+  const tracked = [...(connection.syncedEvents ?? [])];
 
-  // Earlier events go first; whatever is removed is forgotten right away so a failure cannot leave stale ids.
-  const remaining = [...(connection.syncedEvents ?? [])];
-  while (remaining.length) {
-    await removeEvent(accessToken, remaining[0].providerEventId);
-    remaining.shift();
-    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents: remaining } });
+  async function saveProgress(fields = {}) {
+    const result = await CalendarConnection.updateOne(lock,
+      { $set: { syncedEvents: tracked, syncLeaseUntil: leaseEnd(), ...fields } });
+    if (!result.matchedCount) throw new ConflictError('The calendar connection changed. Try syncing again.');
   }
 
-  const syncedEvents = [];
   try {
-    for (const course of entries.courses) for (const group of course.groups) for (const session of group.sessions) {
-      const firstDate = datesBetween(term.teachingStartDate, term.teachingEndDate)
-        .find((date) => date.getUTCDay() === dayIndex[session.day]);
-      if (!firstDate) continue;
-      const start = `${localDate(firstDate)}T${hhmm(session.startMinute)}`;
-      const end = `${localDate(firstDate)}T${hhmm(session.endMinute)}`;
-      const until = `${localDate(term.teachingEndDate).replaceAll('-', '')}T235959Z`;
-      const eventId = await providerCreate(accessToken, { summary: `${course.code} - ${course.name}`,
-        description: `${group.type} | ${course.code} - ${course.name}${course.instructors.length ? ` | Instructor: ${course.instructors.join(', ')}` : ''}`,
-        location: session.room, recurrence: [`RRULE:FREQ=WEEKLY;UNTIL=${until}`],
-        start: { dateTime: start, timeZone: UNIVERSITY_TIMEZONE }, end: { dateTime: end, timeZone: UNIVERSITY_TIMEZONE } });
-      syncedEvents.push({ offering: course.offering, slot: group.id, providerEventId: eventId });
+    const { term, schedule } = await processedScheduleFor(actor.id);
+    if (!term || !schedule) throw new BadRequestError('Only your processed schedule can be synchronized.');
+    const entries = await resolveScheduleEntries(schedule.entries, await loadOfferings(schedule.entries));
+    const events = buildCalendarEvents(term, entries.courses, String(connection._id));
+    if (!events.size) throw new BadRequestError('Your processed schedule has no weekly meetings within the academic term.');
+
+    const accessToken = await freshAccessToken(connection);
+    await saveProgress();
+    // Remove obsolete and legacy IDs before creating their replacements.
+    for (let index = tracked.length - 1; index >= 0; index--) {
+      if (events.has(tracked[index].sessionKey)) continue;
+      await removeCalendarEvent(accessToken, tracked[index], String(connection._id));
+      tracked.splice(index, 1);
+      await saveProgress();
     }
+    for (const [sessionKey, { offering, slot, event }] of events) {
+      let item = tracked.find((candidate) => candidate.sessionKey === sessionKey);
+      if (!item) {
+        item = { offering, slot, sessionKey, pending: true, providerEventId: newProviderEventId() };
+        tracked.push(item);
+      }
+      // Save the ID before contacting Google so retries can recover a lost insert response.
+      await saveProgress();
+      if (!await saveCalendarEvent(accessToken, item.providerEventId, event)) {
+        item.pending = true;
+        item.providerEventId = newProviderEventId();
+        await saveProgress();
+        if (!await saveCalendarEvent(accessToken, item.providerEventId, event)) {
+          throw new ConflictError('A Google Calendar event changed during sync. Try again.');
+        }
+      }
+      item.pending = false;
+    }
+    const lastSyncedAt = new Date();
+    await saveProgress({ lastSyncedAt, lastSyncError: null });
+    return { provider: connection.provider, syncedEvents: tracked.length, lastSyncedAt, term: calendarTermBounds(term) };
   } catch (error) {
-    // Keep the events that were created so the next sync replaces them instead of duplicating them.
-    await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents, lastSyncError: error.message } });
+    await CalendarConnection.updateOne(lock, { $set: {
+      lastSyncError: error instanceof BadRequestError || error instanceof ConflictError
+        ? error.message : 'Calendar sync did not complete. Try again.',
+    } });
     throw error;
+  } finally {
+    await releaseConnection(lock);
   }
-  await CalendarConnection.updateOne({ _id: connection._id }, { $set: { syncedEvents, lastSyncedAt: new Date(), lastSyncError: null } });
-  return { provider: connection.provider, syncedEvents: syncedEvents.length, lastSyncedAt: new Date() };
 }
 
 // Disconnecting removes the events this app added (best effort: the student may already have deleted
 // them or revoked access), revokes the Google token, then forgets the connection.
 export async function disconnectCalendar(actor) {
   assertStudent(actor);
-  const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google' })
-    .select('+accessToken +refreshToken').lean();
-  if (!connection) return { disconnected: true };
+  const locked = await lockConnection(actor);
+  if (!locked) return { disconnected: true };
+  const { connection, lock } = locked;
   try {
     const accessToken = await freshAccessToken(connection);
-    for (const event of connection.syncedEvents ?? []) await removeEvent(accessToken, event.providerEventId).catch(() => {});
+    for (const event of connection.syncedEvents ?? []) {
+      const renewed = await CalendarConnection.updateOne(lock, { $set: { syncLeaseUntil: leaseEnd() } });
+      if (!renewed.matchedCount) return { disconnected: false };
+      await removeCalendarEvent(accessToken, event, String(connection._id)).catch(() => {});
+    }
     await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(accessToken)}`, { method: 'POST' }).catch(() => {});
   } catch { /* access already expired or revoked: nothing more to clean up remotely */ }
-  await CalendarConnection.deleteOne({ _id: connection._id });
+  await CalendarConnection.deleteOne(lock);
   return { disconnected: true };
 }

@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useCalendar } from '../hooks/useCalendar.js';
+import { capitalize } from '../utils/scheduleFormat.js';
 import { replaceUrl } from '../utils/navigation.js';
 import './CalendarPage.css';
 
@@ -63,19 +64,30 @@ export function CalendarPage({ onBack }) {
                 </div>
               </>
             )}
+            {status.term && <dl className="calendar-term">
+              <div><dt>Academic term</dt><dd>{capitalize(status.term.season)} {status.term.academicYear}</dd></div>
+              <div><dt>Weekly event dates</dt><dd>
+                <time dateTime={status.term.startDate}>{status.term.startDate}</time>
+                {' to '}<time dateTime={status.term.endDate}>{status.term.endDate}</time> (inclusive)
+              </dd></div>
+              <div><dt>Time zone</dt><dd>{status.term.timeZone}</dd></div>
+            </dl>}
+            {status.available && !status.canSync && <p className="calendar-card-note">
+              {status.term ? 'Sync is available once your schedule for this term is processed.' : 'Sync is unavailable until an academic term is configured.'}
+            </p>}
             {status.connected && (
               <>
                 <p className="calendar-card-lead">{status.lastSyncedAt
                   ? `Last synced ${new Date(status.lastSyncedAt).toLocaleString()} (${status.syncedEvents} events).` : 'Not synced yet.'}</p>
                 {status.lastSyncError && <p className="alert-error" role="alert">{status.lastSyncError}</p>}
                 <div className="calendar-card-actions">
-                  <button type="button" className="btn-primary" disabled={syncing} onClick={sync}>
+                  <button type="button" className="btn-primary" disabled={syncing || !status.available || !status.canSync} onClick={sync}>
                     {syncing ? 'Working…' : 'Sync schedule'}
                   </button>
                   <a className="btn-ghost" href="https://calendar.google.com/calendar/u/0/r/week" target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a>
                   <button type="button" className="btn-ghost" disabled={syncing} onClick={disconnectCalendar}>Disconnect</button>
                 </div>
-                <p className="calendar-card-note">Syncing again replaces the events added earlier.</p>
+                <p className="calendar-card-note">Syncing again updates the class events added by GUC Schedule.</p>
               </>
             )}
             {message && <p role="status">{message}</p>}
