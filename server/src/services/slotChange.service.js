@@ -36,8 +36,12 @@ export async function submitChange(actor, input) {
     if (error.code === 11000) throw new ConflictError('A pending request already exists for this course component.');
     throw error;
   });
-  // #119 tell the student's Advisor once the request has committed.
-  await notifySlotChange({ requestId: created.id, studentId: actor.id, offeringId: input.offering, slotType: input.slotType, event: 'submitted' });
+  // #119 runs after commit. A lookup failure must not report this saved request as failed.
+  try {
+    await notifySlotChange({ requestId: created.id, studentId: actor.id, offeringId: input.offering, slotType: input.slotType, event: 'submitted' });
+  } catch (error) {
+    console.error('Slot-change submission notification failed:', error.message);
+  }
   return created;
 }
 
@@ -65,19 +69,49 @@ async function pendingRequest(id, actor, session) {
 async function inspect(id, actor, session = null) {
   const request = await pendingRequest(id, actor, session);
   const { schedule, offerings } = await context(request.student, request.term, session);
-  const offering = offerings.get(String(request.offering));
-  const entry = schedule.entries.find(e => String(e.offering) === String(request.offering));
-  const field = request.slotType + 'Slot';
-  if (!entry || String(entry[field]) !== String(request.currentSlot)) throw new ConflictError('The requested slot is no longer assigned.');
-  const others = assignedMeetings(schedule.entries, offerings).filter(m => !(m.offering === String(request.offering) && m.type === request.slotType));
-  const slots = offering.slots.filter(s => s.type === request.slotType).map(s => ({ id: String(s._id), group: s.groupNumber,
-    sessions: s.sessions, remaining: s.capacity - s.assignedCount, clashes: clashesFor(s, others) }));
-  const current = slots.find(s => s.id === String(request.currentSlot));
-  if (!current) throw new ConflictError('The original group is no longer available. Reject the stale request.');
-  return { request, schedule, entry, field, comparison: { current, alternatives: offering.isPublished ? slots.filter(s => s !== current) : [] } };
+  return { request, schedule, ...compareAssignedSlot(schedule, offerings, request) };
+}
+
+function compareAssignedSlot(schedule, offerings, { offering: offeringId, slotType, currentSlot }) {
+  const id = String(offeringId);
+  const offering = offerings.get(id);
+  const entry = schedule.entries.find(item => String(item.offering) === id);
+  const field = slotType + 'Slot';
+  if (!entry || String(entry[field]) !== String(currentSlot)) throw new ConflictError('The requested slot is no longer assigned.');
+  const others = assignedMeetings(schedule.entries, offerings).filter(meeting => meeting.offering !== id || meeting.type !== slotType);
+  const slots = offering.slots.filter(slot => slot.type === slotType).map(slot => ({
+    id: String(slot._id), group: slot.groupNumber, sessions: slot.sessions,
+    remaining: slot.capacity - slot.assignedCount, clashes: clashesFor(slot, others),
+  }));
+  const current = slots.find(slot => slot.id === String(currentSlot));
+  if (!current) throw new ConflictError('The original group is no longer available.');
+  return {
+    entry, field, comparison: {
+      current, alternatives: offering.isPublished ? slots.filter(slot => slot !== current) : [],
+      course: { code: offering.course.code, name: offering.course.name, type: slotType },
+      unchanged: others.map(({ offering: otherId, slotId, day, startMinute, endMinute, room, type }, index) => {
+        const other = offerings.get(otherId);
+        return { key: `${slotId}-${index}`, day, startMinute, endMinute, room, type, code: other.course?.code,
+          name: other.course?.name, groupNumber: other.slots.find(slot => String(slot._id) === slotId)?.groupNumber };
+      }),
+    },
+  };
 }
 
 export async function compare(id, actor) { return (await inspect(id, actor)).comparison; }
+
+// Read access follows submission eligibility and the session student's assigned slot.
+export async function previewOwnSlot(actor, input) {
+  if (actor.role !== 'student' || !await StudentProfile.exists({ user: actor.id, studentType: 'advising' })) {
+    throw new ForbiddenError('Only advising students may preview changes to their assigned slots.');
+  }
+  const term = await findCurrentTerm();
+  if (!term || !await AcademicTerm.exists({ _id: term._id, advisingDeadline: { $gt: new Date() } })) {
+    throw new ConflictError('The advising deadline has passed.');
+  }
+  const { schedule, offerings } = await context(actor.id, term._id, null);
+  return compareAssignedSlot(schedule, offerings, input).comparison;
+}
 
 export function decide(id, actor, decision, replacement, note) {
   return mongoose.connection.transaction(async session => {

@@ -137,7 +137,7 @@ function AppRoutes() {
     return <PendingWorkPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'admin' && page === 'courseOfferings') {
-    return <CourseOfferingsPage key={user.id} initialTermId={offeringsTermId} onBack={goBack} />;
+    return <CourseOfferingsPage key={user.id} initialTermId={offeringsTermId} userId={user.id} onBack={goBack} />;
   }
   if (['admin', 'coordinator', 'advisor'].includes(user.role) && isRoute(page, 'students')) {
     return <StudentDirectoryPage key={user.id}

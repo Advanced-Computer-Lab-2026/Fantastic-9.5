@@ -12,6 +12,7 @@ import { ConflictError } from '../utils/errors.js';
 import { requiredSlotTypes } from '../utils/scheduleEntries.js';
 import { assignedMeetings, sessionsOverlap } from '../utils/timetable.js';
 import { allowanceFor, getContext, mandatoryIds } from './advisingSchedule.service.js';
+import { projectEligibility, validateProjectCourses } from './bachelorProject.service.js';
 
 const blocking = (type, message, course = null) => ({ type, severity: 'blocking', message, course });
 const warning = (type, message, course = null) => ({ type, severity: 'warning', message, course });
@@ -78,7 +79,20 @@ export async function collectValidationIssues(profile, term, schedule, session =
   const offeringById = new Map(offerings.map((offering) => [String(offering._id), offering]));
   const passed = new Set(records.map((record) => String(record.course)));
   const issues = [];
-  if (!entries.length) issues.push(blocking('emptyDraft', 'The draft has no courses yet.'));
+  if (!entries.length && !schedule.bachelorProject) issues.push(blocking('emptyDraft', 'The draft has no courses yet.'));
+  if (schedule.bachelorProject) {
+    const eligibility = await projectEligibility(profile, session);
+    if (!eligibility.eligible) {
+      issues.push(blocking('bachelorProject', `Bachelor-project eligibility is no longer met: ${eligibility.reasons.join(' ')}`));
+    }
+    try {
+      // Validation is read-only. Approval provenance is assigned only by draft writes.
+      await validateProjectCourses(entries.map(entry => ({ ...entry })), profile, term._id, session);
+    } catch (error) {
+      if (!(error instanceof ConflictError)) throw error;
+      issues.push(blocking('bachelorProject', error.message));
+    }
+  }
 
   // Missing mandatory courses: blocking when offered for this student this term, otherwise informational.
   const scheduledCourses = new Set(offerings.map((offering) => String(offering.course?._id)));

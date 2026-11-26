@@ -1,3 +1,4 @@
+import { User } from '../models/User.js';
 // #22 create an offering and its slots, #23 view offerings, #25 update, #26 delete, #27 publish.
 import mongoose from 'mongoose';
 import { AcademicTerm } from '../models/AcademicTerm.js';
@@ -7,10 +8,10 @@ import { Schedule } from '../models/Schedule.js';
 import { ScheduleTemplate } from '../models/ScheduleTemplate.js';
 import { CONTACT_HOURS_PER_SESSION } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
+import { assertNoAssignedTimetableClash, assertNoRoomClash, sessionsOverlap } from './offeringConflict.service.js';
 
 const COURSE_FIELDS = 'code name creditHours type curriculum offeringSeasons prerequisites lectureHours tutorialHours labHours';
 
-const timeLabel = (minute) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const sameGroup = (a, b) => a.major === b.major && Number(a.semester) === Number(b.semester);
 
@@ -51,6 +52,9 @@ function assertSessionCount(course, type, sessions) {
   if (sessions.length !== expected) {
     throw new BadRequestError(`A ${type} group for ${course.code} needs ${expected} weekly session${expected === 1 ? '' : 's'} (${hours} contact hours); you entered ${sessions.length}.`);
   }
+  if (sessions.some((session, index) => sessions.slice(index + 1).some((other) => sessionsOverlap(session, other)))) {
+    throw new BadRequestError(`The weekly sessions of a ${type} group for ${course.code} cannot overlap, even in different rooms. Choose separate times for its sessions.`);
+  }
 }
 
 function assertSlotsMatchCourse(course, slots) {
@@ -84,35 +88,14 @@ function assertTermSeason(course, term) {
   }
 }
 
-// A room cannot host two meetings at once. `candidates` are [{ label, sessions }].
-async function assertNoRoomClash(termId, candidates, { ignoreOfferingId, ignoreSlotId } = {}) {
-  const others = await CourseOffering.find({ term: termId, ...(ignoreOfferingId && { _id: { $ne: ignoreOfferingId } }) })
-    .select('course slots').populate('course', 'code').lean();
-  const flatten = (label, sessions) => sessions.map((session) => ({ label, ...session }));
-
-  const existing = others.flatMap((offering) => offering.slots.flatMap((slot) => flatten(
-    `${offering.course?.code ?? 'another course'} ${slot.type} group ${slot.groupNumber}`, slot.sessions)));
-  const sameOffering = ignoreOfferingId
-    ? await CourseOffering.findById(ignoreOfferingId).select('course slots').populate('course', 'code').lean()
-    : null;
-  if (sameOffering) {
-    for (const slot of sameOffering.slots) {
-      if (String(slot._id) === String(ignoreSlotId)) continue;
-      existing.push(...flatten(`${sameOffering.course?.code ?? 'this course'} ${slot.type} group ${slot.groupNumber}`, slot.sessions));
-    }
-  }
-
-  const proposed = candidates.flatMap(({ label, sessions }) => flatten(label, sessions));
-  const overlaps = (a, b) => a.day === b.day && a.room === b.room && a.startMinute < b.endMinute && b.startMinute < a.endMinute;
-  proposed.forEach((session, index) => {
-    const clash = [...existing, ...proposed.slice(index + 1)].find((other) => overlaps(session, other));
-    if (clash) {
-      throw new ConflictError(`Room ${session.room} is already booked on ${session.day} ${timeLabel(clash.startMinute)}–${timeLabel(clash.endMinute)} for ${clash.label}. Choose another room or time for ${session.label}.`);
-    }
-  });
-}
-
 const slotLabel = (slot) => `${slot.type} group ${slot.groupNumber}`;
+
+// The app has no instructor role. Offer active academic staff as suggestions and
+// keep accepting instructor names for people without an application account.
+export async function listInstructorSuggestions() {
+  return User.find({ isActive: true, role: { $in: ['advisor', 'coordinator'] } })
+    .select('fullName email').sort({ fullName: 1, _id: 1 }).lean();
+}
 
 export async function listOfferings({ termId, publication, search }) {
   const query = {};
@@ -213,6 +196,11 @@ export async function setPublication(id, isPublished) {
   if (isPublished) {
     if (offering.instructors.length === 0) throw new BadRequestError('Assign at least one instructor before publishing the offering.');
     if (offering.slots.length === 0) throw new BadRequestError('Add at least one group before publishing the offering.');
+    assertTermSeason(offering.course, offering.term);
+    resolveEligibleGroups(offering.course, offering.eligibleGroups);
+    assertSlotsMatchCourse(offering.course, offering.slots);
+    await assertNoRoomClash(offering.term._id, offering.slots.map((slot) => ({ label: `${offering.course.code} ${slotLabel(slot)}`, sessions: slot.sessions })),
+      { ignoreOfferingId: id, replaceAllSlots: true });
   } else {
     const seated = offering.slots.reduce((total, slot) => total + slot.assignedCount, 0);
     if (seated > 0) {
@@ -222,7 +210,12 @@ export async function setPublication(id, isPublished) {
       throw new ConflictError(`${offering.course.code} cannot be unpublished: schedules or templates still use it.`);
     }
   }
-  await CourseOffering.updateOne({ _id: id }, { $set: { isPublished } });
+  const result = await CourseOffering.updateOne({ _id: id,
+    ...(!isPublished && { slots: { $not: { $elemMatch: { assignedCount: { $gt: 0 } } } } }),
+  }, { $set: { isPublished } });
+  if (result.matchedCount === 0) {
+    throw new ConflictError('This offering changed while you were updating its publication. Refresh and try again.');
+  }
   return getOffering(id);
 }
 
@@ -273,6 +266,7 @@ export async function updateSlot(offeringId, slotId, input) {
   assertSessionCount(offering.course, slot.type, input.sessions);
   await assertNoRoomClash(offering.term._id, [{ label: `${offering.course.code} ${slotLabel(slot)}`, sessions: input.sessions }],
     { ignoreOfferingId: offeringId, ignoreSlotId: slotId });
+  await assertNoAssignedTimetableClash(offering.term._id, slotId, input.sessions);
 
   // Filtering on assignedCount keeps this safe against a seat being taken at the same moment.
   const result = await CourseOffering.updateOne(

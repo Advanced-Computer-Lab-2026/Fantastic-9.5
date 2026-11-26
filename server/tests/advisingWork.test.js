@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { eligibility, validateProjectCourses } from '../src/services/bachelorProject.service.js';
 import { allowanceFor } from '../src/services/advisingSchedule.service.js';
-import { compare, decide, submitChange } from '../src/services/slotChange.service.js';
+import { compare, decide, previewOwnSlot, submitChange } from '../src/services/slotChange.service.js';
 import { eventDescription, deliverStudentEvent } from '../src/services/studentEvent.service.js';
 import { Schedule } from '../src/models/Schedule.js';
 import { StudentProfile } from '../src/models/StudentProfile.js';
@@ -79,6 +79,25 @@ test('submission requires review and deadline and never moves a seat',async t=>{
   s.schedule.processedAt=new Date();await assert.rejects(submit,/ready for student review/);s.schedule.processedAt=null;
   await submit(); assert.equal(s.offerings[0].slots[1].assignedCount,0);
 });
+test('student preview is read-only and limited to an assigned slot before the deadline', async t => {
+  const state = slotFixture(t);
+  t.mock.method(StudentProfile, 'exists', async filter => {
+    assert.deepEqual(filter, { user: 'student', studentType: 'advising' });
+    return { _id: 'profile' };
+  });
+  const input = { offering: 'course', slotType: 'lecture', currentSlot: 'original' };
+  const student = { id: 'student', role: 'student' };
+  const before = structuredClone(state);
+  const result = await previewOwnSlot(student, input);
+  assert.equal(result.current.id, 'original');
+  assert.equal(result.alternatives[0].id, 'target');
+  assert.deepEqual(state, before);
+  await assert.rejects(() => previewOwnSlot(student, { ...input, currentSlot: 'target' }), /no longer assigned/);
+  state.deadline = false;
+  await assert.rejects(() => previewOwnSlot(student, input), /deadline/);
+  await assert.rejects(() => previewOwnSlot(actor, input), /Only advising students/);
+});
+
 test('review excludes the replaced session, rejects another advisor, and atomically moves seats',async t=>{
   const s=slotFixture(t); await assert.rejects(()=>compare('r',{role:'advisor',id:'other'}),/cannot review/);
   assert.deepEqual((await compare('r',actor)).alternatives[0].clashes,[]);
@@ -96,7 +115,9 @@ test('last seat lost after preview rolls back release; rejection preserves sched
 test('a real clash blocks approval',async t=>{
   const s=slotFixture(t); const o=structuredClone(s.offerings[0]); o._id='other'; o.course.code='C2'; s.offerings.push(o);
   s.schedule.entries.push({offering:'other',lectureSlot:'original'});
-  assert.match((await compare('r',actor)).alternatives[0].clashes[0],/C2/);
+  const comparison = await compare('r', actor);
+  assert.match(comparison.alternatives[0].clashes[0], /C2/);
+  assert.deepEqual(comparison.unchanged.map(meeting => meeting.code), ['C2']);
   await assert.rejects(()=>decide('r',actor,'approved','target',null),/clashes/);
 });
 test('student events do not emit on draft edits; a replay uses the same owned inbox key',async t=>{

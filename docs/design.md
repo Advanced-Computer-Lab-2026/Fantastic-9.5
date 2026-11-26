@@ -110,7 +110,7 @@ Disabled buttons switch to `--surface-hover` with muted text. Keep a text label 
 - `.form-input`: 42px, 1px `--border`, `--radius-input`, `--paper` fill. Hover darkens the border, focus is a brand border plus a 3px `--accent-soft` ring, `aria-invalid="true"` is a red border, disabled is `--cream-deep`. Selects draw their own chevron.
 - Group fields with `fieldset.form-section` (legend + `.form-grid`, two columns, one below 640px), add `.form-hint` for examples and finish with `.form-actions` holding one `btn-primary` (full width on phones).
 - Use real labels and example placeholders, never vague ones ("Enter…").
-- Choosing an advisor from a list already loaded on the page uses `AdvisorCombobox` (rule 17); searching every advisor on the server uses `AdvisorSearchBox`.
+- Choosing an advisor from a list already loaded on the page uses `AdvisorCombobox` (rule 17); searching every advisor on the server uses `AdvisorSearchBox`. The offering instructor picker reuses the editable combobox for staff suggestions, then lists selected instructors with individual Remove buttons. An instructor without an account can be added by name.
 
 ### Cards and panels
 
@@ -166,7 +166,7 @@ Never use `window.confirm`. Use `useConfirm()` + `ConfirmDialog`: state the cons
 
 ### Timetable
 
-`WeekCalendar` blocks are tinted by session type with a matching start bar: lecture `--sage`, tutorial `--butter`, lab `--blush`. Days off use `--blush`. The timetable prints.
+`WeekCalendar` blocks are tinted by session type with a matching start bar: lecture `--sage`, tutorial `--butter`, lab `--blush`. Days off use `--blush`. The timetable prints. The slot-change preview uses this same calendar with current/proposed labels and a separate exact time and room summary. Its calendar scrolls independently on narrow screens and can receive keyboard focus.
 
 ### Sign-in
 

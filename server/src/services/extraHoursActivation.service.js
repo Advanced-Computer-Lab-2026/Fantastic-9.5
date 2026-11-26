@@ -7,6 +7,7 @@ import { StudentProfile } from '../models/StudentProfile.js';
 import { EXTRA_HOURS_MAX_TOTAL_HOURS, PROBATION_GPA_THRESHOLD } from '../constants/academicRules.js';
 import { ConflictError } from '../utils/errors.js';
 import { allowanceFor } from './advisingSchedule.service.js';
+import { validateProjectCourseSelection } from './bachelorProject.service.js';
 
 export function versionFilter(version) {
   return version === 0 ? { $or: [{ __v: 0 }, { __v: { $exists: false } }] } : { __v: version };
@@ -28,7 +29,7 @@ export async function planExtraHoursActivation(request, session) {
   const courseIds = request.items.map((item) => item.course);
   const additions = await CourseOffering.find({ term: request.term, isPublished: true, course: { $in: courseIds },
     eligibleGroups: { $elemMatch: { major: profile.major, semester: { $lte: profile.currentSemester } } } })
-    .populate('course', 'code creditHours prerequisites offeringSeasons').session(session).lean();
+    .populate('course', 'code name type creditHours prerequisites offeringSeasons').session(session).lean();
   const byCourse = new Map(additions.filter(({ course }) => course?.offeringSeasons.includes(term.season))
     .map((offering) => [String(offering.course._id), offering]));
   if (!courseIds.length || new Set(courseIds.map(String)).size !== courseIds.length
@@ -40,9 +41,12 @@ export async function planExtraHoursActivation(request, session) {
   const passed = new Set(records.filter(({ status }) => status === 'passed').map(({ course }) => String(course)));
   const taken = new Set(records.map(({ course }) => String(course)));
   const selected = await CourseOffering.find({ _id: { $in: (schedule?.entries ?? []).map(({ offering }) => offering) } })
-    .populate('course', 'creditHours').session(session).lean();
+    .populate('course', 'code name type creditHours').session(session).lean();
   const selectedCourses = new Set(selected.map(({ course }) => String(course?._id)));
   const approved = courseIds.map((id) => byCourse.get(String(id)));
+  if (schedule?.bachelorProject) {
+    validateProjectCourseSelection([...selected, ...approved].map(({ course }) => course));
+  }
   for (const { course } of approved) {
     if (selectedCourses.has(String(course._id)) || taken.has(String(course._id))
       || (course.prerequisites ?? []).some((id) => !passed.has(String(id)))) {

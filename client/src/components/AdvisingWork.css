@@ -14,3 +14,17 @@
 .advising-work input:not([type=radio]), .advising-work select { padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-input); color: var(--ink); background: var(--paper); max-width: 100%; }
 .advising-work fieldset label { display: flex; align-items: baseline; }
 .advising-work button { justify-self: start; }
+
+.slot-change-preview { min-width: 0; display: grid; gap: var(--space-2); }
+.slot-change-preview h3, .slot-change-preview p { margin: 0; }
+.slot-change-preview .timetable-scroll { margin-block-start: 0; }
+.slot-preview-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-2); margin: 0; }
+.slot-preview-legend > div { padding: var(--space-2); border-radius: var(--radius-badge); }
+.slot-preview-legend dt { color: inherit; }
+.slot-current, .timetable-block.slot-current { border: 2px dashed var(--warning-mark); background: var(--warning-soft); color: var(--warning-ink); }
+.slot-proposed, .timetable-block.slot-proposed { border: 2px solid var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.timetable-block.slot-conflict { box-shadow: inset 0 -3px var(--danger-fg); }
+.slot-request-review > div > .slot-change-preview { min-width: 0; }
+.slot-comparison { display: grid; gap: var(--space-3); min-width: 0; }
+.slot-change-form { min-width: 0; }
+.slot-comparison .form-actions, .slot-change-form .form-actions { justify-content: flex-end; }

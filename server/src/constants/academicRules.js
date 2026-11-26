@@ -136,6 +136,11 @@ export const REVERSAL_KINDS = ['refund', 'deferredCancellation'];
 
 // Bachelor project (#60) is taken in Winter or Spring.
 export const BACHELOR_PROJECT_SEASONS = ['winter', 'spring'];
+export const BACHELOR_PROJECT_CURRICULUM_SEMESTERS = 6;
+export const BACHELOR_PROJECT_MAX_FAILED_COURSES = 2;
+export const BACHELOR_PROJECT_ENGLISH_CODES = ['AS102', 'SM101', 'CPS402', 'RPW401'];
+export const BACHELOR_PROJECT_MAX_CORE_COURSES = 2;
+export const BACHELOR_PROJECT_MAX_HUMANITIES = 2;
 
 // Calendar sync (#116).
 export const CALENDAR_PROVIDERS = ['google', 'microsoft'];

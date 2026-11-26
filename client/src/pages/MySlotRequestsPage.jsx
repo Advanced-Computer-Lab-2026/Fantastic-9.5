@@ -1,9 +1,10 @@
-import { useState } from 'react';
 import { IconButton } from '../components/IconButton.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
+import { useConfirm } from '../hooks/useConfirm.js';
 import { useOwnSlotRequests } from '../hooks/useOwnSlotRequests.js';
 import { formatDateTime, sessionsText, SLOT_REQUEST_STATUS_BADGES, SLOT_REQUEST_STATUS_LABELS } from '../utils/slotRequestFormat.js';
 import '../components/SlotRequests.css';
@@ -13,7 +14,14 @@ function Group({ group, fallback }) {
 }
 export function MySlotRequestsPage() {
   const { data, error, loading, pending, notice, actionError, reload, setPage, withdraw } = useOwnSlotRequests();
-  const [confirm, setConfirm] = useState('');
+  const { confirm, dialogProps } = useConfirm();
+  async function confirmWithdrawal(request) {
+    if (await confirm({ title: `Withdraw ${request.course.code} ${request.slotType} request?`,
+      message: 'Your current slot will stay assigned. The withdrawn request will remain in your history.',
+      confirmLabel: 'Withdraw request', cancelLabel: 'Keep request', destructive: true })) {
+      await withdraw(request.id);
+    }
+  }
   return <div className="page"><Navbar /><main className="page-main">
     <BackLink />
     <PageHeader title="My slot-change requests" />
@@ -37,11 +45,9 @@ export function MySlotRequestsPage() {
         <p>{r.respondedBy ? r.respondedBy.fullName + ' (' + r.respondedBy.role + ')' : 'Staff member unavailable'} · {r.respondedAt ? formatDateTime(r.respondedAt) : 'Date unavailable'}</p>
         <p>Response: {r.responseNote || 'No response note provided'}</p></section>}
       {r.status === 'withdrawn' && <p>You withdrew this request.</p>}
-      {r.status === 'pending' && (confirm === r.id ? <div className="slot-request-review">
-        <p>Withdraw this request? Your current slot will stay assigned.</p>
-        <button className="btn-primary" disabled={Boolean(pending)} onClick={async () => { await withdraw(r.id); setConfirm(''); }}>{pending === r.id ? 'Withdrawing…' : 'Confirm withdrawal'}</button>
-        <button className="btn-ghost" disabled={Boolean(pending)} onClick={() => setConfirm('')}>Cancel</button>
-      </div> : <button className="btn-ghost" disabled={Boolean(pending)} aria-label={'Withdraw ' + r.course.code + ' ' + r.slotType + ' request'} onClick={() => setConfirm(r.id)}>Withdraw request</button>)}
+      {r.status === 'pending' && <div className="form-actions"><button className="btn-danger" disabled={Boolean(pending)}
+        aria-label={'Withdraw ' + r.course.code + ' ' + r.slotType + ' request'} onClick={() => confirmWithdrawal(r)}>
+        {pending === r.id ? 'Withdrawing…' : 'Withdraw request'}</button></div>}
     </article>)}
     </div>
     {data && data.pages > 1 && <nav className="slot-request-pager" aria-label="My request pages">
@@ -49,5 +55,6 @@ export function MySlotRequestsPage() {
       <span>Page {data.page} of {data.pages}</span>
       <button className="btn-ghost" disabled={data.page === data.pages || Boolean(pending)} onClick={() => setPage(data.page + 1)}>Next</button>
     </nav>}
+    <ConfirmDialog {...dialogProps} />
   </main></div>;
 }

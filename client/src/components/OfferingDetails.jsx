@@ -51,7 +51,7 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
         </div>
       </div>
 
-      {!offering.isPublished && <p className="alert-error">This offering is unpublished and cannot be used for scheduling.</p>}
+      {!offering.isPublished && <p className="form-hint">This offering is unavailable for scheduling until published.</p>}
 
       <dl className="summary-grid">
         <SummaryItem label="Academic year" value={offering.term.academicYear} />
@@ -60,7 +60,7 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
         <SummaryItem label="Type" value={<CourseTypeBadge type={offering.course.type} />} />
         <SummaryItem label="Eligible groups" value={offering.eligibleGroups.map((group) => `${group.major} sem ${group.semester}`).join(', ') || 'None'} />
         <SummaryItem label="Instructor(s)" value={offering.instructors.join(', ') || 'Unassigned'} />
-        <SummaryItem label="Assigned students" value={String(seated)} />
+        <SummaryItem label="Assigned seats across groups" value={String(seated)} />
       </dl>
 
       {editing && <OfferingEditForm offering={offering} onSave={onSave} onCancel={() => setEditing(false)} />}
@@ -71,15 +71,18 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
       </div>
       <div className="data-table-wrap">
         <table className="data-table">
-          <thead><tr><th>Type</th><th>Group</th><th>Meetings</th><th>Room</th><th>Seats</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+          <thead><tr><th>Type</th><th>Group</th><th>Meetings and rooms</th><th className="cell-num">Seats</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {offering.slots.map((slot) => (
               <tr key={slot._id}>
                 <td data-label="Type"><span className="badge badge-cloud">{slot.type}</span></td>
                 <td data-label="Group">G{slot.groupNumber}</td>
-                <td data-label="Meetings">{slot.sessions.map((item) => `${capitalize(item.day)} ${timeLabel(item.startMinute)}–${timeLabel(item.endMinute)}`).join(' · ')}</td>
-                <td data-label="Room">{[...new Set(slot.sessions.map((item) => item.room))].join(', ')}</td>
-                <td data-label="Seats"><strong>{slot.remainingCapacity}</strong> left · {slot.assignedCount} of {slot.capacity} taken</td>
+                <td data-label="Meetings and rooms">{slot.sessions.map((item) => (
+                  <div key={`${item.day}-${item.startMinute}-${item.room}`}>
+                    {capitalize(item.day)} {timeLabel(item.startMinute)}–{timeLabel(item.endMinute)} · {item.room}
+                  </div>
+                ))}</td>
+                <td data-label="Seats" className="cell-num"><strong>{slot.remainingCapacity}</strong> left · {slot.assignedCount} of {slot.capacity} taken</td>
                 <td className="row-actions">
                   <IconButton icon="edit" label={`Edit ${slot.type} group ${slot.groupNumber}`} size="sm" onClick={() => setEditing(true)} />
                   <button className="btn-danger btn-sm" type="button" onClick={() => onDeleteSlot(offering, slot)}
