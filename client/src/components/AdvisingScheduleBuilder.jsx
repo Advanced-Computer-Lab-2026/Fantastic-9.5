@@ -9,7 +9,7 @@ import { AdvisingSlotPicker } from './AdvisingSlotPicker.jsx';
 import { ExtraHoursRequestModal } from './ExtraHoursRequestModal.jsx';
 import { ExtraHoursDecisionModal } from './ExtraHoursDecisionModal.jsx';
 import { ExtraHoursHistoryCard } from './ExtraHoursHistoryCard.jsx';
-import { AdvisingScheduleWorkflow } from './AdvisingScheduleWorkflow.jsx';
+import { ScheduleChecks, ScheduleStatusBar } from './AdvisingScheduleWorkflow.jsx';
 import { StudentPreferencesSection } from './StudentPreferencesSection.jsx';
 import { useAdvisingScheduleDraft } from '../hooks/useAdvisingScheduleDraft.js';
 import { useDraftValidation } from '../hooks/useDraftValidation.js';
@@ -68,9 +68,6 @@ function StepFooter({ step, onStep, nextPrimary }) {
 function LockedNote({ onProcess }) {
   return <p className="builder-locked">Reopen the schedule to change it. <button type="button" className="link-button" onClick={onProcess}>Go to Process</button></p>;
 }
-
-const statusBadge = (schedule, status) => (schedule?.processedAt ? 'badge-mint'
-  : schedule?.readyForReviewAt || status === 'Reopened' ? 'badge-butter' : 'badge-cloud');
 
 export function AdvisingScheduleBuilder({ studentId, onChanged }) {
   const { user } = useAuth();
@@ -151,7 +148,6 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
         <h3>Schedule builder</h3>
         {data?.term && <span className="builder-term">{data.term.season} {data.term.academicYear}</span>}
       </div>
-      {data?.schedule && <span className={`badge builder-status ${statusBadge(data.schedule, data.workflowStatus)}`}>{data.workflowStatus}</span>}
     </header>
     {draft.error && <div className="alert-error" role="alert">
       <p>{draft.error}</p>
@@ -168,6 +164,9 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
         </div>
         <StudentPreferencesSection studentId={studentId} embedded />
       </> : <>
+        {/* #80–#82: status and the next action, visible on every step. */}
+        <ScheduleStatusBar schedule={data.schedule} workflowStatus={data.workflowStatus} validation={validation} saving={draft.saving}
+          confirm={confirm} onReady={draft.markReady} onProcess={draft.process} onReopen={draft.reopen} onReload={draft.reload} onStep={setStep} />
         <dl className="advising-credit-strip" aria-label="Credit hours">
           <div><dt>Selected</dt><dd>{data.creditHours.selected} h</dd></div>
           <div><dt>Allowed</dt><dd>{data.creditHours.allowed ?? '—'}{data.creditHours.allowed !== null ? ' h' : ''}{data.creditHours.standardAllowed !== null && data.creditHours.allowed !== data.creditHours.standardAllowed
@@ -247,9 +246,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
 
         {step === 'process' && <section className="builder-step" aria-labelledby="builder-process">
           <h4 id="builder-process" className="builder-step-title">Process</h4>
-          <AdvisingScheduleWorkflow key={data.schedule.id} schedule={data.schedule}
-            validation={validation} saving={draft.saving} confirm={confirm} onReady={draft.markReady}
-            onProcess={draft.process} onReopen={draft.reopen} onReload={draft.reload} />
+          <ScheduleChecks schedule={data.schedule} validation={validation} onStep={setStep} />
           <StepFooter step="process" onStep={setStep} />
         </section>}
 
