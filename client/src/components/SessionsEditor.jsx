@@ -1,4 +1,5 @@
 import { WEEK_DAYS, blankSession, capitalize, minutesFromTime, timeLabel } from '../utils/scheduleFormat.js';
+import { Select } from './Select.jsx';
 
 // Weekly meetings of one group: day, start and end time, room.
 export function SessionsEditor({ sessions, onChange, label }) {
@@ -9,9 +10,8 @@ export function SessionsEditor({ sessions, onChange, label }) {
       {sessions.map((session, index) => (
         <div className="session-row" key={index}>
           <label className="form-group"><span className="form-label">Day</span>
-            <select className="form-input" value={session.day} onChange={(event) => update(index, { day: event.target.value })}>
-              {WEEK_DAYS.map((day) => <option key={day} value={day}>{capitalize(day)}</option>)}
-            </select>
+            <Select value={session.day} onChange={(day) => update(index, { day })}
+              options={WEEK_DAYS.map((day) => ({ value: day, label: capitalize(day) }))} />
           </label>
           <label className="form-group"><span className="form-label">Start</span>
             <input className="form-input" type="time" required value={session.startMinute === null ? '' : timeLabel(session.startMinute)}

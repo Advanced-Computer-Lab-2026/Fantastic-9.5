@@ -12,6 +12,7 @@ import { ExtraHoursInstallmentForm } from '../components/ExtraHoursInstallmentFo
 import { ExtraHoursPaymentHistory } from '../components/ExtraHoursPaymentHistory.jsx';
 import { useExtraHoursSettlement } from '../hooks/useExtraHoursSettlement.js';
 import './ExtraHoursPage.css';
+import { Select } from '../components/Select.jsx';
 
 const sections = [{ id: 'requests', label: 'Approved requests' }, { id: 'history', label: 'Payment history' }];
 
@@ -41,14 +42,10 @@ export function ExtraHoursPage({ initialRequestId = '' }) {
       <section className="card extra-hours-details" aria-labelledby="extra-hours-request-heading">
         <h2 id="extra-hours-request-heading">Approved request</h2>
         <label className="form-group"><span className="form-label">Academic term and request</span>
-          <select className="form-input" disabled={saving} value={selected._id} onChange={(event) => {
-            setSelectedId(event.target.value); settlement.clearFeedback();
-          }}>
-            {requests.map((item) => <option key={item._id} value={item._id}>
-              {item.term ? `${item.term.season} ${item.term.academicYear}` : 'Unavailable term'} · {money(item.totalAmount)}
-              {item.decidedAt ? ` · Approved ${new Date(item.decidedAt).toLocaleDateString()}` : ''}
-            </option>)}
-          </select>
+          <Select disabled={saving} value={selected._id} onChange={(id) => { setSelectedId(id); settlement.clearFeedback(); }}
+            options={requests.map((item) => ({ value: item._id,
+              label: `${item.term ? `${item.term.season} ${item.term.academicYear}` : 'Unavailable term'} · ${money(item.totalAmount)}`,
+              description: item.decidedAt ? `Approved ${new Date(item.decidedAt).toLocaleDateString()}` : undefined }))} />
         </label>
         <div className="extra-hours-summary">{!selected.settlementOption && <span className="badge badge-cloud">{selected.choiceStatus}</span>}
           <strong>{selected.totalHours} extra credit hours · {money(selected.totalAmount)}</strong></div>

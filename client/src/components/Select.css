@@ -1,0 +1,131 @@
+/* Shared dropdown (Select.jsx). The closed state matches .form-input; the open list floats above the page. */
+.select { position: relative; min-width: 0; }
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--j-control-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.select-trigger:hover:not(:disabled) { border-color: var(--ink); }
+.select-trigger:focus-visible,
+.select-trigger[aria-expanded="true"] { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.select-trigger:disabled { background-color: var(--cream-deep); color: var(--muted); cursor: not-allowed; }
+.select.is-invalid .select-trigger { border-color: var(--danger-fg); }
+
+.select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-value.is-placeholder { color: var(--text-muted); }
+.select-chevron { flex: none; color: var(--muted); transition: transform 0.15s ease; }
+.select-trigger[aria-expanded="true"] .select-chevron { transform: rotate(180deg); }
+
+.select-sm .select-trigger { min-height: 36px; font-size: 13px; }
+
+/* Keeps native "required" validation without showing a second control. */
+.select-proxy {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.select-panel {
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--j-radius-card);
+  background: var(--paper);
+  box-shadow: 0 12px 32px -12px var(--shadow-color), 0 2px 6px -2px rgb(56 35 24 / 0.12);
+  animation: select-in 0.12s ease-out;
+}
+@keyframes select-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .select-panel { animation: none; } }
+
+.select-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.select-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.select-list {
+  flex: 1;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: 7px var(--space-3);
+  border-radius: var(--j-radius-tile);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.select-option.is-active { background: var(--accent-soft); }
+.select-option.is-selected { font-weight: 600; }
+.select-option[aria-disabled="true"] { color: var(--text-muted); cursor: not-allowed; }
+.select-option[aria-disabled="true"].is-active { background: transparent; }
+.select-option-text { display: flex; flex-direction: column; min-width: 0; }
+.select-option-description { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.select-check { flex: none; color: var(--accent); }
+.select-empty { padding: var(--space-3); color: var(--muted); font-size: 13px; }
+
+/* Filter pill (FilterBar): a compact rounded trigger that shows its value once chosen. */
+.select-pill { flex: none; }
+.select-pill .select-trigger {
+  width: auto;
+  min-height: 38px;
+  padding: 0 var(--space-3) 0 14px;
+  border-color: var(--line-strong);
+  border-radius: var(--j-radius-pill);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.select-pill .select-trigger:hover:not(:disabled) { border-color: var(--ink); background-color: var(--cream-deep); }
+.select-pill .select-value { max-width: 260px; }
+.select-pill .select-value strong { font-weight: 700; }
+.select-pill.is-active .select-trigger { border-color: var(--accent); background-color: var(--accent-soft); color: var(--accent-strong); }
+.select-pill.is-active .select-chevron { color: var(--accent-strong); }

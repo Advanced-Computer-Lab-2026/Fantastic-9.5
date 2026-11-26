@@ -7,6 +7,7 @@ import { useCourseOfferings } from '../hooks/useCourseOfferings.js';
 import { useOfferingCreateData } from '../hooks/useOfferingCreateData.js';
 import { useOfferingRequirements } from '../hooks/useOfferingRequirements.js';
 import { blankSession, capitalize, sessionsLabel } from '../utils/scheduleFormat.js';
+import { Select } from './Select.jsx';
 
 const STEPS = ['Term and course', 'Instructors', 'Lectures, tutorials and labs', 'Review and create'];
 const groupKey = group => `${group.major}-${group.semester}`;
@@ -163,10 +164,8 @@ export function OfferingCreateForm({ terms, termsLoading, userId, onCreated }) {
 
     {step === 0 && <>
       <label className="form-group term-field"><span className="form-label">Academic term</span>
-        <select className="form-input" required value={termId} onChange={event => changeTerm(event.target.value)}>
-          <option value="">Select a term</option>
-          {terms.map(item => <option key={item._id} value={item._id}>{item.academicYear} · {capitalize(item.season)}</option>)}
-        </select>
+        <Select required value={termId} onChange={changeTerm} placeholder="Select a term"
+          options={terms.map(item => ({ value: item._id, label: `${item.academicYear} · ${capitalize(item.season)}` }))} />
       </label>
       {term && <div className="course-picker">
         <label className="form-group"><span className="form-label">Find a catalogue course</span>

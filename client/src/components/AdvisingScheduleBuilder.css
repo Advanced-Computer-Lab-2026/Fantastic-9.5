@@ -48,43 +48,11 @@
 .advising-slot-option.is-blocked { cursor: not-allowed; opacity: 0.7; }
 .advising-slot-warning { color: var(--danger-ink); }
 
-.advising-validation-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.advising-validation-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
-.advising-badge-blocking { background-color: var(--danger-bg); color: var(--danger-ink); }
-
-.advising-workflow { display: grid; gap: var(--space-4); }
-.advising-workflow-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-.advising-workflow > .student-detail-list { margin: 0; padding: 0; border: 0; }
-.advising-workflow p { max-width: 75ch; }
-.advising-workflow > button { justify-self: start; }
-.advising-processing-blockers {
-  background: var(--cream-deep);
-  border-radius: var(--radius-input);
-  padding: var(--space-4);
-  font-size: 14px;
-}
-.advising-processing-blockers ul,
-.advising-schedule-builder .alert-error ul { padding-left: var(--space-5); }
-.advising-processing-blockers p { margin-top: var(--space-2); }
-.advising-reopen-form { display: grid; gap: var(--space-2); max-width: 640px; }
-.advising-reopen-form textarea { width: 100%; resize: vertical; }
-
-@media (max-width: 600px) {
-  .advising-workflow-actions { align-items: stretch; flex-direction: column; }
-  .advising-workflow-actions button { width: 100%; }
-}
-
 /* ---- Schedule builder layout ---- */
 .builder-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .builder-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
 .advising-schedule-builder .builder-header h3 { margin: 0; }
 .builder-term { color: var(--muted); font-size: 14px; text-transform: capitalize; }
-.builder-status { font-size: 13.5px; padding: 4px 12px; }
 .builder-start { margin: var(--space-4) 0; }
 
 /* Credit totals, visible on every step. */
@@ -161,4 +129,79 @@
   .builder-course-list li, .builder-check-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; }
   .builder-check-row { grid-template-columns: auto 5.5rem minmax(0, 1fr); }
   .builder-course-list li > :nth-child(n+4), .builder-check-row > :nth-child(n+5) { grid-column: 2 / -1; justify-self: start; }
+}
+
+/* ---- #80–#82 status bar: where the schedule stands and the next action, on every step ---- */
+.schedule-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+.schedule-status-bar.is-ready { border-left-color: var(--warning-mark); }
+.schedule-status-bar.is-processed { border-left-color: var(--success-fg); }
+.schedule-status-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
+.schedule-status-chip { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 16px; font-weight: 700; }
+.schedule-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+.is-ready .schedule-status-dot { background: var(--warning-mark); }
+.is-processed .schedule-status-dot { background: var(--success-fg); }
+.schedule-status-summary { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.schedule-status-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
+.schedule-status-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+.schedule-status-hint.is-alert { color: var(--danger-fg); font-weight: 600; }
+
+/* ---- Process step: checkpoints before sharing (#80, #79 checks) and before processing (#81) ---- */
+.schedule-checks { display: grid; gap: var(--space-5); }
+.schedule-checks-title { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: 15px; }
+.schedule-checks-title svg { color: var(--success-fg); }
+.schedule-checks .builder-subsection { margin: 0; padding: 0; border: 0; }
+.advising-validation .builder-subsection-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.advising-validation-summary { margin: 0; color: var(--muted); font-size: 14px; }
+
+.advising-validation-list, .schedule-gates { display: grid; gap: var(--space-2); margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.advising-validation-list li, .schedule-gate {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  background: var(--paper);
+  font-size: 14px;
+}
+.advising-issue-icon, .schedule-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+}
+.is-blocking .advising-issue-icon, .schedule-gate.is-blocked .schedule-gate-icon { background: var(--danger-bg); color: var(--danger-fg); }
+.is-warning .advising-issue-icon { background: var(--warning-soft); color: var(--warning-ink); }
+.is-ok .advising-issue-icon, .schedule-gate.is-ok .schedule-gate-icon { background: var(--success-bg); color: var(--success-fg); }
+.advising-validation-list li.is-blocking { border-color: color-mix(in srgb, var(--danger-fg) 30%, var(--line)); }
+.advising-issue-text, .schedule-gate > div { display: grid; gap: 2px; min-width: 0; }
+.advising-issue-text span, .schedule-gate p { margin: 0; color: var(--muted); }
+.advising-issue-fix, .schedule-gate-link { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 13px; }
+.schedule-gate-link { justify-self: start; }
+
+/* Reopen (#82) dialog: the shared confirm dialog with a reason field. */
+.reopen-dialog textarea { width: 100%; margin-top: var(--space-2); resize: vertical; }
+.reopen-dialog .form-label { display: block; margin-top: var(--space-4); }
+.reopen-dialog-hint { margin: var(--space-1) 0 0; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .schedule-status-actions { justify-content: stretch; width: 100%; }
+  .schedule-status-actions > .btn-primary, .schedule-status-actions > .btn-ghost { flex: 1 1 auto; }
+  .advising-validation-list li, .schedule-gate { grid-template-columns: 24px minmax(0, 1fr); }
+  .advising-issue-fix { grid-column: 2; justify-self: start; }
 }

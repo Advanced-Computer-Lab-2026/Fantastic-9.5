@@ -78,14 +78,15 @@ export function StudentDirectoryPage({ onAssignGroup, onViewSchedule }) {
   const isAdvisor = user?.role === 'advisor';
 
   const directoryName = isAdvisor ? "Advising students" : "Student directory";
-  const pageTitle = selectedStudent ? "Student details" : directoryName;
+  const pageTitle = directoryName;
 
   return (
     <div className="page student-directory-page">
       <Navbar />
       <main className="page-main directory-main">
         {selectedUserId ? <BackLink label="search results" onClick={closeStudent} /> : <BackLink />}
-        <PageHeader title={pageTitle} />
+        {/* An open student's page is titled by the student's own name (in StudentDetailsPanel). */}
+        {!selectedUserId && <PageHeader title={pageTitle} />}
 
         {error && (
           <p className="alert-error" role="alert">

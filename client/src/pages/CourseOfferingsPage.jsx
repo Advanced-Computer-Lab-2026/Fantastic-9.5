@@ -4,7 +4,6 @@ import { BackLink } from '../components/BackLink.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
-import { InstantSearch } from '../components/InstantSearch.jsx';
 import { OfferingCreateForm } from '../components/OfferingCreateForm.jsx';
 import { OfferingDuplicateForm } from '../components/OfferingDuplicateForm.jsx';
 import { OfferingDetails } from '../components/OfferingDetails.jsx';
@@ -15,6 +14,7 @@ import { useCourseOfferings } from '../hooks/useCourseOfferings.js';
 import { useOfferingTerms } from '../hooks/useOfferingTerms.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 import './CourseOfferingsPage.css';
+import { FilterBar } from '../components/FilterBar.jsx';
 
 const TABS = [
   { id: 'search', label: 'Search offerings' },
@@ -123,24 +123,17 @@ export function CourseOfferingsPage({ onBack, initialTermId = '', userId }) {
         <SectionTabs label="Course offering sections" tabs={TABS} active={view} onChange={goTo} />
 
         {view === 'search' && (
-          <section className="offerings-filters" aria-label="Course offering filters">
-            <label className="form-group"><span className="form-label">Academic term</span>
-              <select className="form-input" value={filters.termId} onChange={(event) => setFilters({ ...filters, termId: event.target.value })}>
-                <option value="">All terms</option>
-                {terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {capitalize(term.season)}</option>)}
-              </select>
-            </label>
-            <label className="form-group"><span className="form-label">Publication</span>
-              <select className="form-input" value={filters.publication} onChange={(event) => setFilters({ ...filters, publication: event.target.value })}>
-                <option value="all">All statuses</option>
-                <option value="published">Published only</option>
-                <option value="unpublished">Unpublished only</option>
-              </select>
-            </label>
-            <InstantSearch label="Search course" placeholder="Code or title, e.g. CSEN 503" value={filters.search}
-              onChange={(value) => setFilters({ ...filters, search: value })}
-              summary={loading ? 'Searching…' : `${offerings.length} ${offerings.length === 1 ? 'offering matches' : 'offerings match'}`} />
-          </section>
+          <FilterBar label="Search and filter course offerings"
+            summary={loading ? 'Searching…' : `${offerings.length} ${offerings.length === 1 ? 'offering' : 'offerings'}`}
+            onClearAll={() => setFilters({ ...filters, termId: '', publication: 'all', search: '' })}
+            search={{ value: filters.search, onChange: (value) => setFilters({ ...filters, search: value }), label: 'Search course', placeholder: 'Search by code or title, e.g. CSEN 503' }}
+            filters={[
+              { key: 'term', label: 'Term', allLabel: 'Any term', value: filters.termId, onChange: (termId) => setFilters({ ...filters, termId }),
+                options: terms.map((term) => ({ value: term._id, label: `${capitalize(term.season)} ${term.academicYear}` })) },
+              { key: 'publication', label: 'Status', allLabel: 'Any status', value: filters.publication === 'all' ? '' : filters.publication,
+                onChange: (publication) => setFilters({ ...filters, publication: publication || 'all' }),
+                options: [{ value: 'published', label: 'Published' }, { value: 'unpublished', label: 'Unpublished' }] },
+            ]} />
         )}
 
         {shownError && <div className="alert-error" role="alert">{shownError}</div>}

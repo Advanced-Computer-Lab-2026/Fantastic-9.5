@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { NotificationList } from '../components/NotificationList.jsx';
 import { useNotifications } from '../hooks/useNotifications.js';
 import './NotificationsPage.css';
+import { Select } from '../components/Select.jsx';
 
 export function NotificationsPage() {
   const { notifications, pagination, page, status, loading, error, pendingId, actionError,
@@ -20,12 +21,8 @@ export function NotificationsPage() {
         <div className="notifications-toolbar">
           <label className="notifications-filter">
             <span className="form-label">Read status</span>
-            <select className="form-input" value={status} disabled={Boolean(pendingId)}
-              onChange={(event) => loadPage(1, event.target.value)}>
-              <option value="all">All notifications</option>
-              <option value="unread">Unread</option>
-              <option value="read">Read</option>
-            </select>
+            <Select value={status} disabled={Boolean(pendingId)} onChange={(value) => loadPage(1, value)}
+              options={[{ value: 'all', label: 'All notifications' }, { value: 'unread', label: 'Unread' }, { value: 'read', label: 'Read' }]} />
           </label>
           <div className="notifications-bulk">
             <button type="button" className="btn-primary" onClick={markAllAsRead}

@@ -9,6 +9,7 @@ import { SectionTabs } from '../components/SectionTabs.jsx';
 import { TermOfferings } from '../components/TermOfferings.jsx';
 import { createTermApi, getTermsApi, updateTermApi } from '../api/termsApi.js';
 import './AdminPages.css';
+import { Select } from '../components/Select.jsx';
 
 const emptyTerm = { academicYear: '', season: 'winter', termStartDate: '', termEndDate: '', teachingStartDate: '', teachingEndDate: '', advisingDeadline: '', swapDeadline: '' };
 const dateFields = [['termStartDate', 'Term start'], ['termEndDate', 'Term end'], ['teachingStartDate', 'Teaching start'], ['teachingEndDate', 'Teaching end'], ['advisingDeadline', 'Advising deadline'], ['swapDeadline', 'Whole-schedule swap deadline']];
@@ -27,7 +28,7 @@ function TermForm({ title, form, setForm, saving, submitLabel, onSubmit, onCance
       <fieldset className="form-section"><legend>Term</legend>
         <div className="form-grid">
           <label className="form-group"><span className="form-label">Academic year</span><input className="form-input" placeholder="2026/2027" required value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })} /><span className="form-hint">Format: 2026/2027</span></label>
-          <label className="form-group"><span className="form-label">Season</span><select className="form-input" value={form.season} onChange={(e) => setForm({ ...form, season: e.target.value })}><option>winter</option><option>spring</option><option>summer</option></select></label>
+          <label className="form-group"><span className="form-label">Season</span><Select value={form.season} onChange={(season) => setForm({ ...form, season })} options={[{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }, { value: 'summer', label: 'Summer' }]} /></label>
         </div>
       </fieldset>
       {dateGroups.map(([legend, fields]) => <fieldset className="form-section" key={legend}><legend>{legend}</legend>

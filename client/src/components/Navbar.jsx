@@ -105,8 +105,7 @@ export function Navbar() {
   const route = page.split('?')[0];
   // Keep the parent link highlighted on detail pages.
   const isCurrent = (target) => route === target || route.startsWith(`${target}/`)
-    || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(route))
-    || (target === 'students' && (['assignGroup', 'studentSchedule'].includes(route)
+    || (target === 'students' && (route.startsWith('assignGroup/') || route.startsWith('studentSchedule/')
       || route.startsWith('graduationPlan/') || route.startsWith('academicHistory/')));
   // Following a link to the page already open does not change the hash, so close explicitly.
   const closeOnLinkClick = (event) => {

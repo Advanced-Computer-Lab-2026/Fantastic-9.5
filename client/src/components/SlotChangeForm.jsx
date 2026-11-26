@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SlotChangePreview } from './SlotChangePreview.jsx';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 import { capitalize } from '../utils/scheduleFormat.js';
+import { Select } from './Select.jsx';
 
 export function SlotChangeForm({ courses }) {
   const [slot, select] = useState('');
@@ -35,21 +36,15 @@ export function SlotChangeForm({ courses }) {
   return <form className="card advising-work slot-change-form no-print" onSubmit={submit}>
     <h2>Request a slot change</h2>
     <label className="form-group"><span className="form-label">Current slot</span>
-      <select className="form-input" required value={slot} disabled={busy}
-        onChange={event => { select(event.target.value); chooseAlternative(''); }}>
-        <option value="">Select a slot</option>
-        {options.map(option => <option key={option.currentSlot} value={option.currentSlot}>{option.label}</option>)}
-      </select>
+      <Select required value={slot} disabled={busy} placeholder="Select a slot"
+        onChange={value => { select(value); chooseAlternative(''); }}
+        options={options.map(option => ({ value: option.currentSlot, label: option.label }))} />
     </label>
     {selected && (preview.data ? <>
       {preview.data.alternatives.length ? <label className="form-group"><span className="form-label">Preferred replacement (optional)</span>
-        <select className="form-input" value={alternative} disabled={busy}
-          onChange={event => chooseAlternative(event.target.value)}>
-          <option value="">No group preference</option>
-          {preview.data.alternatives.map(item => <option key={item.id} value={item.id}>
-            Group {item.group} · {item.remaining} seats left{item.clashes.length ? ' · Timetable clash' : ''}
-          </option>)}
-        </select>
+        <Select value={alternative} disabled={busy} onChange={chooseAlternative}
+          options={[{ value: '', label: 'No group preference' }, ...preview.data.alternatives.map(item => ({ value: item.id,
+            label: `Group ${item.group} · ${item.remaining} seats left${item.clashes.length ? ' · Timetable clash' : ''}` }))]} />
       </label> : <p className="form-hint">There are no alternative groups to preview. You can still describe your preference.</p>}
       <SlotChangePreview comparison={preview.data} proposed={proposed} />
     </> : preview.error ? <div className="alert-error" role="alert">{preview.error}{' '}

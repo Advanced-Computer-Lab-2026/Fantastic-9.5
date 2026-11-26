@@ -42,8 +42,6 @@ function setPage(page) {
 function AppRoutes() {
   const { user, loading } = useAuth();
   const page = useAppPage();
-  const [templateId, setTemplateId] = useState('');
-  const [studentId, setStudentId] = useState('');
   // Term to pre-select when the Terms page opens Course offerings; dropped once you leave that page.
   // (The hash updates after the click, so clear on leaving Course offerings, not on "not there yet".)
   const [offeringsTermId, setOfferingsTermId] = useState('');
@@ -97,19 +95,22 @@ function AppRoutes() {
   if (user.role === 'student' && user.profile?.studentType === 'normal' && page === 'swapGroups') {
     return <SwapGroupsPage key={user.id} onBack={goBack} />;
   }
-  if (user.role !== 'student' && page === 'studentSchedule' && studentId) {
-    return <StudentSchedulePage key={studentId} studentId={studentId} onBack={goBack} />;
+  // #studentSchedule/<userId> (print or download) and #assignGroup/<userId> open from a student's page.
+  if (user.role !== 'student' && page.startsWith('studentSchedule/')) {
+    const id = page.slice('studentSchedule/'.length);
+    return <StudentSchedulePage key={id} studentId={id} onBack={goBack} />;
   }
-  if (user.role === 'coordinator' && page === 'assignGroup') {
-    return <GroupAssignmentPage key={studentId} studentId={studentId} onBack={goBack} />;
+  if (user.role === 'coordinator' && page.startsWith('assignGroup/')) {
+    const id = page.slice('assignGroup/'.length);
+    return <GroupAssignmentPage key={id} studentId={id} onBack={goBack} />;
   }
+  // #templates lists study-group templates; #templates/new creates one and #templates/<id> edits it.
   if (user.role === 'coordinator' && page === 'templates') {
-    return <ScheduleTemplateDirectoryPage onBack={goBack}
-      onEdit={(id) => { setTemplateId(id); setPage('editTemplate'); }} />;
+    return <ScheduleTemplateDirectoryPage onBack={goBack} />;
   }
-  if (user.role === 'coordinator' && (page === 'createTemplate' || page === 'editTemplate')) {
-    return <ScheduleTemplatePage key={page === 'editTemplate' ? templateId : 'new'}
-      templateId={page === 'editTemplate' ? templateId : ''} onBack={goBack} />;
+  if (user.role === 'coordinator' && page.startsWith('templates/')) {
+    const id = page.slice('templates/'.length).split('?')[0];
+    return <ScheduleTemplatePage key={id} templateId={id === 'new' ? '' : id} onBack={goBack} />;
   }
   if (['coordinator', 'admin'].includes(user.role) && page === 'scheduleActivity') {
     return <ScheduleActivityPage key={user.id} onBack={goBack} />;
@@ -141,8 +142,8 @@ function AppRoutes() {
   }
   if (['admin', 'coordinator', 'advisor'].includes(user.role) && isRoute(page, 'students')) {
     return <StudentDirectoryPage key={user.id}
-      onAssignGroup={(id) => { setStudentId(id); setPage('assignGroup'); }}
-      onViewSchedule={(id) => { setStudentId(id); setPage('studentSchedule'); }} />;
+      onAssignGroup={(id) => setPage(`assignGroup/${id}`)}
+      onViewSchedule={(id) => setPage(`studentSchedule/${id}`)} />;
   }
   return <DashboardPage key={user.id} />;
 }
