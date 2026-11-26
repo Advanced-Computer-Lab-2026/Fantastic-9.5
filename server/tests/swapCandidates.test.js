@@ -28,6 +28,9 @@ test('User story 36 eligible open swap requests (isolated database mocks)', asyn
     assert.equal(r.status, 200);
     assert.deepEqual(r.data.requests.map((request) => request.id), ['800000000000000000000001'],
       'own, closed, other-group, other-term requests and requesters with other subjects are excluded');
+    assert.equal(r.data.currentGroup, s.profile.studyGroup);
+    assert.deepEqual(r.data.currentSchedule.courses.map((course) => course.code), ['CSEN 102']);
+    assert.equal(r.data.currentSchedule.student, undefined);
     const [request] = r.data.requests;
     assert.equal(request.currentGroupNumber, 1);
     assert.deepEqual(request.desiredGroupNumbers, [2, 5]);
