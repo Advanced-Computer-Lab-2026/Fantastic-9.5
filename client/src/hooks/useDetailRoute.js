@@ -1,6 +1,10 @@
 import { previousPage, replaceRoute } from '../utils/navigation.js';
 import { useAppPage } from './useAppPage.js';
 
+function decodeSegment(segment) {
+  try { return decodeURIComponent(segment); } catch { return segment; }
+}
+
 const listOf = (hash) => (hash ?? '').split('?')[0];
 
 // Record details on their own address (#<base>/<id>) while the list stays mounted, so its search,
@@ -9,7 +13,7 @@ const listOf = (hash) => (hash ?? '').split('?')[0];
 export function useDetailRoute(base) {
   const page = useAppPage();
   const [route, ...rest] = page.split('?')[0].split('/');
-  const id = route === base && rest.length ? rest.map(decodeURIComponent).join('/') : '';
+  const id = route === base && rest.length ? rest.map(decodeSegment).join('/') : '';
 
   // open('64…') → #base/64…; several parts (e.g. open('payment', id)) become separate path segments.
   function open(...parts) {

@@ -55,7 +55,7 @@ test('Story 93 Stripe sandbox retries (isolated database and gateway)', async (t
     assert.equal((await retry()).status, 409);
     const closed = await cancel();
     assert.equal(closed.status, 200);
-    assert.deepEqual(closed.data.payment, { method: 'gateway', status: 'failed', attempt: 1 });
+    assert.deepEqual(closed.data.payment, { id: String(s.db.payments[0]._id), method: 'gateway', status: 'failed', attempt: 1 });
     assert.equal(closed.data.canRetry, true);
     assert.equal(first.status, 'expired');
     const prior = structuredClone(s.db.payments[0]);

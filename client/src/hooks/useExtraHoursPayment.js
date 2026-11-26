@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cancelExtraHoursCheckoutApi, checkExtraHoursPaymentApi, getExtraHoursPaymentApi,
   retryExtraHoursPaymentApi, startExtraHoursPaymentApi } from '../api/extraHoursApi.js';
 
-export function useExtraHoursPayment(id) {
+export function useExtraHoursPayment(id, onRecordChange, recordId) {
   const [details, setDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function useExtraHoursPayment(id) {
   }
 
   async function act(action) {
-    if (pending.current || loading || !details) return;
+    if (pending.current || loading || !details || (recordId && details.payment?.id !== recordId)) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true); setError('');
@@ -37,13 +37,14 @@ export function useExtraHoursPayment(id) {
         return;
       }
       setDetails((current) => ({ ...current, activationIssue: undefined, ...result }));
+      onRecordChange?.();
     } catch (reason) {
       if (!controller.signal.aborted) {
         setError(reason.message);
         // A checkout can have been created even if its network response was lost.
         try {
           const current = await getExtraHoursPaymentApi(id, controller.signal);
-          if (!controller.signal.aborted) setDetails(current);
+          if (!controller.signal.aborted) { setDetails(current); onRecordChange?.(); }
         } catch { /* Keep the original error and the reload action. */ }
       }
     } finally {
@@ -52,7 +53,8 @@ export function useExtraHoursPayment(id) {
   }
 
   const submit = (method) => act((current, signal) => method
-    ? startExtraHoursPaymentApi(id, method, current.version, signal) : checkExtraHoursPaymentApi(id, signal));
+    ? startExtraHoursPaymentApi(id, method, current.version, signal, recordId)
+    : checkExtraHoursPaymentApi(id, signal, recordId));
   const retry = () => act((current, signal) => retryExtraHoursPaymentApi(id, current.version, current.payment.attempt, signal));
   const cancel = () => act((current, signal) => cancelExtraHoursCheckoutApi(id, current.payment.attempt, signal));
   return { details, loading, busy, error, reload, submit, retry, cancel };

@@ -11,7 +11,7 @@ export function ScheduleActivityPage({ onBack }) {
       <main className="page-main">
         <BackLink onClick={onBack} />
         <PageHeader
-          title={<>Schedule <span className="coral-text">history</span></>} />
+          title="Schedule processing history" />
         <ScheduleActivityTable />
       </main>
     </div>

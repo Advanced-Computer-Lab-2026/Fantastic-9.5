@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -11,6 +11,40 @@ import { useDetailRoute } from '../hooks/useDetailRoute.js';
 import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
 import * as extraHoursApi from '../api/extraHoursApi.js';
 import './ExtraHoursFinancePage.css';
+
+// Only the badge classes that exist in index.css.
+const STATUS_BADGE = {
+  succeeded: 'badge-mint',
+  outstanding: 'badge-butter',
+  refunded: 'badge-cloud',
+  cancelled: 'badge-cloud',
+  failed: 'badge-coral',
+};
+
+function StatusBadge({ status }) {
+  return <span className={`badge ${STATUS_BADGE[status.toLowerCase()] ?? 'badge-cloud'}`}>{status}</span>;
+}
+
+// Why a record page could not be opened, so the reader gets a way forward instead of a
+// retry that can never succeed.
+function unopenedRecord(status, message) {
+  if (status === 404) return {
+    title: 'Record not found',
+    message: 'This payment or deferred charge no longer exists. It may have been removed since the list was loaded.',
+    retry: false,
+  };
+  if (status === 401 || status === 403) return {
+    title: "You can't view this record",
+    message: 'Extra-hours financial records are available only to a Coordinator or Administrator.',
+    retry: false,
+  };
+  if (status === 400) return {
+    title: 'This record address is not valid',
+    message: 'Open the record again from the financial records list.',
+    retry: false,
+  };
+  return { title: "Couldn't open this record", message, retry: true };
+}
 
 export function ExtraHoursFinancePage() {
   const [records, setRecords] = useState([]);
@@ -26,11 +60,21 @@ export function ExtraHoursFinancePage() {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
-  // #101 the selected record opens at #extraHoursFinance/<type>/<id>; the filters stay as they were.
+  // #101 a record opens at #extraHoursFinance/<type>/<id>, so it has its own address and
+  // the list keeps its filters. The details replace the list; they are not a panel below it.
   const recordRoute = useDetailRoute('extraHoursFinance');
-  const [selectedType = '', selectedId = ''] = recordRoute.id.split('/');
-  const selected = recordRoute.id ? { type: selectedType, id: selectedId } : null;
-  const { detail, loading: detailLoading, error: detailError, refresh: refreshDetail } = useFinancialRecordDetails(selected);
+  const detailOpen = Boolean(recordRoute.id);
+  const match = /^(payment|deferred)\/([a-f\d]{24})$/i.exec(recordRoute.id);
+  const selectedType = match?.[1].toLowerCase() ?? '';
+  const selectedId = match?.[2] ?? '';
+  const selected = match ? { type: selectedType, id: selectedId } : null;
+  const { detail, loading: detailLoading, error: detailError, status: detailStatus, refresh: refreshDetail } =
+    useFinancialRecordDetails(selected);
+
+  const main = useRef(null);
+  const listScroll = useRef(0);
+  const [returnFocusId, setReturnFocusId] = useState('');
+  const focusOnReturn = useCallback((button) => { button?.focus(); }, []);
 
   const { confirm, dialogProps } = useConfirm();
 
@@ -58,6 +102,16 @@ export function ExtraHoursFinancePage() {
 
     return () => { isMounted = false; };
   }, [search, settlementOption, status, fromDate, toDate, reloadKey]);
+
+  // Returning from a record puts the reader back where the list was on screen.
+  useEffect(() => {
+    if (recordRoute.id) return;
+    const top = listScroll.current;
+    if (!top) return;
+    listScroll.current = 0;
+    const frame = requestAnimationFrame(() => window.scrollTo({ top }));
+    return () => cancelAnimationFrame(frame);
+  }, [recordRoute.id]);
 
   const reloadRecords = useCallback(() => {
     setLoading(true);
@@ -90,10 +144,6 @@ export function ExtraHoursFinancePage() {
     }
   };
 
-  // The list row carries `requestId`, the detail view carries `request.id`; both
-  // point at the same extra-hours request.
-  const requestIdOf = (record) => record.requestId ?? record.request?.id;
-
   const handleRefund = async (record) => {
     const confirmed = await confirm({
       title: 'Refund Extra-Hours Payment',
@@ -105,7 +155,8 @@ export function ExtraHoursFinancePage() {
 
     try {
       setError('');
-      await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
+      await extraHoursApi.refundOrCancelFinancialRecordApi(record.request.id, {
+        recordId: record.id,
         reason: 'Refunded by administrator/coordinator',
       });
       setSuccessMessage(`Refund of ${record.amountEgp} EGP successfully credited to student's wallet.`);
@@ -127,7 +178,8 @@ export function ExtraHoursFinancePage() {
 
     try {
       setError('');
-      await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
+      await extraHoursApi.refundOrCancelFinancialRecordApi(record.request.id, {
+        recordId: record.id,
         reason: 'Cancelled by administrator/coordinator',
       });
       setSuccessMessage(`Deferred charge of ${record.amountEgp} EGP successfully cancelled.`);
@@ -138,201 +190,201 @@ export function ExtraHoursFinancePage() {
     }
   };
 
-  // Only the badge classes that exist in index.css.
-  const statusBadge = (s) => {
-    const badgeMap = {
-      succeeded: 'badge-mint',
-      outstanding: 'badge-butter',
-      refunded: 'badge-cloud',
-      cancelled: 'badge-cloud',
-      failed: 'badge-coral',
-    };
-    return <span className={`badge ${badgeMap[s.toLowerCase()] ?? 'badge-cloud'}`}>{s}</span>;
+  const openRecord = (record) => {
+    listScroll.current = window.scrollY;
+    setReturnFocusId('');
+    recordRoute.open(record.type, record.id);
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   };
 
-  const selectRecord = (record) => recordRoute.open(record.type, record.id);
+  const closeRecord = () => {
+    setReturnFocusId(`${selectedType}:${selectedId}`);
+    recordRoute.close();
+  };
+
+  const unopened = detailOpen && !selected
+    ? unopenedRecord(400, 'Open the record again from the financial records list.')
+    : detailOpen && !detail && !detailLoading
+      ? unopenedRecord(detailStatus, detailError)
+      : null;
 
   return (
     <div className="page">
       <Navbar />
-      <main className="page-main">
-        {selected ? <BackLink label="records" onClick={recordRoute.close} /> : <BackLink />}
+      <main className="page-main" ref={main} tabIndex={-1}>
+        {detailOpen ? <BackLink label="records" onClick={closeRecord} /> : <BackLink />}
 
         <PageHeader title={<>Extra hours <span className="coral-text">finance</span></>} />
 
         {error && <div className="alert-error finance-alert">{error}</div>}
         {successMessage && <div className="alert-success finance-alert">{successMessage}</div>}
 
-        {!selected && <>
-        {/* Filter bar */}
-        <div className="card finance-filter-card">
-          <div className="finance-filters">
-            <div className="form-group">
-              <label htmlFor="search" className="form-label">Search</label>
-              <input
-                id="search"
-                type="text"
-                className="form-input"
-                placeholder="Student ID, name, ref..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="settlementOption" className="form-label">Settlement Option</label>
-              <select
-                id="settlementOption"
-                className="form-input"
-                value={settlementOption}
-                onChange={(e) => setSettlementOption(e.target.value)}
-              >
-                <option value="">All options</option>
-                <option value="wallet">Wallet</option>
-                <option value="gateway">Payment Gateway</option>
-                <option value="deferred">Deferred Installment</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="status" className="form-label">Status</label>
-              <select
-                id="status"
-                className="form-input"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                <option value="">All statuses</option>
-                <option value="succeeded">Succeeded / Paid</option>
-                <option value="outstanding">Outstanding</option>
-                <option value="refunded">Refunded</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="fromDate" className="form-label">From Date</label>
-              <input
-                id="fromDate"
-                type="date"
-                className="form-input"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="toDate" className="form-label">To Date</label>
-              <input
-                id="toDate"
-                type="date"
-                className="form-input"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-              />
-            </div>
-          </div>
-          {hasFilters && (
-            <button type="button" className="btn-ghost finance-clear" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
-
-        {/* Data Table */}
-        {loading ? (
-          <LoadingState label="Loading financial records…" rows={5} />
-        ) : records.length === 0 ? (
-          <EmptyState title="No financial records found">
-            No extra credit hours payments or deferred charges match your filter criteria.
-          </EmptyState>
+        {detailOpen ? (
+          detail ? (
+            <ExtraHoursFinancialRecordDetails
+              detail={detail}
+              onRefund={() => handleRefund(detail)}
+              onCancelCharge={() => handleCancelCharge(detail)}
+            />
+          ) : detailLoading ? (
+            <LoadingState label="Loading the record details…" rows={4} />
+          ) : (
+            <EmptyState
+              title={unopened.title}
+              action={<div className="finance-detail-actions">
+                {unopened.retry && <button type="button" className="btn-primary" onClick={refreshDetail}>Try again</button>}
+                <button type="button" className={unopened.retry ? 'btn-ghost' : 'btn-primary'} onClick={closeRecord}>
+                  Back to financial records
+                </button>
+              </div>}
+            >
+              {unopened.message}
+            </EmptyState>
+          )
         ) : (
           <>
-            {/* Table actions sit above the table, on the right. */}
-            <div className="finance-table-toolbar">
-              <button type="button" className="btn-primary btn-sm" onClick={handleExport}>Export to CSV</button>
+            {/* Filter bar */}
+            <div className="card finance-filter-card">
+              <div className="finance-filters">
+                <div className="form-group">
+                  <label htmlFor="search" className="form-label">Search</label>
+                  <input
+                    id="search"
+                    type="text"
+                    className="form-input"
+                    placeholder="Student ID, name, ref..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="settlementOption" className="form-label">Settlement Option</label>
+                  <select
+                    id="settlementOption"
+                    className="form-input"
+                    value={settlementOption}
+                    onChange={(e) => setSettlementOption(e.target.value)}
+                  >
+                    <option value="">All options</option>
+                    <option value="wallet">Wallet</option>
+                    <option value="gateway">Payment Gateway</option>
+                    <option value="deferred">Deferred Installment</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="status" className="form-label">Status</label>
+                  <select
+                    id="status"
+                    className="form-input"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="">All statuses</option>
+                    <option value="succeeded">Succeeded / Paid</option>
+                    <option value="outstanding">Outstanding</option>
+                    <option value="refunded">Refunded</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="fromDate" className="form-label">From Date</label>
+                  <input
+                    id="fromDate"
+                    type="date"
+                    className="form-input"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="toDate" className="form-label">To Date</label>
+                  <input
+                    id="toDate"
+                    type="date"
+                    className="form-input"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              {hasFilters && (
+                <button type="button" className="btn-ghost finance-clear" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              )}
             </div>
-            <div className="data-table-wrap">
-              <table className="data-table finance-table">
-                <thead>
-                  <tr>
-                    <th>Reference</th>
-                    <th>Date</th>
-                    <th>Student</th>
-                    <th>Settlement Option</th>
-                    <th className="cell-num">Amount</th>
-                    <th>Status</th>
-                    <th className="row-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.map((r) => {
-                    const isSelected = selected?.id === r.id;
-                    return <tr key={r.id} className={`clickable-row${isSelected ? ' finance-row-selected' : ''}`}
-                      onClick={() => selectRecord(r)}>
-                      <td data-label="Reference" className="cell-ref">
-                        <button type="button" className="link-button"
-                                                    onClick={(event) => { event.stopPropagation(); selectRecord(r); }}>
-                          {r.reference}
-                        </button>
-                      </td>
-                      <td data-label="Date">
-                        {new Date(r.date).toLocaleDateString()}
-                      </td>
-                      <td data-label="Student">
-                        <span><strong className="cell-nowrap">{r.student.fullName}</strong>
-                          <small className="cell-nowrap">ID: {r.student.studentId}</small></span>
-                      </td>
-                      <td data-label="Settlement Option" className="text-capitalize">
-                        {r.settlementOption}
-                      </td>
-                      <td data-label="Amount" className="cell-num finance-amount">
-                        {r.amountEgp.toFixed(2)} EGP
-                      </td>
-                      <td data-label="Status">
-                        {statusBadge(r.status)}
-                      </td>
-                      <td data-label="Actions" className="row-actions">
-                        {r.canRefund && (
-                          <button
-                            type="button"
-                            className="btn-danger btn-sm"
-                            onClick={(event) => { event.stopPropagation(); handleRefund(r); }}
-                          >
-                            Refund to Wallet
-                          </button>
-                        )}
-                        {r.canCancel && (
-                          <button
-                            type="button"
-                            className="btn-ghost btn-sm"
-                            onClick={(event) => { event.stopPropagation(); handleCancelCharge(r); }}
-                          >
-                            Cancel Charge
-                          </button>
-                        )}
-                      </td>
-                    </tr>;
-                  })}
-                </tbody>
-              </table>
-            </div>
+
+            {/* Data Table */}
+            {loading ? (
+              <LoadingState label="Loading financial records…" rows={5} />
+            ) : records.length === 0 ? (
+              <EmptyState title="No financial records found">
+                No extra credit hours payments or deferred charges match your filter criteria.
+              </EmptyState>
+            ) : (
+              <>
+                {/* Table actions sit above the table, on the right. */}
+                <div className="finance-table-toolbar">
+                  <button type="button" className="btn-primary btn-sm" onClick={handleExport}>Export to CSV</button>
+                </div>
+                <div className="data-table-wrap">
+                  <table className="data-table finance-table">
+                    <thead>
+                      <tr>
+                        <th>Reference</th>
+                        <th>Date</th>
+                        <th>Student</th>
+                        <th>Settlement Option</th>
+                        <th className="cell-num">Amount</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {records.map((r) => {
+                        const rowKey = `${r.type}:${r.id}`;
+                        return <tr key={r.id} className="clickable-row" onClick={() => openRecord(r)}>
+                          <td data-label="Reference" className="cell-ref">
+                            <a href={`#extraHoursFinance/${encodeURIComponent(r.type)}/${encodeURIComponent(r.id)}`} className="link-button"
+                              ref={returnFocusId === rowKey ? focusOnReturn : null}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                                event.preventDefault();
+                                openRecord(r);
+                              }}>
+                              {r.reference}
+                            </a>
+                          </td>
+                          <td data-label="Date">
+                            {new Date(r.date).toLocaleDateString()}
+                          </td>
+                          <td data-label="Student">
+                            <span><strong className="cell-nowrap">{r.student.fullName}</strong>
+                              <small className="cell-nowrap">ID: {r.student.studentId}</small></span>
+                          </td>
+                          <td data-label="Settlement Option" className="text-capitalize">
+                            {r.settlementOption}
+                          </td>
+                          <td data-label="Amount" className="cell-num finance-amount">
+                            {r.amountEgp.toFixed(2)} EGP
+                          </td>
+                          <td data-label="Status">
+                            <StatusBadge status={r.status} />
+                          </td>
+                        </tr>;
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </>
         )}
-
-        </>}
-
-        {/* #101 the details of the selected record, on its own address */}
-        {selected && <div id="finance-record-details" className="finance-record-details">
-          <ExtraHoursFinancialRecordDetails
-            detail={detail}
-            loading={detailLoading}
-            error={detailError}
-            onRetry={refreshDetail}
-            onRefund={() => handleRefund(detail)}
-            onCancelCharge={() => handleCancelCharge(detail)}
-          />
-        </div>}
 
         <ConfirmDialog {...dialogProps} />
       </main>

@@ -33,14 +33,14 @@ export async function listStudentScheduleActivity(req, res) {
 }
 
 export async function exportScheduleActivity(req, res) {
-  res.type('text/csv').attachment('schedule-activity.csv')
-    .send(await scheduleActivityService.exportScheduleActivity(filtersOf(req.query)));
+  const csv = await scheduleActivityService.exportScheduleActivity(filtersOf(req.query));
+  res.type('text/csv').attachment('schedule-processing-history.csv').send(csv);
 }
 
 export async function exportStudentScheduleActivity(req, res) {
   if (!mongoose.isValidObjectId(req.params.studentId)) throw new BadRequestError('That student could not be found.');
-  res.type('text/csv').attachment('schedule-activity.csv')
-    .send(await scheduleActivityService.exportScheduleActivity({
-      studentUserId: req.params.studentId, ...filtersOf(req.query),
-    }));
+  const csv = await scheduleActivityService.exportScheduleActivity({
+    studentUserId: req.params.studentId, ...filtersOf(req.query),
+  });
+  res.type('text/csv').attachment('schedule-processing-history.csv').send(csv);
 }

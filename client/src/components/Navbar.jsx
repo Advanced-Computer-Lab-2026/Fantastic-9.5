@@ -10,7 +10,7 @@ import { initials } from '../utils/initials.js';
 const STUDENT_DIRECTORY_LINK = { page: 'students', label: 'Student directory' };
 const SCHEDULE_LINK = { page: 'schedule', label: 'My schedule' };
 const CALENDAR_LINK = { page: 'calendar', label: 'Calendar' };
-const SCHEDULE_HISTORY_LINK = { page: 'scheduleActivity', label: 'Schedule history' };
+const SCHEDULE_HISTORY_LINK = { page: 'scheduleActivity', label: 'Schedule processing history' };
 const FINANCE_LINK = { page: 'extraHoursFinance', label: 'Extra hours finance' };
 const PLAN_REQUESTS_LINK = { page: 'submittedPlans', label: 'Graduation plans' };
 const SLOT_REQUESTS_LINK = { page: 'slotRequests', label: 'Slot changes' };

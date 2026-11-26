@@ -210,6 +210,7 @@ Sprint 1 is built; the requirements below are the current scope. Source columns:
 - **#115** · Advising Student · *deps: 30* — view the status and Coordinator response for an exit-exam request submitted for me
 - **#116** · Normal Student / Advising Student · *deps: 1* — connect my account to a supported third-party calendar using OAuth and synchronize my processed schedule
   - Support at least one provider, such as Google Calendar or Microsoft Outlook Calendar. The platform must not request or store the calendar password. Create recurring events for the teaching period using the university timezone. Each event includes course code and name, slot type, time, room and instructor when available.
+  - A03 implementation clarification: Google Calendar sync uses the academic term start and end dates (inclusive, in Africa/Cairo). The Calendar page displays those dates.
 - **#117** · Normal Student / Advising Student · *deps: 5* — receive notifications about open or completed group-based schedule swaps, advising schedule review and slot-change decisions, schedule processing or reopening, extra-hours decisions, payments, deferred charges, refunds, graduation-plan decisions and exit-exam decisions
   - Only events relevant to the student's type and own requests are sent.
 - **#118** · Advising Student · *deps: 53* — receive a warning email after remaining on probation for two consecutive semesters

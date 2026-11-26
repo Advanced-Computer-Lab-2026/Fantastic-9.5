@@ -1,9 +1,7 @@
-import { capitalize, timeLabel } from '../utils/scheduleFormat.js';
+import { capitalize, timeLabel, weekHourRange } from '../utils/scheduleFormat.js';
 import './WeekCalendar.css';
 
 const HOUR_HEIGHT = 60; // px per hour in the timetable
-const DEFAULT_START_HOUR = 8;
-const DEFAULT_END_HOUR = 17;
 
 // Gives overlapping meetings of one day side-by-side lanes so a clash stays readable.
 function layoutDay(meetings) {
@@ -27,11 +25,8 @@ function layoutDay(meetings) {
 // Saturday–Thursday timetable: days across, hours down, each meeting a block at its time
 // ({ key, day, startMinute, endMinute, room, code, name, type, groupNumber }).
 // `emptyDayLabel` labels days without meetings; `markDaysOff` shades them as days off.
-export function WeekCalendar({ meetings, weekDays, emptyDayLabel = 'No sessions', markDaysOff = false, scrollLabel }) {
-  const startHour = meetings.length
-    ? Math.floor(Math.min(...meetings.map((m) => m.startMinute)) / 60) : DEFAULT_START_HOUR;
-  const endHour = meetings.length
-    ? Math.max(startHour + 1, Math.ceil(Math.max(...meetings.map((m) => m.endMinute)) / 60)) : DEFAULT_END_HOUR;
+export function WeekCalendar({ meetings, weekDays, range = weekHourRange(meetings), scrollLabel, emptyDayLabel = 'No sessions', markDaysOff = false }) {
+  const { startHour, endHour } = range;
   const hours = Array.from({ length: endHour - startHour }, (_, index) => startHour + index);
   const bodyHeight = hours.length * HOUR_HEIGHT;
   const toPx = (minute) => ((minute - startHour * 60) / 60) * HOUR_HEIGHT;
