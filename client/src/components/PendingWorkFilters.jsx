@@ -1,4 +1,5 @@
 import { SUMMARY_ALL, SUMMARY_PENDING } from '../utils/pendingWork.js';
+import { Select } from './Select.jsx';
 
 // Both controls filter the same roster. The counts stay visible while the table reloads.
 export function PendingWorkFilters({ totals, summary, onSummary, options, status, onStatus }) {
@@ -21,10 +22,8 @@ export function PendingWorkFilters({ totals, summary, onSummary, options, status
       </div>
       <label className="pending-field">
         <span className="form-label">Workflow status</span>
-        <select className="form-input" value={status} onChange={(event) => onStatus(event.target.value)}>
-          <option value="">All statuses ({all})</option>
-          {options.map((option) => <option key={option.status} value={option.status}>{option.status} ({option.count})</option>)}
-        </select>
+        <Select value={status} onChange={onStatus}
+          options={[{ value: '', label: `All statuses (${all})` }, ...options.map((option) => ({ value: option.status, label: `${option.status} (${option.count})` }))]} />
       </label>
     </>
   );

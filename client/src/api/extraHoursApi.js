@@ -103,6 +103,11 @@ export async function getFinancialRecordDetailsApi(recordType, recordId, signal)
   return request(`/api/extra-hours/finance/records/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
 }
 
+// #97/#101 The same details for the owning student's own record (#94/#97 history).
+export async function getMyFinancialRecordDetailsApi(recordType, recordId, signal) {
+  return request(`/api/extra-hours/me/history/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
+}
+
 // #102 Refund paid charge or cancel deferred charge
 export async function refundOrCancelFinancialRecordApi(requestId, payload) {
   return request(`/api/extra-hours/finance/${requestId}/refund-or-cancel`, {
@@ -154,10 +159,12 @@ export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion
   method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
 });
 export const getExtraHoursPaymentApi = (id, signal) => settlementRequest(`/${id}/payment`, { signal });
-export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal) => settlementRequest(`/${id}/payment`, {
-  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion }),
+export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal, recordId) => settlementRequest(`/${id}/payment`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion, recordId }),
 });
-export const checkExtraHoursPaymentApi = (id, signal) => settlementRequest(`/${id}/payment/check`, { method: 'POST', signal });
+export const checkExtraHoursPaymentApi = (id, signal, recordId) => settlementRequest(`/${id}/payment/check`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recordId }),
+});
 export const retryExtraHoursPaymentApi = (id, expectedVersion, expectedAttempt, signal) => settlementRequest(`/${id}/payment/retry`, {
   method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedVersion, expectedAttempt }),
 });

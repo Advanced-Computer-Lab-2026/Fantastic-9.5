@@ -36,8 +36,8 @@ function validateTemplateBody(input, updating = false) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new BadRequestError('Enter the template details.');
   }
-  const allowed = ['term', 'major', 'semester', 'groupNumber', 'entries'];
-  if (updating) allowed.push('isPublished', 'expectedVersion');
+  const allowed = ['term', 'major', 'semester', 'groupNumber', 'entries', 'isPublished'];
+  if (updating) allowed.push('expectedVersion');
   if (Object.keys(input).some((key) => !allowed.includes(key))) {
     throw new BadRequestError('Only term, major, semester, study group and course slots can be submitted.');
   }
@@ -64,15 +64,15 @@ function validateTemplateBody(input, updating = false) {
     throw new BadRequestError('A course can appear only once in a template.');
   }
   const result = { ...scope, groupNumber: input.groupNumber, entries };
+  if (input.isPublished !== undefined && typeof input.isPublished !== 'boolean') {
+    throw new BadRequestError('Publication status must be true or false.');
+  }
+  if (input.isPublished !== undefined) result.isPublished = input.isPublished;
   if (updating) {
     if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0) {
       throw new BadRequestError('Reload the template to obtain its current version before saving.');
     }
-    if (input.isPublished !== undefined && typeof input.isPublished !== 'boolean') {
-      throw new BadRequestError('Publication status must be true or false.');
-    }
     result.expectedVersion = input.expectedVersion;
-    if (input.isPublished !== undefined) result.isPublished = input.isPublished;
   }
   return result;
 }

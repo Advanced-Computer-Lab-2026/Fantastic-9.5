@@ -44,7 +44,7 @@ function Fact({ label, children }) {
 // #101 The complete details of one extra-hours financial record: the student, the
 // request behind it, the payment or deferred charge and the reversal audit.
 export function ExtraHoursFinancialRecordDetails({
-  detail, loading, error, onRetry, onRefund, onCancelCharge,
+  detail, loading, error, onRetry, onRefund, onCancelCharge, children,
 }) {
   if (loading) return <section className="card finance-detail" aria-label="Financial record details">
     <LoadingState label="Loading the record details…" rows={4} />
@@ -66,27 +66,27 @@ export function ExtraHoursFinancialRecordDetails({
       <div>
         <span className="record-eyebrow">{detail.type === 'payment' ? 'Payment' : 'Deferred charge'}</span>
         <div className="finance-detail-heading">
-          <h2 className="record-title">{detail.reference}</h2>
+          <h2 className="record-title">{detail.reference ?? (detail.type === 'payment' ? 'Payment record' : 'Deferred charge')}</h2>
           {statusBadge(detail.status)}
         </div>
       </div>
     </div>
 
+    <h3>Settlement summary</h3>
     <dl className="finance-facts">
       <Fact label="Student">{detail.student.fullName} · {detail.student.studentId}</Fact>
       <Fact label="Student email">{detail.student.email || '—'}</Fact>
       <Fact label="Term">{detail.term ? `${capitalize(detail.term.season)} ${detail.term.academicYear}` : '—'}</Fact>
       <Fact label="Date">{dateLabel(detail.date)}</Fact>
       <Fact label="Amount">{money(detail.amount)}</Fact>
-      <Fact label="Amount in piastres">{detail.amount}</Fact>
       <Fact label="Settlement">{capitalize(detail.settlementOption ?? '—')}</Fact>
-      <Fact label="Stored status">{detail.rawStatus}</Fact>
       {detail.payment && <Fact label="Payment attempt">Attempt {detail.payment.attempt} · {capitalize(detail.payment.method)}</Fact>}
     </dl>
 
     {request && <>
-      <h3>The request behind this record</h3>
+      <h3>Request and decision history</h3>
       <dl className="finance-facts">
+        <Fact label="Request reference">{request.id}</Fact>
         <Fact label="Requested by">{staffLabel(request.requestedBy)}</Fact>
         <Fact label="Decision">{request.decision ? capitalize(request.decision) : 'Not decided'}</Fact>
         <Fact label="Decided by">{staffLabel(request.decidedBy)}</Fact>
@@ -94,8 +94,14 @@ export function ExtraHoursFinancialRecordDetails({
         <Fact label="Total hours">{request.totalHours}</Fact>
         <Fact label="Total amount">{money(request.totalAmount)}</Fact>
       </dl>
+      {request.cancelledAt && <dl className="finance-facts">
+        <Fact label="Request cancelled at">{dateTimeLabel(request.cancelledAt)}</Fact>
+        <Fact label="Request cancelled by">{staffLabel(request.cancelledBy)}</Fact>
+        {request.cancelReason && <Fact label="Cancellation reason">{request.cancelReason}</Fact>}
+      </dl>}
       {request.decisionNote && <p className="finance-note"><strong>Response note:</strong> {request.decisionNote}</p>}
 
+      <h3>Course breakdown</h3>
       <div className="data-table-wrap">
         <table className="data-table">
           <thead>
@@ -157,10 +163,11 @@ export function ExtraHoursFinancialRecordDetails({
       {detail.reversal.reason && <p className="finance-note"><strong>Reason:</strong> {detail.reversal.reason}</p>}
     </>}
 
-    {(detail.canRefund || detail.canCancel) && <div className="finance-detail-actions">
-      {detail.canRefund && <button type="button" className="btn-danger" onClick={onRefund}>
+    {children}
+    {((detail.canRefund && onRefund) || (detail.canCancel && onCancelCharge)) && <div className="finance-detail-actions">
+      {detail.canRefund && onRefund && <button type="button" className="btn-danger" onClick={onRefund}>
         Refund to wallet</button>}
-      {detail.canCancel && <button type="button" className="btn-danger" onClick={onCancelCharge}>
+      {detail.canCancel && onCancelCharge && <button type="button" className="btn-danger" onClick={onCancelCharge}>
         Cancel deferred charge</button>}
     </div>}
   </section>;

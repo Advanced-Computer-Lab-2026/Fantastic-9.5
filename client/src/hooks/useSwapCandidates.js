@@ -38,10 +38,12 @@ export function useSwapCandidates() {
     setFormError(''); setSuccess(''); setCompletingId(candidate.id);
     try {
       const result = await completeSwapRequestApi(candidate.id);
-      setSuccess(result.message || 'The whole-schedule swap was completed.');
       refresh();
+      setSuccess(result.message || 'The whole-schedule swap was completed.');
+      return true;
     } catch (completeError) {
       setFormError(completeError.message);
+      return false;
     } finally {
       setCompletingId('');
     }

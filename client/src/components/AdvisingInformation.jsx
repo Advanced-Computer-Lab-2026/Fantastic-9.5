@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 import { statusTone } from '../utils/pendingWork.js';
 import { capitalize } from '../utils/scheduleFormat.js';
+import { Select } from './Select.jsx';
 
 // #15 assigned advisor and #59 advising reason, credit-hour allowance, schedule status and bachelor-project
 // eligibility, as one advising group of label/value pairs. Only rendered for advising students.
@@ -40,7 +41,8 @@ export function AdvisingInformation({ student, canEdit, advisor }) {
     </div>}
     {data && canEdit && data.eligible && data.editable && <form className="advising-info-project" onSubmit={e => { e.preventDefault(); act(student + '/bachelor-project', 'PUT', { season: season || data.season || 'winter' }, 'Bachelor project saved.'); }}>
       <label className="form-group"><span className="form-label">Project season</span>
-        <select className="form-input" value={season || data.season || 'winter'} onChange={e => setSeason(e.target.value)}><option value="winter">Winter</option><option value="spring">Spring</option></select></label>
+        <Select value={season || data.season || 'winter'} onChange={setSeason}
+          options={[{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }]} /></label>
       <p className="form-hint">Up to two core and two designated humanities courses may accompany the project after extra-hours approval and settlement.</p>
       <button className="btn-primary" disabled={busy}>Save bachelor project</button>
     </form>}

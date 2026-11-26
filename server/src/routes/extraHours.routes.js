@@ -36,6 +36,9 @@ router.post('/:requestId/cancel', requireAuth, requireRole('coordinator', 'admin
 router.use(requireAuth, requireRole('student'));
 router.get('/me', validateSettlementQuery, getMyRequests);
 router.get('/me/history', validateSettlementQuery, extraHoursController.getMyHistory);
+// #97/#101 one of the student's own records, addressed by its type and id.
+router.get('/me/history/:recordType/:recordId', validateFinancialRecordParams,
+  extraHoursController.getMyRecordDetails);
 const validateRequest = [validateSettlementQuery, validateExtraHoursRequestId];
 router.put('/:requestId/settlement-choice', ...validateRequest, validateSettlementChoice, chooseSettlement);
 router.get('/:requestId/payment', ...validateRequest, paymentOptions);

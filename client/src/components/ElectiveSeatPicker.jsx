@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { seasonLabel, seasonsLabel, termLabel } from '../utils/graduationPlanFormat.js';
 import { acceptingStops } from '../utils/planRules.js';
+import { Select } from './Select.jsx';
 
 const SEASONS = ['winter', 'spring', 'summer'];
 
@@ -49,10 +50,8 @@ export function ElectiveSeatPicker({ open, index, plan, activeKey, onPlace, onCl
             <input id={searchId} type="search" className="form-input" placeholder="Search code or name" autoFocus
               value={search} onChange={(event) => setSearch(event.target.value)} />
             <label className="visually-hidden" htmlFor={seasonId}>Offered in</label>
-            <select id={seasonId} className="form-input" value={season} onChange={(event) => setSeason(event.target.value)}>
-              <option value="">Any season</option>
-              {SEASONS.map((value) => <option key={value} value={value}>Offered in {seasonLabel(value)}</option>)}
-            </select>
+            <Select id={seasonId} value={season} onChange={setSeason}
+              options={[{ value: '', label: 'Any season' }, ...SEASONS.map((value) => ({ value, label: `Offered in ${seasonLabel(value)}` }))]} />
             {activeStop && (
               <label className="seat-picker-check">
                 <input type="checkbox" checked={fitsActive} onChange={(event) => setFitsActive(event.target.checked)} />

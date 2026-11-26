@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { EXIT_EXAM_REASONS, seasonsLabel } from '../utils/graduationPlanFormat.js';
+import { Select } from './Select.jsx';
 
 const MIN_REASON_LENGTH = 15;
 
@@ -24,10 +25,8 @@ export function ExitExamRequestForm({ course, sending, sendError, onSubmit, init
         <span>{course.creditHours} credit hours · offered in {seasonsLabel(course.offeringSeasons)}</span></p>
       <div className="form-group">
         <label className="form-label" htmlFor={typeId}>Why it cannot be placed</label>
-        <select id={typeId} className="form-input" value={reasonType} disabled={sending}
-          onChange={(event) => setReasonType(event.target.value)}>
-          {Object.entries(EXIT_EXAM_REASONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
+        <Select id={typeId} value={reasonType} disabled={sending} onChange={setReasonType}
+          options={Object.entries(EXIT_EXAM_REASONS).map(([value, label]) => ({ value, label }))} />
       </div>
       <div className="form-group">
         <label className="form-label" htmlFor={reasonId}>Explanation</label>

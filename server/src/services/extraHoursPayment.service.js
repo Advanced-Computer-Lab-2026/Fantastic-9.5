@@ -29,7 +29,7 @@ function paymentView(request, payment) {
   const pendingGateway = payment?.method === 'gateway' && payment.status === 'pending';
   const available = sandboxAvailable();
   return {
-    payment: payment ? { method: payment.method, status: payment.status, attempt: payment.attempt } : null,
+    payment: payment ? { id: String(payment._id), method: payment.method, status: payment.status, attempt: payment.attempt } : null,
     amount: request.totalAmount,
     activated: Boolean(request.activatedAt && !request.revokedAt),
     canStart: isPayable(request) && !payment,
@@ -64,10 +64,13 @@ async function walletPayment(request, plan, session) {
   return paymentView({ ...request, activatedAt: payment.completedAt, __v: (request.__v ?? 0) + 1 }, payment);
 }
 
-async function preparePayment(id, actor, method, expectedVersion, expectedAttempt = null) {
+async function preparePayment(id, actor, method, expectedVersion, expectedAttempt = null, recordId = null) {
   return mongoose.connection.transaction(async (session) => {
     const request = await loadRequest(id, actor.id, session);
     const existing = await latestPayment(request, session);
+    if (recordId && String(existing?._id) !== recordId) {
+      throw new ConflictError('The current payment attempt changed. Open its details to continue.');
+    }
     if (expectedAttempt === null && existing?.status === 'succeeded') return { result: paymentView(request, existing) };
     if (!isPayable(request)) throw new ConflictError('This approved request is no longer available for payment.');
     const version = request.__v ?? 0;
@@ -113,7 +116,7 @@ async function activateVerifiedPayment(payment) {
   } catch (error) {
     if (!(error instanceof ConflictError)) throw error;
     // Stripe has already accepted the sandbox payment. Keep that fact even if the draft needs repair.
-    return { payment: { method: 'gateway', status: 'succeeded', attempt: payment.attempt }, activated: false,
+    return { payment: { id: String(payment._id), method: 'gateway', status: 'succeeded', attempt: payment.attempt }, activated: false,
       activationIssue: error.message, canCheck: true, canStart: false, canResume: false, canRetry: false, canCancel: false };
   }
 }
@@ -150,10 +153,10 @@ async function openPreparedPayment({ result, gateway }) {
   return reconcileCheckout(gateway, checkout, { includeCheckoutLink: true });
 }
 
-export async function startPayment(id, { method, expectedVersion }, actor) {
+export async function startPayment(id, { method, expectedVersion, recordId }, actor) {
   await requireAdvisingStudent(actor);
   if (method === 'gateway' && !sandboxAvailable()) throw new AppError('Sandbox checkout is not configured. Choose wallet payment if available.', 503);
-  return openPreparedPayment(await preparePayment(id, actor, method, expectedVersion));
+  return openPreparedPayment(await preparePayment(id, actor, method, expectedVersion, null, recordId));
 }
 
 export async function retryGatewayPayment(id, { expectedVersion, expectedAttempt }, actor) {
@@ -186,10 +189,13 @@ export async function cancelGatewayPayment(id, { expectedAttempt }, actor) {
   return reconcileCheckout(payment, closed, { hadDecline: Boolean(checkout.payment_intent?.last_payment_error) });
 }
 
-export async function checkPayment(id, actor) {
+export async function checkPayment(id, actor, recordId) {
   await requireAdvisingStudent(actor);
   const request = await loadRequest(id, actor.id);
   const payment = await latestPayment(request);
+  if (recordId && String(payment?._id) !== recordId) {
+    throw new ConflictError('The current payment attempt changed. Open its details to check the status.');
+  }
   if (payment?.method !== 'gateway') return paymentView(request, payment);
   if (payment.status === 'succeeded' && isPayable(request)) return activateVerifiedPayment(payment);
   if (payment.status !== 'pending' || !payment.reference) return paymentView(request, payment);

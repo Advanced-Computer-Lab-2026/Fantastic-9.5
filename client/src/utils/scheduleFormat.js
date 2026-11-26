@@ -23,6 +23,14 @@ export function dayList(days) {
   return days.length ? days.map(capitalize).join(', ') : 'None — classes every day';
 }
 
+// A shared hour range keeps different timetables on the same vertical scale.
+export function weekHourRange(meetings) {
+  if (!meetings.length) return { startHour: 8, endHour: 17 };
+  const startHour = Math.floor(Math.min(...meetings.map((meeting) => meeting.startMinute)) / 60);
+  const endHour = Math.max(startHour + 1, Math.ceil(Math.max(...meetings.map((meeting) => meeting.endMinute)) / 60));
+  return { startHour, endHour };
+}
+
 // Flattens resolved courses ({ offering, code, name, groups[{ type, groupNumber, sessions }] })
 // into one calendar meeting per session.
 export function toMeetings(courses) {

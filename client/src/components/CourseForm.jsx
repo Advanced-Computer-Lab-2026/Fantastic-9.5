@@ -1,3 +1,4 @@
+import { Select } from './Select.jsx';
 const LIMITS = { creditHours: 8, recommendedSemester: 10 };
 
 function Field({ label, hint, children }) {
@@ -13,6 +14,7 @@ function Field({ label, hint, children }) {
 // Create / edit form for one catalogue course, grouped into course, curriculum and prerequisites.
 export function CourseForm({ form, editing, onChange, onSubmit, onCancel }) {
   const set = (key) => (event) => onChange({ ...form, [key]: event.target.value });
+  const pick = (key) => (value) => onChange({ ...form, [key]: value });
   const number = (key) => ({ type: 'number', min: 1, max: LIMITS[key], step: 1, required: true, value: form[key], onChange: set(key) });
 
   return (
@@ -32,9 +34,8 @@ export function CourseForm({ form, editing, onChange, onSubmit, onCancel }) {
               <input className="form-input" placeholder="4" {...number('creditHours')} />
             </Field>
             <Field label="Course type">
-              <select className="form-input" value={form.type} onChange={set('type')}>
-                <option>core</option><option>elective</option><option>huma</option>
-              </select>
+              <Select value={form.type} onChange={pick('type')}
+                options={[{ value: 'core', label: 'Core' }, { value: 'elective', label: 'Elective' }, { value: 'huma', label: 'HUMA' }]} />
             </Field>
           </div>
         </fieldset>
@@ -43,17 +44,15 @@ export function CourseForm({ form, editing, onChange, onSubmit, onCancel }) {
           <legend>Curriculum</legend>
           <div className="form-grid">
             <Field label="Faculty / major">
-              <select className="form-input" value={form.major} onChange={set('major')}>
-                <option>CS</option><option>DMET</option>
-              </select>
+              <Select value={form.major} onChange={pick('major')}
+                options={[{ value: 'CS', label: 'CS' }, { value: 'DMET', label: 'DMET' }]} />
             </Field>
             <Field label="Recommended semester" hint="Whole number, 1 to 10">
               <input className="form-input" placeholder="5" {...number('recommendedSemester')} />
             </Field>
             <Field label="Offering season">
-              <select className="form-input" value={form.offeringSeason} onChange={set('offeringSeason')}>
-                <option>winter</option><option>spring</option><option>summer</option>
-              </select>
+              <Select value={form.offeringSeason} onChange={pick('offeringSeason')}
+                options={[{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }, { value: 'summer', label: 'Summer' }]} />
             </Field>
           </div>
         </fieldset>

@@ -3,7 +3,7 @@ import { cancelGatewayPayment, checkPayment, getPaymentOptions, handleSandboxPay
   retryGatewayPayment, startPayment } from '../services/extraHoursPayment.service.js';
 import { confirmInstallment, getInstallmentOptions } from '../services/extraHoursInstallment.service.js';
 import { getExtraHoursDocument } from '../services/extraHoursDocument.service.js';
-import { getMyExtraHoursHistory } from '../services/extraHoursStudentHistory.service.js';
+import { getMyExtraHoursHistory, getMyFinancialRecordDetails } from '../services/extraHoursStudentHistory.service.js';
 import * as extraHoursService from '../services/extraHours.service.js';
 import { getExtraHoursRequest, listExtraHoursRequests } from '../services/extraHoursRequestList.service.js';
 import { BadRequestError } from '../utils/errors.js';
@@ -19,6 +19,13 @@ export async function getMyRequests(req, res) {
 export async function getMyHistory(req, res) {
   res.set('Cache-Control', 'no-store');
   sendSuccess(res, await getMyExtraHoursHistory(req.user));
+}
+
+// #97/#101 One of the student's own payment or deferred-charge records.
+export async function getMyRecordDetails(req, res) {
+  res.set('Cache-Control', 'no-store');
+  const { recordType, recordId } = req.params;
+  sendSuccess(res, await getMyFinancialRecordDetails(recordType, recordId, req.user));
 }
 
 export async function chooseSettlement(req, res) {
@@ -38,7 +45,7 @@ export async function pay(req, res) {
 
 export async function refreshPayment(req, res) {
   res.set('Cache-Control', 'no-store');
-  sendSuccess(res, await checkPayment(req.params.requestId, req.user));
+  sendSuccess(res, await checkPayment(req.params.requestId, req.user, req.body?.recordId));
 }
 
 export async function retryPayment(req, res) {

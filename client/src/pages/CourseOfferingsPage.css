@@ -69,10 +69,6 @@
   .offering-actions { justify-content: flex-start; }
 }
 
-.offerings-filters { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr 2fr; align-items: start; margin-bottom: var(--space-4); }
-.offerings-filters .form-group, .offerings-filters .instant-search { margin-bottom: 0; }
-@media (max-width: 900px) { .offerings-filters { grid-template-columns: 1fr 1fr; } .offerings-filters .instant-search { grid-column: span 2; } }
-@media (max-width: 640px) { .offerings-filters { grid-template-columns: 1fr; } .offerings-filters .instant-search { grid-column: auto; } }
 
 .duplicate-terms { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr; margin: var(--space-4) 0; }
 @media (max-width: 640px) { .duplicate-terms { grid-template-columns: 1fr; } }

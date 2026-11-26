@@ -10,7 +10,7 @@ import { initials } from '../utils/initials.js';
 const STUDENT_DIRECTORY_LINK = { page: 'students', label: 'Student directory' };
 const SCHEDULE_LINK = { page: 'schedule', label: 'My schedule' };
 const CALENDAR_LINK = { page: 'calendar', label: 'Calendar' };
-const SCHEDULE_HISTORY_LINK = { page: 'scheduleActivity', label: 'Schedule history' };
+const SCHEDULE_HISTORY_LINK = { page: 'scheduleActivity', label: 'Schedule processing history' };
 const FINANCE_LINK = { page: 'extraHoursFinance', label: 'Extra hours finance' };
 const PLAN_REQUESTS_LINK = { page: 'submittedPlans', label: 'Graduation plans' };
 const SLOT_REQUESTS_LINK = { page: 'slotRequests', label: 'Slot changes' };
@@ -105,8 +105,7 @@ export function Navbar() {
   const route = page.split('?')[0];
   // Keep the parent link highlighted on detail pages.
   const isCurrent = (target) => route === target || route.startsWith(`${target}/`)
-    || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(route))
-    || (target === 'students' && (['assignGroup', 'studentSchedule'].includes(route)
+    || (target === 'students' && (route.startsWith('assignGroup/') || route.startsWith('studentSchedule/')
       || route.startsWith('graduationPlan/') || route.startsWith('academicHistory/')));
   // Following a link to the page already open does not change the hash, so close explicitly.
   const closeOnLinkClick = (event) => {
