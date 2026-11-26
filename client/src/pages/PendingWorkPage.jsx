@@ -9,6 +9,7 @@ import { PendingWorkQueue } from '../components/PendingWorkQueue.jsx';
 import { usePendingWork } from '../hooks/usePendingWork.js';
 import { filterGroups, matchesFilters, plural, statusOptions, SUMMARY_ALL, termLabel, uniqueStudents } from '../utils/pendingWork.js';
 import './PendingWorkPage.css';
+import { Select } from '../components/Select.jsx';
 
 const GROUPINGS = [
   { value: 'studentType', label: 'Student type' },
@@ -72,9 +73,7 @@ export function PendingWorkPage({ onBack }) {
               options={options} status={status} onStatus={setStatus} />
             <label className="pending-field">
               <span className="form-label">Group by</span>
-              <select className="form-input" value={groupBy} onChange={(event) => setGroupBy(event.target.value)}>
-                {GROUPINGS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-              </select>
+              <Select value={groupBy} onChange={setGroupBy} options={GROUPINGS} />
             </label>
             {filtered && <button type="button" className="btn-ghost" onClick={clearFilters}>Clear filters</button>}
           </section>

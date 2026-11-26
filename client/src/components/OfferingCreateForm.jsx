@@ -4,6 +4,7 @@ import { getCoursesApi } from '../api/coursesApi.js';
 import { createOfferingApi, getCourseRequirementsApi, listOfferingsApi } from '../api/courseOfferingsApi.js';
 import { SessionsEditor } from './SessionsEditor.jsx';
 import { blankSession, capitalize } from '../utils/scheduleFormat.js';
+import { Select } from './Select.jsx';
 
 const groupKey = (group) => `${group.major}-${group.semester}`;
 
@@ -104,10 +105,8 @@ export function OfferingCreateForm({ terms, onCreated }) {
         <div className="offering-step-heading"><div><span className="form-label">Step 1 of 3</span><h3>Choose the course and term</h3></div></div>
 
         <label className="form-group term-field"><span className="form-label">1. Academic term</span>
-          <select className="form-input" required value={termId} onChange={(event) => setTermId(event.target.value)}>
-            <option value="">Select a term</option>
-            {terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {capitalize(term.season)}</option>)}
-          </select>
+          <Select required value={termId} onChange={setTermId} placeholder="Select a term"
+            options={terms.map((term) => ({ value: term._id, label: `${term.academicYear} · ${capitalize(term.season)}` }))} />
         </label>
         <div className="course-picker">
           <span className="form-label">2. Catalogue course</span>

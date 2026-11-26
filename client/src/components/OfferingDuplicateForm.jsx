@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useDuplicateOfferings } from '../hooks/useDuplicateOfferings.js';
 import { capitalize } from '../utils/scheduleFormat.js';
+import { Select } from './Select.jsx';
 
 const termName = (term) => `${term.academicYear} · ${capitalize(term.season)}`;
 
@@ -14,20 +15,13 @@ function TermPicker({ label, terms, year, termId, blockedId, season, onYear, onT
     <fieldset className="duplicate-picker">
       <legend className="form-label">{label}</legend>
       <label className="form-group"><span className="form-label">Academic year</span>
-        <select className="form-input" value={year} onChange={(event) => onYear(event.target.value)}>
-          <option value="">Choose a year</option>
-          {years.map((item) => <option key={item} value={item}>{item}</option>)}
-        </select>
+        <Select value={year} onChange={onYear} placeholder="Choose a year"
+          options={years.map((item) => ({ value: item, label: item }))} />
       </label>
       <label className="form-group"><span className="form-label">Semester</span>
-        <select className="form-input" value={termId} disabled={!year} onChange={(event) => onTerm(event.target.value)}>
-          <option value="">{year ? 'Choose a semester' : 'Choose a year first'}</option>
-          {inYear.map((term) => (
-            <option key={term._id} value={term._id} disabled={term._id === blockedId}>
-              {capitalize(term.season)}{term._id === blockedId ? ' (already chosen)' : ''}
-            </option>
-          ))}
-        </select>
+        <Select value={termId} disabled={!year} onChange={onTerm} placeholder={year ? 'Choose a semester' : 'Choose a year first'}
+          options={inYear.map((term) => ({ value: term._id, label: capitalize(term.season),
+            disabled: term._id === blockedId, description: term._id === blockedId ? 'Already chosen' : undefined }))} />
       </label>
     </fieldset>
   );

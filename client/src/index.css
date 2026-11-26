@@ -187,7 +187,7 @@ body:has(.site-nav) {
 @media (min-width: 1200px) {
   body:has(.site-nav) { padding-left: var(--sidebar-width); }
   /* Room for the notifications bell fixed in the top-right corner. */
-  .page-main > .page-header, .page-main > .journey-head { padding-right: 56px; }
+  .page-main > .page-header, .page-main > .journey-head { padding-right: 76px; }
 }
 
 :where(a) { color: var(--brand-500); }

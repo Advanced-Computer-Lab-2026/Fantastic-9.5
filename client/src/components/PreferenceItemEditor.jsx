@@ -1,3 +1,4 @@
+import { Select } from './Select.jsx';
 const labels = { preferredDay: 'Preferred day', avoidedDay: 'Avoided day', dayOff: 'Desired day off',
   preferredTimeRange: 'Preferred time range', avoidedTimeRange: 'Avoided time range', preferredGroup: 'Preferred course group' };
 
@@ -15,15 +16,13 @@ export function PreferenceItemEditor({ item, index, count, options, onChange, on
     </div>
     <div className="preference-fields">
       <label className="form-group"><span className="form-label">Preference {index + 1} type</span>
-        <select className="form-input" value={item.kind} onChange={(event) => onChange({ kind: event.target.value, day: options.weekDays[0] })}>
-          {options.kinds.map((kind) => <option key={kind} value={kind}>{labels[kind]}</option>)}
-        </select>
+        <Select value={item.kind} onChange={(kind) => onChange({ kind, day: options.weekDays[0] })}
+          options={options.kinds.map((kind) => ({ value: kind, label: labels[kind] }))} />
       </label>
       {!group && <label className="form-group"><span className="form-label">Preference {index + 1} day</span>
-        <select className="form-input" value={item.day} onChange={(event) => onChange({ day: event.target.value })}>
-          {time && <option value="">All teaching days</option>}
-          {options.weekDays.map((day) => <option key={day} value={day}>{day[0].toUpperCase() + day.slice(1)}</option>)}
-        </select>
+        <Select value={item.day} onChange={(day) => onChange({ day })}
+          options={[...(time ? [{ value: '', label: 'All teaching days' }] : []),
+            ...options.weekDays.map((day) => ({ value: day, label: day[0].toUpperCase() + day.slice(1) }))]} />
       </label>}
       {time && <>
         <label className="form-group"><span className="form-label">Preference {index + 1} start time</span>
@@ -37,18 +36,14 @@ export function PreferenceItemEditor({ item, index, count, options, onChange, on
       </>}
       {group && <>
         <label className="form-group"><span className="form-label">Preference {index + 1} course</span>
-          <select className="form-input" value={item.course} required onChange={(event) => onChange({ course: event.target.value, groupNumber: '' })}>
-            <option value="">Choose a published course</option>
-            {item.course && !offering && <option value={item.course}>Unavailable course — change or remove</option>}
-            {options.offerings.map((record) => <option key={record.course._id} value={record.course._id}>{record.course.code} · {record.course.name}</option>)}
-          </select>
+          <Select value={item.course} required onChange={(course) => onChange({ course, groupNumber: '' })} placeholder="Choose a published course"
+            options={[...(item.course && !offering ? [{ value: item.course, label: 'Unavailable course — change or remove' }] : []),
+              ...options.offerings.map((record) => ({ value: record.course._id, label: `${record.course.code} · ${record.course.name}` }))]} />
         </label>
         <label className="form-group"><span className="form-label">Preference {index + 1} group</span>
-          <select className="form-input" value={item.groupNumber} required onChange={(event) => onChange({ groupNumber: event.target.value })}>
-            <option value="">Choose group</option>
-            {item.groupNumber && !offering?.groups.includes(Number(item.groupNumber)) && <option value={item.groupNumber}>Group {item.groupNumber} — unavailable</option>}
-            {(offering?.groups ?? []).map((number) => <option key={number} value={number}>Group {number}</option>)}
-          </select>
+          <Select value={item.groupNumber} required onChange={(groupNumber) => onChange({ groupNumber: String(groupNumber) })} placeholder="Choose group"
+            options={[...(item.groupNumber && !offering?.groups.includes(Number(item.groupNumber)) ? [{ value: item.groupNumber, label: `Group ${item.groupNumber} — unavailable` }] : []),
+              ...(offering?.groups ?? []).map((number) => ({ value: String(number), label: `Group ${number}` }))]} />
         </label>
       </>}
     </div>

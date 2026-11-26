@@ -2,6 +2,7 @@ import { LoadingState } from './LoadingState.jsx';
 import { useTranscript } from '../hooks/useTranscript.js';
 import { sittingLabels } from '../utils/academicLabels.js';
 import { AcademicCourseCell } from './AcademicCourseTable.jsx';
+import { Select } from './Select.jsx';
 
 export function TranscriptPanel({ studentId, academicYears, academicYear, onYearChange }) {
   const { data, loading, error, retry, download, downloading, downloadError, notice } = useTranscript(studentId, academicYear);
@@ -12,9 +13,8 @@ export function TranscriptPanel({ studentId, academicYears, academicYear, onYear
         {downloading ? 'Creating PDF…' : 'Download PDF'}</button></div>
     {!academicYears.length ? <p className="academic-empty">No attended academic years are recorded yet.</p> : <>
       <label className="academic-year"><span className="form-label">Attended academic year</span>
-        <select className="form-input" value={academicYear} disabled={downloading} onChange={(event) => onYearChange(event.target.value)}>
-          {academicYears.map((year) => <option key={year} value={year}>{year}</option>)}
-        </select></label>
+        <Select value={academicYear} disabled={downloading} onChange={onYearChange}
+          options={academicYears.map((year) => ({ value: year, label: year }))} /></label>
       {loading && <LoadingState label="Loading transcript…" rows={2} />}
       {error && <div role="alert"><p className="alert-error">{error}</p>
         <button type="button" className="btn-ghost" onClick={retry}>Retry transcript</button></div>}
