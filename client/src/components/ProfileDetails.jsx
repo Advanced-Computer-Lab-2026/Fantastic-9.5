@@ -1,9 +1,5 @@
 import { initials } from '../utils/initials.js';
 
-const roleLabels = {
-  admin: 'Administrator', coordinator: 'Coordinator', advisor: 'Advisor', student: 'Student',
-};
-
 // #4 the signed-in user's own profile: who they are first (identity header), then for students
 // academic facts as stat tiles, their schedule status (its main action) and, for advising
 // students only, their advisor (#15).
@@ -27,9 +23,6 @@ export function ProfileDetails({ profile }) {
         <div className="profile-identity-text">
           <h2 id="profile-name" className="profile-name">{profile.fullName ?? 'Not recorded'}</h2>
           <dl className="profile-meta">
-            {profile.role !== 'student' && (
-              <div><dt>Role</dt><dd><span className="badge badge-cloud">{roleLabels[profile.role] || profile.role}</span></dd></div>
-            )}
             <div><dt>GUC email</dt><dd>{profile.email ?? 'Not recorded'}</dd></div>
             {student && <div><dt>Student ID</dt><dd>{student.studentId ?? 'Not recorded'}</dd></div>}
           </dl>
