@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import app from '../src/app.js';
 import { ExitExamRequest } from '../src/models/ExitExamRequest.js';
 import { signSessionToken } from '../src/services/session.service.js';
+import { captureCoordinatorNotifications } from './helpers/coordinatorNotificationCapture.js';
 import { graduationPlanFixture, ids } from './helpers/graduationPlanFixture.js';
 
 test('Requirement 108 request an exit exam (isolated database mocks)', async (t) => {
@@ -38,8 +39,12 @@ test('Requirement 108 request an exit exam (isolated database mocks)', async (t)
 
   await t.test('an Advisor requests the exam with the course and an explanation', async (t) => {
     const state = graduationPlanFixture(t);
+    const notifications = captureCoordinatorNotifications(t, ids.coordinator);
     const result = await call({ body: requestBody(state) });
     assert.equal(result.status, 201, JSON.stringify(result.body));
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].title, 'Exit-exam request needs review');
+    assert.deepEqual(notifications[0].related, { kind: 'exitExamRequest', item: state.exams[0]._id });
     const [saved] = state.exams;
     assert.equal(saved.course, state.byCode['MATH 301']._id);
     assert.equal(saved.requestedBy, ids.advisor);

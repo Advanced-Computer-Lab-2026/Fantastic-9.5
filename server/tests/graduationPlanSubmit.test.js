@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import app from '../src/app.js';
 import { GraduationPlan } from '../src/models/GraduationPlan.js';
 import { signSessionToken } from '../src/services/session.service.js';
+import { captureCoordinatorNotifications } from './helpers/coordinatorNotificationCapture.js';
 import { addDraft, graduationPlanFixture, ids, validPlan } from './helpers/graduationPlanFixture.js';
 
 test('Requirement 107 submit a finalized graduation plan (isolated database mocks)', async (t) => {
@@ -28,8 +29,12 @@ test('Requirement 107 submit a finalized graduation plan (isolated database mock
 
   await t.test('the creator submits a complete draft and it becomes read-only', async (t) => {
     const state = graduationPlanFixture(t); const draft = addDraft(state);
+    const notifications = captureCoordinatorNotifications(t, ids.coordinator);
     const result = await submit(draft);
     assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].title, 'Graduation plan needs review');
+    assert.deepEqual(notifications[0].related, { kind: 'graduationPlan', item: draft._id });
     assert.ok(draft.submittedAt instanceof Date);
     assert.equal(result.body.data.plan.version, 1);
     assert.ok(result.body.data.plan.submittedAt);

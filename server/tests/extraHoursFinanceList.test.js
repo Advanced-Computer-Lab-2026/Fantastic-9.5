@@ -5,7 +5,7 @@ import app from '../src/app.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { financeIds, extraHoursFinanceFixture } from './helpers/extraHoursFinanceFixture.js';
 
-test('Stories 98 and 99 list and search extra-hours financial records', async (t) => {
+test('Stories 98–100 list, search and filter extra-hours financial records', async (t) => {
   const secret = process.env.JWT_SECRET;
   process.env.JWT_SECRET = 'isolated-finance-list-test-secret';
   const server = app.listen(0, '127.0.0.1');
@@ -18,8 +18,9 @@ test('Stories 98 and 99 list and search extra-hours financial records', async (t
   await once(server, 'listening');
 
   const state = extraHoursFinanceFixture(t);
-  async function get(search = '', authenticated = true) {
-    const query = new URLSearchParams({ search });
+  async function get(searchOrFilters = '', authenticated = true) {
+    const filters = typeof searchOrFilters === 'string' ? { search: searchOrFilters } : searchOrFilters;
+    const query = new URLSearchParams(filters);
     const headers = authenticated ? { Cookie: `session=${signSessionToken(state.actor._id)}` } : {};
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api/extra-hours/finance/records?${query}`, { headers });
     return { status: response.status, ...await response.json() };
@@ -67,6 +68,36 @@ test('Stories 98 and 99 list and search extra-hours financial records', async (t
         assert.deepEqual(response.data.map(({ id }) => id), expected, search);
       }
     }
+  });
+
+  await t.test('#100 settlement option and status filters narrow results for both staff roles', async () => {
+    for (const role of ['coordinator', 'admin']) {
+      state.actor.role = role;
+      for (const [filters, expected] of [
+        [{ settlementOption: 'wallet' }, [financeIds.payment]],
+        [{ settlementOption: 'gateway' }, [financeIds.refundedPayment]],
+        [{ settlementOption: 'deferred' }, [financeIds.charge]],
+        [{ status: 'succeeded' }, [financeIds.payment]],
+        [{ status: 'refunded' }, [financeIds.refundedPayment]],
+        [{ status: 'outstanding' }, [financeIds.charge]],
+        [{ settlementOption: 'wallet', status: 'succeeded', fromDate: '2026-10-22', toDate: '2026-10-22' },
+          [financeIds.payment]],
+      ]) {
+        const response = await get(filters);
+        assert.equal(response.status, 200);
+        assert.deepEqual(response.data.map(({ id }) => id), expected, JSON.stringify(filters));
+      }
+    }
+  });
+
+  await t.test('#100 date range uses the displayed completion or confirmation date', async () => {
+    state.payment.createdAt = new Date('2026-10-21T20:00:00.000Z');
+    state.charge.createdAt = new Date('2026-10-21T20:00:00.000Z');
+    const response = await get({ fromDate: '2026-10-22', toDate: '2026-10-22' });
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.data.map(({ id }) => id), [
+      financeIds.refundedPayment, financeIds.payment, financeIds.charge,
+    ]);
   });
 
   await t.test('anonymous callers, Advisors and students cannot list or search', async () => {

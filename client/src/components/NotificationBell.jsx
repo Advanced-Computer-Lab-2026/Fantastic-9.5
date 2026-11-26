@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { getNotificationsApi, markAllNotificationsReadApi } from '../api/notificationsApi.js';
-import { useUnreadNotificationCount } from '../hooks/useUnreadNotificationCount.js';
+import { NOTIFICATION_REFRESH_MS, useUnreadNotificationCount } from '../hooks/useUnreadNotificationCount.js';
 
 const PREVIEW_COUNT = 5;
 const CLOSE_DELAY_MS = 180;
@@ -41,7 +41,7 @@ export function NotificationBell({ userId, active }) {
     return () => window.removeEventListener('hashchange', close);
   }, []);
 
-  function load() {
+  const load = useCallback(() => {
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
@@ -50,13 +50,27 @@ export function NotificationBell({ userId, active }) {
         if (!request.signal.aborted) setPreview({ loaded: true, notifications: notifications.slice(0, PREVIEW_COUNT), error: '' });
       })
       .catch((error) => { if (!request.signal.aborted) setPreview((current) => ({ ...current, loaded: true, error: error.message })); });
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const refresh = () => {
+      if (document.visibilityState === 'visible' && !marking.busy) load();
+    };
+    refresh();
+    const timer = setInterval(refresh, NOTIFICATION_REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [load, marking.busy, open]);
+
   function show() {
     clearTimeout(closeTimer.current);
     if (open || returningFocus.current) return;
     setOpen(true);
     setMarking({ busy: false, error: '' });
-    load();
   }
   // Applies to every unread notification the user owns, not only the preview.
   async function markAll() {

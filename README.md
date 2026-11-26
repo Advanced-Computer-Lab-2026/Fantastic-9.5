@@ -133,7 +133,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 
 ## Personal profile (requirement #4)
 
-After signing in, choose **My profile** in the navigation (the sidebar on desktop, the menu button on smaller screens). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+After signing in, choose **My profile** in the navigation (the sidebar on desktop, the menu button on smaller screens). Every role can view their own name, GUC email and role; students also see their student ID, type, major, current semester, academic standing, assigned Advisor when applicable, and derived schedule status. Use the navigation to open other pages.
 
 `GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
 
@@ -196,6 +196,12 @@ Advisors open an advising student in the student directory, choose the **Plannin
 
 `npm test` in `server/` covers these rules with isolated database mocks.
 
+## Extra-hours financial records (requirements #98–#100)
+
+Coordinators and Administrators can search the finance list and combine From/To dates, settlement option and status filters. The inclusive date range uses the date shown in the table: payment completion time (or creation time while pending) and deferred-charge confirmation time (or creation time as a fallback). Status filters include pending, succeeded, failed, outstanding, refunded and cancelled.
+
+Run `node --test tests/extraHoursFinanceList.test.js` from `server/` for the isolated list, search and filter checks.
+
 ## Extra-hours financial record details (requirement #101)
 
 On the **Extra Hours Finance** page, a Coordinator or Administrator selects a record from the filtered list and opens its complete details below the list. The selected row stays highlighted, the list filters and the CSV export are untouched, and refund or cancellation stay explicit row actions that never open the details.
@@ -214,6 +220,7 @@ Advisors and Coordinators open **Graduation plans** in the navigation to see sub
 
 - `GET /api/exit-exam-requests/mine` (Advisor) returns `{ requests }` with each request's `status` and `responseNote`.
 - `GET /api/graduation-plans/submitted` returns `{ plans }` (newest submission first) for an active Advisor or a Coordinator; each plan has `status`, `student`, `advisor`, `submittedAt`, `decisionNote`, `decidedAt` and `termDetails` with course codes.
+- Coordinators can filter this list by status, Advisor and inclusive submission-date range, and search by student ID or Advisor name/GUC email. The list excludes private drafts, including plans returned to an Advisor after rejection.
 
 ## My graduation plan (requirement #114)
 

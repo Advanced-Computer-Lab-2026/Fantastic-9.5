@@ -244,13 +244,13 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     const state = graduationPlanFixture(t);
     const submittedAt = new Date('2026-03-01');
     const rows = [
-      { _id: 'a1', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'a@x' },
+      { _id: 'a1', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
         terms: [{ academicYear: '2026/2027', season: 'spring', courses: [state.byCode['CSEN 201']._id] }], submittedAt, decision: null, __v: 1 },
-      { _id: 'a2', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.otherAdvisor, fullName: 'Rana Mansour', email: 'r@x' },
+      { _id: 'a2', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.otherAdvisor, fullName: 'Rana Mansour', email: 'rana.mansour@guc.edu.eg' },
         terms: [], submittedAt, decision: 'accepted', decisionNote: 'Good', decidedAt: submittedAt, __v: 2 },
-      { _id: 'a3', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'a@x' },
+      { _id: 'a3', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
         terms: [], submittedAt: null, decision: 'rejected', decisionNote: 'Move MATH 301', decidedAt: submittedAt, __v: 3 },
-      { _id: 'a4', student: { _id: ids.normal, fullName: 'Ali Hamdy', email: 'l@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'a@x' },
+      { _id: 'a4', student: { _id: ids.normal, fullName: 'Ali Hamdy', email: 'l@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'amr.talaat@guc.edu.eg' },
         terms: [], submittedAt: null, decision: null, __v: 0 },
     ];
     const filters = [];
@@ -285,6 +285,18 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     assert.equal(searched.status, 200);
     assert.deepEqual(searched.body.data.plans.map((plan) => plan.id), ['a2']);
 
+    const searchedByStudentId = await request({ method: 'GET', path: `${path}?search=64-101`, actor: ids.coordinator });
+    assert.equal(searchedByStudentId.status, 200);
+    assert.deepEqual(searchedByStudentId.body.data.plans.map((plan) => plan.id), ['a1', 'a2']);
+
+    const searchedByAdvisorEmail = await request({
+      method: 'GET',
+      path: `${path}?search=rana.mansour%40guc.edu.eg`,
+      actor: ids.coordinator,
+    });
+    assert.equal(searchedByAdvisorEmail.status, 200);
+    assert.deepEqual(searchedByAdvisorEmail.body.data.plans.map((plan) => plan.id), ['a2']);
+
     const filtered = await request({
       method: 'GET',
       path: `${path}?status=accepted&advisor=${ids.otherAdvisor}&fromDate=2026-03-01&toDate=2026-03-01`,
@@ -292,5 +304,12 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     });
     assert.equal(filtered.status, 200);
     assert.deepEqual(filtered.body.data.plans.map((plan) => plan.id), ['a2']);
+
+    assert.equal((await request({
+      method: 'GET', path: `${path}?status=rejected`, actor: ids.coordinator,
+    })).status, 400);
+    assert.equal((await request({
+      method: 'GET', path: `${path}?fromDate=2026-02-31`, actor: ids.coordinator,
+    })).status, 400);
   });
 });

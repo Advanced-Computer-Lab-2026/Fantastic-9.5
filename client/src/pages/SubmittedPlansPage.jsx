@@ -54,7 +54,7 @@ function PlansTable({ isCoordinator }) {
           <div className="form-group">
             <label className="form-label" htmlFor="submitted-plan-search">Search</label>
             <input id="submitted-plan-search" className="form-input" type="search"
-              placeholder="Student ID, name or Advisor"
+              placeholder="Student ID or Advisor name/email"
               value={filters.search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} />
           </div>
           <div className="form-group">
@@ -64,7 +64,7 @@ function PlansTable({ isCoordinator }) {
               <option value="">All statuses</option>
               <option value="awaiting_decision">Awaiting decision</option>
               <option value="accepted">Accepted</option>
-              <option value="rejected">Rejected</option>
+              {!isCoordinator && <option value="rejected">Rejected</option>}
             </select>
           </div>
           {isCoordinator && (

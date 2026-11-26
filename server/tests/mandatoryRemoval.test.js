@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
 import { signSessionToken } from '../src/services/session.service.js';
+import { captureCoordinatorNotifications } from './helpers/coordinatorNotificationCapture.js';
 import { mandatoryRemovalFixture, ids } from './helpers/mandatoryRemovalFixture.js';
 
 test('Stories 64 and 69 mandatory-course removal (isolated database mocks)', async (t) => {
@@ -38,7 +39,11 @@ test('Stories 64 and 69 mandatory-course removal (isolated database mocks)', asy
 
   await t.test('request records actor and reason without removing course or requiring #60', async (t) => {
     const s = mandatoryRemovalFixture(t), seats = structuredClone(s.offerings), entries = structuredClone(s.schedule.entries);
+    const notifications = captureCoordinatorNotifications(t, ids.coordinator);
     const r = await call(s, 'POST', body()); assert.equal(r.status, 201, JSON.stringify(r));
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].title, 'Mandatory-course removal needs review');
+    assert.deepEqual(notifications[0].related, { kind: 'mandatoryCourseRemovalRequest', item: ids.request });
     assert.equal(s.removals[0].requestedBy, ids.advisor); assert.equal(s.removals[0].reason, 'Eligible for first makeup.');
     assert.equal(s.removals[0].reasonCategory, 'incorrectDesignation'); assert.equal(s.removals[0].decision, null);
     assert.deepEqual(s.offerings, seats); assert.deepEqual(s.schedule.entries, entries); assert.equal(s.schedule.__v, 1);

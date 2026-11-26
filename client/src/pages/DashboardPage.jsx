@@ -15,7 +15,7 @@ export function DashboardPage() {
     <div className="page profile-page">
       <Navbar />
       <main className="page-main profile-main">
-        <PageHeader title="Dashboard" />
+        <PageHeader title="My profile" />
         <ProfileContent />
       </main>
     </div>

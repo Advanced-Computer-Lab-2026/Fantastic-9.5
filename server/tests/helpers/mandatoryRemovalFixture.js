@@ -30,12 +30,15 @@ export function mandatoryRemovalFixture(t) {
   t.mock.method(MandatoryCourseRemovalRequest, 'findOne', (filter) => query(() => state.removals.find((item) => matches(item, filter)) ?? null));
   t.mock.method(MandatoryCourseRemovalRequest, 'create', async (entries, options) => {
     if (!options.session.active) throw new Error('Request creation outside transaction');
+    const created = [];
     for (const entry of entries) {
       await new MandatoryCourseRemovalRequest(entry).validate();
-      state.removals.push({ ...structuredClone(entry), _id: (BigInt('0x' + ids.request) + BigInt(state.removals.length)).toString(16),
-        decision: null, __v: 0, createdAt: new Date() });
+      const request = { ...structuredClone(entry), _id: (BigInt('0x' + ids.request) + BigInt(state.removals.length)).toString(16),
+        decision: null, __v: 0, createdAt: new Date() };
+      state.removals.push(request);
+      created.push(request);
     }
-    return entries;
+    return created;
   });
   t.mock.method(MandatoryCourseRemovalRequest, 'findOneAndUpdate', async (filter, update, options) => {
     if (!options.session.active) throw new Error('Request decision outside transaction');

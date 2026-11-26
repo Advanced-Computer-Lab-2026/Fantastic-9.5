@@ -31,7 +31,7 @@ export async function listPendingPlans(req, res) {
 
 export async function listSubmittedPlans(req, res) {
   res.set('Cache-Control', 'no-store');
-  sendSuccess(res, await graduationPlanService.listSubmittedPlans(req.user, req.query));
+  sendSuccess(res, await graduationPlanService.listSubmittedPlans(req.user, req.validated));
 }
 
 export async function getMyAcceptedPlan(req, res) {

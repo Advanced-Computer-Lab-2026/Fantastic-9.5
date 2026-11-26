@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -13,9 +13,7 @@ import * as extraHoursApi from '../api/extraHoursApi.js';
 import './ExtraHoursFinancePage.css';
 
 export function ExtraHoursFinancePage() {
-  const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [recordsState, setRecordsState] = useState({ requestKey: '', records: [], error: '' });
   const [successMessage, setSuccessMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -25,6 +23,12 @@ export function ExtraHoursFinancePage() {
   const [status, setStatus] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const filters = useMemo(() => ({ search, settlementOption, status, fromDate, toDate }),
+    [search, settlementOption, status, fromDate, toDate]);
+  const requestKey = JSON.stringify({ ...filters, reloadKey });
+  const loading = recordsState.requestKey !== requestKey;
+  const records = loading ? [] : recordsState.records;
+  const error = loading ? '' : recordsState.error;
 
   // #101 the selected record opens at #extraHoursFinance/<type>/<id>; the filters stay as they were.
   const recordRoute = useDetailRoute('extraHoursFinance');
@@ -36,31 +40,26 @@ export function ExtraHoursFinancePage() {
 
   useEffect(() => {
     let isMounted = true;
-    extraHoursApi.getFinancialRecordsApi({
-      search,
-      settlementOption,
-      status,
-      fromDate,
-      toDate,
-    })
+    extraHoursApi.getFinancialRecordsApi(filters)
       .then((data) => {
         if (isMounted) {
-          setRecords(data);
-          setLoading(false);
+          setRecordsState({ requestKey, records: data, error: '' });
         }
       })
       .catch((err) => {
         if (isMounted) {
-          setError(err.message || 'Failed to load financial records.');
-          setLoading(false);
+          setRecordsState({
+            requestKey,
+            records: [],
+            error: err.message || 'Failed to load financial records.',
+          });
         }
       });
 
     return () => { isMounted = false; };
-  }, [search, settlementOption, status, fromDate, toDate, reloadKey]);
+  }, [filters, requestKey]);
 
   const reloadRecords = useCallback(() => {
-    setLoading(true);
     setReloadKey((prev) => prev + 1);
   }, []);
 
@@ -75,18 +74,13 @@ export function ExtraHoursFinancePage() {
 
   const handleExport = async () => {
     try {
-      setError('');
       await extraHoursApi.exportFinancialRecordsCsvApi({
-        search,
-        settlementOption,
-        status,
-        fromDate,
-        toDate,
+        ...filters,
       });
       setSuccessMessage('Financial records exported to CSV successfully.');
       setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {
-      setError(err.message || 'Failed to export CSV file.');
+      setRecordsState((current) => ({ ...current, error: err.message || 'Failed to export CSV file.' }));
     }
   };
 
@@ -104,7 +98,6 @@ export function ExtraHoursFinancePage() {
     if (!confirmed) return;
 
     try {
-      setError('');
       await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
         reason: 'Refunded by administrator/coordinator',
       });
@@ -112,7 +105,7 @@ export function ExtraHoursFinancePage() {
       reloadRecords();
       refreshDetail();
     } catch (err) {
-      setError(err.message || 'Failed to refund charge.');
+      setRecordsState((current) => ({ ...current, error: err.message || 'Failed to refund charge.' }));
     }
   };
 
@@ -126,7 +119,6 @@ export function ExtraHoursFinancePage() {
     if (!confirmed) return;
 
     try {
-      setError('');
       await extraHoursApi.refundOrCancelFinancialRecordApi(requestIdOf(record), {
         reason: 'Cancelled by administrator/coordinator',
       });
@@ -134,7 +126,7 @@ export function ExtraHoursFinancePage() {
       reloadRecords();
       refreshDetail();
     } catch (err) {
-      setError(err.message || 'Failed to cancel deferred charge.');
+      setRecordsState((current) => ({ ...current, error: err.message || 'Failed to cancel deferred charge.' }));
     }
   };
 
@@ -203,7 +195,9 @@ export function ExtraHoursFinancePage() {
                 onChange={(e) => setStatus(e.target.value)}
               >
                 <option value="">All statuses</option>
+                <option value="pending">Pending</option>
                 <option value="succeeded">Succeeded / Paid</option>
+                <option value="failed">Failed</option>
                 <option value="outstanding">Outstanding</option>
                 <option value="refunded">Refunded</option>
                 <option value="cancelled">Cancelled</option>

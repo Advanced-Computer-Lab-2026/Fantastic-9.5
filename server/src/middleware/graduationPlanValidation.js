@@ -60,6 +60,50 @@ export function validatePlanStudent(req, res, next) {
   next();
 }
 
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+// #111 filters and #112 search the submitted-plan list; validate before the service receives the query.
+export function validateSubmittedPlanFilters(req, res, next) {
+  const allowedKeys = ['search', 'status', 'advisor', 'fromDate', 'toDate'];
+  if (Object.keys(req.query).some((key) => !allowedKeys.includes(key))) {
+    throw new BadRequestError('Use only search, status, advisor, fromDate and toDate to filter graduation plans.');
+  }
+  const { search = '', status = '', advisor, fromDate, toDate } = req.query;
+  if (typeof search !== 'string' || typeof status !== 'string') {
+    throw new BadRequestError('Enter one search value and one graduation-plan status.');
+  }
+  const statuses = req.user.role === 'coordinator'
+    ? ['awaiting_decision', 'accepted']
+    : ['awaiting_decision', 'accepted', 'rejected'];
+  if (status && !statuses.includes(status)) {
+    throw new BadRequestError('Choose a status available in your graduation-plan list.');
+  }
+  const validatedAdvisor = advisor === undefined ? undefined
+    : objectId(advisor, 'Choose an Advisor from the submitted graduation plans.');
+  if (fromDate !== undefined && !validDate(fromDate)) {
+    throw new BadRequestError('Enter a valid start date for the submission date range.');
+  }
+  if (toDate !== undefined && !validDate(toDate)) {
+    throw new BadRequestError('Enter a valid end date for the submission date range.');
+  }
+  if (fromDate && toDate && fromDate > toDate) {
+    throw new BadRequestError('The start date must not be after the end date.');
+  }
+  req.validated = {
+    search: search.trim(),
+    status,
+    ...(validatedAdvisor ? { advisor: validatedAdvisor } : {}),
+    ...(fromDate ? { fromDate } : {}),
+    ...(toDate ? { toDate } : {}),
+  };
+  next();
+}
+
 // #103 body: { student, terms }.
 export function validateCreatePlan(req, res, next) {
   onlyKeys(req.body, ['student', 'terms'], 'Submit only the student and the planned terms.');

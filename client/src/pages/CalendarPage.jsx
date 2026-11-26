@@ -41,7 +41,13 @@ export function CalendarPage({ onBack }) {
         {status && (
           <section className="card calendar-card" aria-label="Google Calendar">
             <div className="calendar-card-head">
-              <span className="calendar-card-icon" aria-hidden="true">📅</span>
+              <span className="calendar-card-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                  strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M16 3v4M8 3v4M3 10h18" />
+                </svg>
+              </span>
               <h2>Google Calendar</h2>
               {status.available && <span className={`badge calendar-card-status ${status.connected ? 'badge-mint' : 'badge-cloud'}`}>
                 {status.connected ? 'Connected' : 'Not connected'}</span>}

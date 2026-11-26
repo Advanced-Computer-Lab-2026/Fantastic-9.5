@@ -48,23 +48,17 @@ export async function listFinancialRecords(filters = {}, actor) {
 
   const { search, fromDate, toDate, settlementOption, status } = filters;
 
-  // Find payments and deferred charges
+  const start = fromDate ? startOfCampusDay(fromDate) : null;
+  const end = toDate ? startOfCampusDay(toDate, 1) : null;
+  if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
+    throw new BadRequestError('The date range is not valid.');
+  }
+  if (start && end && start >= end) throw new BadRequestError('The start date must not be after the end date.');
+
+  // Find payments and deferred charges.
   const paymentQuery = {};
   const chargeQuery = {};
-
-  if (fromDate || toDate) {
-    const dateFilter = {};
-    const start = fromDate ? startOfCampusDay(fromDate) : null;
-    const end = toDate ? startOfCampusDay(toDate, 1) : null;
-    if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
-      throw new BadRequestError('The date range is not valid.');
-    }
-    if (start && end && start >= end) throw new BadRequestError('The start date must not be after the end date.');
-    if (start) dateFilter.$gte = start;
-    if (end) dateFilter.$lt = end;
-    paymentQuery.createdAt = dateFilter;
-    chargeQuery.createdAt = dateFilter;
-  }
+  if (settlementOption === 'wallet' || settlementOption === 'gateway') paymentQuery.method = settlementOption;
 
   const [payments, charges, reversals] = await Promise.all([
     settlementOption === 'deferred' ? [] : ExtraHoursPayment.find(paymentQuery)
@@ -184,6 +178,13 @@ export async function listFinancialRecords(filters = {}, actor) {
 
   // Filter in memory for combined list
   let filtered = rows;
+
+  if (start || end) {
+    filtered = filtered.filter((record) => {
+      const date = new Date(record.date);
+      return (!start || date >= start) && (!end || date < end);
+    });
+  }
 
   if (status) {
     filtered = filtered.filter((r) => r.status.toLowerCase() === status.toLowerCase());

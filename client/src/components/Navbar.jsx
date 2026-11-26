@@ -149,7 +149,7 @@ export function Navbar() {
         <div id={menuId} className={`site-nav-menu${open ? ' is-open' : ''}`} onClick={closeOnLinkClick}>
           <nav aria-label="Main">
             <ul className="site-nav-links">
-              <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>Dashboard</a></li>
+              <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>My profile</a></li>
             </ul>
             {groups?.map(({ label, links }) => (
               <div className="site-nav-group" key={label}>

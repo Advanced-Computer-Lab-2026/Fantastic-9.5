@@ -118,11 +118,12 @@ export async function listScheduleActivity({ studentUserId, page = 1, ...filters
   return { items: entries.map((entry) => present(entry, studentIds)), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
-export async function exportScheduleActivity({ studentUserId, ...filters }) {
+export async function exportScheduleActivity({ studentUserId, page = 1, ...filters }) {
   const query = { student: { $in: await studentIdsOf({ studentType: 'advising' }) } };
   if (studentUserId) query.student = studentUserId;
   await applyFilters(query, filters);
   const entries = await ScheduleActivity.find(query).sort({ createdAt: -1, _id: -1 })
+    .skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
     .populate('student', 'fullName').populate('performedBy', STAFF_FIELDS).populate('term', 'academicYear season').lean();
   const profiles = await StudentProfile.find({ user: { $in: entries.map((entry) => entry.student._id) } }).select('user studentId').lean();
   const studentIds = new Map(profiles.map((profile) => [String(profile.user), profile.studentId]));

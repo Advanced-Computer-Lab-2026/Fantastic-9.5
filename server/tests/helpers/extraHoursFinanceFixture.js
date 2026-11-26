@@ -99,9 +99,14 @@ export function extraHoursFinanceFixture(t) {
   t.mock.method(StudentProfile, 'findOne', () => query(() => state.profile));
   t.mock.method(StudentProfile, 'find', ({ user }) => query(() =>
     user.$in.map(String).includes(state.profile.user) ? [state.profile] : []));
-  t.mock.method(ExtraHoursPayment, 'find', () => query(() =>
-    [state.payment, state.refundedPayment].map(withRequest)));
-  t.mock.method(DeferredCharge, 'find', () => query(() => [withRequest(state.charge)]));
+  const matchesDate = (record, filter) => (!filter.createdAt?.$gte || record.createdAt >= filter.createdAt.$gte)
+    && (!filter.createdAt?.$lt || record.createdAt < filter.createdAt.$lt);
+  t.mock.method(ExtraHoursPayment, 'find', (filter = {}) => query(() =>
+    [state.payment, state.refundedPayment]
+      .filter((payment) => (!filter.method || payment.method === filter.method) && matchesDate(payment, filter))
+      .map(withRequest)));
+  t.mock.method(DeferredCharge, 'find', (filter = {}) => query(() =>
+    [state.charge].filter((charge) => matchesDate(charge, filter)).map(withRequest)));
   t.mock.method(ExtraHoursReversal, 'find', () => query(() => [state.reversal]));
   t.mock.method(ExtraHoursPayment, 'findById', (id) => query(() => {
     if (String(id) === financeIds.payment) return withRequest(state.payment);
