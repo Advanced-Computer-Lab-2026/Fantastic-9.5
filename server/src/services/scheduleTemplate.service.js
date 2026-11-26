@@ -136,9 +136,9 @@ export async function createTemplate(input, actor) {
   const offerings = await findOfferings({ _id: { $in: entries.map((entry) => entry.offering) } });
   validateScheduleEntries(entries, offerings, input);
   // Templates define groups; they do not assign students or reserve seats (#30).
-  // Save as a draft; Coordinators can publish through #29 before #30 assignment.
+  // Saved as a draft unless the Coordinator chose "Create & publish"; either can change later through #29.
   try {
-    return await ScheduleTemplate.create({ ...group, entries, isPublished: false });
+    return await ScheduleTemplate.create({ ...group, entries, isPublished: input.isPublished === true });
   } catch (error) {
     // The compound unique index also protects simultaneous submissions.
     if (error.code === 11000) {

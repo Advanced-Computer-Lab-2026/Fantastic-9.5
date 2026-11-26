@@ -39,6 +39,14 @@ test('User story 28 HTTP routes and business rules (isolated database mocks)', a
     assert.deepEqual(state.created[0], { ...payload(), isPublished: false });
   });
 
+  await t.test('creates a published template when the Coordinator publishes on creation', async (t) => {
+    const state = fixture(t);
+    const result = await request({ ...payload(), isPublished: true });
+    assert.equal(result.status, 201);
+    assert.equal(result.data.isPublished, true);
+    assert.deepEqual(state.created[0], { ...payload(), isPublished: true });
+  });
+
   await t.test('requires authentication for options and creation', async () => {
     assert.equal((await request(payload(), { authenticated: false })).status, 401);
     assert.equal((await request(null, { path: '/options', method: 'GET', authenticated: false })).status, 401);
@@ -90,7 +98,7 @@ test('User story 28 HTTP routes and business rules (isolated database mocks)', a
     ['duplicate courses', (input) => { input.entries.push({ ...input.entries[0] }); }],
     ['null entry', (input) => { input.entries = [null]; }],
     ['malformed slot', (input) => { input.entries[0].lectureSlot = 'invalid'; }],
-    ['publication injection', (input) => { input.isPublished = true; }],
+    ['non-boolean publication', (input) => { input.isPublished = 'yes'; }],
     ['role injection', (input) => { input.role = 'coordinator'; }],
   ]) {
     await t.test(`rejects ${label} before database writes`, async (t) => {
