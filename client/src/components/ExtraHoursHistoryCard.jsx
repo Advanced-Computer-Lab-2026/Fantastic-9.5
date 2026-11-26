@@ -67,7 +67,7 @@ export function ExtraHoursHistoryCard({
       </div>
 
       <div style={{ marginBottom: '12px' }}>
-        <span className="form-label" style={{ display: 'block', marginBottom: '6px' }}>Requested Courses & Cost</span>
+        <span className="data-label" style={{ display: 'block', marginBottom: '6px' }}>Requested Courses & Cost</span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
           {(request.items ?? []).map((item) => (
             <div key={item.courseId} style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--cream)', padding: '6px 10px', borderRadius: 'var(--radius-input)' }}>

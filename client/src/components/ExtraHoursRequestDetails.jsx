@@ -4,7 +4,7 @@ import {
 import { capitalize } from '../utils/scheduleFormat.js';
 
 function Field({ label, children }) {
-  return <div className="form-group"><dt className="form-label">{label}</dt><dd>{children}</dd></div>;
+  return <div className="form-group"><dt className="data-label">{label}</dt><dd>{children}</dd></div>;
 }
 
 export function ExtraHoursRequestDetails({ request }) {

@@ -35,7 +35,7 @@ export function SchedulingPreferencesPage({ onBack }) {
         </EmptyState>
       </section> : <>
         <section className="card preferences-term" aria-label="Active advising term">
-          <dl><dt className="form-label">Active advising term</dt>
+          <dl><dt className="data-label">Active advising term</dt>
             <dd><strong>{capitalize(data.term.season)} {data.term.academicYear}</strong></dd>
           </dl>
           <div><span className={`badge ${canEdit ? 'badge-mint' : 'badge-cloud'}`}>{canEdit ? 'Open for preferences' : 'Read only'}</span>

@@ -19,7 +19,7 @@ import './StudentSchedulePage.css';
 const TABS = [{ id: 'week', label: 'Weekly schedule' }, { id: 'courses', label: 'Registered courses' }];
 
 function SummaryItem({ label, children }) {
-  return <div className="schedule-summary-item"><span className="form-label">{label}</span><p>{children}</p></div>;
+  return <div className="schedule-summary-item"><span className="data-label">{label}</span><p>{children}</p></div>;
 }
 
 // #31 weekly calendar, #32 registered courses, #33 course details and #49 download/print
@@ -47,7 +47,7 @@ export function StudentSchedulePage({ studentId = '', backLabel, onBack }) {
 
       {!loading && !error && data && <>
         {data.canExport && <header className="schedule-print-header print-only">
-          <span className="form-label">GUC Scheduling System · Weekly schedule</span>
+          <span className="data-label">GUC Scheduling System · Weekly schedule</span>
           <h1>{student.fullName} · {student.studentId}</h1>
           <p>{student.major} · Semester {student.currentSemester}{student.studyGroup ? ` · Group ${student.studyGroup}` : ''}
             {data.term && ` · ${capitalize(data.term.season)} ${data.term.academicYear}`} · {schedule.totalCreditHours} credit hours

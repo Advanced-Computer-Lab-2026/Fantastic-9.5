@@ -86,13 +86,13 @@ function SwapRequestSection({
     {!loading && !error && data && <>
       <section className="card template-details" aria-label="Your current group and schedule">
         <div className="schedule-summary">
-          <div className="schedule-summary-item"><span className="form-label">Your group</span>
+          <div className="schedule-summary-item"><span className="data-label">Your group</span>
             <p>{data.currentGroup ? `Group ${data.currentGroup}` : 'Not assigned'}</p></div>
-          <div className="schedule-summary-item"><span className="form-label">Term</span>
+          <div className="schedule-summary-item"><span className="data-label">Term</span>
             <p>{data.term ? `${capitalize(data.term.season)} ${data.term.academicYear}` : 'No term configured'}</p></div>
-          <div className="schedule-summary-item"><span className="form-label">Swap deadline</span>
+          <div className="schedule-summary-item"><span className="data-label">Swap deadline</span>
             <p>{deadlineLabel(data.term?.swapDeadline)}</p></div>
-          <div className="schedule-summary-item"><span className="form-label">Your subjects</span>
+          <div className="schedule-summary-item"><span className="data-label">Your subjects</span>
             {data.courseCodes.length ? <div className="swap-codes">{data.courseCodes.map((code) =>
               <span className="badge badge-cloud" key={code}>{code}</span>)}</div> : <p>None yet</p>}</div>
         </div>
@@ -230,7 +230,7 @@ function SwapCandidatesSection({ onCompleted }) {
             <div className="swap-candidate-info">
               <div className="swap-candidate-groups">
                 <span className="badge badge-mint">Destination: Group {candidate.currentGroupNumber}</span>
-                <span className="form-label">Wants</span>
+                <span className="data-label">Wants</span>
                 {candidate.desiredGroupNumbers.map((number) =>
                   <span className="badge badge-cloud" key={number}>Group {number}</span>)}
               </div>

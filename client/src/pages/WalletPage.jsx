@@ -31,7 +31,7 @@ export function WalletPage({ onBack }) {
       {notice && <p className="wallet-muted" role="status">{notice}</p>}
       {!data.wallet ? <section className="card wallet-unavailable"><h2>Wallet not set up yet</h2>
         <p className="wallet-muted">Your wallet is not available yet. Contact an Administrator if you expect a balance or transaction history.</p></section> : <>
-        <section className="card wallet-balance" aria-label="Current wallet balance"><span className="form-label">Current balance</span>
+        <section className="card wallet-balance" aria-label="Current wallet balance"><span className="data-label">Current balance</span>
           <p className="wallet-balance-value">{money(data.wallet.balance)}</p>
           <p className="wallet-muted">{data.wallet.updatedAt ? `Last balance update: ${dateLabel(data.wallet.updatedAt)} (your local time).` : 'Current stored balance.'}</p>
           <span className="badge badge-cloud">Read only</span>

@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GOOGLE_CALENDAR_CONNECT_URL } from '../api/calendarApi.js';
 import { BackLink } from '../components/BackLink.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
+import { IconButton } from '../components/IconButton.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useCalendar } from '../hooks/useCalendar.js';
 import { capitalize } from '../utils/scheduleFormat.js';
@@ -13,8 +14,15 @@ import './CalendarPage.css';
 
 // #116: connect Google Calendar and push the processed schedule as weekly events.
 export function CalendarPage({ onBack }) {
-  const { status, loading, error, syncing, message, sync, disconnect, reload } = useCalendar();
+  const { status, loading, error, syncing, message, sync, unsync, disconnect, reload } = useCalendar();
   const { confirm, dialogProps } = useConfirm();
+  // Bumping this remounts the embedded calendar so it fetches the latest events.
+  const [viewKey, setViewKey] = useState(0);
+  async function removeEvents() {
+    if (await confirm({ title: 'Remove class events?',
+      message: 'Every class event this app added will be deleted from your Google Calendar. Your calendar stays connected, so you can sync again at any time.',
+      confirmLabel: 'Remove events', cancelLabel: 'Keep events' })) await unsync();
+  }
   async function disconnectCalendar() {
     if (await confirm({ title: 'Disconnect Google Calendar?',
       message: 'The class events this app added will be removed from your calendar, and the app loses access. You can connect again at any time.',
@@ -50,7 +58,7 @@ export function CalendarPage({ onBack }) {
             {!status.available && <p className="calendar-card-lead">Calendar connection is not configured on this server.</p>}
             {status.available && !status.connected && (
               <>
-                <p className="calendar-card-lead">Keep your classes in the calendar you already use. Your processed schedule is added as weekly events.</p>
+                <p className="calendar-card-lead">Keep your classes in the calendar you already use. Syncing adds your processed schedule as weekly recurring events for the whole academic term.</p>
                 <ol className="calendar-steps">
                   <li>Connect your Google account.</li>
                   <li>Allow access to add events.</li>
@@ -84,21 +92,26 @@ export function CalendarPage({ onBack }) {
                   <button type="button" className="btn-primary" disabled={syncing || !status.available || !status.canSync} onClick={sync}>
                     {syncing ? 'Working…' : 'Sync schedule'}
                   </button>
+                  {status.syncedEvents > 0 && <button type="button" className="btn-ghost" disabled={syncing} onClick={removeEvents}>Remove events</button>}
                   <a className="btn-ghost" href="https://calendar.google.com/calendar/u/0/r/week" target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a>
                   <button type="button" className="btn-ghost" disabled={syncing} onClick={disconnectCalendar}>Disconnect</button>
                 </div>
-                <p className="calendar-card-note">Syncing again updates the class events added by GUC Schedule.</p>
+<p className="calendar-card-note">Syncing again updates the class events added by GUC Schedule; Remove events or Disconnect deletes them.</p>
               </>
             )}
-            {message && <p role="status">{message}</p>}
+            {message && message !== status.lastSyncError && <p role="status">{message}</p>}
           </section>
         )}
         {status?.connected && (
           <section className="card calendar-view" aria-label="Calendar view">
-            <h2>Calendar view</h2>
+            <div className="calendar-view-heading">
+              <h2>Calendar view</h2>
+              <IconButton icon="refresh" label="Refresh calendar" onClick={() => setViewKey((value) => value + 1)} />
+            </div>
             {status.accountEmail ? (
               <>
-                <iframe title="Google Calendar week view" className="calendar-embed"
+                {/* Also reloads after a sync or removal, so new events show without a manual refresh. */}
+                <iframe key={`${viewKey}:${status.lastSyncedAt}:${status.syncedEvents}`} title="Google Calendar week view" className="calendar-embed"
                   src={`https://calendar.google.com/calendar/embed?src=${encodeURIComponent(status.accountEmail)}&ctz=Africa%2FCairo&mode=WEEK&showTitle=0&showPrint=0`} />
                 <p className="calendar-card-note">Showing {status.accountEmail}. Sign in to that Google account in this browser if the calendar is blank.</p>
               </>

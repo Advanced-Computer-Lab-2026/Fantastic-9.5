@@ -53,16 +53,16 @@ export function SwapRequestHistory({ onSubmitRequest }) {
               Submitted {dateLabel(request.submittedAt)}</span>}
           </div>
           <dl className="swap-history-facts">
-            <div><dt className="form-label">Your group at submission</dt>
+            <div><dt className="data-label">Your group at submission</dt>
               <dd>{request.currentGroupNumber ? `Group ${request.currentGroupNumber}` : 'Not assigned'}</dd></div>
-            <div><dt className="form-label">Desired groups</dt>
+            <div><dt className="data-label">Desired groups</dt>
               <dd className="swap-history-groups">{request.desiredGroupNumbers.length
                 ? request.desiredGroupNumbers.map((number) => <span className="badge badge-cloud" key={number}>
                   Group {number}</span>)
                 : 'None recorded'}</dd></div>
-            {request.status === 'completed' && <div><dt className="form-label">Group after the swap</dt>
+            {request.status === 'completed' && <div><dt className="data-label">Group after the swap</dt>
               <dd>{request.newGroupNumber ? `Group ${request.newGroupNumber}` : 'Not recorded'}</dd></div>}
-            {dateLabel(request.statusChangedAt) && <div><dt className="form-label">Status changed</dt>
+            {dateLabel(request.statusChangedAt) && <div><dt className="data-label">Status changed</dt>
               <dd>{dateLabel(request.statusChangedAt)}</dd></div>}
           </dl>
         </div>

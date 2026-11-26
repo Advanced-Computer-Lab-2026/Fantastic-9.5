@@ -19,6 +19,7 @@
 .calendar-card-actions .btn-ghost { text-decoration: none; display: inline-flex; align-items: center; }
 .calendar-view { margin-top: var(--space-5); display: grid; gap: var(--space-3); padding: var(--space-5); }
 .calendar-view h2 { margin: 0; }
+.calendar-view-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .calendar-embed { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--paper); }
 
 .calendar-term { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-5); margin: 0; }

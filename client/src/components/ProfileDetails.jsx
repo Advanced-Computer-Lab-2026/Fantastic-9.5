@@ -27,7 +27,9 @@ export function ProfileDetails({ profile }) {
         <div className="profile-identity-text">
           <h2 id="profile-name" className="profile-name">{profile.fullName ?? 'Not recorded'}</h2>
           <dl className="profile-meta">
-            <div><dt>Role</dt><dd><span className="badge badge-cloud">{roleLabels[profile.role] || profile.role}</span></dd></div>
+            {profile.role !== 'student' && (
+              <div><dt>Role</dt><dd><span className="badge badge-cloud">{roleLabels[profile.role] || profile.role}</span></dd></div>
+            )}
             <div><dt>GUC email</dt><dd>{profile.email ?? 'Not recorded'}</dd></div>
             {student && <div><dt>Student ID</dt><dd>{student.studentId ?? 'Not recorded'}</dd></div>}
           </dl>

@@ -7,7 +7,7 @@ import { OfferingEditForm } from './OfferingEditForm.jsx';
 import { capitalize, timeLabel } from '../utils/scheduleFormat.js';
 
 function SummaryItem({ label, value }) {
-  return <div className="summary-item"><dt className="form-label">{label}</dt><dd>{value}</dd></div>;
+  return <div className="summary-item"><dt className="data-label">{label}</dt><dd>{value}</dd></div>;
 }
 
 // One offering with all of its lecture, tutorial and lab groups, plus publish / edit / delete actions.
