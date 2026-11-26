@@ -3,9 +3,9 @@ import { suggestGraduationPlanApi } from '../api/graduationPlansApi.js';
 import { termKey } from '../utils/graduationPlanFormat.js';
 import { checkPlacement, planFromTerms, planIndex, planTerms } from '../utils/planRules.js';
 
-// State of the metro-line planner (#103): where each course sits, locked stops, the selected course and the
-// active stop. Every move is checked with the same rules the server applies; a blocked move is refused here
-// and would be refused again on save. "Suggest plan" asks the server and replaces the unlocked placements.
+// State of the metro-line planner (#103): where each course sits, the selected course and the active stop.
+// Every move is checked with the same rules the server applies; a blocked move is refused here and would be
+// refused again on save. "Suggest plan" asks the server and re-places the required courses.
 export function usePlanner(studentId, options) {
   const index = useMemo(() => planIndex(options), [options]);
   const [plan, setPlan] = useState(() => planFromTerms(index, options.plan?.terms));
@@ -41,18 +41,11 @@ export function usePlanner(studentId, options) {
 
   function remove(courseId) {
     const from = plan.assignments[courseId];
-    if (!from || plan.locks.has(from)) return;
+    if (!from) return;
     const assignments = { ...plan.assignments };
     delete assignments[courseId];
     update({ ...plan, assignments });
     if (selectedId === courseId) setSelectedId('');
-  }
-
-  function toggleLock(stopKey) {
-    const locks = new Set(plan.locks);
-    if (locks.has(stopKey)) locks.delete(stopKey); else locks.add(stopKey);
-    update({ ...plan, locks });
-    if (selected && plan.assignments[selected.id] === stopKey) setSelectedId('');
   }
 
   function select(courseId) {
@@ -64,15 +57,14 @@ export function usePlanner(studentId, options) {
     setSuggesting(true);
     setFeedback(null);
     try {
-      const result = await suggestGraduationPlanApi(studentId, planTerms(index, plan, { keepLockedEmpty: true }));
+      const result = await suggestGraduationPlanApi(studentId, planTerms(index, plan));
       update(planFromTerms(index, result.terms));
       setSelectedId('');
-      const firstOpen = result.terms.find((term) => !term.locked && term.courses.length);
-      if (firstOpen) setActiveKey(termKey(firstOpen));
+      if (result.terms[0]) setActiveKey(termKey(result.terms[0]));
       setFeedback(result.unplaced.length
         ? { tone: 'info', message: `Suggested a plan, but ${result.unplaced.length} course${result.unplaced.length === 1 ? '' : 's'} still need a stop. Review it, then save.`,
           details: result.unplaced.map((course) => `${course.code}: ${course.reason}`) }
-        : { tone: 'success', message: 'Suggested a plan for every required course. Locked stops and placed electives were kept. Review it, then save.' });
+        : { tone: 'success', message: 'Suggested a plan for every required course. Placed electives were kept. Review it, then save.' });
     } catch (error) {
       setFeedback({ tone: 'error', message: error.message, details: error.details });
     } finally {
@@ -82,7 +74,7 @@ export function usePlanner(studentId, options) {
 
   return {
     index, plan, dirty, selected, activeKey, feedback, suggesting,
-    setActiveKey, place, remove, toggleLock, select, suggest, setFeedback,
+    setActiveKey, place, remove, select, suggest, setFeedback,
     clearSelection,
     terms: () => planTerms(index, plan),
   };

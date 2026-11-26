@@ -18,9 +18,9 @@ function onlyKeys(body, keys, message) {
   if (!plainObject(body) || Object.keys(body).some((key) => !keys.includes(key))) throw new BadRequestError(message);
 }
 
-// Shape of the planned terms: [{ academicYear: '2026/2027', season, courses: [courseId], locked? }].
+// Shape of the planned terms: [{ academicYear: '2026/2027', season, courses: [courseId] }].
 // The academic rules themselves are checked in graduationPlan.service.js. A suggestion request may
-// send no terms, and locked stops without courses (`allowEmpty`).
+// send no terms at all (`allowEmpty`); every term sent still needs at least one course.
 function parseTerms(value, { allowEmpty = false } = {}) {
   if (!Array.isArray(value) || (!allowEmpty && !value.length) || value.length > GRADUATION_PLAN_MAX_TERMS) {
     throw new BadRequestError(`Plan between 1 and ${GRADUATION_PLAN_MAX_TERMS} upcoming terms.`);
@@ -29,11 +29,10 @@ function parseTerms(value, { allowEmpty = false } = {}) {
   const seenCourses = new Set();
   return value.map((term, index) => {
     const fail = (message) => { throw new BadRequestError(`Planned term ${index + 1}: ${message}`); };
-    if (!plainObject(term) || Object.keys(term).some((key) => !['academicYear', 'season', 'courses', 'locked'].includes(key))) {
-      fail('include only its academic year, season, courses and lock.');
+    if (!plainObject(term) || Object.keys(term).some((key) => !['academicYear', 'season', 'courses'].includes(key))) {
+      fail('include only its academic year, season and courses.');
     }
-    const { academicYear, season, courses, locked = false } = term;
-    if (typeof locked !== 'boolean') fail('the lock must be true or false.');
+    const { academicYear, season, courses } = term;
     if (typeof academicYear !== 'string' || !/^\d{4}\/\d{4}$/.test(academicYear)
       || Number(academicYear.slice(5)) !== Number(academicYear.slice(0, 4)) + 1) {
       fail('choose an academic year such as 2026/2027.');
@@ -41,12 +40,11 @@ function parseTerms(value, { allowEmpty = false } = {}) {
     if (!TERM_SEASONS.includes(season)) fail('choose Winter, Spring or Summer.');
     if (seenTerms.has(`${academicYear}:${season}`)) fail('this term is already in the plan.');
     seenTerms.add(`${academicYear}:${season}`);
-    const minCourses = allowEmpty && locked ? 0 : 1;
-    if (!Array.isArray(courses) || courses.length < minCourses || courses.length > MAX_COURSES_PER_TERM) {
+    if (!Array.isArray(courses) || !courses.length || courses.length > MAX_COURSES_PER_TERM) {
       fail(`assign between 1 and ${MAX_COURSES_PER_TERM} courses, or leave the term out.`);
     }
     return {
-      academicYear, season, ...(locked ? { locked } : {}),
+      academicYear, season,
       courses: courses.map((course) => {
         const id = objectId(course, `Planned term ${index + 1}: choose courses from the remaining-course list.`);
         if (seenCourses.has(id)) fail('a course can be planned in one term only.');
@@ -120,7 +118,7 @@ export function validatePlanDecision(req, res, next) {
   next();
 }
 
-// Suggestion body: { terms } — the planner's current stops (may be empty); locked stops keep their courses.
+// Suggestion body: { terms } — the planner's current stops (may be empty); placed electives are kept.
 export function validateSuggestPlan(req, res, next) {
   req.params.studentId = objectId(req.params.studentId, 'Choose a valid advising student from the directory.');
   onlyKeys(req.body, ['terms'], 'Send only the planner’s current terms.');

@@ -234,8 +234,7 @@ function planView(plan, issues = []) {
   return {
     issues,
     id: String(plan._id),
-    terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String),
-      locked: Boolean(term.locked) })),
+    terms: plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String) })),
     exitExamRequest: plan.exitExamRequest ? String(plan.exitExamRequest) : null,
     submittedAt: plan.submittedAt ?? null, createdAt: plan.createdAt, updatedAt: plan.updatedAt,
     decision: plan.decision ?? null, decisionNote: plan.decisionNote ?? null,
@@ -245,19 +244,32 @@ function planView(plan, issues = []) {
   };
 }
 
+// Headline for a refused save or submit. Rule breaks (wrong placements) and unfinished work (#107: a course
+// without a term, missing electives) are told apart, so a plan that is only unfinished is not called broken.
+// The full list goes in the error details.
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+function planProblemMessage(errors, left) {
+  if (!left.length) {
+    return errors.length === 1 ? errors[0] : `This graduation plan breaks ${plural(errors.length, 'rule')}. Fix them and try again.`;
+  }
+  if (!errors.length) {
+    return left.length === 1 ? `This graduation plan is not finished yet. ${left[0]}`
+      : `This graduation plan is not finished yet: ${plural(left.length, 'item')} still need attention before it can be submitted.`;
+  }
+  return `This graduation plan breaks ${plural(errors.length, 'rule')} and is not finished yet (${plural(left.length, 'item')} left). Fix them before submitting.`;
+}
+
 // Throws every wrong placement at once; an unfinished draft (#106) may still be incomplete.
 // Returns the plan fields to store and the remaining issues.
 function validPlanFields(terms, context, { requireComplete = false } = {}) {
   const { errors, incomplete, exitExamRequest, ordered } = checkPlan(terms, context);
-  if (requireComplete) errors.push(...incomplete);
-  if (errors.length) {
-    throw new BadRequestError(errors.length === 1 ? errors[0]
-      : `This graduation plan breaks ${errors.length} rules. Fix them and save again.`, errors);
+  const left = requireComplete ? incomplete : [];
+  if (errors.length || left.length) {
+    throw new BadRequestError(planProblemMessage(errors, left), [...errors, ...left]);
   }
   return {
     fields: { exitExamRequest,
-      terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses,
-        ...(term.locked ? { locked: true } : {}) })) },
+      terms: ordered.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses })) },
     issues: incomplete,
   };
 }
@@ -456,11 +468,13 @@ export async function listPendingPlans(actor) {
 // #110: submitted plans and their status. A Coordinator sees every submitted plan. An Advisor sees the plans they
 // submitted plus their own plans the Coordinator rejected: a rejected plan is that Advisor's private draft again, and
 // listing it (status `rejected`, with the note) lets them return to it. Other private drafts never appear.
-// #111 filters (status, Advisor, submission date) and #112 search (student ID, student or Advisor name or email)
-// narrow that same set, so a filter can never reveal a draft.
-export async function listSubmittedPlans(actor, filters = {}) {
+// The Coordinator's #111 filters (status, Advisor, submission date) and #112 search (student ID, student or Advisor
+// name or email) narrow that same set, so a filter can never reveal a draft. Searching and filtering are Coordinator
+// stories only, so an Advisor's filter parameters are ignored and they always get their full list.
+export async function listSubmittedPlans(actor, query = {}) {
   if (actor?.role === 'advisor') await requireActiveAdvisor(actor);
   else if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Advisors and Coordinators can view submitted graduation plans.');
+  const filters = actor.role === 'coordinator' ? query : {};
   const filter = actor.role === 'advisor'
     ? { createdBy: actor.id, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] }
     : { submittedAt: { $ne: null } };

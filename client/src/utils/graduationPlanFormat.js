@@ -13,3 +13,18 @@ export const PLAN_STATUS = {
   rejected: { label: 'Returned', badge: 'badge-cloud', icon: 'undo' },
 };
 export const formatPlanDate = (value) => (value ? new Date(value).toLocaleDateString() : 'Not recorded');
+
+// Why a failed course cannot be placed (#108), as the Advisor picks it on the request.
+export const EXIT_EXAM_REASONS = {
+  notOffered: 'Not offered in an upcoming Winter, Spring or Summer term',
+  noValidPlacement: 'No valid placement remains before graduation',
+  other: 'Other reason',
+};
+
+// Exit-exam branch on the plan line (#108, #109, #115): label and Icon name per request status.
+export const EXIT_EXAM_STATUS = {
+  none: { label: 'Available', icon: 'plus', badge: 'badge-cloud' },
+  pending: { label: 'Pending', icon: 'clock', badge: 'badge-butter' },
+  approved: { label: 'Approved', icon: 'check', badge: 'badge-mint' },
+  rejected: { label: 'Rejected', icon: 'close', badge: 'badge-coral' },
+};

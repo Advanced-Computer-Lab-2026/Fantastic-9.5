@@ -71,7 +71,7 @@ export function getPlanAdvisorsApi(signal) {
   return request('/api/graduation-plans/submitted/advisors', { signal, cache: 'no-store' });
 }
 
-// #103 "Suggest plan": the server places the remaining required courses around my locked stops. Nothing is saved.
+// #103 "Suggest plan": the server places the remaining required courses around my placed electives. Nothing is saved.
 export function suggestGraduationPlanApi(studentId, terms) {
   return request(`/api/graduation-plans/students/${encodeURIComponent(studentId)}/suggestion`, {
     method: 'POST', body: JSON.stringify({ terms }),

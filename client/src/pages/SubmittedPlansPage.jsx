@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { DecisionForm } from '../components/DecisionForm.jsx';
+import { ExitExamRequestCard } from '../components/ExitExamRequestCard.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
@@ -16,7 +17,6 @@ import { Icon } from '../components/Icon.jsx';
 import { PLAN_STATUS, formatPlanDate, termLabel } from '../utils/graduationPlanFormat.js';
 import './SubmittedPlansPage.css';
 
-const formatDate = formatPlanDate;
 
 function ErrorCard({ message, onRetry }) {
   return (
@@ -27,9 +27,9 @@ function ErrorCard({ message, onRetry }) {
   );
 }
 
-// #110: submitted plans with their status, searched (#112) and filtered (#111) on the server, then one plan
-// selected for its read-only line and, for a Coordinator, the Accept / Reject decision (#113).
-// Private drafts are never listed.
+// #110: submitted plans with their status, then one plan selected for its read-only line and, for a Coordinator,
+// the Accept / Reject decision (#113). Only the Coordinator searches (#112) and filters (#111) the list; an
+// Advisor just sees their own plans. Private drafts are never listed.
 function PlansSection({ isCoordinator }) {
   const [filters, setFilters] = useState(EMPTY_PLAN_FILTERS);
   const { plans, advisors, loading, error, reload, decide } = useSubmittedPlans(filters, isCoordinator);
@@ -44,7 +44,7 @@ function PlansSection({ isCoordinator }) {
   }
   return (
     <>
-      <SubmittedPlanFilters filters={filters} onChange={setFilters} advisors={advisors} isCoordinator={isCoordinator} summary={summary} />
+      {isCoordinator && <SubmittedPlanFilters filters={filters} onChange={setFilters} advisors={advisors} summary={summary} />}
       {loading && <LoadingState label="Loading graduation plans…" />}
       {error && <ErrorCard message={error} onRetry={reload} />}
       {!loading && !error && plans.length === 0 && (
@@ -54,7 +54,7 @@ function PlansSection({ isCoordinator }) {
             Try another student ID, Advisor or date range.</EmptyState>
           : <EmptyState title="No submitted plans yet">
             {isCoordinator ? 'Plans appear here once an Advisor submits them.'
-              : 'Submit a finished graduation plan from a student’s planner and it will be listed here.'}
+              : 'Submit a finished graduation plan from the Graduation plan tab of a student in the student directory, and it will be listed here.'}
           </EmptyState>
       )}
       {!loading && plans.length > 0 && (
@@ -112,25 +112,16 @@ function ExitExamRequests() {
         <EmptyState title="No pending exit-exam requests">Requests appear here when an Advisor asks for an exit exam.</EmptyState>
       )}
       {requests.map((request) => (
-        <section key={request.id} className="card submitted-plans-exam" aria-label={`Exit exam ${request.course.code}`}>
-          <h3>{request.student?.fullName ?? 'Unknown student'} · {request.course.code} {request.course.name}</h3>
-          <p className="submitted-plans-meta">Requested by {request.requestedBy?.fullName ?? 'an Advisor'} on {formatDate(request.createdAt)}</p>
-          <p>{request.reason}</p>
+        <ExitExamRequestCard key={request.id} request={request} showStudent className="card">
           <DecisionForm options={[{ value: 'approved', label: 'Approve', primary: true }, { value: 'rejected', label: 'Reject' }]}
             onDecide={(decision, note) => decide(request, decision, note)} />
-        </section>
+        </ExitExamRequestCard>
       ))}
     </>
   );
 }
 
-const EXAM_STATUS = {
-  pending: { label: 'Awaiting decision', badge: 'badge-butter' },
-  approved: { label: 'Approved', badge: 'badge-mint' },
-  rejected: { label: 'Rejected', badge: 'badge-cloud' },
-};
-
-// The Advisor's own exit-exam requests. A rejected one links back to the exit-exam form to send a new request.
+// The Advisor's own exit-exam requests. A rejected one links to the plan, where the course must now be placed (#109).
 function MyExitExams() {
   const { requests, loading, error, reload } = useMyExitExams();
   return (
@@ -142,22 +133,13 @@ function MyExitExams() {
           Request one from a student’s graduation plan when exactly one failed course cannot be placed in a term.
         </EmptyState>
       )}
-      {requests.map((request) => {
-        const status = EXAM_STATUS[request.status] ?? EXAM_STATUS.pending;
-        const rejected = request.status === 'rejected';
-        return (
-          <section key={request.id} className="card submitted-plans-exam" aria-label={`Exit exam ${request.course.code}`}>
-            <h3>{request.student?.fullName ?? 'Unknown student'} · {request.course.code} {request.course.name}{' '}
-              <span className={`badge ${status.badge}`}>{status.label}</span></h3>
-            <p className="submitted-plans-meta">Requested {formatDate(request.createdAt)}
-              {request.decidedAt ? ` · Decided ${formatDate(request.decidedAt)}` : ''}</p>
-            <p>{request.reason}</p>
-            {request.responseNote && <p><strong>Coordinator’s note:</strong> {request.responseNote}</p>}
-            {request.student && <a className={`${rejected ? 'btn-primary' : 'btn-ghost'} btn-sm`}
-              href={`#graduationPlan/${request.student.id}?tab=exitExam`}>{rejected ? 'Revise request' : 'Open'}</a>}
-          </section>
-        );
-      })}
+      {requests.map((request) => (
+        <ExitExamRequestCard key={request.id} request={request} showStudent className="card"
+          action={request.student && (request.status === 'rejected'
+            // #109: a rejected exam means the course has to be placed in a valid term.
+            ? <a className="btn-primary btn-sm" href={`#graduationPlan/${request.student.id}`}>Place it in the plan</a>
+            : <a className="btn-ghost btn-sm" href={`#graduationPlan/${request.student.id}?tab=exitExam`}>Open exit exam</a>)} />
+      ))}
     </>
   );
 }

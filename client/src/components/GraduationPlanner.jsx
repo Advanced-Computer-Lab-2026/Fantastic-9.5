@@ -10,16 +10,20 @@ import { useConfirm } from '../hooks/useConfirm.js';
 import { usePlanner } from '../hooks/usePlanner.js';
 import { termLabel } from '../utils/graduationPlanFormat.js';
 import {
-  checkPlacement, coursesAt, electivesPlaced, graduationAfter, stopHours, submitReadiness, whatFits,
+  checkPlacement, coursesAt, electivesPlaced, examBranch, fitsNowhere, graduationAfter, stopHours, submitReadiness,
+  whatFits,
 } from '../utils/planRules.js';
 import './GraduationPlanner.css';
 
 // The Advisor's metro-line planner for one advising student (#103–#107). Select a course, then click a green
 // stop; blocked stops say why. Save keeps a private draft (#106); Submit (#107) is enabled only when the plan
-// is complete, and the server re-checks every rule on both.
-export function GraduationPlanner({ studentId, options, saving, onSave, onSubmit, onDelete }) {
+// is complete, and the server re-checks every rule on both. The student's single remaining failed course waits on a
+// bypass circle under the line until it is placed (#103). Clicking the circle selects it like any course: green stops
+// take it, and once placed the circle is gone. When no stop takes it, every stop is grey and a button opens the Exit
+// exam tab (`onOpenExitExam`) to request one (#108). `exitExam` is the useExitExamRequests result, shared with that tab.
+export function GraduationPlanner({ studentId, options, exitExam, saving, onSave, onSubmit, onDelete, onOpenExitExam }) {
   const planner = usePlanner(studentId, options);
-  const { index, plan, selected, activeKey } = planner;
+  const { index, plan, selected } = planner;
   const [pickerOpen, setPickerOpen] = useState(false);
   const { confirm, dialogProps } = useConfirm();
   const readiness = submitReadiness(index, plan);
@@ -27,6 +31,10 @@ export function GraduationPlanner({ studentId, options, saving, onSave, onSubmit
   const electivesFull = electivesPlaced(index, plan).length >= index.electivesNeeded;
   const busy = saving || planner.suggesting;
   const { clearSelection } = planner;
+  const branch = examBranch(index, plan, exitExam?.data);
+  // The failed course is being placed and no stop takes it: the exit exam is the way forward (#108).
+  const examCourse = branch && selected?.id === branch.id ? selected : null;
+  const placedNowhere = Boolean(examCourse) && fitsNowhere(index, plan, examCourse);
 
   // Escape drops the course being placed.
   useEffect(() => {
@@ -41,11 +49,12 @@ export function GraduationPlanner({ studentId, options, saving, onSave, onSubmit
     return {
       key: stop.key, academicYear: stop.academicYear, season: stop.season,
       hours: stopHours(index, plan, stop.key), cap: stop.creditLimit,
-      count: coursesAt(index, plan, stop.key).length, locked: plan.locks.has(stop.key),
+      count: coursesAt(index, plan, stop.key).length,
       state: check && (check.here ? 'here' : check.ok ? 'accept' : 'blocked'),
       reason: check && (check.ok && !check.here ? 'Fits here' : check.reason),
     };
   });
+  const { activeKey } = planner;
   const activeStop = index.stopByKey.get(activeKey);
   const last = graduationAfter(index, plan);
 
@@ -118,15 +127,28 @@ export function GraduationPlanner({ studentId, options, saving, onSave, onSubmit
 
       <div className="planner-layout">
         <div className="planner-main">
-          <MetroLine stops={stops} activeKey={activeKey} onStopClick={clickStop} onToggleLock={planner.toggleLock}
-            graduationDetail={last ? `after ${termLabel(last)}` : 'Place courses first'} label="Planner line, one stop per upcoming term" />
+          <MetroLine stops={stops} activeKey={activeKey} onStopClick={clickStop}
+            graduationDetail={last ? `after ${termLabel(last)}` : 'Place courses first'} label="Planner line, one stop per upcoming term"
+            branch={branch && { ...branch, active: Boolean(examCourse), actionLabel: examCourse ? 'cancel placing' : 'place it on a term',
+              onClick: () => planner.select(branch.id) }} />
+          {placedNowhere && (
+            <div className="planner-notice planner-no-place" role="status">
+              <p><strong>No term can take {branch.code}.</strong>{' '}
+                {branch.status === 'pending' && 'Its exit-exam request is waiting for the Coordinator.'}
+                {branch.status === 'approved' && 'Its approved exit exam replaces it, so it can stay off the line.'}
+                {['none', 'rejected'].includes(branch.status) && 'As the only remaining failed course, it can be replaced by an exit exam.'}</p>
+              {['none', 'rejected'].includes(branch.status) && (
+                <button type="button" className="btn-primary btn-sm" onClick={() => { clearSelection(); onOpenExitExam(); }}>
+                  <Icon name="send" size={16} />Request exit exam</button>
+              )}
+            </div>
+          )}
           <ElectiveSeats index={index} plan={plan} selectedId={selected?.id} editable
             onOpenSeat={() => setPickerOpen(true)} onSelect={planner.select} onRemove={planner.remove} />
           <StopDetails key={activeKey} stop={activeStop} courses={coursesAt(index, plan, activeKey)}
-            hours={stopHours(index, plan, activeKey)} cap={activeStop?.creditLimit} locked={plan.locks.has(activeKey)}
+            hours={stopHours(index, plan, activeKey)} cap={activeStop?.creditLimit}
             editable selectedId={selected?.id} fits={activeStop ? whatFits(index, plan, activeStop) : []}
-            onSelect={planner.select} onRemove={planner.remove} onAdd={(id) => planner.place(id, activeKey)}
-            onToggleLock={() => planner.toggleLock(activeKey)} />
+            onSelect={planner.select} onRemove={planner.remove} onAdd={(id) => planner.place(id, activeKey)} />
         </div>
         <PlannerCoursePanel index={index} plan={plan} selectedId={selected?.id} electivesFull={electivesFull}
           onSelect={planner.select} onOpenPicker={() => setPickerOpen(true)} />

@@ -1,6 +1,6 @@
 // Placement rules for the graduation planner (#103), mirrored from checkPlan in graduationPlan.service.js so the
 // line can light up before anything is saved. The server checks every rule again on save and submit.
-// Pure functions: no fetch, no React. `plan` is { assignments: courseId → stopKey, locks: Set<stopKey> }.
+// Pure functions: no fetch, no React. `plan` is { assignments: courseId → stopKey }.
 import { seasonsLabel, termKey, termLabel } from './graduationPlanFormat.js';
 
 export const COURSE_GROUPS = [
@@ -41,8 +41,6 @@ const coveredByExam = (course, plan) => Boolean(course?.approvedExitExam) && !pl
 export function checkPlacement(index, plan, course, stop) {
   const from = plan.assignments[course.id];
   if (from === stop.key) return { ok: true, here: true, reason: 'Placed here' };
-  if (plan.locks.has(stop.key)) return { ok: false, reason: 'Stop is locked' };
-  if (from && plan.locks.has(from)) return { ok: false, reason: 'Its current stop is locked' };
   if (!course.offeringSeasons.includes(stop.season)) {
     return { ok: false, reason: `Offered in ${seasonsLabel(course.offeringSeasons)} only` };
   }
@@ -107,27 +105,23 @@ export function submitReadiness(index, plan) {
   };
 }
 
-// Request terms for save and suggestion: calendar order, locks kept. Empty stops are left out unless
-// `keepLockedEmpty` (a suggestion must not fill an empty locked stop).
-export function planTerms(index, plan, { keepLockedEmpty = false } = {}) {
+// Request terms for save and suggestion: calendar order, empty stops left out.
+export function planTerms(index, plan) {
   return index.stops
     .map((stop) => ({ academicYear: stop.academicYear, season: stop.season,
-      courses: coursesAt(index, plan, stop.key).map((course) => course.id),
-      ...(plan.locks.has(stop.key) ? { locked: true } : {}) }))
-    .filter((term) => term.courses.length || (keepLockedEmpty && term.locked));
+      courses: coursesAt(index, plan, stop.key).map((course) => course.id) }))
+    .filter((term) => term.courses.length);
 }
 
 // Planner state from saved or suggested terms, keeping only courses still open for planning.
 export function planFromTerms(index, terms = []) {
   const assignments = {};
-  const locks = new Set();
   for (const term of terms) {
     const key = termKey(term);
     if (!index.stopByKey.has(key)) continue;
-    if (term.locked) locks.add(key);
     for (const id of term.courses) if (index.courseById.has(id)) assignments[id] = key;
   }
-  return { assignments, locks };
+  return { assignments };
 }
 
 // The terminal stop: graduation follows the last term with a course.
@@ -135,3 +129,17 @@ export function graduationAfter(index, plan) {
   const used = index.stops.filter((stop) => coursesAt(index, plan, stop.key).length);
   return used.at(-1) ?? null;
 }
+
+// The exit-exam circle under the line (#103, #108): shown while the student's single remaining failed course
+// (`examData.course`, from the exit-exam options) is not placed in a term. Once it is placed the circle is gone,
+// because the course is planned like any other. Its status is the latest request for it.
+export function examBranch(index, plan, examData) {
+  const course = examData?.course;
+  if (!course || plan.assignments[course.id]) return null;
+  const request = examData.requests.find((item) => item.course.id === course.id) ?? null;
+  return { id: course.id, code: course.code, status: request?.status ?? 'none' };
+}
+
+// True when no stop on the line accepts `course` right now: the case #108 allows an exit exam for.
+export const fitsNowhere = (index, plan, course) =>
+  index.stops.every((stop) => !checkPlacement(index, plan, course, stop).ok);

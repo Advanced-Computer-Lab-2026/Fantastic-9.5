@@ -4,7 +4,7 @@ import {
 } from '../api/graduationPlansApi.js';
 
 // Loads the planning options for one student, creates a plan (#103), updates (#104), deletes (#105)
-// or submits (#107) my draft. Terms come from the metro-line planner and may carry stop locks.
+// or submits (#107) my draft. Terms come from the metro-line planner.
 export function useGraduationPlan(studentId) {
   const [result, setResult] = useState(null);
   const [revision, setRevision] = useState(0);

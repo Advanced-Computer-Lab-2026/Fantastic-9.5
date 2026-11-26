@@ -51,9 +51,7 @@
 .exit-exam-course span { color: var(--muted); }
 .exit-exam-reason { resize: vertical; min-height: 88px; font-family: var(--font-ui); }
 .exit-exam-form .plan-actions { margin-bottom: 0; }
-.exit-exam-list { list-style: none; display: grid; gap: var(--space-3); margin: var(--space-5) 0 0; padding: 0; }
-.exit-exam-list li { display: grid; gap: var(--space-1); padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: 14px; }
-.exit-exam-list li .badge { margin-left: var(--space-2); }
+.exit-exam-list { margin-top: var(--space-5); }
 .plan-status-bar { position: sticky; top: calc(var(--nav-height) + var(--space-2)); z-index: 1; display: flex; flex-wrap: wrap;
   align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); padding: 10px 16px;
   background-color: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-input); box-shadow: var(--shadow-warm); }

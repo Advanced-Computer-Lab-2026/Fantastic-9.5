@@ -22,7 +22,7 @@ function CourseLine({ course, children }) {
 // The courses at the active stop of the line. Editable on the Advisor's planner (move, remove, and
 // "What fits here?" listing only courses offered that term with prerequisites met and room in the cap);
 // read-only for submitted and accepted plans. `fits` is the whatFits list, computed by the caller.
-export function StopDetails({ stop, courses, hours, cap, locked, editable, selectedId, fits, onSelect, onRemove, onAdd, onToggleLock }) {
+export function StopDetails({ stop, courses, hours, cap, editable, selectedId, fits, onSelect, onRemove, onAdd }) {
   const [showFits, setShowFits] = useState(false);
   if (!stop) return null;
   const title = termLabel(stop);
@@ -30,8 +30,7 @@ export function StopDetails({ stop, courses, hours, cap, locked, editable, selec
     <section className="stop-details" aria-labelledby="stop-details-title">
       <div className="stop-details-heading">
         <h3 id="stop-details-title">{title}</h3>
-        <span className="stop-details-hours">{cap == null ? `${hours} cr` : `${hours} / ${cap} cr`}
-          {locked && <span className="stop-locked" title="Locked"><Icon name="lock" size={16} /><span className="visually-hidden">Locked</span></span>}</span>
+        <span className="stop-details-hours">{cap == null ? `${hours} cr` : `${hours} / ${cap} cr`}</span>
       </div>
 
       {courses.length === 0
@@ -40,7 +39,7 @@ export function StopDetails({ stop, courses, hours, cap, locked, editable, selec
           <ul className="stop-course-list">
             {courses.map((course) => (
               <CourseLine key={course.id} course={course}>
-                {editable && !locked && (
+                {editable && (
                   <>
                     <button type="button" className="btn-ghost btn-sm btn-icon" aria-pressed={selectedId === course.id}
                       aria-label={selectedId === course.id ? `Cancel moving ${course.code}` : `Move ${course.code}`}
@@ -55,12 +54,7 @@ export function StopDetails({ stop, courses, hours, cap, locked, editable, selec
           </ul>
         )}
 
-      {editable && locked && (
-        <p className="planner-muted">This stop is locked: its courses stay put, and Suggest plan leaves it alone.{' '}
-          <button type="button" className="link-button" onClick={onToggleLock}>Unlock it</button> to change it.</p>
-      )}
-
-      {editable && !locked && (
+      {editable && (
         <div className="stop-fits">
           <button type="button" className="btn-ghost btn-sm" aria-expanded={showFits} onClick={() => setShowFits((open) => !open)}>
             {showFits ? 'Hide what fits' : 'What fits here?'}

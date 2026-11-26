@@ -77,6 +77,23 @@ test('Requirement 107 submit a finalized graduation plan (isolated database mock
     assert.equal(GraduationPlan.findOneAndUpdate.mock.callCount(), 0);
   });
 
+  await t.test('an unfinished plan is called unfinished, not broken (#107)', async (t) => {
+    const state = graduationPlanFixture(t); const draft = addDraft(state);
+    // Two things left: CSEN 202 has no term, and one elective is missing.
+    draft.terms = withoutCourse(state, 'CSEN 202').map((term) => ({ ...term,
+      courses: term.courses.filter((id) => id !== state.byCode['CSEN 911']._id) })).filter((term) => term.courses.length);
+    const result = await submit(draft);
+    assert.equal(result.status, 400);
+    assert.match(result.body.error.message, /not finished yet: 2 items still need attention/);
+    assert.doesNotMatch(result.body.error.message, /breaks/);
+    assert.equal(result.body.error.details.length, 2);
+
+    const one = graduationPlanFixture(t); const single = addDraft(one);
+    single.terms = withoutCourse(one, 'CSEN 202');
+    const only = await submit(single);
+    assert.match(only.body.error.message, /^This graduation plan is not finished yet\. Assign every remaining course to a term\. Still unassigned: CSEN 202\.$/);
+  });
+
   await t.test('a prerequisite still missing from the plan blocks submission', async (t) => {
     const state = graduationPlanFixture(t); const draft = addDraft(state);
     draft.terms = withoutCourse(state, 'CSEN 201');

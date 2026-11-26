@@ -8,6 +8,7 @@ import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
 import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.jsx';
 import { MandatoryCourseRemovalSection } from '../components/MandatoryCourseRemovalSection.jsx';
 import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
+import { GraduationPlanWorkspace } from '../components/GraduationPlanWorkspace.jsx';
 import { CourseResultBadge } from '../components/CourseResultBadge.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { capitalize } from '../utils/scheduleFormat.js';
@@ -24,6 +25,7 @@ const DETAIL_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'builder', label: 'Build schedule' },
+  { id: 'graduation', label: 'Graduation plan' },
   { id: 'history', label: 'Academic history' },
   { id: 'advisors', label: 'Advisors' },
   { id: 'activity', label: 'Schedule activity' },
@@ -87,10 +89,13 @@ export function StudentDetailsPanel({
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
   const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
   const canManage = canOpenAcademicHistory && (user.role === 'coordinator' || student.assignedAdvisor?.id === user.id);
-  // Mandatory courses, removal requests, slot requests and the graduation plan live with the schedule builder.
+  // Mandatory courses, removal requests and slot requests live with the schedule builder.
   const inBuilder = tab === 'builder' && !isAdmin;
+  // The graduation plan (#103–#108) is the Advisor's own work, so only Advisors get its tab, on advising students.
+  const canPlanGraduation = user?.role === 'advisor' && isAdvising;
   const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'activity' || canViewActivity)
     && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin))
+    && (item.id !== 'graduation' || canPlanGraduation)
     && (item.id !== 'advisors' || isAdvising));
 
   return (
@@ -193,17 +198,11 @@ export function StudentDetailsPanel({
           <h3>Schedule processing and reopening history</h3>
           <ScheduleActivityTable key={`activity-${student.userId}`} studentId={student.userId} />
         </section>}
+      {tab === 'graduation' && canPlanGraduation && <GraduationPlanWorkspace key={`graduation-${student.userId}`} studentId={student.userId} />}
       {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={`builder-${student.userId}`} studentId={student.userId} onChanged={onScheduleChanged} />}
         {inBuilder && canOpenAcademicHistory && <MandatoryCoursesSection key={`mandatory-${removalRevision}`} studentId={student.userId} />}
         {inBuilder && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={`mandatory-removal-${student.userId}`} studentId={student.userId}
           onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
-        {inBuilder && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
-          <h3>Graduation plan</h3>
-          <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
-          <div className="student-detail-footer">
-            <a className="btn-primary directory-page-link" href={`#graduationPlan/${student.userId}`}>Open graduation plan</a>
-          </div>
-        </section>}
 
         {tab === 'history' && <section className="card student-detail-section">
           <h3>Academic history</h3>

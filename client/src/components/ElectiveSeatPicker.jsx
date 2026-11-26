@@ -64,7 +64,7 @@ export function ElectiveSeatPicker({ open, index, plan, activeKey, onPlace, onCl
           {shown.length === 0
             ? <p className="planner-notice">{eligible.length
               ? 'No elective matches these filters. Clear the search or season.'
-              : 'No elective fits any stop right now. Free some credit hours or unlock a stop.'}</p>
+              : 'No elective fits any stop right now. Free some credit hours on the line.'}</p>
             : (
               <ul className="seat-picker-list">
                 {shown.map(({ course, stops }) => (

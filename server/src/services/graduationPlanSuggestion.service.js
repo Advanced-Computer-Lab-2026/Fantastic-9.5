@@ -1,7 +1,7 @@
 // "Suggest plan" on the graduation planner (#103). Places the student's remaining required courses in the
 // upcoming terms by prerequisite order and offering season, inside each term's credit-hour limit. Nothing is
 // saved: the Advisor edits the suggestion and saves it through the normal create/update rules.
-// Courses on locked stops stay where they are, and so do electives already placed (the Advisor picks those).
+// Electives already placed stay where they are (the Advisor picks those); every required course is placed again.
 import { checkPlan, planningContext, requireActiveAdvisor, termLabel } from './graduationPlan.service.js';
 
 const termKey = (term) => `${term.academicYear}:${term.season}`;
@@ -36,10 +36,8 @@ export async function suggestPlan(studentId, terms, actor) {
   const given = new Map(terms.map((term) => [termKey(term), term]));
 
   const stops = context.availableTerms.map((term) => {
-    const current = given.get(termKey(term));
-    const locked = Boolean(current?.locked);
-    const kept = (current?.courses ?? []).filter((id) => placeable.has(id) && (locked || electiveIds.has(id)));
-    return { term, locked, courses: kept, hours: kept.reduce((sum, id) => sum + placeable.get(id).creditHours, 0) };
+    const kept = (given.get(termKey(term))?.courses ?? []).filter((id) => placeable.has(id) && electiveIds.has(id));
+    return { term, courses: kept, hours: kept.reduce((sum, id) => sum + placeable.get(id).creditHours, 0) };
   });
   const kept = new Set(stops.flatMap((stop) => stop.courses));
 
@@ -55,35 +53,33 @@ export async function suggestPlan(studentId, terms, actor) {
   const unplaced = new Map(toPlace.map((course) => [idOf(course), course]));
   const satisfied = new Set(context.satisfied);
   for (const stop of stops) {
-    if (!stop.locked) {
-      const candidates = [...unplaced.values()]
-        .filter((course) => course.offeringSeasons.includes(stop.term.season)
-          && prerequisiteIds(course).every((id) => satisfied.has(id)))
-        .sort(priority);
-      for (const course of candidates) {
-        if (stop.hours + course.creditHours > stop.term.creditLimit) continue;
-        stop.courses.push(idOf(course));
-        stop.hours += course.creditHours;
-        unplaced.delete(idOf(course));
-      }
+    const candidates = [...unplaced.values()]
+      .filter((course) => course.offeringSeasons.includes(stop.term.season)
+        && prerequisiteIds(course).every((id) => satisfied.has(id)))
+      .sort(priority);
+    for (const course of candidates) {
+      if (stop.hours + course.creditHours > stop.term.creditLimit) continue;
+      stop.courses.push(idOf(course));
+      stop.hours += course.creditHours;
+      unplaced.delete(idOf(course));
     }
     // Courses count as prerequisites only from the next term on.
     for (const id of stop.courses) satisfied.add(id);
   }
 
-  const suggested = stops.filter((stop) => stop.courses.length || stop.locked)
-    .map(({ term, locked, courses }) => ({ academicYear: term.academicYear, season: term.season, courses, locked }));
-  const openSeasons = new Set(stops.filter((stop) => !stop.locked).map((stop) => stop.term.season));
-  const { errors, incomplete } = checkPlan(suggested.filter((term) => term.courses.length), context);
+  const suggested = stops.filter((stop) => stop.courses.length)
+    .map(({ term, courses }) => ({ academicYear: term.academicYear, season: term.season, courses }));
+  const openSeasons = new Set(stops.map((stop) => stop.term.season));
+  const { errors, incomplete } = checkPlan(suggested, context);
 
   return {
     terms: suggested,
     unplaced: [...unplaced.values()].map((course) => {
       const missing = prerequisiteIds(course).filter((id) => !satisfied.has(id))
         .map((id) => context.catalogue.get(id)?.code ?? 'a prerequisite');
-      let reason = 'No unlocked term had enough credit hours left. Unlock a stop or move a course.';
+      let reason = 'No upcoming term had enough credit hours left. Move a course to make room.';
       if (!course.offeringSeasons.some((season) => openSeasons.has(season))) {
-        reason = `Offered only in ${course.offeringSeasons.map(seasonName).join(' and ')}, and no such term is unlocked.`;
+        reason = `Offered only in ${course.offeringSeasons.map(seasonName).join(' and ')}, and no upcoming term is in that season.`;
       } else if (missing.length) {
         reason = `Needs ${missing.join(', ')} first, which could not be placed early enough.`;
       }

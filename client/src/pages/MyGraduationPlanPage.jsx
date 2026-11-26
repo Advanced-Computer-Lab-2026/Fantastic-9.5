@@ -1,5 +1,6 @@
 import { BackLink } from '../components/BackLink.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { ExitExamRequestCard } from '../components/ExitExamRequestCard.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -8,11 +9,6 @@ import { useExitExamsForMe } from '../hooks/useExitExamsForMe.js';
 import { useMyGraduationPlan } from '../hooks/useMyGraduationPlan.js';
 import './MyGraduationPlanPage.css';
 
-const EXAM_STATUS = {
-  pending: { label: 'Awaiting decision', badge: 'badge-butter' },
-  approved: { label: 'Approved', badge: 'badge-mint' },
-  rejected: { label: 'Rejected', badge: 'badge-cloud' },
-};
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '');
 
 function ErrorCard({ message, onRetry }) {
@@ -65,25 +61,7 @@ function ExitExamRequests() {
           Your Advisor can request an exit exam when exactly one failed course cannot be repeated before graduation. Requests appear here.
         </EmptyState>
       )}
-      {requests.map((request) => {
-        const status = EXAM_STATUS[request.status] ?? EXAM_STATUS.pending;
-        return (
-          <section key={request.id} className="card my-plan-request" aria-label={`Exit exam ${request.course.code}`}>
-            <div className="my-plan-term-heading">
-              <h2>{request.course.code} {request.course.name}</h2>
-              <span className={`badge ${status.badge}`}>{status.label}</span>
-            </div>
-            <p className="my-plan-meta">
-              Requested {formatDate(request.createdAt)}{request.requestedBy ? ` by ${request.requestedBy.fullName}` : ''}
-              {request.decidedAt ? ` · Decided ${formatDate(request.decidedAt)}` : ''}
-            </p>
-            <p>{request.reason}</p>
-            {request.responseNote
-              ? <p><strong>Coordinator’s response:</strong> {request.responseNote}</p>
-              : <p className="my-plan-meta">The Coordinator has not responded yet.</p>}
-          </section>
-        );
-      })}
+      {requests.map((request) => <ExitExamRequestCard key={request.id} request={request} className="card" />)}
     </>
   );
 }

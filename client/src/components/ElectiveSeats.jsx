@@ -23,15 +23,14 @@ export function ElectiveSeats({ index, plan, selectedId, editable, onOpenSeat, o
       <ul className="elective-seat-list">
         {placed.map((course) => {
           const stop = index.stopByKey.get(plan.assignments[course.id]);
-          const locked = plan.locks.has(stop.key);
           return (
             <li key={course.id} className="elective-seat elective-seat-filled">
               <button type="button" className="elective-seat-main" aria-pressed={selectedId === course.id}
-                disabled={!editable || locked} onClick={() => onSelect(course.id)}
-                aria-label={`${course.code} in ${termLabel(stop)}${editable && !locked ? ', select to move' : ''}`}>
+                disabled={!editable} onClick={() => onSelect(course.id)}
+                aria-label={`${course.code} in ${termLabel(stop)}${editable ? ', select to move' : ''}`}>
                 <strong>{course.code}</strong><span>{termLabel(stop)}</span>
               </button>
-              {editable && !locked && (
+              {editable && (
                 <button type="button" className="elective-seat-remove" aria-label={`Remove ${course.code}`}
                   title="Remove elective" onClick={() => onRemove(course.id)}><Icon name="close" size={16} /></button>
               )}

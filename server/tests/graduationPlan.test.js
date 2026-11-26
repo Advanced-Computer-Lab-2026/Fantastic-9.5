@@ -292,5 +292,10 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
     });
     assert.equal(filtered.status, 200);
     assert.deepEqual(filtered.body.data.plans.map((plan) => plan.id), ['a2']);
+
+    // Searching and filtering are Coordinator stories (#111, #112): an Advisor's parameters are ignored.
+    const advisorSearch = await request({ method: 'GET', path: `${path}?search=zzz&status=accepted`, actor: ids.advisor });
+    assert.equal(advisorSearch.status, 200);
+    assert.deepEqual(advisorSearch.body.data.plans.map((plan) => plan.id), ['a1', 'a3']);
   });
 });

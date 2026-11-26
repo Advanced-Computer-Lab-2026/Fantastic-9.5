@@ -18,10 +18,11 @@ export function PlanLineView({ terms, exitExamCourse, label = 'Graduation plan l
   return (
     <div className="plan-line-view">
       <MetroLine stops={stops} activeKey={termKey(active)} onStopClick={setActiveKey}
-        graduationDetail={`after ${termLabel(terms.at(-1))}`} label={label} />
+        graduationDetail={`after ${termLabel(terms.at(-1))}`} label={label}
+        branch={exitExamCourse && { code: exitExamCourse.code, status: 'approved' }} />
       {exitExamCourse && (
-        <p className="planner-notice"><strong>{exitExamCourse.code} {exitExamCourse.name}</strong> is covered by an approved exit exam,
-          so it is not placed in a term.</p>
+        <p className="planner-notice"><strong>{exitExamCourse.code} {exitExamCourse.name}</strong> takes the exit-exam branch into
+          Graduation: its approved exit exam replaces it, so it is not placed in a term.</p>
       )}
       <StopDetails stop={active} courses={active.courses} hours={hoursOf(active)} editable={false} />
     </div>
