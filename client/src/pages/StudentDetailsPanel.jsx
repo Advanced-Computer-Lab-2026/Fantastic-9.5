@@ -2,6 +2,8 @@ import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
 import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
 import { useState } from 'react';
 import { LoadingState } from '../components/LoadingState.jsx';
+import { EmptyState } from '../components/EmptyState.jsx';
+import { Icon } from '../components/Icon.jsx';
 import { ScheduleActivityTable } from '../components/ScheduleActivityTable.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { AdvisorAssignmentForm } from '../components/AdvisorAssignmentForm.jsx';
@@ -9,19 +11,21 @@ import { MandatoryCoursesSection } from '../components/MandatoryCoursesSection.j
 import { MandatoryCourseRemovalSection } from '../components/MandatoryCourseRemovalSection.jsx';
 import { AdvisingScheduleBuilder } from '../components/AdvisingScheduleBuilder.jsx';
 import { CourseResultBadge } from '../components/CourseResultBadge.jsx';
+import { StudentScheduleSection } from '../components/StudentScheduleSection.jsx';
 import { useAuth } from '../hooks/useAuth.js';
-import { capitalize } from '../utils/scheduleFormat.js';
+import { capitalize, workflowStatusBadges } from '../utils/scheduleFormat.js';
 import { sittingLabels } from '../utils/academicLabels.js';
 
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 function formatDate(value) {
-  if (!value) return "Not recorded";
+  if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? "Not recorded" : date.toLocaleString();
+  return Number.isNaN(date.valueOf()) ? null : dateFormat.format(date);
 }
 
 // Advisor tabs and fields only apply to advising students (#14, #15); normal students never get them.
 const DETAIL_TABS = [
-  { id: 'profile', label: 'Profile' },
+  { id: 'overview', label: 'Overview' },
   { id: 'schedule', label: 'Schedule' },
   { id: 'builder', label: 'Build schedule' },
   { id: 'history', label: 'Academic history' },
@@ -30,17 +34,21 @@ const DETAIL_TABS = [
 ];
 
 const isBlank = (value) => value === null || value === undefined || value === '';
+const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('');
 
-// One label/value pair inside a <dl className="student-detail-items">.
+// One label/value pair inside a <dl className="student-facts">. Empty values read "Not recorded".
 function DetailItem({ label, children }) {
   return (
-    <div className="student-detail-item">
+    <div className="student-fact">
       <dt>{label}</dt>
-      <dd>{isBlank(children) ? "Not recorded" : children}</dd>
+      <dd>{isBlank(children) ? <span className="student-not-recorded">Not recorded</span> : children}</dd>
     </div>
   );
 }
 
+// #9/#53: one student's page. A compact identity header (name, status, ID, email and the page's actions),
+// then tabs: an overview of the academic and scheduling facts, the schedule itself, and the staff tools
+// each role is allowed (#14, #54, #59, #62–#82, #123).
 export function StudentDetailsPanel({
   student,
   loading,
@@ -55,149 +63,121 @@ export function StudentDetailsPanel({
   onScheduleChanged,
 }) {
   const { user } = useAuth();
-  // In-page section; resets to Profile when a different student is opened (the panel remounts).
-  const [tab, setTab] = useState('profile');
+  // In-page section; resets to Overview when a different student is opened (the panel remounts).
+  const [tab, setTab] = useState('overview');
   const [removalRevision, setRemovalRevision] = useState(0);
-  if (loading) {
-    return (
-      <section className="card student-detail-state" aria-live="polite">
-        <p style={{ margin: '20px 0 4px' }}>Loading student details...</p>
-        <LoadingState label="Loading student details…" rows={3} />
-      </section>
-    );
-  }
+  if (loading) return <LoadingState label="Loading student details…" rows={4} />;
   if (error) {
-    return (
-      <section className="card student-detail-state">
-        <p className="alert-error" role="alert">
-          {error}
-        </p>
-        <button type="button" className="btn-primary" onClick={onRefresh}>Try again</button>
-      </section>
-    );
+    return <EmptyState title="Couldn't load this student"
+      action={<button type="button" className="btn-primary" onClick={onRefresh}>Try again</button>}>{error}</EmptyState>;
   }
   if (!student) return null;
 
-  const scheduleEntries = student.scheduleDetails?.entries ?? [];
   const isAdvising = student.studentType === 'advising';
   // Advisors and coordinators open advising students' history and transcript on its own page.
   const canOpenAcademicHistory = ['advisor', 'coordinator'].includes(user?.role) && isAdvising;
-
-  // Preferences and mandatory courses are scheduling inputs only staff see, for advising students.
   // Schedule activity (#123) is for coordinators and administrators, on advising students.
-  const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && student.studentType === 'advising';
+  const canViewActivity = ['coordinator', 'admin'].includes(user?.role) && isAdvising;
   const canManage = canOpenAcademicHistory && (user.role === 'coordinator' || student.assignedAdvisor?.id === user.id);
+  const canAssignGroup = user?.role === 'coordinator' && !isAdvising;
+  const assignBlocked = !student.isActive || student.enrollmentStatus !== 'active';
   // Mandatory courses, removal requests, slot requests and the graduation plan live with the schedule builder.
   const inBuilder = tab === 'builder' && !isAdmin;
   const visibleTabs = DETAIL_TABS.filter((item) => (item.id !== 'activity' || canViewActivity)
     && (item.id !== 'builder' || (canOpenAcademicHistory && !isAdmin))
     && (item.id !== 'advisors' || isAdvising));
+  const template = student.scheduleDetails?.template;
+
+  const assignButton = canAssignGroup && <button type="button" className="btn-primary" disabled={assignBlocked} onClick={onAssignGroup}
+    title={assignBlocked ? 'Only active, enrolled students can be assigned a group' : undefined}>
+    <Icon name="users" size={18} />{student.studyGroup ? 'Change study group' : 'Assign study group'}
+  </button>;
 
   return (
-    <section className="student-detail-view">
-
-      {/* Identity, email and account status in one compact header; the status sits beside the name. */}
-      <header className="student-detail-heading">
-        <span className="record-eyebrow">{isAdvising ? "Advising student" : "Normal student"}</span>
-        <div className="student-detail-title">
-          <h2 className="record-title">{student.fullName}</h2>
-          <span className={`badge ${student.isActive ? "badge-mint" : "badge-cloud"}`}>
-            {student.isActive ? "Active account" : "Inactive account"}
-          </span>
+    <section className="student-profile">
+      <header className="student-hero">
+        <span className="student-avatar" aria-hidden="true">{initials(student.fullName)}</span>
+        <div className="student-hero-main">
+          <div className="student-hero-title">
+            <h1>{student.fullName}</h1>
+            <span className={`badge ${student.isActive ? 'badge-mint' : 'badge-coral'}`}>{student.isActive ? 'Active' : 'Inactive account'}</span>
+          </div>
+          <p className="student-hero-meta">
+            <span>{isAdvising ? 'Advising student' : 'Normal student'}</span>
+            <span><Icon name="user" size={15} />{student.studentId}</span>
+            <a href={`mailto:${student.email}`}><Icon name="mail" size={15} />{student.email}</a>
+          </p>
         </div>
-        <p className="student-detail-meta">
-          <span>{student.studentId}</span>
-          <span aria-hidden="true"> · </span>
-          <span>{student.email}</span>
-        </p>
+        <div className="student-hero-actions">
+          {assignButton}
+          {isAdmin && <button type="button" className={student.isActive ? 'btn-danger' : 'btn-primary'} onClick={onToggleAccount} disabled={updating}>
+            {updating ? 'Updating…' : student.isActive ? 'Deactivate account' : 'Activate account'}
+          </button>}
+        </div>
       </header>
+      {isAdmin && !student.isActive && <p className="student-hero-note"><Icon name="lock" size={16} />This account cannot sign in. Academic records are retained.</p>}
+
+      <dl className="student-stats">
+        <div className="student-stat"><dt>Faculty · major</dt><dd>{[student.faculty, student.major].filter(Boolean).join(' · ') || '—'}</dd></div>
+        <div className="student-stat"><dt>Semester</dt><dd>{isBlank(student.currentSemester) ? '—' : student.currentSemester}</dd></div>
+        <div className="student-stat"><dt>Standing</dt><dd>{student.academicStanding ? capitalize(student.academicStanding) : '—'}</dd></div>
+        <div className="student-stat"><dt>GPA</dt><dd>{isBlank(student.gpa) ? '—' : student.gpa}</dd></div>
+        {isAdvising
+          ? <div className="student-stat"><dt>Advisor</dt><dd>{student.assignedAdvisor?.fullName ?? 'Not assigned'}</dd></div>
+          : <div className="student-stat"><dt>Study group</dt><dd>{student.studyGroup ?? 'Not assigned'}</dd></div>}
+      </dl>
 
       <SectionTabs label="Student detail sections" tabs={visibleTabs} active={tab} onChange={setTab} />
+
+      {tab === 'overview' && <div className="student-overview">
+        <section className="card" aria-labelledby="student-enrollment-heading">
+          <h3 id="student-enrollment-heading" className="student-card-title">Enrollment</h3>
+          <dl className="student-facts">
+            <DetailItem label="Enrollment status">{student.enrollmentStatus && capitalize(student.enrollmentStatus)}</DetailItem>
+            <DetailItem label="Current term">{student.currentTerm ? `${capitalize(student.currentTerm.season)} ${student.currentTerm.academicYear}` : 'No term configured'}</DetailItem>
+            <DetailItem label="Account">{student.isActive ? 'Can sign in' : 'Cannot sign in'}</DetailItem>
+            <DetailItem label="Profile created">{formatDate(student.profileCreatedAt)}</DetailItem>
+          </dl>
+        </section>
+
+        <section className="card" aria-labelledby="student-scheduling-heading">
+          <div className="student-card-head">
+            <h3 id="student-scheduling-heading" className="student-card-title">Scheduling</h3>
+            <button type="button" className="link-button" onClick={() => setTab('schedule')}>View schedule <Icon name="chevronRight" size={16} /></button>
+          </div>
+          <dl className="student-facts">
+            {!isAdvising && <>
+              <DetailItem label="Workflow status">{student.workflowStatus
+                && <span className={`badge ${workflowStatusBadges[student.workflowStatus] ?? 'badge-cloud'}`}>{student.workflowStatus}</span>}</DetailItem>
+              <DetailItem label="Blocking step">{student.blockingStep}</DetailItem>
+              <DetailItem label="Study group">{template ? `Group ${template.groupNumber}` : student.studyGroup ? `Group ${student.studyGroup}` : 'Not assigned'}</DetailItem>
+            </>}
+            {formatDate(student.scheduleDetails?.readyForReviewAt) && <DetailItem label="Ready for review">{formatDate(student.scheduleDetails.readyForReviewAt)}</DetailItem>}
+            {formatDate(student.scheduleDetails?.processedAt) && <DetailItem label="Processed">{formatDate(student.scheduleDetails.processedAt)}</DetailItem>}
+            <DetailItem label="Last update">{formatDate(student.lastUpdatedAt)}</DetailItem>
+          </dl>
+        </section>
+      </div>}
+
+      {tab === 'overview' && isAdvising && <AdvisingInformation key={`advising-info-${student.userId}`} student={student.userId}
+        advisor={student.assignedAdvisor} canEdit={canManage} />}
+
+      {tab === 'schedule' && <StudentScheduleSection studentId={student.userId}
+        actions={<button type="button" className="btn-ghost" onClick={onViewSchedule}><Icon name="download" size={16} />Print or download</button>} />}
 
       {tab === 'advisors' && user?.role === 'coordinator' && isAdvising && <AdvisorAssignmentForm
         key={`advisor-assignment-${student.userId}`} student={student} onAssigned={onAdvisorAssigned} onRefreshStudent={onRefresh} />}
 
       <div className="student-detail-grid student-detail-grid-single">
-        {tab === 'profile' && <section className="card student-detail-section" aria-labelledby="student-academic-heading">
-          <h3 id="student-academic-heading">Academic information</h3>
-          <dl className="student-detail-items">
-            <DetailItem label="Faculty and major">
-              {[student.faculty, student.major].filter(Boolean).join(" · ")}
-            </DetailItem>
-            <DetailItem label="Current semester">
-              {isBlank(student.currentSemester) ? null : `Semester ${student.currentSemester}`}
-            </DetailItem>
-            <DetailItem label="Academic standing">{capitalize(student.academicStanding)}</DetailItem>
-            <DetailItem label="GPA">{student.gpa}</DetailItem>
-            <DetailItem label="Enrollment status">{capitalize(student.enrollmentStatus)}</DetailItem>
-            {!isAdvising && <DetailItem label="Study group">{student.studyGroup ?? "Not assigned"}</DetailItem>}
-          </dl>
-          <p className="student-detail-record">Profile created {formatDate(student.profileCreatedAt)}</p>
-        </section>}
-
-        {tab === 'schedule' && <section className="card student-detail-section">
-          <h3>Scheduling workflow</h3>
-          <div className="student-detail-actions">
-            <button type="button" className="btn-ghost" onClick={onViewSchedule}>View weekly schedule</button>
-            {!isAdmin && student.studentType === 'normal' && <button type="button" className="btn-primary"
-              disabled={!student.isActive || student.enrollmentStatus !== 'active'} onClick={onAssignGroup}>
-              Assign / reassign study group
-            </button>}
-          </div>
-          <dl className="student-detail-items">
-            <DetailItem label="Current term">
-              {student.currentTerm
-                ? `${student.currentTerm.season} ${student.currentTerm.academicYear}`
-                : "No academic term configured"}
-            </DetailItem>
-            {student.studentType !== 'advising' && <>
-            <DetailItem label="Workflow status">
-              {student.workflowStatus}
-            </DetailItem>
-            <DetailItem label="Blocking step">
-              {student.blockingStep}
-            </DetailItem>
-            </>}
-            <DetailItem label="Last update">
-              {formatDate(student.lastUpdatedAt)}
-            </DetailItem>
-            <DetailItem label="Ready for review">
-              {formatDate(student.scheduleDetails?.readyForReviewAt)}
-            </DetailItem>
-            <DetailItem label="Processed">
-              {formatDate(student.scheduleDetails?.processedAt)}
-            </DetailItem>
-            {student.scheduleDetails?.template && (
-              <DetailItem label="Schedule template">
-                {`${student.scheduleDetails.template.major}, semester ${student.scheduleDetails.template.semester}, group ${student.scheduleDetails.template.groupNumber}`}
-              </DetailItem>
-            )}
-          </dl>
-          {scheduleEntries.length > 0 && (
-            <div className="student-detail-list">
-              <h4>Scheduled courses</h4>
-              {scheduleEntries.map((entry) => (
-                <div className="student-history-row student-history-course" key={entry.offering?._id ?? entry.offering}>
-                  <strong>{entry.offering?.course?.code ?? "Course"}</strong>
-                  <span>
-                    {entry.offering?.course?.name ??
-                      "Course details unavailable"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>}
-
         {tab === 'activity' && canViewActivity && <section className="card student-detail-section">
           <h3>Schedule processing and reopening history</h3>
           <ScheduleActivityTable key={`activity-${student.userId}`} studentId={student.userId} />
         </section>}
-      {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={`builder-${student.userId}`} studentId={student.userId} onChanged={onScheduleChanged} />}
+        {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={`builder-${student.userId}`} studentId={student.userId} onChanged={onScheduleChanged} />}
         {inBuilder && canOpenAcademicHistory && <MandatoryCoursesSection key={`mandatory-${removalRevision}`} studentId={student.userId} />}
         {inBuilder && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={`mandatory-removal-${student.userId}`} studentId={student.userId}
           onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
-        {inBuilder && user?.role === 'advisor' && student.studentType === 'advising' && <section className="card student-detail-section">
+        {inBuilder && user?.role === 'advisor' && isAdvising && <section className="card student-detail-section">
           <h3>Graduation plan</h3>
           <p className="student-muted">Assign every remaining course to the upcoming Winter, Spring or Summer terms.</p>
           <div className="student-detail-footer">
@@ -206,7 +186,11 @@ export function StudentDetailsPanel({
         </section>}
 
         {tab === 'history' && <section className="card student-detail-section">
-          <h3>Academic history</h3>
+          <div className="student-card-head">
+            <h3 className="student-card-title">Academic history</h3>
+            {canOpenAcademicHistory && <a className="link-button directory-page-link" href={`#academicHistory/${student.userId}`}>
+              Full history and transcript <Icon name="chevronRight" size={16} /></a>}
+          </div>
           {student.courseRecords.length ? (
             <div className="student-history-scroll" tabIndex={0} role="region" aria-label="Academic history records">
             <ul className="student-record-list">
@@ -227,13 +211,6 @@ export function StudentDetailsPanel({
           ) : (
             <p className="student-muted">No academic records are available.</p>
           )}
-          {canOpenAcademicHistory && (
-            <div className="student-detail-footer">
-              <a className="btn-primary directory-page-link" href={`#academicHistory/${student.userId}`}>
-                Academic history & transcript
-              </a>
-            </div>
-          )}
         </section>}
 
         {tab === 'advisors' && <section className="card student-detail-section">
@@ -248,7 +225,7 @@ export function StudentDetailsPanel({
                 </div>
                 <span className="student-record-meta">
                   {assignment.advisor?.email ?? ""}{assignment.advisor?.email ? " · " : ""}
-                  {formatDate(assignment.assignedAt)} – {assignment.endedAt ? formatDate(assignment.endedAt) : "now"}
+                  {formatDate(assignment.assignedAt) ?? 'Unknown date'} – {assignment.endedAt ? formatDate(assignment.endedAt) : "now"}
                 </span>
               </li>
             ))}
@@ -261,33 +238,7 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
-      {tab === 'profile' && isAdvising && <AdvisingInformation key={`advising-info-${student.userId}`} student={student.userId}
-        advisor={student.assignedAdvisor} canEdit={canManage} />}
       {inBuilder && canManage && <SlotRequestReview key={`slot-requests-${student.userId}`} student={student.userId} />}
-      {tab === 'profile' && isAdmin && (
-        <section className="card student-account-control">
-          <div>
-            <h3>Account access</h3>
-            <p>
-              {student.isActive
-                ? "This account can sign in."
-                : "This account cannot sign in. Academic records are retained."}
-            </p>
-          </div>
-          <button
-            type="button"
-            className={student.isActive ? "btn-danger" : "btn-primary"}
-            onClick={onToggleAccount}
-            disabled={updating}
-          >
-            {updating
-              ? "Updating..."
-              : student.isActive
-                ? "Deactivate account"
-                : "Activate account"}
-          </button>
-        </section>
-      )}
     </section>
   );
 }
