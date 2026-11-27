@@ -35,15 +35,19 @@ export const electivesPlaced = (index, plan) => index.electives.filter((course) 
 // A failed course whose approved exit exam replaces it: it may stay off the line and still counts as done.
 const coveredByExam = (course, plan) => Boolean(course?.approvedExitExam) && !plan.assignments[course.id];
 
-// Can `course` go to `stop`? Returns { ok, reason, here }. Hard blocks: locked stop, not offered that season,
+const hasPublishedOffering = (course, stop) =>
+  !stop.publishedCourseIds || stop.publishedCourseIds.includes(course.id);
+
+// Can `course` go to `stop`? Returns { ok, reason, here }. Hard blocks: unavailable season or publication,
 // a prerequisite not placed in an earlier term, a placed course that needs this one earlier, the credit cap,
 // and a full set of elective seats.
 export function checkPlacement(index, plan, course, stop) {
   const from = plan.assignments[course.id];
-  if (from === stop.key) return { ok: true, here: true, reason: 'Placed here' };
   if (!course.offeringSeasons.includes(stop.season)) {
     return { ok: false, reason: `Offered in ${seasonsLabel(course.offeringSeasons)} only` };
   }
+  if (!hasPublishedOffering(course, stop)) return { ok: false, reason: 'No published offering in this term' };
+  if (from === stop.key) return { ok: true, here: true, reason: 'Placed here' };
   for (const prerequisite of course.prerequisites) {
     if (prerequisite.completed || coveredByExam(index.courseById.get(prerequisite.id), plan)) continue;
     const at = index.stopByKey.get(plan.assignments[prerequisite.id]);
@@ -72,7 +76,7 @@ export function whatFits(index, plan, stop) {
 export const acceptingStops = (index, plan, course) =>
   index.stops.filter((stop) => checkPlacement(index, plan, course, stop).ok);
 
-// Problems in what is already placed (a saved draft may predate a catalogue change): season, order and cap.
+// Problems in what is already placed (a saved draft may predate a catalogue change): availability, order and cap.
 function placedProblems(index, plan) {
   const problems = [];
   for (const stop of index.stops) {
@@ -81,6 +85,7 @@ function placedProblems(index, plan) {
     if (hours > stop.creditLimit) problems.push(`${termLabel(stop)} is over its cap (${hours} / ${stop.creditLimit} cr).`);
     for (const course of here) {
       if (!course.offeringSeasons.includes(stop.season)) problems.push(`${course.code} is not offered in ${termLabel(stop)}.`);
+      else if (!hasPublishedOffering(course, stop)) problems.push(`${course.code} has no published offering in ${termLabel(stop)}.`);
       for (const prerequisite of course.prerequisites) {
         if (prerequisite.completed || coveredByExam(index.courseById.get(prerequisite.id), plan)) continue;
         const at = index.stopByKey.get(plan.assignments[prerequisite.id]);

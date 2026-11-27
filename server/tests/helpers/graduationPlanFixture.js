@@ -2,6 +2,7 @@ import { User } from '../../src/models/User.js';
 import { StudentProfile } from '../../src/models/StudentProfile.js';
 import { AdvisorProfile } from '../../src/models/AdvisorProfile.js';
 import { AcademicTerm } from '../../src/models/AcademicTerm.js';
+import { CourseOffering } from '../../src/models/CourseOffering.js';
 import { Course } from '../../src/models/Course.js';
 import { CourseRecord } from '../../src/models/CourseRecord.js';
 import { ExitExamRequest } from '../../src/models/ExitExamRequest.js';
@@ -64,6 +65,8 @@ export function graduationPlanFixture(t) {
     advisorProfiles: [{ user: ids.advisor, removedAt: null }, { user: ids.otherAdvisor, removedAt: null },
       { user: ids.removedAdvisor, removedAt: new Date('2026-01-01') }],
     term: { _id: '670000000000000000000001', academicYear: '2026/2027', season: 'winter' },
+    upcomingTerms: [],
+    offerings: [],
     exams: [],
     plans: [],
     created: [],
@@ -100,6 +103,11 @@ export function graduationPlanFixture(t) {
     return exam;
   });
   t.mock.method(AcademicTerm, 'findOne', () => query(state.term));
+  t.mock.method(AcademicTerm, 'find', filter => query(state.upcomingTerms.filter(term =>
+    filter.$or.some(candidate => candidate.academicYear === term.academicYear && candidate.season === term.season))));
+  t.mock.method(CourseOffering, 'find', filter => query(state.offerings.filter(offering =>
+    filter.term.$in.includes(offering.term) && filter.course.$in.includes(offering.course)
+    && offering.isPublished === filter.isPublished)));
   // Supports the filters the service uses: student, createdBy, _id ({ $ne }), submittedAt (null or { $ne: null }).
   const matches = (plan, filter) => (!filter.student || plan.student === String(filter.student))
     && (!filter.createdBy || plan.createdBy === String(filter.createdBy))
