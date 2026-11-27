@@ -28,3 +28,18 @@
 .slot-comparison { display: grid; gap: var(--space-3); min-width: 0; }
 .slot-change-form { min-width: 0; }
 .slot-comparison .form-actions, .slot-change-form .form-actions { justify-content: flex-end; }
+
+/* The selected slot has no other group of the same type: a clear notice, not a faint hint. */
+.slot-no-alternatives {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 4px solid var(--waiting-fg);
+  border-radius: var(--radius-input);
+  background: var(--waiting-bg);
+  color: var(--waiting-fg);
+}
+.slot-no-alternatives svg { flex: none; margin-top: 2px; }
+.slot-no-alternatives p { margin: 0; font-size: 14px; }
+.slot-no-alternatives .slot-no-alternatives-title { margin-bottom: 2px; font-size: 15px; font-weight: 700; }

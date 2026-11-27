@@ -22,7 +22,9 @@ export function SlotChangePreview({ comparison, proposed }) {
       <div className="slot-current"><dt>{currentLabel}</dt>
         <dd>Group {current.group} · {sessionsLabel(current.sessions)}</dd></div>
       <div className="slot-proposed"><dt>{proposedLabel}</dt>
-        <dd>{proposed ? `Group ${proposed.group} · ${sessionsLabel(proposed.sessions)}` : 'Select an alternative to preview its sessions.'}</dd></div>
+        <dd>{proposed ? `Group ${proposed.group} · ${sessionsLabel(proposed.sessions)}`
+          : comparison.alternatives?.length ? 'Select an alternative to preview its sessions.'
+            : 'No other group to preview. Staff choose a replacement if they approve.'}</dd></div>
     </dl>
     <div role="status">
       {proposed?.clashes.length > 0 && <p className="alert-error">Clashes with {proposed.clashes.join(', ')}.</p>}

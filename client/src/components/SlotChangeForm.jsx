@@ -7,6 +7,7 @@ import { Select } from './Select.jsx';
 import { FieldError } from './FieldError.jsx';
 import { invalidProps } from '../utils/fieldErrors.js';
 import { LoadingState } from './LoadingState.jsx';
+import { Icon } from './Icon.jsx';
 
 const NOTE_ERROR_ID = 'slot-change-note-error';
 
@@ -16,7 +17,7 @@ export function SlotChangeForm({ courses }) {
   const [note, setNote] = useState('');
   const { act, busy, notice, error } = useAdvisingWork(null);
   const options = courses.flatMap(course => course.groups.map(group => ({
-    offering: course.offering, currentSlot: group.id, slotType: group.type,
+    offering: course.offering, currentSlot: group.id, slotType: group.type, code: course.code,
     label: `${course.code} · ${capitalize(group.type)} group ${group.groupNumber}`,
   })));
   const selected = options.find(option => option.currentSlot === slot);
@@ -50,7 +51,14 @@ export function SlotChangeForm({ courses }) {
         <Select value={alternative} disabled={busy} onChange={chooseAlternative}
           options={[{ value: '', label: 'No group preference' }, ...preview.data.alternatives.map(item => ({ value: item.id,
             label: `Group ${item.group} · ${item.remaining} seats left${item.clashes.length ? ' · Timetable clash' : ''}` }))]} />
-      </label> : <p className="form-hint">There are no alternative groups to preview. You can still describe your preference.</p>}
+      </label> : <div className="slot-no-alternatives" role="status">
+        <Icon name="alert" size={20} />
+        <div>
+          <p className="slot-no-alternatives-title">No other {selected.slotType} groups for {selected.code}</p>
+          <p>There is no other {selected.slotType} group to switch to this term. You can still submit a request and
+            explain what you need in the note; staff decide whether a change is possible.</p>
+        </div>
+      </div>}
       <SlotChangePreview comparison={preview.data} proposed={proposed} />
     </> : preview.error ? <div className="alert-error" role="alert">{preview.error}{' '}
       <button type="button" className="btn-ghost btn-sm" onClick={preview.refresh}>Try again</button></div>
