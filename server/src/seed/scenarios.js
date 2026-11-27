@@ -1,90 +1,61 @@
-// Ready-made test scenarios: one account per state you would otherwise have to click your way to.
-//   cd server && npm run seed:scenarios               remove old scenario data, then create it fresh
-//   cd server && npm run seed:scenarios -- --remove   only remove scenario data
+// Scenario accounts: one `test.*` account per state you would otherwise have to click your way to.
+// Called by index.js (`npm run seed`) after the base data exists; not run on its own.
 //
-// Run it after `npm run seed` (it needs the terms, courses, offerings, templates and the coordinator
-// that seed creates). It is ADDITIVE: it never wipes anything. Every account it creates has an email
-// starting with `test.`, and removal deletes only those accounts and the records that belong to them
-// (seats they hold are released). Password for every account: Password123!
-//
-// Requests, approvals, payments, plans and swaps are made through the app's own services, so each
+// Requests, approvals, payments, plans and swaps go through the app's own services, so each
 // scenario holds exactly the data (and notifications) the real UI would have produced.
-// Development databases only. No emails are sent while it runs.
-import 'dotenv/config';
+// index.js turns email off before calling this, so nothing is sent.
 import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
+import { User } from '../models/User.js';
+import { StudentProfile } from '../models/StudentProfile.js';
+import { AdvisorProfile } from '../models/AdvisorProfile.js';
+import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
+import { AcademicTerm } from '../models/AcademicTerm.js';
+import { Course } from '../models/Course.js';
+import { CourseOffering } from '../models/CourseOffering.js';
+import { ScheduleTemplate } from '../models/ScheduleTemplate.js';
+import { Schedule } from '../models/Schedule.js';
+import { CourseRecord } from '../models/CourseRecord.js';
+import { Wallet } from '../models/Wallet.js';
+import { WalletTransaction } from '../models/WalletTransaction.js';
+import { Notification } from '../models/Notification.js';
+import { SwapRequest } from '../models/SwapRequest.js';
+import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
+import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
+import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
+import { ExtraHoursPayment } from '../models/ExtraHoursPayment.js';
+import { DeferredCharge } from '../models/DeferredCharge.js';
+import { ExtraHoursReversal } from '../models/ExtraHoursReversal.js';
+import { ScheduleActivity } from '../models/ScheduleActivity.js';
+import { GraduationPlan } from '../models/GraduationPlan.js';
+import { ExitExamRequest } from '../models/ExitExamRequest.js';
+import { ProbationSemester } from '../models/ProbationSemester.js';
+import { findCurrentTerm } from '../services/scheduleWorkflow.service.js';
+import * as lifecycle from '../services/advisingLifecycle.service.js';
+import * as slotChange from '../services/slotChange.service.js';
+import * as studentSlot from '../services/studentSlotRequest.service.js';
+import * as removal from '../services/mandatoryRemoval.service.js';
+import * as extraHours from '../services/extraHours.service.js';
+import * as settlement from '../services/extraHoursSettlement.service.js';
+import * as payment from '../services/extraHoursPayment.service.js';
+import * as installment from '../services/extraHoursInstallment.service.js';
+import * as finance from '../services/extraHoursFinance.service.js';
+import * as exitExam from '../services/exitExam.service.js';
+import * as plans from '../services/graduationPlan.service.js';
+import { suggestPlan } from '../services/graduationPlanSuggestion.service.js';
+import * as swaps from '../services/swapRequest.service.js';
+import { completeSwapRequest } from '../services/swapCompletion.service.js';
+import { getSwapCandidates } from '../services/swapCandidates.service.js';
+import { saveMyPreferences } from '../services/preference.service.js';
 
-// The services trigger a Mongoose deprecation warning on every update; keep the output readable.
-const emitWarning = process.emitWarning.bind(process);
-process.emitWarning = (warning, ...rest) => (String(warning).startsWith('mongoose:') ? undefined : emitWarning(warning, ...rest));
-
-// Never send real email from a seed: notification emails are best effort and fail quietly without SMTP.
-delete process.env.SMTP_HOST;
-delete process.env.MAIL_FROM;
-// #92 needs an installment date; use one for this run only if .env has none.
-process.env.UNIVERSITY_NEXT_INSTALLMENT_DUE_DATE ||= nextInstallmentDate();
-
-const { User } = await import('../src/models/User.js');
-const { StudentProfile } = await import('../src/models/StudentProfile.js');
-const { AdvisorProfile } = await import('../src/models/AdvisorProfile.js');
-const { AdvisorAssignment } = await import('../src/models/AdvisorAssignment.js');
-const { AcademicTerm } = await import('../src/models/AcademicTerm.js');
-const { Course } = await import('../src/models/Course.js');
-const { CourseOffering } = await import('../src/models/CourseOffering.js');
-const { ScheduleTemplate } = await import('../src/models/ScheduleTemplate.js');
-const { Schedule } = await import('../src/models/Schedule.js');
-const { SchedulingPreference } = await import('../src/models/SchedulingPreference.js');
-const { CourseRecord } = await import('../src/models/CourseRecord.js');
-const { Wallet } = await import('../src/models/Wallet.js');
-const { WalletTransaction } = await import('../src/models/WalletTransaction.js');
-const { Notification } = await import('../src/models/Notification.js');
-const { PasswordResetOtp } = await import('../src/models/PasswordResetOtp.js');
-const { SwapRequest } = await import('../src/models/SwapRequest.js');
-const { SlotChangeRequest } = await import('../src/models/SlotChangeRequest.js');
-const { MandatoryCourseRemovalRequest } = await import('../src/models/MandatoryCourseRemovalRequest.js');
-const { ExtraHoursRequest } = await import('../src/models/ExtraHoursRequest.js');
-const { ExtraHoursPayment } = await import('../src/models/ExtraHoursPayment.js');
-const { DeferredCharge } = await import('../src/models/DeferredCharge.js');
-const { ExtraHoursReversal } = await import('../src/models/ExtraHoursReversal.js');
-const { CalendarConnection } = await import('../src/models/CalendarConnection.js');
-const { ScheduleActivity } = await import('../src/models/ScheduleActivity.js');
-const { GraduationPlan } = await import('../src/models/GraduationPlan.js');
-const { ExitExamRequest } = await import('../src/models/ExitExamRequest.js');
-const { ProbationSemester } = await import('../src/models/ProbationSemester.js');
-const { findCurrentTerm } = await import('../src/services/scheduleWorkflow.service.js');
-const lifecycle = await import('../src/services/advisingLifecycle.service.js');
-const slotChange = await import('../src/services/slotChange.service.js');
-const studentSlot = await import('../src/services/studentSlotRequest.service.js');
-const removal = await import('../src/services/mandatoryRemoval.service.js');
-const extraHours = await import('../src/services/extraHours.service.js');
-const settlement = await import('../src/services/extraHoursSettlement.service.js');
-const payment = await import('../src/services/extraHoursPayment.service.js');
-const installment = await import('../src/services/extraHoursInstallment.service.js');
-const finance = await import('../src/services/extraHoursFinance.service.js');
-const exitExam = await import('../src/services/exitExam.service.js');
-const plans = await import('../src/services/graduationPlan.service.js');
-const { suggestPlan } = await import('../src/services/graduationPlanSuggestion.service.js');
-const swaps = await import('../src/services/swapRequest.service.js');
-const { completeSwapRequest } = await import('../src/services/swapCompletion.service.js');
-const { getSwapCandidates } = await import('../src/services/swapCandidates.service.js');
-const { saveMyPreferences } = await import('../src/services/preference.service.js');
-
-const PASSWORD = 'Password123!';
 const PREFIX = 'test.';
 const STUDENT_DOMAIN = '@student.guc.edu.eg';
 const STAFF_DOMAIN = '@guc.edu.eg';
-const removeOnly = process.argv.includes('--remove');
 const GOOD_GRADES = ['A', 'A-', 'B+', 'B', 'A+'];
 const WEAK_GRADES = ['C', 'C-', 'D', 'C+', 'D'];
 const newId = () => new mongoose.Types.ObjectId();
 const seasonOf = (semester) => (semester % 2 === 1 ? 'winter' : 'spring');
 const actorOf = (user) => ({ id: String(user._id), role: user.role, email: user.email, fullName: user.fullName });
 
-function nextInstallmentDate() {
-  const date = new Date();
-  date.setUTCMonth(date.getUTCMonth() + 2, 1);
-  return date.toISOString().slice(0, 10);
-}
 
 // ─────────────────────────────── Cleanup ───────────────────────────────
 
@@ -100,62 +71,20 @@ async function seatChange(entries, delta) {
   }
 }
 
-async function removeScenarios() {
-  const users = await User.find({ email: { $regex: `^${PREFIX.replace('.', '\\.')}` } }).select('_id').lean();
-  const ids = users.map((u) => u._id);
-  if (!ids.length) return 0;
-
-  for (const schedule of await Schedule.find({ student: { $in: ids } }).lean()) await seatChange(schedule.entries, -1);
-
-  const owned = { $in: ids };
-  const requests = await ExtraHoursRequest.find({ student: owned }).select('_id').lean();
-  const related = [
-    ...requests,
-    ...await SwapRequest.find({ student: owned }).select('_id').lean(),
-    ...await SlotChangeRequest.find({ student: owned }).select('_id').lean(),
-    ...await MandatoryCourseRemovalRequest.find({ student: owned }).select('_id').lean(),
-    ...await ExtraHoursPayment.find({ student: owned }).select('_id').lean(),
-    ...await DeferredCharge.find({ student: owned }).select('_id').lean(),
-    ...await ExtraHoursReversal.find({ student: owned }).select('_id').lean(),
-    ...await GraduationPlan.find({ student: owned }).select('_id').lean(),
-    ...await ExitExamRequest.find({ student: owned }).select('_id').lean(),
-    ...await Schedule.find({ student: owned }).select('_id').lean(),
-  ].map((doc) => doc._id);
-  const wallets = await Wallet.find({ student: owned }).select('_id').lean();
-
-  await Promise.all([
-    Notification.deleteMany({ $or: [{ recipient: owned }, { 'related.item': { $in: [...related, ...ids] } }] }),
-    WalletTransaction.deleteMany({ wallet: { $in: wallets.map((w) => w._id) } }),
-    Wallet.deleteMany({ student: owned }),
-    ExtraHoursReversal.deleteMany({ student: owned }),
-    ExtraHoursPayment.deleteMany({ student: owned }),
-    DeferredCharge.deleteMany({ student: owned }),
-    ExtraHoursRequest.deleteMany({ student: owned }),
-    SwapRequest.deleteMany({ $or: [{ student: owned }, { completedWith: owned }] }),
-    SlotChangeRequest.deleteMany({ student: owned }),
-    MandatoryCourseRemovalRequest.deleteMany({ student: owned }),
-    GraduationPlan.deleteMany({ $or: [{ student: owned }, { createdBy: owned }] }),
-    ExitExamRequest.deleteMany({ $or: [{ student: owned }, { requestedBy: owned }] }),
-    ProbationSemester.deleteMany({ student: owned }),
-    ScheduleActivity.deleteMany({ $or: [{ student: owned }, { performedBy: owned }] }),
-    CalendarConnection.deleteMany({ user: owned }),
-    SchedulingPreference.deleteMany({ student: owned }),
-    CourseRecord.deleteMany({ student: owned }),
-    Schedule.deleteMany({ student: owned }),
-    AdvisorAssignment.deleteMany({ $or: [{ student: owned }, { advisor: owned }] }),
-    AdvisorProfile.deleteMany({ user: owned }),
-    StudentProfile.deleteMany({ user: owned }),
-    PasswordResetOtp.deleteMany({ user: owned }),
-  ]);
-  await User.deleteMany({ _id: owned });
-  return ids.length;
-}
-
 // ─────────────────────────────── Building blocks ───────────────────────────────
 
-const ctx = {}; // filled in main(): term, previousTerm, courses, coordinator, admin, advisor, passwordHash
+const ctx = { advisorOf: new Map() }; // filled in seedScenarios(): term, previousTerm, courses, coordinator, admin, advisor(s), passwordHash
 let nextStudentNumber = 1;
+let rotation = 0;
 
+// Advising students alternate between test.advisor and the base advisors, so directories, reports
+// and filters show work by several advisors. Every other one belongs to test.advisor.
+function nextAdvisor() {
+  const pool = ctx.baseAdvisors;
+  if (!pool?.length) return ctx.advisor;
+  const index = rotation++;
+  return index % 2 === 0 ? ctx.advisor : pool[(index >> 1) % pool.length];
+}
 async function makeUser(slug, fullName, role, { isActive = true } = {}) {
   const email = `${PREFIX}${slug}${role === 'student' ? STUDENT_DOMAIN : STAFF_DOMAIN}`;
   return (await User.create({ fullName, email, role, passwordHash: ctx.passwordHash, isActive })).toObject();
@@ -218,7 +147,7 @@ async function normalStudent(slug, fullName, { major, semester, group, gpa = 2.0
 }
 
 async function advisingStudent(slug, fullName, {
-  major = 'CS', semester, group = 1, standing = 'good', gpa, reason = 'transfer', advisor = ctx.advisor,
+  major = 'CS', semester, group = 1, standing = 'good', gpa, reason = 'transfer', advisor = nextAdvisor(),
   fail = [], enrollmentStatus = 'active', walletEgp = 0,
 }) {
   const user = await makeUser(slug, fullName, 'student');
@@ -234,7 +163,8 @@ async function advisingStudent(slug, fullName, {
     await Wallet.updateOne({ _id: wallet._id }, { $inc: { balance: amount } });
     await WalletTransaction.create({ wallet: wallet._id, type: 'refundCredit', amount, balanceAfter: amount });
   }
-  return { user, major, semester, group };
+  if (advisor) ctx.advisorOf.set(String(user._id), advisor);
+  return { user, major, semester, group, advisor };
 }
 
 // A draft built from the student's major/semester template, so it is complete and clash-free.
@@ -246,19 +176,19 @@ async function draft(student, { half = false, dropTutorial = false } = {}) {
     const withTutorial = entries.find((e) => e.tutorialSlot);
     if (withTutorial) delete withTutorial.tutorialSlot;
   }
-  return insertSchedule(student.user, entries, { template: null, lastUpdatedBy: ctx.advisor._id });
+  return insertSchedule(student.user, entries, { template: null, lastUpdatedBy: student.advisor._id });
 }
 
 const versionOf = async (user) => (await Schedule.findOne({ student: user._id, term: ctx.term._id }).select('__v').lean()).__v ?? 0;
-const advisorActor = () => actorOf(ctx.advisor);
+const advisorActor = (student) => actorOf(student.advisor);
 const coordinatorActor = () => actorOf(ctx.coordinator);
 
 async function readyForReview(student) {
-  await lifecycle.markReadyForReview(String(student.user._id), await versionOf(student.user), advisorActor());
+  await lifecycle.markReadyForReview(String(student.user._id), await versionOf(student.user), advisorActor(student));
 }
 async function processed(student) {
   if (!(await Schedule.exists({ student: student.user._id, readyForReviewAt: { $ne: null } }))) await readyForReview(student);
-  await lifecycle.processSchedule(String(student.user._id), await versionOf(student.user), advisorActor());
+  await lifecycle.processSchedule(String(student.user._id), await versionOf(student.user), advisorActor(student));
 }
 
 // Electives the student may take now and that are not in their schedule yet (#83).
@@ -280,7 +210,7 @@ async function requestableElectives(student, count = 1) {
 
 async function extraRequest(student, { decision, note } = {}) {
   const courseIds = await requestableElectives(student);
-  const request = await extraHours.requestExtraHours(String(student.user._id), { termId: String(ctx.term._id), courseIds }, advisorActor());
+  const request = await extraHours.requestExtraHours(String(student.user._id), { termId: String(ctx.term._id), courseIds }, advisorActor(student));
   if (decision) {
     await extraHours.decideExtraHoursRequest(String(request._id), { decision,
       decisionNote: note ?? (decision === 'approved' ? 'Approved: the student is in good standing.' : 'Rejected: the hours are not needed this term.') },
@@ -317,11 +247,11 @@ async function failedGatewayAttempt(student, request) {
 
 async function planTermsFor(student, { complete }) {
   const studentId = String(student.user._id);
-  const suggestion = await suggestPlan(studentId, [], advisorActor());
+  const suggestion = await suggestPlan(studentId, [], advisorActor(student));
   const terms = suggestion.terms.map((t) => ({ ...t, courses: [...t.courses] }));
   if (!complete) return terms.slice(0, 1).map((t) => ({ ...t, courses: t.courses.slice(0, 1) }));
   // Electives are the Advisor's choice, so the suggestion leaves them out; place the needed ones.
-  const options = await plans.getPlanningOptions(studentId, advisorActor());
+  const options = await plans.getPlanningOptions(studentId, advisorActor(student));
   const limit = new Map(options.terms.map((t) => [`${t.academicYear}:${t.season}`, t]));
   const hours = (courseIds) => courseIds.reduce((sum, id) => sum + (ctx.courseById.get(id)?.creditHours ?? 0), 0);
   let needed = options.electivesNeeded;
@@ -343,12 +273,12 @@ async function planTermsFor(student, { complete }) {
 
 async function createPlan(student, { complete = true } = {}) {
   const terms = await planTermsFor(student, { complete });
-  const { plan } = await plans.createPlan(String(student.user._id), terms, advisorActor());
+  const { plan } = await plans.createPlan(String(student.user._id), terms, advisorActor(student));
   return plan;
 }
 async function submitPlan(student) {
   const plan = await createPlan(student);
-  await plans.submitPlan(plan.id, plan.version ?? 0, advisorActor());
+  await plans.submitPlan(plan.id, plan.version ?? 0, advisorActor(student));
   return GraduationPlan.findById(plan.id).lean();
 }
 async function decidePlan(plan, decision, responseNote) {
@@ -356,10 +286,10 @@ async function decidePlan(plan, decision, responseNote) {
 }
 
 async function requestExit(student) {
-  const options = await exitExam.getExitExamOptions(String(student.user._id), advisorActor());
+  const options = await exitExam.getExitExamOptions(String(student.user._id), advisorActor(student));
   if (!options.eligible) throw new Error(`Not eligible for an exit exam: ${options.message}`);
   await exitExam.requestExitExam({ student: String(student.user._id), course: options.course.id, reasonType: 'notOffered',
-    reason: `${options.course.code} is not offered again before the student's planned graduation.` }, advisorActor());
+    reason: `${options.course.code} is not offered again before the student's planned graduation.` }, advisorActor(student));
   return ExitExamRequest.findOne({ student: student.user._id }).lean();
 }
 async function decideExit(request, decision) {
@@ -392,14 +322,17 @@ async function submitSlot(student, target, note) {
 // ─────────────────────────────── Scenarios ───────────────────────────────
 
 const report = []; // { area, email, state, tests }
-function note(user, area, state, tests) { report.push({ area, email: user.email, state, tests }); }
+function note(user, area, state, tests) {
+  const advisor = ctx.advisorOf.get(String(user._id));
+  report.push({ area, email: user.email, state: advisor ? `${state} (advisor: ${advisor.fullName})` : state, tests });
+}
 
 const scenarios = [
   // ── Staff ──
   ['Staff', async () => {
     ctx.advisor = await makeUser('advisor', 'Test Advisor', 'advisor');
     await AdvisorProfile.create({ user: ctx.advisor._id, addedAt: new Date() });
-    note(ctx.advisor, 'Staff', 'Advisor of every test.* advising student', 'Advisor views: student list (#50-#53), drafts, requests, plans, exit exams');
+    note(ctx.advisor, 'Staff', 'Advisor of half the test.* advising students (the rest belong to the base advisors)', 'Advisor views: student list (#50-#53), drafts, requests, plans, exit exams');
 
     const removed = await makeUser('advisor.removed', 'Test Removed Advisor', 'advisor');
     await AdvisorProfile.create({ user: removed._id, addedAt: new Date('2025-09-01'), removedAt: new Date('2026-06-30') });
@@ -476,7 +409,7 @@ const scenarios = [
     note(valid.user, 'Schedules', 'Complete, valid draft (not yet marked ready)', 'Mark Ready for Student Review (#80)');
 
     const bachelor = await advisingStudent('adv.bachelor', 'Test Advising Bachelor', { semester: 7, reason: 'transfer' });
-    await insertSchedule(bachelor.user, [], { template: null, lastUpdatedBy: ctx.advisor._id });
+    await insertSchedule(bachelor.user, [], { template: null, lastUpdatedBy: bachelor.advisor._id });
     note(bachelor.user, 'Schedules', 'CS sem 7, semesters 1-6 all passed, empty draft', 'Bachelor-project eligibility (#59) and adding it in Winter/Spring (#60)');
   }],
 
@@ -488,9 +421,9 @@ const scenarios = [
     if (targets.length < 5) throw new Error(`Only ${targets.length} slot components have alternatives`);
     const [toApprove, toReject, toWithdraw, ...pending] = targets;
     const approved = await submitSlot(student, toApprove, 'The tutorial clashes with my commute.');
-    await slotChange.decide(approved.id, advisorActor(), 'approved', toApprove.replacement, 'Approved, there is a free seat.');
+    await slotChange.decide(approved.id, advisorActor(student), 'approved', toApprove.replacement, 'Approved, there is a free seat.');
     const rejected = await submitSlot(student, toReject, 'I prefer an earlier group.');
-    await slotChange.decide(rejected.id, advisorActor(), 'rejected', null, 'That group is needed for students with clashes.');
+    await slotChange.decide(rejected.id, advisorActor(student), 'rejected', null, 'That group is needed for students with clashes.');
     const withdrawn = await submitSlot(student, toWithdraw, 'Changed my mind later.');
     await studentSlot.withdrawOwn(withdrawn.id, actorOf(student.user));
     await submitSlot(student, pending[0], 'I have a part-time job at this time.');
@@ -503,13 +436,13 @@ const scenarios = [
       semester: 7, reason: 'failedOrUnattended', fail: [[5, 0, 'failed'], [5, 1, 'failed'], [6, 0, 'unattended']],
     });
     await draft(student, { half: true });
-    const context = await removal.getRemovalContext(String(student.user._id), advisorActor());
+    const context = await removal.getRemovalContext(String(student.user._id), advisorActor(student));
     const requestable = context.courses.map((course) => ({ course, reason: course.reasons.find((r) => r.allowed && r.value !== 'restrictedPair') }))
       .filter((item) => item.reason);
     if (requestable.length < 3) throw new Error(`Only ${requestable.length} mandatory courses can be requested for removal`);
     const submit = async ({ course, reason }) => {
       await removal.requestRemoval(String(student.user._id), { courseId: course.courseId, reasonType: reason.value,
-        reason: `${reason.label}: confirmed with the student's transcript.` }, advisorActor());
+        reason: `${reason.label}: confirmed with the student's transcript.` }, advisorActor(student));
       return MandatoryCourseRemovalRequest.findOne({ student: student.user._id, course: course.courseId, decision: null }).lean();
     };
     const decide = async (request, decision, decisionNote) => removal.decideRemoval(String(student.user._id), String(request._id),
@@ -537,6 +470,15 @@ const scenarios = [
     await draft(pending);
     await extraRequest(pending);
     note(pending.user, 'Extra hours', 'Request awaiting the Coordinator', 'Coordinator list/search/filter/decide (#84-#87); advisor withdraws (#96)');
+
+    const pendingTwo = await advisingStudent('adv.extra.pending2', 'Test Extra Hours Pending Two', opts);
+    await draft(pendingTwo);
+    await extraRequest(pendingTwo);
+    const pendingThree = await advisingStudent('adv.extra.pending3', 'Test Extra Hours Pending Three', opts);
+    await draft(pendingThree);
+    await extraRequest(pendingThree);
+    note(pendingTwo.user, 'Extra hours', 'Second request awaiting the Coordinator', 'Approve one, reject this one, withdraw the third (#87, #96)');
+    note(pendingThree.user, 'Extra hours', 'Third request awaiting the Coordinator', 'Advisor withdraws a pending request (#96)');
 
     const approved = await advisingStudent('adv.extra.approved', 'Test Extra Hours Approved', { ...opts, walletEgp: 10000 });
     await draft(approved);
@@ -606,6 +548,10 @@ const scenarios = [
     await requestExit(pending);
     note(pending.user, 'Exit exams', 'Exit-exam request awaiting the Coordinator', 'Coordinator approves/rejects (#109); student sees Pending (#115)');
 
+    const pendingTwo = await advisingStudent('adv.exit.pending2', 'Test Exit Exam Pending Two', opts);
+    await requestExit(pendingTwo);
+    note(pendingTwo.user, 'Exit exams', 'Second exit-exam request awaiting the Coordinator', 'Approve one and reject the other (#109)');
+
     const approved = await advisingStudent('adv.exit.approved', 'Test Exit Exam Approved', opts);
     await decideExit(await requestExit(approved), 'approved');
     note(approved.user, 'Exit exams', 'Exit exam approved', 'Student sees the response (#115); graduation plan may leave the failed course out (#103)');
@@ -632,6 +578,10 @@ const scenarios = [
     await submitPlan(submitted);
     note(submitted.user, 'Graduation plans', 'Submitted plan awaiting the Coordinator', 'Coordinator list/filter/search/decide (#110-#113)');
 
+    const submittedTwo = await advisingStudent('adv.plan.submitted2', 'Test Plan Submitted Two', opts);
+    await submitPlan(submittedTwo);
+    note(submittedTwo.user, 'Graduation plans', 'Second submitted plan awaiting the Coordinator', 'Accept one and reject the other (#113)');
+
     const accepted = await advisingStudent('adv.plan.accepted', 'Test Plan Accepted', opts);
     await decidePlan(await submitPlan(accepted), 'accepted', 'Accepted: the plan meets every rule.');
     note(accepted.user, 'Graduation plans', 'Accepted plan', 'Student views the accepted plan (#114); advisor sees it is final');
@@ -643,6 +593,19 @@ const scenarios = [
     const withExam = await advisingStudent('adv.plan.exitexam', 'Test Plan With Exit Exam', { ...opts, reason: 'failedOrUnattended', fail: [[7, 0, 'failedTwice']] });
     await decideExit(await requestExit(withExam), 'approved');
     note(withExam.user, 'Graduation plans', 'Approved exit exam for its one failed course, no plan', 'Plan can omit the failed course (#103)');
+  }],
+
+  // ── A draft with a time clash (#79) ──
+  ['Clashing draft', async () => {
+    const clash = await findClash();
+    if (!clash) throw new Error('No course from two semesters earlier clashes with a current template');
+    const student = await advisingStudent('adv.clash', 'Test Advising Clash', { major: clash.major, semester: clash.semester,
+      reason: 'failedOrUnattended', fail: [[clash.semester - 2, clash.courseIndex, 'failed']] });
+    const t = await template(clash.major, clash.semester, 1);
+    await insertSchedule(student.user, [...t.entries, clash.entry], { template: null, lastUpdatedBy: student.advisor._id });
+    note(student.user, 'Schedules', `Draft repeats failed ${clash.code}, whose ${clash.type} clashes with ${clash.clashesWith}`,
+      'Validation shows the time conflict (#79); advisor picks another group or slot (#75-#78)');
+    ctx.clash = { email: student.user.email, ...clash };
   }],
 
   // ── Probation, advisor assignment, enrollment ──
@@ -664,53 +627,143 @@ const scenarios = [
   }],
 ];
 
-// ─────────────────────────────── Main ───────────────────────────────
+// ─────────────────────────────── Clash and full-slot helpers ───────────────────────────────
 
-async function main() {
-  if (!process.env.MONGO_URI) throw new Error('MONGO_URI is not set (server/.env).');
-  await mongoose.connect(process.env.MONGO_URI);
-  const { name, host } = mongoose.connection;
-  console.log(`Database "${name}" on ${host}`);
+const overlaps = (a, b) => a.day === b.day && a.startMinute < b.endMinute && b.startMinute < a.endMinute;
+const slotsOf = (offering, entry) => [entry.lectureSlot, entry.tutorialSlot, entry.labSlot]
+  .filter(Boolean).map((id) => offering.slots.find((s) => String(s._id) === String(id))).filter(Boolean);
 
-  const removed = await removeScenarios();
-  console.log(`✓ Removed ${removed} earlier test.* account(s) and their records`);
-  if (removeOnly) return;
+// A mandatory course from two semesters earlier (repeated after a fail) whose group-1 or group-2
+// slots overlap the student's own group-1 template. The timetable keeps each template clash-free,
+// so a clash only appears when courses from different semesters are mixed.
+async function findClash() {
+  const offerings = new Map((await CourseOffering.find({ term: ctx.term._id }).lean()).map((o) => [String(o.course), o]));
+  const byId = new Map([...offerings.values()].map((o) => [String(o._id), o]));
+  for (const [major, semester] of [['CS', 7], ['DMET', 7], ['CS', 9], ['DMET', 9], ['CS', 5], ['DMET', 5]]) {
+    const t = await ScheduleTemplate.findOne({ term: ctx.term._id, major, semester, groupNumber: 1 }).lean();
+    if (!t) continue;
+    const taken = t.entries.flatMap((e) => slotsOf(byId.get(String(e.offering)), e).map((slot) => ({ slot, offering: byId.get(String(e.offering)) })));
+    const earlier = mandatoryFor(major, semester - 2);
+    for (const [courseIndex, course] of earlier.entries()) {
+      const offering = offerings.get(String(course._id));
+      if (!offering) continue;
+      for (const group of [1, 2]) {
+        const pick = (type) => offering.slots.find((s) => s.type === type && s.groupNumber === group)
+          ?? offering.slots.find((s) => s.type === type);
+        const entry = { offering: offering._id, lectureSlot: pick('lecture')?._id, tutorialSlot: pick('tutorial')?._id, labSlot: pick('lab')?._id };
+        for (const slot of slotsOf(offering, entry)) {
+          const hit = taken.find((other) => slot.sessions.some((a) => other.slot.sessions.some((b) => overlaps(a, b))));
+          if (hit) {
+            const other = ctx.courseById.get(String(hit.offering.course));
+            return { major, semester, courseIndex, code: course.code, type: slot.type, entry,
+              clashesWith: `the ${hit.slot.type} of ${other?.code ?? 'another course'}` };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
 
+// Fills slots so "full" is visible: the group-2 tutorial of the first course in test.adv.draft's
+// draft (CS sem 5) and the lecture of one elective in use. Capacity is lowered to the seats taken.
+export async function fillSlots() {
+  const filled = [];
+  const fill = async (offeringId, slotId) => {
+    const offering = await CourseOffering.findById(offeringId).lean();
+    const slot = offering.slots.find((s) => String(s._id) === String(slotId));
+    if (!slot || slot.assignedCount < 1) return false;
+    await CourseOffering.updateOne({ _id: offeringId, 'slots._id': slotId }, { $set: { 'slots.$.capacity': slot.assignedCount } });
+    const course = ctx.courseById.get(String(offering.course));
+    filled.push(`${course?.code ?? offering._id} ${slot.type} group ${slot.groupNumber} (${slot.assignedCount}/${slot.assignedCount} seats)`);
+    return true;
+  };
+
+  const draftUser = await User.findOne({ email: `${PREFIX}adv.draft${STUDENT_DOMAIN}` }).lean();
+  const draftSchedule = draftUser && await Schedule.findOne({ student: draftUser._id, term: ctx.term._id }).lean();
+  for (const entry of draftSchedule?.entries ?? []) {
+    if (entry.tutorialSlot && await fill(entry.offering, entry.tutorialSlot)) break;
+  }
+
+  const electives = new Set(ctx.courses.filter((c) => c.type === 'elective').map((c) => String(c._id)));
+  const inUse = await CourseOffering.find({ term: ctx.term._id, 'slots.assignedCount': { $gte: 1 } }).lean();
+  const elective = inUse.find((o) => electives.has(String(o.course)) && o.slots.some((s) => s.type === 'lecture' && s.assignedCount >= 1));
+  if (elective) await fill(elective._id, elective.slots.find((s) => s.type === 'lecture' && s.assignedCount >= 1)._id);
+  return filled;
+}
+
+// Every scenario record is created in the same few seconds. Move each test student's records back
+// by a different number of days (keeping their order), so date filters, sorting and exports
+// have a spread of dates to work with.
+const DATED_MODELS = () => [ExtraHoursRequest, ExtraHoursPayment, DeferredCharge, ExtraHoursReversal, SwapRequest,
+  SlotChangeRequest, MandatoryCourseRemovalRequest, GraduationPlan, ExitExamRequest, ScheduleActivity, Schedule,
+  ProbationSemester, AdvisorAssignment];
+
+function shiftDates(value, from, to, ms) {
+  if (value instanceof Date) return value >= from && value <= to ? new Date(value.getTime() - ms) : value;
+  if (Array.isArray(value)) return value.map((v) => shiftDates(v, from, to, ms));
+  if (value && typeof value === 'object' && !(value instanceof mongoose.Types.ObjectId) && value.constructor === Object) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shiftDates(v, from, to, ms)]));
+  }
+  return value;
+}
+
+export async function spreadDates(runStartedAt) {
+  const now = new Date(Date.now() + 60_000);
+  const students = await User.find({ email: { $regex: `^${PREFIX.replace('.', '\\.')}.*${STUDENT_DOMAIN.replace(/\./g, '\\.')}$` } })
+    .select('_id').sort({ email: 1 }).lean();
+  const DAY = 24 * 60 * 60 * 1000;
+  let changed = 0;
+  for (const [index, { _id }] of students.entries()) {
+    const ms = ((index * 7) % 60 + 1) * DAY; // 1–60 days back
+    const ids = [_id];
+    for (const Model of [...DATED_MODELS(), Notification, Wallet]) {
+      const filter = Model === Notification ? { recipient: { $in: ids } } : { student: { $in: ids } };
+      for (const doc of await Model.collection.find(filter).toArray()) {
+        const shifted = shiftDates(doc, runStartedAt, now, ms);
+        await Model.collection.replaceOne({ _id: doc._id }, shifted);
+        changed++;
+      }
+    }
+    const wallets = await Wallet.collection.find({ student: _id }).project({ _id: 1 }).toArray();
+    for (const doc of await WalletTransaction.collection.find({ wallet: { $in: wallets.map((w) => w._id) } }).toArray()) {
+      await WalletTransaction.collection.replaceOne({ _id: doc._id }, shiftDates(doc, runStartedAt, now, ms));
+      changed++;
+    }
+  }
+  return changed;
+}
+
+// ─────────────────────────────── Entry point ───────────────────────────────
+
+// Needs the base data from index.js (terms, courses, offerings, templates, coordinator, advisors)
+// in the connected database. Returns the report rows and the names of any failed groups.
+export async function seedScenarios({ passwordHash }) {
+  const runStartedAt = new Date();
   ctx.term = await findCurrentTerm();
-  if (!ctx.term) throw new Error('No academic term exists. Run npm run seed first.');
+  if (!ctx.term) throw new Error('No current academic term.');
   ctx.previousTerm = await AcademicTerm.findOne({ termStartDate: { $lt: ctx.term.termStartDate } }).sort({ termStartDate: -1 }).lean();
   ctx.courses = await Course.find().lean();
   ctx.courseById = new Map(ctx.courses.map((c) => [String(c._id), c]));
   ctx.coordinator = await User.findOne({ role: 'coordinator', isActive: true }).lean();
   ctx.admin = await User.findOne({ role: 'admin', isActive: true }).lean();
-  if (!ctx.coordinator) throw new Error('Needs an active Coordinator account. Run npm run seed first.');
-  ctx.passwordHash = await bcrypt.hash(PASSWORD, 10);
-  console.log(`Current term: ${ctx.term.season} ${ctx.term.academicYear}\n`);
+  ctx.passwordHash = passwordHash;
+  const activeAdvisors = await AdvisorProfile.find({ removedAt: null }).select('user').lean();
+  ctx.baseAdvisors = await User.find({ _id: { $in: activeAdvisors.map((a) => a.user) }, role: 'advisor', isActive: true })
+    .sort({ email: 1 }).lean();
 
   const failures = [];
   for (const [label, build] of scenarios) {
     try {
       await build();
-      console.log(`✓ ${label}`);
+      console.log(`✓ Scenarios: ${label}`);
     } catch (error) {
       failures.push(label);
-      console.error(`✗ ${label}: ${error.message}${error.details ? ` (${[].concat(error.details).join('; ')})` : ''}`);
+      console.error(`✗ Scenarios: ${label}: ${error.message}${error.details ? ` (${[].concat(error.details).join('; ')})` : ''}`);
       if (label === 'Staff') throw new Error('The test advisor is needed by every other scenario.');
     }
   }
-
-  let area = '';
-  console.log(`\nPassword for every account: ${PASSWORD}   (coordinator: ${ctx.coordinator.email}${ctx.admin ? `, admin: ${ctx.admin.email}` : ''})`);
-  for (const row of report) {
-    if (row.area !== area) console.log(`\n${(area = row.area).toUpperCase()}`);
-    console.log(`  ${row.email}\n      ${row.state}\n      → ${row.tests}`);
-  }
-  if (failures.length) {
-    console.error(`\n${failures.length} scenario group(s) failed: ${failures.join(', ')}. The rest were created.`);
-    process.exitCode = 1;
-  }
+  const fullSlots = await fillSlots();
+  await spreadDates(runStartedAt);
+  return { report, failures, fullSlots, clash: ctx.clash };
 }
-
-main()
-  .catch((error) => { console.error(`✗ ${error.message}`); process.exitCode = 1; })
-  .finally(() => mongoose.disconnect());

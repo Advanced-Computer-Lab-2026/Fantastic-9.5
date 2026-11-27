@@ -99,7 +99,7 @@ The app will run at `http://localhost:5173`, and the API at `http://localhost:40
 
 ## Test accounts
 
-The shared database is seeded with dummy accounts. Every password is `Password123!`.
+Fill a database with every account and prepared case by running `cd server && npm run seed`. It wipes the database in `MONGO_URI` first and asks you to type its name (`npm run seed -- --force` skips that). Every password is `Password123!`. [CREDENTIALS.md](CREDENTIALS.md) lists every login, the state each one is in, and what to configure for the email, Stripe and calendar demos.
 
 | Role | Name | Email | Notes |
 |---|---|---|---|
@@ -119,6 +119,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 | Normal Student | Hassan Magdy | `hassan.magdy@student.guc.edu.eg` | DMET semester 5, group 1 |
 | Normal Student | Rawan Emad | `rawan.emad@student.guc.edu.eg` | CS semester 7, group 2 |
 | Normal Student | Tarek Samir | `tarek.samir@student.guc.edu.eg` | DMET semester 7, group 1 |
+| Normal Student | Zeyad Moustafa | `zeyad.moustafa@student.guc.edu.eg` | CS semester 7, group 2 |
 | Normal Student | Nada Yasser | `nada.yasser@student.guc.edu.eg` | CS semester 9, group 1, deactivated (cannot log in) |
 | Advising Student | Omar Khaled | `omar.khaled@student.guc.edu.eg` | CS semester 5, probation, advisor Amr Talaat, processed schedule |
 | Advising Student | Mariam Hassan | `mariam.hassan@student.guc.edu.eg` | DMET semester 7, advisor Amr Talaat, ready for review |
@@ -133,9 +134,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 
 ### Ready-made test scenarios
 
-To test one feature without first clicking through other accounts to set it up, run `cd server && npm run seed:scenarios`. It adds about 47 accounts, all with emails starting `test.` and the password `Password123!`. Each account is left in one specific state: an open swap request, a pending slot change, approved but unpaid extra hours, a failed Stripe attempt, a refund waiting to be issued, a submitted graduation plan, a pending exit exam, a probation warning that is due, and so on. The script ends by printing every account, its state and the stories it tests. `test.advisor@guc.edu.eg` advises every `test.` advising student, and the existing Coordinator and Administrator make the decisions.
-
-Run it after `npm run seed`. It never wipes anything: each run first deletes the earlier `test.` accounts and their records, and releases the seats they held. After a test uses up a scenario (you completed the swap, paid the request, and so on), run it again to reset. To remove only the scenario data, run `npm run seed:scenarios -- --remove`. The probation-warning worker runs every 6 hours, so it may send the `test.adv.probation.due` warning on its own; run the script again to restore that state.
+The same command also adds about 50 accounts whose emails start with `test.`, each left in one specific state: an open swap request, pending slot changes, approved but unpaid extra hours, a failed Stripe attempt, a refund waiting to be issued, submitted graduation plans, pending exit exams, a draft with a time clash, a probation warning that is due, and so on. The seed prints them all at the end, and [CREDENTIALS.md](CREDENTIALS.md) lists them. After a demo uses up a case (you completed the swap, paid the request, and so on), run `npm run seed` again to reset everything. The probation-warning worker runs every 6 hours, so it may send the `test.adv.probation.due` warning on its own; seeding again restores that state.
 
 ## Personal profile (requirement #4)
 
