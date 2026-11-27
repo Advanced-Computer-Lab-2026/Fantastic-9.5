@@ -110,6 +110,7 @@ Disabled buttons switch to `--surface-hover` with muted text. Keep a text label 
 - `.form-input`: 42px, 1px `--border`, `--radius-input`, `--paper` fill. Hover darkens the border, focus is a brand border plus a 3px `--accent-soft` ring, `aria-invalid="true"` is a red border, disabled is `--cream-deep`. Selects draw their own chevron.
 - Group fields with `fieldset.form-section` (legend + `.form-grid`, two columns, one below 640px), add `.form-hint` for examples and finish with `.form-actions` holding one `btn-primary` (full width on phones).
 - Use real labels and example placeholders, never vague ones ("Enter…").
+- Field errors go under their field: render `<FieldError id>` (components/FieldError.jsx) and spread `invalidProps(id, message)` (utils/fieldErrors.js) on the input, validate on submit with `noValidate` on the form, focus the first invalid field, and disable the submit button while saving so a form cannot be sent twice.
 - Choosing an advisor from a list already loaded on the page uses `AdvisorCombobox` (rule 17); searching every advisor on the server uses `AdvisorSearchBox`. The offering instructor picker reuses the editable combobox for staff suggestions, then lists selected instructors with individual Remove buttons. An instructor without an account can be added by name.
 
 ### Cards and panels
@@ -162,7 +163,7 @@ A record opened from a list gets its own address, `#<list>/<id>` (for example `#
 
 ### Dialogs
 
-Never use `window.confirm`. Use `useConfirm()` + `ConfirmDialog`: state the consequence, make the confirming button destructive when it is. Dialogs are for short, focused tasks; long forms get a page.
+Never use `window.confirm`. Use `useConfirm()` + `ConfirmDialog`: state the consequence, make the confirming button destructive when it is. Dialogs are for short, focused tasks; long forms get a page. A short form in a dialog uses the shared `Modal` (components/Modal.jsx): it is a `<dialog>`, so focus is trapped, Escape and a backdrop click close it, and the close button has an accessible name. Never build a custom backdrop.
 
 ### Timetable
 

@@ -50,7 +50,7 @@ export function SchedulingPreferencesPage({ onBack }) {
         </section>
         {notice && <p className="alert-success" role="status">{notice}</p>}
         <SectionTabs label="Preference sections" tabs={TABS} active={tab} onChange={setTab} />
-        <form onSubmit={(event) => { event.preventDefault(); preferences.save(); }}>
+        <form onSubmit={(event) => { event.preventDefault(); if (!saving) preferences.save(); }}>
           <fieldset className="preferences-fieldset" disabled={locked}>
             {tab === 'preferences' && <section className="card preferences-editor"><div className="preferences-section-heading"><h2>My preferences</h2>
               <button type="button" className="btn-ghost" onClick={preferences.add}>Add preference</button></div>
@@ -68,7 +68,7 @@ export function SchedulingPreferencesPage({ onBack }) {
           {saveError && <p className="alert-error" role="alert">{saveError}</p>}
           <div className="preferences-actions">
             <button type="button" className="btn-ghost" disabled={saving} onClick={preferences.reload}>Reload saved preferences (discard edits)</button>
-            <button type="submit" className="btn-primary" disabled={locked}>{saving ? 'Saving…' : 'Save preferences'}</button>
+            <button type="submit" className="btn-primary" disabled={locked || saving}>{saving ? 'Saving…' : 'Save preferences'}</button>
           </div>
         </form>
       </>}

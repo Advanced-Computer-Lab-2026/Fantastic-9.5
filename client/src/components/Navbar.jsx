@@ -4,62 +4,10 @@ import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 import './Navbar.css';
 import { initials } from '../utils/initials.js';
+import { linkGroupsFor } from '../utils/navLinks.js';
 
 // The same links are shown on every page (the current one is highlighted), so the bar never
 // shifts while moving around. Each role sees only the pages it may open.
-const STUDENT_DIRECTORY_LINK = { page: 'students', label: 'Student directory' };
-const SCHEDULE_LINK = { page: 'schedule', label: 'My schedule' };
-const CALENDAR_LINK = { page: 'calendar', label: 'Calendar' };
-const SCHEDULE_HISTORY_LINK = { page: 'scheduleActivity', label: 'Schedule processing history' };
-const FINANCE_LINK = { page: 'extraHoursFinance', label: 'Extra hours finance' };
-const PLAN_REQUESTS_LINK = { page: 'submittedPlans', label: 'Graduation plans' };
-const SLOT_REQUESTS_LINK = { page: 'slotRequests', label: 'Slot changes' };
-
-const ROLE_GROUPS = {
-  admin: [
-    { label: 'Students', links: [STUDENT_DIRECTORY_LINK] },
-    { label: 'Academic setup', links: [
-      { page: 'terms', label: 'Terms' },
-      { page: 'catalogue', label: 'Catalogue' },
-      { page: 'courseOfferings', label: 'Course offerings' },
-      SCHEDULE_HISTORY_LINK,
-    ] },
-    { label: 'Finance', links: [FINANCE_LINK] },
-  ],
-  coordinator: [
-    { label: 'Scheduling', links: [
-      { page: 'pendingWork', label: 'Pending work' },
-      STUDENT_DIRECTORY_LINK,
-      { page: 'templates', label: 'Templates' },
-      { page: 'advisors', label: 'Advisors' },
-      SCHEDULE_HISTORY_LINK,
-    ] },
-    { label: 'Requests', links: [
-      PLAN_REQUESTS_LINK,
-      SLOT_REQUESTS_LINK,
-      { page: 'removalRequests', label: 'Course removals' },
-      { page: 'extraHoursRequests', label: 'Extra hours requests' },
-      FINANCE_LINK,
-    ] },
-  ],
-  advisor: [
-    { label: 'Advising', links: [STUDENT_DIRECTORY_LINK, PLAN_REQUESTS_LINK, SLOT_REQUESTS_LINK] },
-  ],
-};
-const STUDENT_GROUPS = {
-  normal: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK] },
-  ],
-  advising: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, CALENDAR_LINK, { page: 'preferences', label: 'Preferences' }] },
-    { label: 'Academics', links: [
-      { page: 'academicHistory', label: 'Academic history' },
-      { page: 'myGraduationPlan', label: 'Graduation plan' },
-    ] },
-    { label: 'Finance', links: [{ page: 'wallet', label: 'Wallet' }, { page: 'extraHours', label: 'Extra hours' }] },
-  ],
-};
-
 const ROLE_LABELS = {
   admin: 'Administrator',
   coordinator: 'Coordinator',
@@ -101,7 +49,7 @@ export function Navbar() {
   if (!user) return null;
 
   const roleLabel = ROLE_LABELS[user.role] || user.role;
-  const groups = user.role === 'student' ? STUDENT_GROUPS[user.profile?.studentType] : ROLE_GROUPS[user.role];
+  const groups = linkGroupsFor(user);
   const route = page.split('?')[0];
   // Keep the parent link highlighted on detail pages.
   const isCurrent = (target) => route === target || route.startsWith(`${target}/`)

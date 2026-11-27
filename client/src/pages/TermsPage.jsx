@@ -1,5 +1,7 @@
 import { BackLink } from '../components/BackLink.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { FieldError } from '../components/FieldError.jsx';
+import { invalidProps } from '../utils/fieldErrors.js';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { IconButton } from '../components/IconButton.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
@@ -21,20 +23,61 @@ const TABS = [{ id: 'list', label: 'All terms' }, { id: 'create', label: 'Create
 function dateValue(value) { return value ? new Date(value).toISOString().slice(0, 10) : ''; }
 const termName = (term) => `${term.season} ${term.academicYear}`;
 
+// Each problem is shown beside its own field before the form is sent (design.md rule 15).
+function validateTermForm(form) {
+  const errors = {};
+  const year = /^(\d{4})\/(\d{4})$/.exec(form.academicYear.trim());
+  if (!form.academicYear.trim()) errors.academicYear = 'Enter the academic year.';
+  else if (!year || Number(year[2]) !== Number(year[1]) + 1) errors.academicYear = 'Use two consecutive years, for example 2026/2027.';
+  dateFields.forEach(([field, label]) => { if (!form[field]) errors[field] = `Choose the ${label.toLowerCase()} date.`; });
+  const after = (later, earlier, message) => {
+    if (!errors[later] && !errors[earlier] && form[later] < form[earlier]) errors[later] = message;
+  };
+  after('termEndDate', 'termStartDate', 'The term must end on or after its start date.');
+  after('teachingEndDate', 'teachingStartDate', 'Teaching must end on or after it starts.');
+  after('teachingStartDate', 'termStartDate', 'Teaching cannot start before the term starts.');
+  after('termEndDate', 'teachingEndDate', 'Teaching cannot end after the term ends.');
+  return errors;
+}
+
 // The term fields, shared by the create and edit views (each passes its own form state).
 function TermForm({ title, form, setForm, saving, submitLabel, onSubmit, onCancel }) {
+  const [errors, setErrors] = useState({});
+  const formRef = useRef(null);
+  const update = (field, value) => {
+    setErrors((current) => (current[field] ? { ...current, [field]: '' } : current));
+    setForm({ ...form, [field]: value });
+  };
+  const submit = (event) => {
+    event.preventDefault();
+    if (saving) return;
+    const found = validateTermForm(form);
+    setErrors(found);
+    if (Object.keys(found).length) { formRef.current?.querySelector('[aria-invalid="true"]')?.focus(); return; }
+    onSubmit(event);
+  };
+  const errorId = (field) => `term-${field}-error`;
   return <section className="card admin-form-card"><h2>{title}</h2>
-    <form onSubmit={onSubmit}>
+    <form ref={formRef} onSubmit={submit} noValidate>
       <fieldset className="form-section"><legend>Term</legend>
         <div className="form-grid">
-          <label className="form-group"><span className="form-label">Academic year</span><input className="form-input" placeholder="2026/2027" required value={form.academicYear} onChange={(e) => setForm({ ...form, academicYear: e.target.value })} /><span className="form-hint">Format: 2026/2027</span></label>
+          <label className="form-group"><span className="form-label">Academic year</span>
+            <input className="form-input" placeholder="2026/2027" value={form.academicYear} onChange={(e) => update('academicYear', e.target.value)}
+              {...invalidProps(errorId('academicYear'), errors.academicYear)} />
+            {!errors.academicYear && <span className="form-hint">Format: 2026/2027</span>}
+            <FieldError id={errorId('academicYear')}>{errors.academicYear}</FieldError>
+          </label>
           <label className="form-group"><span className="form-label">Season</span><Select value={form.season} onChange={(season) => setForm({ ...form, season })} options={[{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }, { value: 'summer', label: 'Summer' }]} /></label>
         </div>
       </fieldset>
       {dateGroups.map(([legend, fields]) => <fieldset className="form-section" key={legend}><legend>{legend}</legend>
-        <div className="form-grid">{fields.map((field) => <label className="form-group" key={field}><span className="form-label">{dateLabels[field]}</span><input className="form-input" type="date" required value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} /></label>)}</div>
+        <div className="form-grid">{fields.map((field) => <label className="form-group" key={field}><span className="form-label">{dateLabels[field]}</span>
+          <input className="form-input" type="date" value={form[field]} onChange={(e) => update(field, e.target.value)}
+            {...invalidProps(errorId(field), errors[field])} />
+          <FieldError id={errorId(field)}>{errors[field]}</FieldError>
+        </label>)}</div>
       </fieldset>)}
-      <div className="form-actions"><button className="btn-primary" disabled={saving}>{saving ? 'Saving...' : submitLabel}</button>{onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>}</div>
+      <div className="form-actions"><button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : submitLabel}</button>{onCancel && <button type="button" className="btn-ghost" disabled={saving} onClick={onCancel}>Cancel</button>}</div>
     </form>
   </section>;
 }

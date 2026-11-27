@@ -121,7 +121,7 @@
   border-radius: 50%;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 2px 8px rgba(40, 20, 10, 0.08);
+  box-shadow: var(--shadow-chip);
   text-decoration: none;
 }
 .notification-bell:hover { color: var(--accent); border-color: currentColor; }
@@ -137,7 +137,7 @@
   border: 2px solid var(--paper);
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-ink);
   font-size: 11px;
   font-weight: 700;
   line-height: 16px;
@@ -157,7 +157,7 @@
   border-radius: var(--radius-card);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 16px 40px rgba(40, 20, 10, 0.16);
+  box-shadow: var(--shadow-popover);
 }
 /* Invisible bridge over the gap so moving the pointer down does not close the panel. */
 .notification-preview::before { content: ''; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }

@@ -8,6 +8,7 @@ import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useDetailRoute } from '../hooks/useDetailRoute.js';
 import { useMyExitExams } from '../hooks/useMyExitExams.js';
 import { usePendingExitExams } from '../hooks/usePendingExitExams.js';
 import { EMPTY_PLAN_FILTERS, useSubmittedPlans } from '../hooks/useSubmittedPlans.js';
@@ -33,14 +34,21 @@ function ErrorCard({ message, onRetry }) {
 function PlansSection({ isCoordinator }) {
   const [filters, setFilters] = useState(EMPTY_PLAN_FILTERS);
   const { plans, advisors, loading, error, reload, decide } = useSubmittedPlans(filters, isCoordinator);
-  const [openId, setOpenId] = useState('');
-  const open = plans.find((plan) => plan.id === openId);
+  // The opened plan has its own address (#submittedPlans/<id>), so Back and refresh keep it (rule 12).
+  const detail = useDetailRoute('submittedPlans');
+  const open = plans.find((plan) => plan.id === detail.id);
   const filtered = Object.values(filters).some(Boolean);
   const summary = loading ? 'Loading…' : `${plans.length} plan${plans.length === 1 ? '' : 's'}`;
 
   if (open) {
-    return <SubmittedPlanReview plan={open} isCoordinator={isCoordinator} onClose={() => setOpenId('')}
-      onDecide={async (decision, note) => { await decide(open, decision, note); setOpenId(''); }} />;
+    return <SubmittedPlanReview plan={open} isCoordinator={isCoordinator} onClose={detail.close}
+      onDecide={async (decision, note) => { await decide(open, decision, note); detail.close(); }} />;
+  }
+  if (detail.id && loading) return <LoadingState label="Loading the graduation plan…" />;
+  if (detail.id && !error) {
+    return <EmptyState title="This plan is not in your list"
+      action={<button type="button" className="btn-primary" onClick={detail.close}>Back to graduation plans</button>}>
+      It may have been decided or returned to its Advisor.</EmptyState>;
   }
   return (
     <>
@@ -88,7 +96,7 @@ function PlansSection({ isCoordinator }) {
                     <td>
                       <button type="button" className={`${reviewing ? 'btn-primary' : 'btn-ghost'} btn-sm btn-icon`}
                         aria-label={`${reviewing ? 'Review' : 'View'} plan for ${plan.student?.fullName ?? 'student'}`}
-                        title={reviewing ? 'Review' : 'View'} onClick={() => setOpenId(plan.id)}><Icon name="eye" /></button>
+                        title={reviewing ? 'Review' : 'View'} onClick={() => detail.open(plan.id)}><Icon name="eye" /></button>
                     </td>
                   </tr>
                 );

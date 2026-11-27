@@ -10,6 +10,7 @@ import { useConfirm } from '../hooks/useConfirm.js';
 import { useDetailRoute } from '../hooks/useDetailRoute.js';
 import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
 import * as extraHoursApi from '../api/extraHoursApi.js';
+import { formatEgp } from '../utils/extraHoursRequestFormat.js';
 import './ExtraHoursFinancePage.css';
 
 // Only the badge classes that exist in index.css.
@@ -146,9 +147,9 @@ export function ExtraHoursFinancePage() {
 
   const handleRefund = async (record) => {
     const confirmed = await confirm({
-      title: 'Refund Extra-Hours Payment',
-      message: `Are you sure you want to refund ${record.amountEgp} EGP to student ${record.student.fullName} (${record.student.studentId})? The amount will be credited to their wallet, and approved extra hours and schedule additions will be revoked.`,
-      confirmLabel: 'Confirm Wallet Refund',
+      title: 'Refund this payment?',
+      message: `${formatEgp(record.amountEgp)} goes back to ${record.student.fullName}'s wallet (${record.student.studentId}). The approved extra hours and their schedule additions are removed.`,
+      confirmLabel: 'Refund to wallet', cancelLabel: 'Keep payment',
       destructive: true,
     });
     if (!confirmed) return;
@@ -159,7 +160,7 @@ export function ExtraHoursFinancePage() {
         recordId: record.id,
         reason: 'Refunded by administrator/coordinator',
       });
-      setSuccessMessage(`Refund of ${record.amountEgp} EGP successfully credited to student's wallet.`);
+      setSuccessMessage(`${formatEgp(record.amountEgp)} refunded to the student's wallet.`);
       reloadRecords();
       refreshDetail();
     } catch (err) {
@@ -169,9 +170,9 @@ export function ExtraHoursFinancePage() {
 
   const handleCancelCharge = async (record) => {
     const confirmed = await confirm({
-      title: 'Cancel Deferred Charge',
-      message: `Are you sure you want to cancel the deferred charge of ${record.amountEgp} EGP for student ${record.student.fullName} (${record.student.studentId})? The charge will be removed from their next installment, and approved extra hours and schedule additions will be revoked.`,
-      confirmLabel: 'Confirm Charge Cancellation',
+      title: 'Cancel this deferred charge?',
+      message: `The ${formatEgp(record.amountEgp)} charge is removed from ${record.student.fullName}'s next installment (${record.student.studentId}). The approved extra hours and their schedule additions are removed.`,
+      confirmLabel: 'Cancel charge', cancelLabel: 'Keep charge',
       destructive: true,
     });
     if (!confirmed) return;
@@ -182,7 +183,7 @@ export function ExtraHoursFinancePage() {
         recordId: record.id,
         reason: 'Cancelled by administrator/coordinator',
       });
-      setSuccessMessage(`Deferred charge of ${record.amountEgp} EGP successfully cancelled.`);
+      setSuccessMessage(`Deferred charge of ${formatEgp(record.amountEgp)} cancelled.`);
       reloadRecords();
       refreshDetail();
     } catch (err) {
@@ -253,14 +254,14 @@ export function ExtraHoursFinancePage() {
                     id="search"
                     type="text"
                     className="form-input"
-                    placeholder="Student ID, name, ref..."
+                    placeholder="Student ID, name or reference"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="settlementOption" className="form-label">Settlement Option</label>
+                  <label htmlFor="settlementOption" className="form-label">Settlement option</label>
                   <select
                     id="settlementOption"
                     className="form-input"
@@ -269,8 +270,8 @@ export function ExtraHoursFinancePage() {
                   >
                     <option value="">All options</option>
                     <option value="wallet">Wallet</option>
-                    <option value="gateway">Payment Gateway</option>
-                    <option value="deferred">Deferred Installment</option>
+                    <option value="gateway">Payment gateway</option>
+                    <option value="deferred">Next installment</option>
                   </select>
                 </div>
 
@@ -291,7 +292,7 @@ export function ExtraHoursFinancePage() {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="fromDate" className="form-label">From Date</label>
+                  <label htmlFor="fromDate" className="form-label">From date</label>
                   <input
                     id="fromDate"
                     type="date"
@@ -302,7 +303,7 @@ export function ExtraHoursFinancePage() {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="toDate" className="form-label">To Date</label>
+                  <label htmlFor="toDate" className="form-label">To date</label>
                   <input
                     id="toDate"
                     type="date"
@@ -339,7 +340,7 @@ export function ExtraHoursFinancePage() {
                         <th>Reference</th>
                         <th>Date</th>
                         <th>Student</th>
-                        <th>Settlement Option</th>
+                        <th>Settlement option</th>
                         <th className="cell-num">Amount</th>
                         <th>Status</th>
                       </tr>
@@ -371,7 +372,7 @@ export function ExtraHoursFinancePage() {
                             {r.settlementOption}
                           </td>
                           <td data-label="Amount" className="cell-num finance-amount">
-                            {r.amountEgp.toFixed(2)} EGP
+                            {formatEgp(r.amountEgp)}
                           </td>
                           <td data-label="Status">
                             <StatusBadge status={r.status} />

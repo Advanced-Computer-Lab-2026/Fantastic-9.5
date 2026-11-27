@@ -8,6 +8,7 @@ import { useOfferingCreateData } from '../hooks/useOfferingCreateData.js';
 import { useOfferingRequirements } from '../hooks/useOfferingRequirements.js';
 import { blankSession, capitalize, sessionsLabel } from '../utils/scheduleFormat.js';
 import { Select } from './Select.jsx';
+import { LoadingState } from './LoadingState.jsx';
 
 const STEPS = ['Term and course', 'Instructors', 'Lectures, tutorials and labs', 'Review and create'];
 const groupKey = group => `${group.major}-${group.semester}`;
@@ -147,7 +148,7 @@ export function OfferingCreateForm({ terms, termsLoading, userId, onCreated }) {
     const loading = termsLoading || requirements.loading || catalogue.loading;
     return <section className="card">
       <h2>Resume offering</h2>
-      {loading ? <p role="status">Loading your offering details…</p>
+      {loading ? <LoadingState label="Loading your offering details…" />
         : <p className="alert-error" role="alert">The saved term or course could not be loaded. Return to the first step to review it.</p>}
       <BackLink label="term and course" onClick={() => navigate(0)} />
     </section>;
@@ -173,7 +174,7 @@ export function OfferingCreateForm({ terms, termsLoading, userId, onCreated }) {
             onChange={event => setSearch(event.target.value)} />
         </label>
         {selected && <p role="status"><strong>Selected:</strong> {selected.code} · {selected.name}</p>}
-        {(catalogue.loading || offered.loading || requirements.loading) && <p role="status">Loading course choices…</p>}
+        {(catalogue.loading || offered.loading || requirements.loading) && <LoadingState label="Loading course choices…" />}
         {[[catalogue.error, catalogue.retry], [offered.error, offered.reload], [requirements.error, requirements.reload]]
           .map(([message, retry], index) => message && <div key={index} className="alert-error" role="alert">{message}{' '}
             <button type="button" className="btn-ghost btn-sm" onClick={retry}>Try again</button></div>)}

@@ -128,7 +128,7 @@ function AppRoutes() {
   if (user.role === 'coordinator' && isRoute(page, 'extraHoursRequests')) {
     return <ExtraHoursRequestsPage key={user.id} onBack={goBack} />;
   }
-  if (['advisor', 'coordinator'].includes(user.role) && page === 'submittedPlans') {
+  if (['advisor', 'coordinator'].includes(user.role) && isRoute(page, 'submittedPlans')) {
     return <SubmittedPlansPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'slotRequests') return <MySlotRequestsPage key={user.id} />;

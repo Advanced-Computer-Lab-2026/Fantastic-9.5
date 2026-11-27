@@ -34,7 +34,7 @@ export function CourseImportPanel({ file, importing, onFile, onImport }) {
         <div className="course-import-actions">
           {file && !importing && <button type="button" className="btn-ghost" onClick={() => onFile(null)}>Remove</button>}
           <button type="button" className="btn-primary" disabled={!file || importing} onClick={onImport}>
-            {importing ? 'Validating...' : 'Validate & import'}
+            {importing ? 'Validating…' : 'Validate & import'}
           </button>
         </div>
       </div>

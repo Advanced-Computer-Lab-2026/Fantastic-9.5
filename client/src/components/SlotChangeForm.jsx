@@ -4,6 +4,11 @@ import { SlotChangePreview } from './SlotChangePreview.jsx';
 import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 import { Select } from './Select.jsx';
+import { FieldError } from './FieldError.jsx';
+import { invalidProps } from '../utils/fieldErrors.js';
+import { LoadingState } from './LoadingState.jsx';
+
+const NOTE_ERROR_ID = 'slot-change-note-error';
 
 export function SlotChangeForm({ courses }) {
   const [slot, select] = useState('');
@@ -23,7 +28,7 @@ export function SlotChangeForm({ courses }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (!selected || preferenceNote.length > 500 || (alternative && !proposed)) return;
+    if (busy || !selected || preferenceNote.length > 500 || (alternative && !proposed)) return;
     const { offering, currentSlot, slotType } = selected;
     if (await act('me/slot-requests', 'POST', { offering, currentSlot, slotType, preferenceNote },
       'Request submitted. Your current slot stays assigned until approval.')) {
@@ -49,12 +54,13 @@ export function SlotChangeForm({ courses }) {
       <SlotChangePreview comparison={preview.data} proposed={proposed} />
     </> : preview.error ? <div className="alert-error" role="alert">{preview.error}{' '}
       <button type="button" className="btn-ghost btn-sm" onClick={preview.refresh}>Try again</button></div>
-      : <p role="status">Loading slot preview…</p>)}
+      : <LoadingState label="Loading the slot preview…" rows={2} />)}
     <label className="form-group"><span className="form-label">Preference note (optional)</span>
-      <input className="form-input" maxLength={500} value={note} onChange={event => setNote(event.target.value)} />
+      <input className="form-input" maxLength={500} value={note} onChange={event => setNote(event.target.value)}
+        {...invalidProps(NOTE_ERROR_ID, preferenceNote.length > 500)} />
+      <FieldError id={NOTE_ERROR_ID}>{preferenceNote.length > 500 ? 'Shorten your note so it fits with the group preference in 500 characters.' : ''}</FieldError>
     </label>
     {proposed && <p className="form-hint">Group {proposed.group} is included in your preference. Staff select the final replacement.</p>}
-    {preferenceNote.length > 500 && <p className="alert-error" role="alert">Shorten your note to fit the group preference within 500 characters.</p>}
     {error && <p className="alert-error" role="alert">{error}</p>}
     {notice && <p className="alert-success" role="status">{notice}</p>}
     <div className="form-actions">
