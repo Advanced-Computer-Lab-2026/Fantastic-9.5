@@ -4,10 +4,10 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
-import { PendingWorkFilters } from '../components/PendingWorkFilters.jsx';
+import { FilterBar } from '../components/FilterBar.jsx';
 import { PendingWorkQueue } from '../components/PendingWorkQueue.jsx';
 import { usePendingWork } from '../hooks/usePendingWork.js';
-import { filterGroups, matchesFilters, plural, statusOptions, SUMMARY_ALL, termLabel, uniqueStudents } from '../utils/pendingWork.js';
+import { filterGroups, matchesFilters, plural, statusOptions, SUMMARY_ALL, SUMMARY_PENDING, termLabel, uniqueStudents } from '../utils/pendingWork.js';
 import './PendingWorkPage.css';
 import { Select } from '../components/Select.jsx';
 
@@ -31,7 +31,6 @@ export function PendingWorkPage({ onBack }) {
   const options = useMemo(() => statusOptions(students, summary), [students, summary]);
   const groups = useMemo(() => (data ? filterGroups(data.groups, { summary, status }) : []), [data, summary, status]);
   const matching = students.filter((student) => matchesFilters(student, { summary, status })).length;
-  const filtered = summary !== SUMMARY_ALL || Boolean(status);
   const hasRoster = Boolean(shown?.term) && shown.totals.students > 0;
   const clearFilters = () => { setSummary(SUMMARY_ALL); setStatus(''); };
 
@@ -68,20 +67,22 @@ export function PendingWorkPage({ onBack }) {
         )}
 
         {!error && hasRoster && <>
-          <section className="journey-panel pending-filters" aria-label="Queue filters">
-            <PendingWorkFilters totals={shown.totals} summary={summary} onSummary={setSummary}
-              options={options} status={status} onStatus={setStatus} />
-            {/* Grouping is a view setting, not a filter, so its pill never shows as active. */}
-            <Select pillLabel="Group by" className="pending-group-by" value={groupBy} onChange={setGroupBy}
-              options={GROUPINGS} menuWidth={220} />
-            {filtered && <button type="button" className="btn-ghost" onClick={clearFilters}>Clear filters</button>}
-          </section>
-          <div className="pending-queue-heading">
-            <h2>Student queue</h2>
-            <p className="text-muted" role="status">
-              {loading ? 'Loading students…' : plural(matching, 'student')}
-            </p>
-          </div>
+          {/* The site's shared list toolbar. Both filters are client-side and keep their counts; grouping
+              is a view setting, so it sits with the page's own controls and never shows as active. */}
+          <FilterBar label="Filter the student queue" onClearAll={clearFilters}
+            summary={loading ? 'Loading students…' : plural(matching, 'student')}
+            filters={[
+              { key: 'students', label: 'Students', allLabel: `All active (${shown.totals.students})`,
+                value: summary === SUMMARY_PENDING ? SUMMARY_PENDING : '',
+                onChange: (value) => setSummary(value || SUMMARY_ALL),
+                options: [{ value: SUMMARY_PENDING, label: `With pending requests (${shown.totals.withPendingRequests})` }] },
+              { key: 'status', label: 'Workflow status', value: status, onChange: setStatus,
+                allLabel: `All statuses (${summary === SUMMARY_ALL ? shown.totals.students : shown.totals.withPendingRequests})`,
+                options: options.map((option) => ({ value: option.status, label: `${option.status} (${option.count})` })) },
+            ]}
+            actions={<Select pillLabel="Group by" className="pending-group-by" value={groupBy} onChange={setGroupBy}
+              options={GROUPINGS} menuWidth={220} />} />
+          <h2 className="pending-queue-heading">Student queue</h2>
           {loading && <section className="journey-panel"><LoadingState label="Loading pending work…" rows={5} /></section>}
           {!loading && groups.length === 0 && (
             <section className="journey-panel">
