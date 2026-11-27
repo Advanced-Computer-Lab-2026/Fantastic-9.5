@@ -2,7 +2,7 @@
 // upcoming terms by prerequisite order and offering season, inside each term's credit-hour limit. Nothing is
 // saved: the Advisor edits the suggestion and saves it through the normal create/update rules.
 // Electives already placed stay where they are (the Advisor picks those); every required course is placed again.
-import { checkPlan, planningContext, requireActiveAdvisor, termLabel } from './graduationPlan.service.js';
+import { checkPlan, hasPublishedOffering, planningContext, requireActiveAdvisor, termLabel } from './graduationPlan.service.js';
 
 const termKey = (term) => `${term.academicYear}:${term.season}`;
 const seasonName = (season) => `${season[0].toUpperCase()}${season.slice(1)}`;
@@ -35,8 +35,15 @@ export async function suggestPlan(studentId, terms, actor) {
   const electiveIds = new Set(context.electiveOptions.map(idOf));
   const given = new Map(terms.map((term) => [termKey(term), term]));
 
+  const droppedElectives = [];
   const stops = context.availableTerms.map((term) => {
-    const kept = (given.get(termKey(term))?.courses ?? []).filter((id) => placeable.has(id) && electiveIds.has(id));
+    const kept = (given.get(termKey(term))?.courses ?? []).filter(id => {
+      const course = placeable.get(id);
+      if (!course || !electiveIds.has(id)) return false;
+      if (hasPublishedOffering(course, term)) return true;
+      droppedElectives.push(`${course.code} was removed from ${termLabel(term)} because it has no published offering there.`);
+      return false;
+    });
     return { term, courses: kept, hours: kept.reduce((sum, id) => sum + placeable.get(id).creditHours, 0) };
   });
   const kept = new Set(stops.flatMap((stop) => stop.courses));
@@ -55,6 +62,7 @@ export async function suggestPlan(studentId, terms, actor) {
   for (const stop of stops) {
     const candidates = [...unplaced.values()]
       .filter((course) => course.offeringSeasons.includes(stop.term.season)
+        && hasPublishedOffering(course, stop.term)
         && prerequisiteIds(course).every((id) => satisfied.has(id)))
       .sort(priority);
     for (const course of candidates) {
@@ -80,11 +88,14 @@ export async function suggestPlan(studentId, terms, actor) {
       let reason = 'No upcoming term had enough credit hours left. Move a course to make room.';
       if (!course.offeringSeasons.some((season) => openSeasons.has(season))) {
         reason = `Offered only in ${course.offeringSeasons.map(seasonName).join(' and ')}, and no upcoming term is in that season.`;
+      } else if (!stops.some(({ term }) => course.offeringSeasons.includes(term.season) && hasPublishedOffering(course, term))) {
+        reason = 'No published offering is available in the configured terms that match this course’s seasons.';
       } else if (missing.length) {
         reason = `Needs ${missing.join(', ')} first, which could not be placed early enough.`;
       }
       return { id: idOf(course), code: course.code, name: course.name, failed: context.failed.has(idOf(course)), reason };
     }),
+    droppedElectives,
     issues: [...errors, ...incomplete],
     lastTerm: suggested.length ? termLabel(suggested.at(-1)) : null,
   };
