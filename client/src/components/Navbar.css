@@ -67,14 +67,19 @@
   list-style: none;
 }
 
-.site-nav-group { margin-top: var(--space-4); }
+/* A bold capitalised label names each group. */
 .site-nav-group-label {
-  margin: 0 0 var(--space-1);
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0 0 2px;
   padding-inline: var(--space-3);
   color: var(--nav-muted);
   font: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .site-nav-link {
