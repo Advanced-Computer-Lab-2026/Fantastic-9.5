@@ -1,27 +1,82 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { FieldError } from '../components/FieldError.jsx';
+import { Icon } from '../components/Icon.jsx';
+import { LoginPreview } from '../components/LoginPreview.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 import { invalidProps } from '../utils/fieldErrors.js';
+import './LoginPage.css';
 
-const GUC_EMAIL = /^[^\s@]+@(student\.)?guc\.edu\.eg$/i;
+// Temporary product name until the app has its own.
+const PRODUCT_NAME = 'Forma';
+// Optional address for the "Contact support" link; without it the footer points people to their administrator.
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL;
+
+// Sign-in is limited to the domains the server accepts (see auth.service), so catch other addresses early.
+const ACCOUNT_EMAIL = /^[^\s@]+@(student\.)?guc\.edu\.eg$/i;
 
 function emailError(value) {
-  if (!value.trim()) return 'Enter your GUC email.';
-  if (!GUC_EMAIL.test(value.trim())) return 'Use your GUC email, ending in @guc.edu.eg or @student.guc.edu.eg.';
+  if (!value.trim()) return 'Enter your email address.';
+  if (!ACCOUNT_EMAIL.test(value.trim())) return 'Use the email address linked to your account.';
   return '';
 }
 
 function focusFirstInvalid(event) {
   event.currentTarget.querySelector('[aria-invalid="true"]')?.focus();
 }
-import { useAuth } from '../hooks/useAuth.js';
-import campusPhoto from '../assets/guc-campus-d-building.jpg';
-import './LoginPage.css';
+
+function Wordmark() {
+  return (
+    <div className="login-wordmark">
+      <svg className="login-wordmark-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect width="32" height="32" rx="9" />
+        <path d="M10 9.5h12M10 16h8M10 9.5v13" />
+      </svg>
+      <span>{PRODUCT_NAME}</span>
+    </div>
+  );
+}
+
+// A password input with a show/hide toggle. The toggle sits inside the field so the layout never shifts.
+function PasswordInput({ id, value, onChange, autoComplete, placeholder, fieldProps }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-field">
+      <input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        className="form-input"
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        {...fieldProps}
+      />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        aria-controls={id}
+        onClick={() => setVisible((v) => !v)}
+      >
+        <Icon name={visible ? 'eyeOff' : 'eye'} size={18} />
+      </button>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const { login, requestPasswordReset, resetPassword } = useAuth();
 
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'reset'
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `Sign in · ${PRODUCT_NAME}`;
+    return () => { document.title = previous; };
+  }, []);
+
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
@@ -110,50 +165,47 @@ export function LoginPage() {
     }
   };
 
+
+  const openReset = () => {
+    setActiveTab('reset');
+    setFieldErrors({});
+    setResetEmail((current) => current || loginEmail);
+    setResetError('');
+    setResetSuccess('');
+  };
+
   return (
     <div className="login-page">
       <aside className="login-aside">
-        <div className="login-brand">
-          <svg className="login-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <rect x="2" y="2" width="9" height="12" rx="1.5" />
-            <rect x="13" y="2" width="9" height="7" rx="1.5" />
-            <rect x="2" y="16" width="9" height="6" rx="1.5" />
-            <rect x="13" y="11" width="9" height="11" rx="1.5" />
-          </svg>
-          <span>GUC Schedule</span>
+        <Wordmark />
+        <div className="login-story">
+          <p className="login-headline"><span>A little less chaos.</span> <span>A little more clarity.</span></p>
+          <p className="login-lede">Bring your schedule, meetings and everyday plans together in one calm place.</p>
         </div>
-        <div className="login-campus">
-          <p className="login-university">German University in Cairo</p>
-          <p className="login-intro">GUC Schedule is the university’s scheduling system for term schedules, advising and student requests.</p>
-          <figure className="login-campus-photo">
-            <img src={campusPhoto} alt="The glass and orange façades of GUC’s D Building" width="684" height="411" loading="lazy" />
-            <figcaption>Photo by Marzouk and Atwa, SCIRJ · CC BY 4.0</figcaption>
-          </figure>
-        </div>
+        <LoginPreview />
       </aside>
 
       <main className="login-main">
         <div className="login-card">
           <div className="login-header">
-            <h1>{activeTab === 'login' ? 'Sign in' : 'Reset your password'}</h1>
+            <h1>{activeTab === 'login' ? 'Welcome back' : 'Reset your password'}</h1>
             <p>{activeTab === 'login'
-              ? 'Use your existing GUC account. Accounts are issued by the university, so there is no sign-up.'
+              ? 'Sign in to pick up where you left off.'
               : resetStep === 1
-                ? 'Enter your GUC email to get a one-time code.'
-                : `Enter the code sent to ${resetEmail}.`}</p>
+                ? 'Enter your email address and we’ll send you a one-time code.'
+                : `Enter the code we sent to ${resetEmail}.`}</p>
           </div>
-          {/* Tab 1: Sign In Form */}
+
           {activeTab === 'login' && (
             <form onSubmit={handleLoginSubmit} noValidate>
               {loginError && <div className="alert-error" role="alert">{loginError}</div>}
 
               <div className="form-group">
-                <label htmlFor="loginEmail" className="form-label">GUC email</label>
+                <label htmlFor="loginEmail" className="form-label">Email address</label>
                 <input
                   id="loginEmail"
                   type="email"
                   className="form-input"
-                  placeholder="name@student.guc.edu.eg"
                   autoComplete="username"
                   value={loginEmail}
                   onChange={(e) => { setLoginEmail(e.target.value); clearField('loginEmail'); }}
@@ -163,44 +215,26 @@ export function LoginPage() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="loginPassword" className="form-label">Password</label>
-                <input
+                <div className="login-label-row">
+                  <label htmlFor="loginPassword" className="form-label">Password</label>
+                  <button type="button" className="login-text-link" onClick={openReset}>Forgot password?</button>
+                </div>
+                <PasswordInput
                   id="loginPassword"
-                  type="password"
-                  className="form-input"
                   autoComplete="current-password"
                   value={loginPassword}
                   onChange={(e) => { setLoginPassword(e.target.value); clearField('loginPassword'); }}
-                  {...fieldProps('loginPassword')}
+                  fieldProps={fieldProps('loginPassword')}
                 />
                 <FieldError id="loginPassword-error">{fieldErrors.loginPassword}</FieldError>
               </div>
 
-              <button
-                type="submit"
-                className="btn-primary w-full"
-                disabled={loginLoading}
-              >
+              <button type="submit" className="btn-primary login-submit" disabled={loginLoading}>
                 {loginLoading ? 'Signing in…' : 'Sign in'}
-              </button>
-
-              <button
-                type="button"
-                className="link-small"
-                onClick={() => {
-                  setActiveTab('reset');
-                  setFieldErrors({});
-                  setResetEmail((current) => current || loginEmail);
-                  setResetError('');
-                  setResetSuccess('');
-                }}
-              >
-                Forgot password?
               </button>
             </form>
           )}
 
-          {/* Tab 2: Password Reset (OTP) */}
           {activeTab === 'reset' && (
             <div>
               {resetError && <div className="alert-error" role="alert">{resetError}</div>}
@@ -215,7 +249,7 @@ export function LoginPage() {
               {resetStep === 1 ? (
                 <form onSubmit={handleRequestOtpSubmit} noValidate>
                   <div className="form-group">
-                    <label htmlFor="resetEmail" className="form-label">GUC email</label>
+                    <label htmlFor="resetEmail" className="form-label">Email address</label>
                     <input
                       id="resetEmail"
                       type="email"
@@ -228,11 +262,7 @@ export function LoginPage() {
                     <FieldError id="resetEmail-error">{fieldErrors.resetEmail}</FieldError>
                   </div>
 
-                  <button
-                    type="submit"
-                    className="btn-primary w-full"
-                    disabled={resetLoading}
-                  >
+                  <button type="submit" className="btn-primary login-submit" disabled={resetLoading}>
                     {resetLoading ? 'Sending code…' : 'Send code'}
                   </button>
                 </form>
@@ -255,15 +285,13 @@ export function LoginPage() {
 
                   <div className="form-group">
                     <label htmlFor="newPassword" className="form-label">New password</label>
-                    <input
+                    <PasswordInput
                       id="newPassword"
-                      type="password"
-                      className="form-input"
                       placeholder="At least 6 characters"
                       autoComplete="new-password"
                       value={newPassword}
                       onChange={(e) => { setNewPassword(e.target.value); clearField('newPassword'); }}
-                      {...fieldProps('newPassword')}
+                      fieldProps={fieldProps('newPassword')}
                     />
                     <FieldError id="newPassword-error">{fieldErrors.newPassword}</FieldError>
                   </div>
@@ -277,11 +305,7 @@ export function LoginPage() {
                     >
                       Back
                     </button>
-                    <button
-                      type="submit"
-                      className="btn-primary"
-                      disabled={resetLoading}
-                    >
+                    <button type="submit" className="btn-primary" disabled={resetLoading}>
                       {resetLoading ? 'Resetting…' : 'Reset password'}
                     </button>
                   </div>
@@ -289,6 +313,13 @@ export function LoginPage() {
               )}
             </div>
           )}
+
+          <p className="login-support">
+            Trouble signing in?{' '}
+            {SUPPORT_EMAIL
+              ? <a href={`mailto:${SUPPORT_EMAIL}`}>Contact support</a>
+              : 'Contact your administrator.'}
+          </p>
         </div>
       </main>
     </div>

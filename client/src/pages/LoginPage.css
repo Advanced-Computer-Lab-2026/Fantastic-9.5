@@ -1,89 +1,146 @@
 .login-page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  background: var(--bg);
 }
 
+/* Brand panel: wordmark, story and product preview, stacked and vertically centred. */
 .login-aside {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: var(--space-6);
-  padding: clamp(var(--space-5), 3.3vw, var(--space-7));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(var(--space-5), 3.5vh, var(--space-6));
+  padding: clamp(var(--space-6), 4vw, var(--space-8));
   background: var(--nav-bg);
   color: var(--nav-ink);
+  border-right: 1px solid var(--nav-line);
 }
 
-.login-brand {
+.login-wordmark {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
+  color: var(--text);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.login-wordmark-mark { width: 32px; height: 32px; flex: none; }
+.login-wordmark-mark rect { fill: var(--brand-500); }
+.login-wordmark-mark path { fill: none; stroke: var(--peach-50); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+.login-story { max-width: 34rem; }
+.login-headline {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+}
+.login-headline span { display: block; }
+.login-lede {
+  max-width: 44ch;
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.5;
 }
 
-.login-mark { width: 28px; height: 28px; flex: none; fill: var(--nav-mark); }
-
-.login-campus { align-self: center; }
-.login-intro { max-width: 36ch; margin-bottom: var(--space-5); color: var(--nav-ink); font-size: 17px; line-height: 1.45; }
-.login-university {
-  max-width: 18ch;
-  margin-bottom: var(--space-3);
-  font-size: clamp(26px, 3.4vw, 48px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-.login-campus-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--radius-feature);
-}
-.login-campus-photo figcaption {
-  margin-top: var(--space-2);
-  color: var(--nav-muted);
-  font-size: 12px;
-}
-.login-campus-photo a { color: inherit; }
-.login-aside :focus-visible { outline-color: var(--nav-mark); }
-
+/* Form panel */
 .login-main {
   display: grid;
-  align-items: center;
-  justify-items: center;
-  padding: var(--space-7) var(--space-5);
+  place-items: center;
+  padding: var(--space-7) var(--space-6);
 }
 
-.login-card { width: 100%; max-width: 400px; }
-.login-header { margin-bottom: var(--space-5); }
-.login-header p { margin-top: var(--space-2); color: var(--muted); overflow-wrap: anywhere; }
+.login-card { width: 100%; max-width: 380px; }
+.login-header { margin-bottom: var(--space-6); }
+.login-header h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.login-header p { margin-top: var(--space-2); color: var(--text-muted); font-size: 16px; overflow-wrap: anywhere; }
 
-.link-small {
-  display: block;
-  margin: var(--space-3) auto 0;
-  min-height: var(--j-control-sm);
-  padding: 0 var(--space-2);
+.login-card .form-group { margin-bottom: 18px; }
+.login-card .form-input { width: 100%; min-height: 46px; font-size: 16px; background: var(--surface); }
+
+.login-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.login-text-link {
+  padding: 2px 0;
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--accent);
   font: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  border-radius: var(--radius-btn);
+  border-radius: 4px;
+  text-underline-offset: 3px;
 }
-.link-small:hover { text-decoration: underline; }
+.login-text-link:hover { text-decoration: underline; color: var(--accent-strong); }
 
-.login-card .w-full { width: 100%; margin-top: var(--space-2); }
-.login-card .form-input { width: 100%; font-size: 16px; }
+.password-field { position: relative; }
+.password-field .form-input { padding-right: 48px; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.password-toggle:hover { color: var(--text); background: var(--surface-hover); }
+.password-toggle:focus-visible { outline-offset: -2px; }
+
+.login-submit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-2);
+  font-size: 16px;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.login-submit:not(:disabled):hover { box-shadow: 0 6px 16px -8px rgb(141 59 20 / 0.6); }
+
+.login-support {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+.login-support a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
+.login-support a:hover { color: var(--accent-strong); }
+
 .reset-action-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.reset-action-buttons > button { min-height: 48px; }
 .reset-action-buttons > .btn-primary { flex: 1; }
 
-@media (max-width: 720px) {
+/* Narrower desktops: the preview gets less room, so give the two panels equal width. */
+@media (max-width: 1100px) {
+  .login-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Tablets and phones: the form comes first; the brand panel shrinks to the wordmark. */
+@media (max-width: 860px) {
   .login-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .login-aside { gap: var(--space-2); padding: var(--space-5); }
-  .login-university { max-width: none; margin: 0; font-size: 15px; font-weight: 400; }
-  .login-campus-photo { display: none; }
-  .login-intro { margin: var(--space-1) 0 0; font-size: 14px; }
-  .login-main { align-items: start; padding-top: var(--space-6); }
+  .login-aside {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+    border-right: 0;
+    border-bottom: 1px solid var(--nav-line);
+  }
+  .login-wordmark { font-size: 20px; }
+  .login-wordmark-mark { width: 28px; height: 28px; }
+  .login-story, .login-aside .lp { display: none; }
+  .login-main { align-items: start; padding: var(--space-7) var(--space-5); }
+  .login-header h1 { font-size: 28px; }
 }
