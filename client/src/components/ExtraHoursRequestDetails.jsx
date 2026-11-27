@@ -1,5 +1,5 @@
 import {
-  decisionLabels, formatExtraHoursCost, formatExtraHoursDate, settlementOptionLabels,
+  decisionBadges, decisionLabels, formatExtraHoursCost, formatExtraHoursDate, settlementOptionLabels, settlementStatusBadge,
 } from '../utils/extraHoursRequestFormat.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 
@@ -19,14 +19,16 @@ export function ExtraHoursRequestDetails({ request }) {
       </Field>
       <Field label="Academic term">{term ? `${capitalize(term.season)} ${term.academicYear}` : 'Unavailable'}</Field>
       <Field label="Submitted (Cairo)">{formatExtraHoursDate(request.submittedAt)}</Field>
-      <Field label="Coordinator decision">{decisionLabels[request.decision]}
+      <Field label="Coordinator decision"><span className={`badge ${decisionBadges[request.decision] ?? 'badge-cloud'}`}>{decisionLabels[request.decision]}</span>
         {request.decidedAt && <><br /><span className="text-muted">
           {[request.decidedBy, formatExtraHoursDate(request.decidedAt)].filter(Boolean).join(' · ')}
         </span></>}
       </Field>
       {request.decisionNote && <Field label="Response note">{request.decisionNote}</Field>}
       <Field label="Settlement option">{settlementOptionLabels[request.settlementOption ?? 'unchosen']}</Field>
-      <Field label="Settlement status">{request.settlementStatus ?? 'Not applicable'}</Field>
+      <Field label="Settlement status">{request.settlementStatus
+        ? <span className={`badge ${settlementStatusBadge(request.settlementStatus)}`}>{request.settlementStatus}</span>
+        : 'Not applicable'}</Field>
     </dl>
     <h3>Eligibility at submission</h3>
     <dl className="form-grid">

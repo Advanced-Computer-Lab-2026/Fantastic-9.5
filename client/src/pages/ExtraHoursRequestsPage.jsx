@@ -11,7 +11,8 @@ import { useRecordById } from '../hooks/useRecordById.js';
 import { getExtraHoursRequestApi } from '../api/extraHoursApi.js';
 import { EMPTY_EXTRA_HOURS_FILTERS, useExtraHoursRequestSearch } from '../hooks/useExtraHoursRequestSearch.js';
 import {
-  decisionLabels, formatExtraHoursCost, formatExtraHoursDate, settlementOptionLabels, settlementStatusLabels,
+  decisionBadges, decisionLabels, formatExtraHoursDate, settlementOptionLabels, settlementStatusBadge,
+  settlementStatusLabels,
 } from '../utils/extraHoursRequestFormat.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 
@@ -34,7 +35,7 @@ function Results({ data, loading, error, filtered, clear, reload, setPage, onSel
       <table className="data-table" aria-label="Extra-hours requests">
         <thead><tr>
           <th scope="col">Student</th><th scope="col">Term and courses</th><th scope="col">Requesting Advisor</th>
-          <th scope="col">Hours and cost</th><th scope="col">Submitted</th><th scope="col">Decision and settlement</th>
+          <th scope="col">Submitted</th><th scope="col">Decision</th><th scope="col">Settlement status</th>
         </tr></thead>
         <tbody>{data.items.map((item) => <tr key={item.id} className="clickable-row" onClick={() => onSelect(item)}>
           <td data-label="Student"><button type="button" className="link-button"
@@ -47,11 +48,14 @@ function Results({ data, loading, error, filtered, clear, reload, setPage, onSel
             {item.courses.join(', ')}
           </td>
           <td data-label="Requesting Advisor">{item.advisor}</td>
-          <td data-label="Hours and cost">{item.totalHours} h · {formatExtraHoursCost(item.totalAmount)}</td>
           <td data-label="Submitted">{formatExtraHoursDate(item.submittedAt)}</td>
-          <td data-label="Decision and settlement">{decisionLabels[item.decision]}
-            {item.settlementStatus && <><br /><span className="text-muted">{item.settlementStatus}</span></>}
+          {/* #86 filters by these. Hours, cost and the settlement option live on the details page. */}
+          <td data-label="Decision">
+            <span className={`badge ${decisionBadges[item.decision] ?? 'badge-cloud'}`}>{decisionLabels[item.decision]}</span>
           </td>
+          <td data-label="Settlement status">{item.settlementStatus
+            ? <span className={`badge ${settlementStatusBadge(item.settlementStatus)}`}>{item.settlementStatus}</span>
+            : <span className="text-muted">—</span>}</td>
         </tr>)}</tbody>
       </table>
     </div>

@@ -5,6 +5,25 @@ export const decisionLabels = {
   withdrawn: 'Withdrawn',
 };
 
+// Same colour meanings as the rest of the site: done green, waiting blue, failed / rejected red, ended grey.
+export const decisionBadges = {
+  pending: 'badge-waiting',
+  approved: 'badge-mint',
+  rejected: 'badge-coral',
+  withdrawn: 'badge-cloud',
+};
+
+// Keyed by the settlement status text the server sends.
+const SETTLEMENT_STATUS_BADGES = {
+  'Awaiting Payment Choice': 'badge-waiting',
+  Paid: 'badge-mint',
+  'Deferred to Next Installment': 'badge-mint',
+  Failed: 'badge-coral',
+  Cancelled: 'badge-cloud',
+  Refunded: 'badge-cloud',
+};
+export const settlementStatusBadge = (status) => SETTLEMENT_STATUS_BADGES[status] ?? 'badge-cloud';
+
 export const settlementOptionLabels = {
   unchosen: 'No option chosen',
   payNow: 'Pay now',
