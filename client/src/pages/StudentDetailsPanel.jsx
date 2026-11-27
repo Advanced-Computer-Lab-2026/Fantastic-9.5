@@ -14,7 +14,7 @@ import { GraduationPlanWorkspace } from '../components/GraduationPlanWorkspace.j
 import { CourseResultBadge } from '../components/CourseResultBadge.jsx';
 import { StudentScheduleSection } from '../components/StudentScheduleSection.jsx';
 import { useAuth } from '../hooks/useAuth.js';
-import { capitalize, workflowStatusBadges } from '../utils/scheduleFormat.js';
+import { capitalize, workflowBadge } from '../utils/scheduleFormat.js';
 import { sittingLabels } from '../utils/academicLabels.js';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -153,7 +153,7 @@ export function StudentDetailsPanel({
           <dl className="student-facts">
             {!isAdvising && <>
               <DetailItem label="Workflow status">{student.workflowStatus
-                && <span className={`badge ${workflowStatusBadges[student.workflowStatus] ?? 'badge-cloud'}`}>{student.workflowStatus}</span>}</DetailItem>
+                && <span className={`badge ${workflowBadge(student.workflowStatus)}`}>{student.workflowStatus}</span>}</DetailItem>
               <DetailItem label="Blocking step">{student.blockingStep}</DetailItem>
               <DetailItem label="Study group">{template ? `Group ${template.groupNumber}` : student.studyGroup ? `Group ${student.studyGroup}` : 'Not assigned'}</DetailItem>
             </>}

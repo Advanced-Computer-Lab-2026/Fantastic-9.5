@@ -7,7 +7,7 @@ import { capitalize } from '../utils/scheduleFormat.js';
 // Open and Completed are active states, Withdrawn and Expired are closed ones.
 // Only the token classes defined in index.css are used.
 const STATUS_BADGE = {
-  open: 'badge-mint',
+  open: 'badge-butter',
   completed: 'badge-mint',
   withdrawn: 'badge-cloud',
   expired: 'badge-cloud',

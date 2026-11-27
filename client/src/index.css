@@ -23,6 +23,9 @@
   --warning-soft: #fff2d4;
   --warning-ink: #704b0c;
   --warning-mark: #a46e13;
+  /* Waiting on someone else's decision or the student's choice: the one cool tone, so it never reads as in progress. */
+  --waiting-bg: #e1e9f4;
+  --waiting-fg: #2c4a72;
   /* Course-type categories (never statuses): Core peach/brown, Elective sage, HUMA amber. */
   --type-core-bg: var(--peach-100);
   --type-core-fg: var(--brand-600);
@@ -480,7 +483,8 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
 
 .badge-mint { background-color: var(--success-bg); color: var(--success-fg); } /* done, active, role */
 .badge-butter { background-color: var(--info-bg); color: var(--info-fg); } /* in progress, highlighted */
-.badge-cloud { border-color: var(--line-strong); }                   /* neutral */
+.badge-waiting { background-color: var(--waiting-bg); color: var(--waiting-fg); } /* waiting on a decision or the student */
+.badge-cloud { background-color: var(--cream-deep); color: var(--muted); } /* neutral: not started, ended, facts */
 .badge-coral { background-color: var(--danger-bg); color: var(--danger-ink); }   /* failed, cancelled, rejected */
 /* Typography utility: a stored lowercase status shown as a word. */
 .text-capitalize { text-transform: capitalize; }

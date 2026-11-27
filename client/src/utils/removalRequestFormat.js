@@ -1,5 +1,5 @@
 export const REMOVAL_STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
-export const REMOVAL_STATUS_BADGES = { pending: 'badge-butter', approved: 'badge-mint', rejected: 'badge-cloud' };
+export const REMOVAL_STATUS_BADGES = { pending: 'badge-waiting', approved: 'badge-mint', rejected: 'badge-coral' };
 export const REMOVAL_REASON_LABELS = {
   makeup1: 'First makeup',
   makeup2: 'Second makeup',

@@ -1,5 +1,5 @@
 import { useStudentSchedule } from '../hooks/useStudentSchedule.js';
-import { capitalize, dayList, timeLabel, workflowStatusBadges } from '../utils/scheduleFormat.js';
+import { capitalize, dayList, timeLabel, workflowBadge } from '../utils/scheduleFormat.js';
 import { EmptyState } from './EmptyState.jsx';
 import { IconButton } from './IconButton.jsx';
 import { LoadingState } from './LoadingState.jsx';
@@ -30,7 +30,7 @@ export function StudentScheduleSection({ studentId, actions }) {
     <div className="student-schedule-bar">
       <dl className="student-schedule-facts">
         <div><dt>Term</dt><dd>{data.term ? `${capitalize(data.term.season)} ${data.term.academicYear}` : 'No term configured'}</dd></div>
-        <div><dt>Status</dt><dd><span className={`badge ${workflowStatusBadges[data.workflowStatus] ?? 'badge-cloud'}`}>{data.workflowStatus}</span></dd></div>
+        <div><dt>Status</dt><dd><span className={`badge ${workflowBadge(data.workflowStatus)}`}>{data.workflowStatus}</span></dd></div>
         {schedule && <div><dt>Credit hours</dt><dd>{schedule.totalCreditHours}</dd></div>}
         {schedule && <div><dt>Days off</dt><dd>{dayList(schedule.daysOff)}</dd></div>}
       </dl>

@@ -45,9 +45,15 @@ export function sessionsLabel(sessions) {
   return sessions.map((session) => `${capitalize(session.day).slice(0, 3)} ${timeLabel(session.startMinute)}–${timeLabel(session.endMinute)} (${session.room})`).join(', ');
 }
 
-export const workflowStatusBadges = {
-  'Schedule Assigned': 'badge-mint',
-  Processed: 'badge-mint',
-  'Ready for Student Review': 'badge-butter',
-  Reopened: 'badge-butter',
+// Every schedule workflow status the server reports, by what it means for the reader:
+// done, in progress, waiting on someone's decision or the student's choice, or not started / ended.
+export const WORKFLOW_STATUS_TONES = {
+  'Schedule Assigned': 'done', Processed: 'done', 'Swap Completed': 'done', 'Deferred to Next Installment': 'done',
+  Draft: 'progress', 'Ready for Student Review': 'progress', 'Ready to Process': 'progress', Reopened: 'progress',
+  'Swap Request Open': 'progress',
+  'Pending Approval': 'waiting', 'Change Request Pending': 'waiting', 'Awaiting Payment Choice': 'waiting',
+  'Not Started': 'neutral', 'Swap Expired': 'neutral',
 };
+const TONE_BADGES = { done: 'badge-mint', progress: 'badge-butter', waiting: 'badge-waiting', neutral: 'badge-cloud' };
+export const workflowTone = (status) => WORKFLOW_STATUS_TONES[status] ?? 'neutral';
+export const workflowBadge = (status) => TONE_BADGES[workflowTone(status)];

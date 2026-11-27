@@ -1,5 +1,5 @@
 // Pure helpers for the Coordinator's Pending work page (#122): filtering, de-duplicated counts and labels.
-import { capitalize } from './scheduleFormat.js';
+import { capitalize, workflowTone } from './scheduleFormat.js';
 
 export const SUMMARY_ALL = 'all';
 export const SUMMARY_PENDING = 'pending';
@@ -7,13 +7,9 @@ export const SUMMARY_PENDING = 'pending';
 // Shown first in the workflow filters even when no student currently has them.
 const LEADING_STATUSES = ['Draft', 'Ready for Student Review', 'Processed'];
 
-// Visual treatment per workflow status; anything else keeps its label on a neutral chip.
-const STATUS_TONES = {
-  'Ready for Student Review': 'accent', 'Ready to Process': 'accent', Reopened: 'accent',
-  'Pending Approval': 'pending', 'Change Request Pending': 'pending',
-  'Schedule Assigned': 'done', Processed: 'done', 'Swap Completed': 'done',
-};
-export const statusTone = (status) => STATUS_TONES[status] ?? 'neutral';
+// Chip colour per workflow status, from the same table the badges use elsewhere.
+const CHIP_TONES = { done: 'done', progress: 'accent', waiting: 'pending', neutral: 'neutral' };
+export const statusTone = (status) => CHIP_TONES[workflowTone(status)];
 
 export const termLabel = (term) => `${capitalize(term.season)} ${term.academicYear}`;
 

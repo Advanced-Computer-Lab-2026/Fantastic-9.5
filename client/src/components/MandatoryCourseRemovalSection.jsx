@@ -74,7 +74,7 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
         {!data.requests.length && <p className="student-muted">No removal requests have been submitted for this term.</p>}
         {data.requests.map((request) => <article key={request.id} className="removal-request">
           <header className="removal-heading"><strong>{request.code} · {request.name}</strong>
-            <span className={`badge ${request.decision === 'approved' ? 'badge-mint' : request.decision === 'rejected' ? 'badge-cloud' : 'badge-butter'}`}>{request.decision ?? 'Pending'}</span>
+            <span className={`badge ${request.decision === 'approved' ? 'badge-mint' : request.decision === 'rejected' ? 'badge-coral' : 'badge-waiting'}`}>{request.decision ?? 'Pending'}</span>
           </header>
           <p className="student-muted">{REMOVAL_REASON_LABELS[request.reasonType] ?? 'Legacy removal reason'} · {request.requestedBy} · {new Date(request.createdAt).toLocaleDateString()}</p>
           {request.conflictingCourse && <p>Other course: {request.conflictingCourse.code} · {request.conflictingCourse.name}</p>}

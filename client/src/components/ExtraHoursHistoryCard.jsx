@@ -5,8 +5,8 @@ import './ExtraHoursHistoryCard.css';
 const STATUS = {
   'Paid': ['Paid', 'badge-mint'],
   'Deferred to Next Installment': ['Deferred to next installment', 'badge-mint'],
-  'Pending Coordinator Review': ['Awaiting Coordinator review', 'badge-butter'],
-  'Awaiting Payment Choice': ['Awaiting payment choice', 'badge-butter'],
+  'Pending Coordinator Review': ['Awaiting Coordinator review', 'badge-waiting'],
+  'Awaiting Payment Choice': ['Awaiting payment choice', 'badge-waiting'],
   'Refunded': ['Refunded', 'badge-cloud'],
   'Cancelled': ['Cancelled', 'badge-cloud'],
   'Failed': ['Payment failed', 'badge-coral'],

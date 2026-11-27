@@ -126,7 +126,7 @@ export function ExtraHoursRequestModal({
                           aria-invalid={coursesError ? true : undefined} />
                         <span className="eh-course-code">{c.code}</span>
                         <span className="eh-course-name">{c.name}</span>
-                        <span className="badge badge-cream">{c.creditHours} hours</span>
+                        <span className="badge badge-cloud">{c.creditHours} hours</span>
                       </label>
                     </li>
                   );

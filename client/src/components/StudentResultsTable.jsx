@@ -1,4 +1,4 @@
-import { workflowStatusBadges } from '../utils/scheduleFormat.js';
+import { workflowBadge } from '../utils/scheduleFormat.js';
 import { IconButton } from './IconButton.jsx';
 import { EmptyState } from "./EmptyState.jsx";
 import { LoadingState } from "./LoadingState.jsx";
@@ -71,7 +71,7 @@ export function StudentResultsTable({ students, loading, onOpenStudent, onRefres
                   <td data-label="Type">{student.studentType === "normal" ? "Normal" : "Advising"}</td>
                   <td data-label="Major / semester">{student.major} · Sem {student.currentSemester}</td>
                   <td data-label="Advisor">{student.assignedAdvisor?.fullName ?? "—"}</td>
-                  <td data-label="Workflow"><span className={`badge ${workflowStatusBadges[student.workflowStatus] ?? 'badge-cloud'}`}>{student.workflowStatus}</span></td>
+                  <td data-label="Workflow"><span className={`badge ${workflowBadge(student.workflowStatus)}`}>{student.workflowStatus}</span></td>
                   <td data-label="Blocking step">{student.blockingStep}</td>
                   <td data-label="Last update" title={formatDate(student.lastUpdatedAt)}>{formatDay(student.lastUpdatedAt)}</td>
                 </tr>

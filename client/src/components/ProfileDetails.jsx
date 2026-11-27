@@ -1,14 +1,8 @@
 import { Icon } from './Icon.jsx';
 import { initials } from '../utils/initials.js';
+import { workflowBadge } from '../utils/scheduleFormat.js';
 
 const ROLE_LABELS = { admin: 'Administrator', coordinator: 'Coordinator', advisor: 'Advisor', student: 'Student' };
-
-// Done is green, waiting on someone is yellow, not started yet is grey.
-function statusBadge(status) {
-  if (/processed|assigned|completed/i.test(status)) return 'badge-mint';
-  if (/pending|ready|awaiting|open|deferred|review|reopened/i.test(status)) return 'badge-butter';
-  return 'badge-cloud';
-}
 
 function Facts({ items, className = '' }) {
   return (
@@ -67,7 +61,7 @@ export function ProfileDetails({ profile }) {
             <Facts className="profile-facts-grid" items={[
               ['Term', student.term ? `${student.term.season} ${student.term.academicYear}` : 'No academic term configured'],
               ['Schedule status', status
-                ? <span className={`badge ${statusBadge(status)}`}>{status}</span>
+                ? <span className={`badge ${workflowBadge(status)}`}>{status}</span>
                 : (student.term ? 'Unavailable' : '—')],
             ]} />
             <a className="btn-primary profile-schedule-link" href="#schedule">View schedule</a>

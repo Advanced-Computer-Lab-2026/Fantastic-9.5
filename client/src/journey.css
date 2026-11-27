@@ -51,7 +51,7 @@
   text-align: left;
 }
 .journey-chip-accent { background: var(--info-bg); color: var(--info-fg); }
-.journey-chip-pending { background: var(--warning-soft); color: var(--warning-ink); }
+.journey-chip-pending { background: var(--waiting-bg); color: var(--waiting-fg); }
 .journey-chip-done { background: var(--success-bg); color: var(--success-fg); }
 .journey-chip-neutral { border-color: var(--j-ring); color: var(--j-ink); }
 

@@ -1,7 +1,7 @@
 import { capitalize, timeLabel } from './scheduleFormat.js';
 
 export const SLOT_REQUEST_STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn' };
-export const SLOT_REQUEST_STATUS_BADGES = { pending: 'badge-butter', approved: 'badge-mint', rejected: 'badge-cloud', withdrawn: 'badge-cloud' };
+export const SLOT_REQUEST_STATUS_BADGES = { pending: 'badge-waiting', approved: 'badge-mint', rejected: 'badge-coral', withdrawn: 'badge-cloud' };
 
 // "Lecture group 2" for a request row.
 export const componentLabel = (request) => `${capitalize(request.slotType)}${request.currentGroup ? ` group ${request.currentGroup.groupNumber}` : ''}`;
