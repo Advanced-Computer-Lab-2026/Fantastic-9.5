@@ -1,0 +1,100 @@
+/* Metro line for graduation plans (#103, #110, #114). Tokens only; see index.css. */
+.metro { overflow-x: auto; padding: var(--space-2) 0 var(--space-3); scrollbar-gutter: stable; }
+.metro:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-input); }
+.metro-line { display: flex; list-style: none; margin: 0; padding: 0; min-width: max-content; }
+
+.metro-stop { position: relative; width: 128px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; }
+/* The track: from this stop's dot to the next one. */
+.metro-stop::before {
+  content: ""; position: absolute; top: 25px; left: 50%; width: 100%; height: 6px;
+  background-color: var(--line); z-index: 0;
+}
+.metro-stop.metro-terminal::before { display: none; }
+.metro-stop-used::before { background-color: var(--accent-line); }
+
+.metro-stop-button {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: 100%; padding: var(--space-2) var(--space-1); border: 0; border-radius: var(--radius-input);
+  background: transparent; color: var(--ink); font: inherit; text-align: center; cursor: pointer;
+}
+button.metro-stop-button:hover { background-color: var(--row-hover); }
+button.metro-stop-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.metro-terminal .metro-stop-button { cursor: default; }
+
+.metro-dot {
+  display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: var(--space-1);
+  border: 4px solid var(--line-strong); border-radius: 50%; background-color: var(--paper);
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.metro-stop-used .metro-dot { border-color: var(--accent); }
+.metro-stop-active .metro-dot { transform: scale(1.25); background-color: var(--accent); border-color: var(--accent-strong); color: var(--on-ink); }
+.metro-stop-active .metro-season { color: var(--accent-strong); }
+.metro-terminal .metro-dot { width: 32px; height: 32px; border-width: 6px; border-color: var(--ink); background-color: var(--paper); box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink); }
+
+.metro-season { font-weight: 700; font-size: 15px; }
+.metro-year, .metro-hours { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.metro-hours.metro-over { color: var(--danger-ink); font-weight: 700; }
+.metro-reason { margin-top: 2px; font-size: 12px; line-height: 1.3; color: var(--muted); }
+
+/* While a course is being placed: green stops accept it, the rest dim and say why. */
+.metro-stop-accept .metro-dot, .metro-stop-here .metro-dot { border-color: var(--success-fg); background-color: var(--success-bg); color: var(--success-fg); }
+.metro-stop-accept .metro-stop-button { background-color: var(--success-bg); }
+.metro-stop-accept .metro-reason, .metro-stop-here .metro-reason { color: var(--success-fg); font-weight: 600; }
+.metro-stop-blocked .metro-stop-button { opacity: 0.55; }
+.metro-stop-blocked .metro-dot { border-style: dashed; }
+
+
+@media (prefers-reduced-motion: reduce) { .metro-dot { transition: none; } }
+
+/* Season and graduation icons on the line */
+.metro-season { display: grid; place-items: center; height: 22px; }
+.metro-season-winter { color: var(--info-fg); }
+.metro-season-spring { color: var(--success-fg); }
+.metro-season-summer { color: var(--warning-mark); }
+.metro-stop-active .metro-season { color: var(--accent-strong); }
+.metro-terminal .metro-dot svg { color: var(--ink); }
+
+/* Exit-exam bypass (#108, #109): a dashed track from the first stop to Graduation, under the line. Stops are 128px
+   wide, so the track's ends sit under the first and last dots (64px in from each side). */
+.metro-track { position: relative; min-width: max-content; }
+.metro-bypass { position: relative; padding-top: var(--space-3); }
+.metro-bypass-path {
+  position: absolute; top: -6px; left: 64px; right: 64px; height: 50px;
+  border: 3px dashed var(--line-strong); border-top: 0; border-radius: 0 0 24px 24px;
+}
+/* Sticky: the station rides the bypass and stays in the middle of the visible line while it scrolls. */
+.metro-bypass-station { position: sticky; left: calc(50% - 80px); width: 160px; display: flex; justify-content: center; }
+.metro-bypass-button {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+  padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+}
+span.metro-bypass-button { cursor: default; }
+.metro-bypass-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-input); }
+.metro-bypass-circle {
+  position: relative; display: grid; place-content: center; justify-items: center; width: 64px; height: 64px;
+  border: 3px dashed var(--line-strong); border-radius: 50%; background-color: var(--paper); line-height: 1.1;
+  transition: transform 120ms ease;
+}
+.metro-bypass-circle span { font-size: 11px; color: var(--muted); }
+.metro-bypass-circle strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.metro-bypass-badge {
+  position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: 50%; background-color: var(--line-strong); color: var(--on-ink);
+}
+.metro-bypass-label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+button.metro-bypass-button:hover .metro-bypass-circle { border-color: var(--accent); }
+
+.metro-branch-pending .metro-bypass-circle { border-color: var(--warning-mark); }
+.metro-branch-pending .metro-bypass-badge { background-color: var(--warning-mark); }
+.metro-branch-pending .metro-bypass-label { color: var(--warning-ink); }
+.metro-branch-approved .metro-bypass-path { border-style: solid; border-color: var(--success-fg); }
+.metro-branch-approved .metro-bypass-circle { border-style: solid; border-color: var(--success-fg); background-color: var(--success-bg); }
+.metro-branch-approved .metro-bypass-badge { background-color: var(--success-fg); }
+.metro-branch-approved .metro-bypass-label { color: var(--success-fg); }
+.metro-branch-rejected .metro-bypass-circle { border-color: var(--danger-fg); }
+.metro-branch-rejected .metro-bypass-badge { background-color: var(--danger-fg); }
+.metro-branch-rejected .metro-bypass-label { color: var(--danger-ink); }
+@media (prefers-reduced-motion: reduce) { .metro-bypass-circle { transition: none; } }
+.metro-branch-active .metro-bypass-circle { transform: scale(1.12); border-style: solid; border-color: var(--success-fg); background-color: var(--success-bg); }
+.metro-stop-blocked .metro-dot { border-color: var(--line); background-color: var(--surface-hover); color: var(--muted); }

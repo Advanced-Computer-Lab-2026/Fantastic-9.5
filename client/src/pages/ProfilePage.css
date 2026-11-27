@@ -1,22 +1,97 @@
-.profile-card h2 { margin-bottom: var(--space-4); }
-.profile-section { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+.profile-main { max-width: 1040px; }
 
-.profile-fields {
+.profile-layout { display: grid; gap: var(--space-4); }
+/* Cards sit in grids here, so the site-wide gap between stacked cards would misalign them. */
+.profile-layout > .card, .profile-row > .card { margin: 0; }
+
+/* Identity card: avatar beside the name (with a probation badge), then role, email and ID in one row. */
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.profile-identity-text { min-width: 0; }
+.profile-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--peach-100);
+  color: var(--brand-600);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.profile-avatar-sm { width: 44px; height: 44px; font-size: 16px; }
+.profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.profile-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.profile-standing { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Label over value; the row and grid variants only change the layout. */
+.profile-facts { margin: 0; }
+.profile-facts dd { margin-top: 2px; font-size: 15px; }
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-3);
+}
+.profile-facts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: var(--space-4) var(--space-5);
 }
 
-.profile-fields dd { margin-top: 6px; overflow-wrap: anywhere; }
-.profile-empty { color: var(--muted); margin: 20px 0; }
-.profile-error { color: var(--ink); margin-bottom: 20px; }
+/* Academic information and the schedule sit side by side. */
+.profile-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.profile-card { display: grid; align-content: start; gap: var(--space-4); }
+.profile-card-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 18px;
+}
+.profile-card-heading svg { color: var(--accent); }
+.profile-schedule-link { justify-self: start; }
 
-.profile-page button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
+/* Advisor contact: avatar, then name and email. */
+.profile-advisor-body { display: flex; align-items: center; gap: var(--space-4); }
+.profile-advisor-facts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  min-width: 0;
+}
+.profile-advisor-email { color: var(--accent-strong); overflow-wrap: anywhere; }
+
+.profile-empty { color: var(--muted); }
+.profile-error { margin-bottom: var(--space-4); }
+
+@media (min-width: 1200px) {
+  .profile-main { margin-inline-start: 0; }
 }
 
-@media (max-width: 640px) {
-  .profile-page { padding-top: 24px; }
-  .profile-fields { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) {
+  .profile-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .profile-identity { flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+  .profile-avatar { width: 56px; height: 56px; font-size: 20px; }
+  .profile-facts-grid, .profile-advisor-facts { grid-template-columns: minmax(0, 1fr); }
 }

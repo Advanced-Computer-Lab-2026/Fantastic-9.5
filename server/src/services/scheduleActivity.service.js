@@ -62,7 +62,7 @@ function present(entry, studentIds) {
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// #124 filters (action type, inclusive date range) and #125 search (student ID, or staff name / GUC email).
+// #124 filters (action type, inclusive date range) and #125 search (student ID or GUC email, or staff name / GUC email).
 async function applyFilters(query, { action, from, to, search }) {
   if (action) {
     if (!SCHEDULE_ACTIVITY_ACTIONS.includes(action)) throw new BadRequestError('That action type is not valid.');
@@ -80,11 +80,13 @@ async function applyFilters(query, { action, from, to, search }) {
   }
   if (search) {
     const pattern = new RegExp(escapeRegex(search), 'i');
-    const [studentIds, staff] = await Promise.all([
+    const [studentIds, studentsByEmail, staff] = await Promise.all([
       studentIdsOf({ studentId: pattern }),
+      User.find({ role: 'student', email: pattern }).select('_id').lean(),
       User.find({ role: { $ne: 'student' }, $or: [{ fullName: pattern }, { email: pattern }] }).select('_id').lean(),
     ]);
-    const matches = { $or: [{ student: { $in: studentIds } }, { performedBy: { $in: staff.map((user) => user._id) } }] };
+    const students = [...studentIds, ...studentsByEmail.map((user) => user._id)];
+    const matches = { $or: [{ student: { $in: students } }, { performedBy: { $in: staff.map((user) => user._id) } }] };
     query.$and = [...(query.$and ?? []), matches];
   }
 }
@@ -116,19 +118,12 @@ export async function listScheduleActivity({ studentUserId, page = 1, ...filters
   return { items: entries.map((entry) => present(entry, studentIds)), total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
-export async function exportScheduleActivity({ studentUserId, ...filters }) {
-  const query = { student: { $in: await studentIdsOf({ studentType: 'advising' }) } };
-  if (studentUserId) query.student = studentUserId;
-  await applyFilters(query, filters);
-  const entries = await ScheduleActivity.find(query).sort({ createdAt: -1, _id: -1 })
-    .populate('student', 'fullName').populate('performedBy', STAFF_FIELDS).populate('term', 'academicYear season').lean();
-  const profiles = await StudentProfile.find({ user: { $in: entries.map((entry) => entry.student._id) } }).select('user studentId').lean();
-  const studentIds = new Map(profiles.map((profile) => [String(profile.user), profile.studentId]));
-  const rows = entries.map((entry) => present(entry, studentIds));
+export async function exportScheduleActivity(options) {
+  const { items: rows } = await listScheduleActivity(options);
   const escape = (value) => `"${neutraliseFormula(value).replaceAll('"', '""')}"`;
   const header = ['Student ID', 'Student', 'Action', 'Schedule version', 'Staff member', 'Staff email', 'Role', 'Term', 'Performed at', 'Reopening reason'];
   const lines = rows.map((row) => [
-    row.studentId, row.studentName, row.action, row.scheduleVersion, row.staff.fullName, row.staff.email,
+    row.studentId, row.studentName, row.action === 'processed' ? 'Processed' : 'Reopened', row.scheduleVersion, row.staff.fullName, row.staff.email,
     row.staff.role, row.term ? `${row.term.season} ${row.term.academicYear}` : '', row.performedAt, row.reopenReason,
   ].map(escape).join(','));
   return [header.map(escape).join(','), ...lines].join('\r\n');

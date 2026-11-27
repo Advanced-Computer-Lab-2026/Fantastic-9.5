@@ -7,8 +7,8 @@ async function request(endpoint, options = {}) {
   return json.data;
 }
 
-export function getMyPreferencesApi(term, signal) {
-  return request(`/api/preferences/me${term ? `?${new URLSearchParams({ term })}` : ''}`, { signal });
+export function getMyPreferencesApi(signal) {
+  return request('/api/preferences/me', { signal });
 }
 
 export function saveMyPreferencesApi(body) {

@@ -27,6 +27,19 @@ async function request(endpoint, options = {}) {
   return json.data;
 }
 
+export function listExtraHoursRequestsApi({ search, page, filters }, signal) {
+  const query = new URLSearchParams({ search, page });
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  return request(`/api/extra-hours/requests?${query}`, { signal });
+}
+
+// #86 One request's details (Coordinator), when its details page is opened from a link.
+export function getExtraHoursRequestApi(requestId, signal) {
+  return request(`/api/extra-hours/requests/${encodeURIComponent(requestId)}`, { signal });
+}
+
 // #83 Options & Eligibility
 export async function getExtraHoursOptionsApi(studentId, termId = '') {
   const query = termId ? `?termId=${encodeURIComponent(termId)}` : '';
@@ -57,6 +70,10 @@ export async function decideExtraHoursRequestApi(requestId, payload) {
   });
 }
 
+export function withdrawExtraHoursRequestApi(requestId) {
+  return request(`/api/extra-hours/${encodeURIComponent(requestId)}/withdraw`, { method: 'POST' });
+}
+
 // Cancel approved request
 export async function cancelApprovedExtraHoursRequestApi(requestId, payload) {
   return request(`/api/extra-hours/${requestId}/cancel`, {
@@ -78,6 +95,17 @@ export async function getFinancialRecordsApi(params = {}) {
   }
   const qs = query.toString() ? `?${query.toString()}` : '';
   return request(`/api/extra-hours/finance/records${qs}`);
+}
+
+// #101 The complete details of one extra-hours financial record, addressed by its
+// type ('payment' or 'deferred') and its own id.
+export async function getFinancialRecordDetailsApi(recordType, recordId, signal) {
+  return request(`/api/extra-hours/finance/records/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
+}
+
+// #97/#101 The same details for the owning student's own record (#94/#97 history).
+export async function getMyFinancialRecordDetailsApi(recordType, recordId, signal) {
+  return request(`/api/extra-hours/me/history/${encodeURIComponent(recordType)}/${encodeURIComponent(recordId)}`, { signal });
 }
 
 // #102 Refund paid charge or cancel deferred charge
@@ -126,14 +154,17 @@ async function settlementRequest(path, options = {}) {
 }
 
 export const getMyExtraHoursApi = (signal) => settlementRequest('/me', { signal });
+export const getMyExtraHoursHistoryApi = (signal) => settlementRequest('/me/history', { signal });
 export const confirmSettlementChoiceApi = (id, settlementOption, expectedVersion, signal) => settlementRequest(`/${id}/settlement-choice`, {
   method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settlementOption, expectedVersion }),
 });
 export const getExtraHoursPaymentApi = (id, signal) => settlementRequest(`/${id}/payment`, { signal });
-export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal) => settlementRequest(`/${id}/payment`, {
-  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion }),
+export const startExtraHoursPaymentApi = (id, method, expectedVersion, signal, recordId) => settlementRequest(`/${id}/payment`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, expectedVersion, recordId }),
 });
-export const checkExtraHoursPaymentApi = (id, signal) => settlementRequest(`/${id}/payment/check`, { method: 'POST', signal });
+export const checkExtraHoursPaymentApi = (id, signal, recordId) => settlementRequest(`/${id}/payment/check`, {
+  method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recordId }),
+});
 export const retryExtraHoursPaymentApi = (id, expectedVersion, expectedAttempt, signal) => settlementRequest(`/${id}/payment/retry`, {
   method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedVersion, expectedAttempt }),
 });

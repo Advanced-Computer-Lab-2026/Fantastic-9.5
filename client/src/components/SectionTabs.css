@@ -2,30 +2,31 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-bottom: var(--space-5);
   border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-4);
 }
 
+/* A shared rule connects the tabs. The active tab has a blue underline. */
 .section-tab {
-  padding: 10px 14px;
-  margin-bottom: -1px;
+  min-height: var(--j-control-sm);
+  padding: 0 var(--space-4);
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
-  border-radius: var(--radius-badge) var(--radius-badge) 0 0;
+  border-radius: var(--radius-btn) var(--radius-btn) 0 0;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--ink);
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.section-tab:hover { color: var(--ink); border-bottom-color: var(--line-strong); }
+.section-tab:hover { background: var(--cream-deep); }
 
 .section-tab[aria-current="page"] {
-  color: var(--accent-strong);
   border-bottom-color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -34,3 +35,5 @@
   .section-tabs { flex-wrap: nowrap; overflow-x: auto; }
   .section-tab { flex-shrink: 0; white-space: nowrap; }
 }
+
+.section-tab:focus-visible { outline-offset: -3px; }

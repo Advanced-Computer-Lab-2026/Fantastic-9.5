@@ -10,11 +10,11 @@ function groupCell(course, type) {
 // #49 printed copy: every registered course with its lecture, tutorial and lab groups.
 export function ScheduleCourseTable({ courses, totalCreditHours }) {
   return <table className="schedule-print-table">
-    <thead><tr><th>Code</th><th>Course</th><th>CH</th><th>Lecture</th><th>Tutorial</th><th>Lab</th></tr></thead>
+    <thead><tr><th>Code</th><th>Course</th><th className="cell-num">CH</th><th>Lecture</th><th>Tutorial</th><th>Lab</th></tr></thead>
     <tbody>{courses.map((course) => <tr key={course.offering}>
-      <td>{course.code}</td><td>{course.name}</td><td>{course.creditHours}</td>
+      <td>{course.code}</td><td>{course.name}</td><td className="cell-num">{course.creditHours}</td>
       <td>{groupCell(course, 'lecture')}</td><td>{groupCell(course, 'tutorial')}</td><td>{groupCell(course, 'lab')}</td>
     </tr>)}</tbody>
-    <tfoot><tr><td colSpan="2">Total credit hours</td><td>{totalCreditHours}</td><td colSpan="3" /></tr></tfoot>
+    <tfoot><tr><td colSpan="2">Total credit hours</td><td className="cell-num">{totalCreditHours}</td><td colSpan="3" /></tr></tfoot>
   </table>;
 }

@@ -49,12 +49,36 @@ export function submitGraduationPlanApi(planId, expectedVersion) {
   });
 }
 
-// #113: the Coordinator's pending plans and decision.
-export function getPendingPlansApi(signal) {
-  return request('/api/graduation-plans/pending', { signal, cache: 'no-store' });
-}
-
+// #113: the Coordinator's decision on a submitted plan.
 export function decidePlanApi(planId, decision) {
   return request(`/api/graduation-plans/${encodeURIComponent(planId)}/decision`,
     { method: 'PATCH', body: JSON.stringify(decision) });
+}
+
+// #110: submitted plans with their status (Advisor: the ones I submitted, Coordinator: all), narrowed by
+// #111 filters { status, advisor, fromDate, toDate } and #112 search text. Empty values are left out.
+export function getSubmittedPlansApi(filters = {}, signal) {
+  const query = new URLSearchParams();
+  for (const key of ['search', 'status', 'advisor', 'fromDate', 'toDate']) {
+    if (filters[key]) query.set(key, filters[key]);
+  }
+  const suffix = query.toString() ? `?${query}` : '';
+  return request(`/api/graduation-plans/submitted${suffix}`, { signal, cache: 'no-store' });
+}
+
+// #111: Advisors who have submitted plans, for the Coordinator's Advisor filter.
+export function getPlanAdvisorsApi(signal) {
+  return request('/api/graduation-plans/submitted/advisors', { signal, cache: 'no-store' });
+}
+
+// #103 "Suggest plan": the server places the remaining required courses around my placed electives. Nothing is saved.
+export function suggestGraduationPlanApi(studentId, terms) {
+  return request(`/api/graduation-plans/students/${encodeURIComponent(studentId)}/suggestion`, {
+    method: 'POST', body: JSON.stringify({ terms }),
+  });
+}
+
+// #114: my own accepted graduation plan (null until the Coordinator accepts one).
+export function getMyGraduationPlanApi(signal) {
+  return request('/api/graduation-plans/mine', { signal, cache: 'no-store' });
 }

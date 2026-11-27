@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GUC theme review</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+  const role = new URLSearchParams(location.search).get('role') ?? 'admin';
+  const user = { id: 'demo-user', role, fullName: 'Test User', email: 'test@guc.edu.eg', profile: { studentType: 'advising' } };
+  const performedAt = '2026-11-18T10:30:00Z';
+  const term = { _id: 'term', season: 'winter', academicYear: '2026/2027', termStartDate: '2026-10-01', termEndDate: '2027-01-30', teachingStartDate: '2026-10-03', teachingEndDate: '2027-01-15', advisingDeadline: '2026-10-25', swapDeadline: '2026-10-25' };
+  const student = { userId:'student', fullName:'Nour Hassan', email:'nour@student.guc.edu.eg', studentId:'64-12345',
+    studentType:'advising', major:'Computer Science', currentSemester:7, assignedAdvisor:null,
+    workflowStatus:'Reopened', blockingStep:'Update draft', lastUpdatedAt:performedAt };
+  const course = { _id:'course', code:'CS101', name:'Introduction to Computing', type:'core', creditHours:3, department:'CS', prerequisites:[] };
+  const items = ['processed', 'reopened'].map(action => ({
+    id:action, action, studentId:student.studentId, studentName:student.fullName, scheduleVersion:1,
+    staff:{fullName:'Test Advisor', email:'advisor@guc.edu.eg', role:'advisor'},
+    performedAt, reopenReason:action === 'reopened' ? 'Schedule correction' : null,
+  }));
+  const endpoints = {
+    '/api/auth/me': { user },
+    '/api/users/me': { ...user, student:role === 'student' ? { ...student, academicStanding:'good', term, scheduleStatus:student.workflowStatus } : null },
+    '/api/notifications/unread-count': { unreadCount:1 },
+    '/api/notifications': { notifications:[], pagination:{ page:1, total:0, totalPages:1 }, unreadCount:0 },
+    '/api/students': { students:[student], currentTerm:term, filterOptions:{} },
+    '/api/terms': [term],
+    '/api/courses': { items:[course], total:1, pages:1 },
+    '/api/offerings': [],
+    '/api/schedule-activity': { items, total:2, page:1, pages:1 },
+    '/api/extra-hours/finance/records': [],
+  };
+  window.fetch = async (input) => {
+    const data = endpoints[new URL(input, location.href).pathname];
+    return Response.json({ ok: data !== undefined, data }, { status: data === undefined ? 404 : 200 });
+  };
+  await import('/src/main.jsx');
+</script>
+</body>
+</html>

@@ -2,7 +2,11 @@
 import { User } from '../models/User.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { sendEmail } from './email.service.js';
 import { createNotification } from './notification.service.js';
+import { matchEveryWord } from '../utils/search.js';
+
+const SEARCH_LIMIT = 200; // a safety cap; the dropdown scrolls
 
 async function findAdvisor(email, actor) {
   if (actor?.role !== 'coordinator') {
@@ -30,9 +34,7 @@ function advisorDetails(user, profile) {
   };
 }
 
-// #13: the advisor is told in the app with an in-app notification (no email is sent).
-// Best effort — it must never undo or fail the
-// membership change.
+// Notify through both channels after the membership change commits.
 async function notifyMembership(user, profile) {
   const event = profile.removedAt == null ? 'added' : 'removed';
   const changedAt = new Date(event === 'added' ? profile.addedAt : profile.removedAt).toISOString();
@@ -40,10 +42,13 @@ async function notifyMembership(user, profile) {
   const message = `You have been ${event} ${event === 'added' ? 'to' : 'from'} the GUC advising system.\n\n`
     + (event === 'removed' ? 'Your previous schedule activity and current student assignments have been preserved.\n\n' : '')
     + 'If you have questions, contact your Coordinator.';
-  const [result] = await Promise.allSettled([createNotification({ recipient: user._id, title, message })]);
+  const [result, email] = await Promise.allSettled([
+    createNotification({ recipient: user._id, title, message }),
+    sendEmail({ to: user.email, subject: title, text: message }),
+  ]);
   return {
     ...advisorDetails(user, profile),
-    notification: { event, changedAt, status: result.status === 'fulfilled' ? 'sent' : 'failed' },
+    notification: { event, changedAt, emailStatus: email.status === 'fulfilled' ? 'sent' : 'failed', status: result.status === 'fulfilled' ? 'sent' : 'failed' },
   };
 }
 
@@ -51,6 +56,20 @@ export async function lookupAdvisor(email, actor) {
   const user = await findAdvisor(email, actor);
   const profile = await AdvisorProfile.findOne({ user: user._id }).lean();
   return advisorDetails(user, profile);
+}
+
+// The Manage advisors dropdown: every advisor account (empty search) or those whose name or GUC email
+// matches every typed word, with their current membership, so the Coordinator can pick one from a list.
+export async function searchAdvisors(text, actor) {
+  if (actor?.role !== 'coordinator') {
+    throw new ForbiddenError('Only Coordinators can manage advising membership.');
+  }
+  const match = await matchEveryWord(text, (pattern) => ({ $or: [{ fullName: pattern }, { email: pattern }] }));
+  const users = await User.find({ role: 'advisor', ...match }).select('fullName email isActive')
+    .sort({ fullName: 1, email: 1 }).limit(SEARCH_LIMIT).lean();
+  const profiles = users.length ? await AdvisorProfile.find({ user: { $in: users.map((user) => user._id) } }).lean() : [];
+  const profileOf = new Map(profiles.map((profile) => [String(profile.user), profile]));
+  return { advisors: users.map((user) => advisorDetails(user, profileOf.get(String(user._id))).advisor) };
 }
 
 export async function listEligibleAdvisors(actor) {

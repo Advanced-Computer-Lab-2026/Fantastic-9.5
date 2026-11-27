@@ -1,9 +1,7 @@
-import { capitalize, timeLabel } from '../utils/scheduleFormat.js';
+import { capitalize, timeLabel, weekHourRange } from '../utils/scheduleFormat.js';
 import './WeekCalendar.css';
 
 const HOUR_HEIGHT = 60; // px per hour in the timetable
-const DEFAULT_START_HOUR = 8;
-const DEFAULT_END_HOUR = 17;
 
 // Gives overlapping meetings of one day side-by-side lanes so a clash stays readable.
 function layoutDay(meetings) {
@@ -27,17 +25,15 @@ function layoutDay(meetings) {
 // Saturday–Thursday timetable: days across, hours down, each meeting a block at its time
 // ({ key, day, startMinute, endMinute, room, code, name, type, groupNumber }).
 // `emptyDayLabel` labels days without meetings; `markDaysOff` shades them as days off.
-export function WeekCalendar({ meetings, weekDays, emptyDayLabel = 'No sessions', markDaysOff = false }) {
-  const startHour = meetings.length
-    ? Math.floor(Math.min(...meetings.map((m) => m.startMinute)) / 60) : DEFAULT_START_HOUR;
-  const endHour = meetings.length
-    ? Math.max(startHour + 1, Math.ceil(Math.max(...meetings.map((m) => m.endMinute)) / 60)) : DEFAULT_END_HOUR;
+export function WeekCalendar({ meetings, weekDays, range = weekHourRange(meetings), scrollLabel, emptyDayLabel = 'No sessions', markDaysOff = false }) {
+  const { startHour, endHour } = range;
   const hours = Array.from({ length: endHour - startHour }, (_, index) => startHour + index);
   const bodyHeight = hours.length * HOUR_HEIGHT;
   const toPx = (minute) => ((minute - startHour * 60) / 60) * HOUR_HEIGHT;
 
   return (
-    <div className="timetable-scroll">
+    <div className="timetable-scroll" tabIndex={scrollLabel ? 0 : undefined}
+      role={scrollLabel ? 'region' : undefined} aria-label={scrollLabel}>
       <div className="timetable" style={{ '--days': weekDays.length }}>
         <div className="timetable-corner" aria-hidden="true" />
         {weekDays.map((day) => {
@@ -64,7 +60,7 @@ export function WeekCalendar({ meetings, weekDays, emptyDayLabel = 'No sessions'
               {daily.length === 0 && <span className="timetable-empty">{emptyDayLabel}</span>}
               {layoutDay(daily).map(({ meeting, lane, lanes }) => (
                 <div key={meeting.key}
-                  className={`timetable-block type-${String(meeting.type).toLowerCase()}`}
+                  className={`timetable-block type-${String(meeting.type).toLowerCase()}${meeting.change ? ` slot-${meeting.change}` : ''}${meeting.conflict ? ' slot-conflict' : ''}`}
                   style={{
                     top: toPx(meeting.startMinute),
                     height: Math.max(toPx(meeting.endMinute) - toPx(meeting.startMinute), 28),
@@ -72,7 +68,7 @@ export function WeekCalendar({ meetings, weekDays, emptyDayLabel = 'No sessions'
                     width: `calc(${100 / lanes}% - 4px)`,
                   }}
                   title={`${meeting.code} ${meeting.name} · ${meeting.type} group ${meeting.groupNumber} · ${timeLabel(meeting.startMinute)}–${timeLabel(meeting.endMinute)} · ${meeting.room}`}>
-                  <strong>{meeting.code}</strong>
+                  <strong>{meeting.change ? (meeting.change === 'current' ? 'Current' : 'Proposed') : meeting.code}</strong>
                   <span>{meeting.type} · G{meeting.groupNumber}</span>
                   <span>{meeting.room}</span>
                   <span>{timeLabel(meeting.startMinute)}–{timeLabel(meeting.endMinute)}</span>

@@ -6,6 +6,8 @@ export function useExtraHours(studentId, termId = '') {
   const [eligibility, setEligibility] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [withdrawalError, setWithdrawalError] = useState('');
+  const [withdrawing, setWithdrawing] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -17,6 +19,7 @@ export function useExtraHours(studentId, termId = '') {
     ])
       .then(([reqList, elig]) => {
         if (isMounted) {
+          setError(null);
           setRequests(reqList);
           setEligibility(elig);
           setLoading(false);
@@ -70,6 +73,25 @@ export function useExtraHours(studentId, termId = '') {
     }
   };
 
+  const withdrawRequest = async (requestId) => {
+    if (withdrawing) return false;
+    setWithdrawing(true);
+    setWithdrawalError('');
+    try {
+      const { withdrawnAt } = await extraHoursApi.withdrawExtraHoursRequestApi(requestId);
+      setRequests((current) => current.map((request) => request.id === requestId
+        ? { ...request, withdrawnAt, derivedStatus: 'Withdrawn', canWithdraw: false } : request));
+      reload();
+      return true;
+    } catch (err) {
+      setWithdrawalError(err.message);
+      if (err.status === 409 || err.status === 404) reload();
+      return false;
+    } finally {
+      setWithdrawing(false);
+    }
+  };
+
   return {
     requests,
     eligibility,
@@ -79,5 +101,8 @@ export function useExtraHours(studentId, termId = '') {
     requestExtraHours,
     decideRequest,
     cancelRequest,
+    withdrawRequest,
+    withdrawing,
+    withdrawalError,
   };
 }

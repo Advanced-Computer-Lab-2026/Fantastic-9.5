@@ -1,5 +1,14 @@
 import { useState } from 'react';
+import { Modal } from './Modal.jsx';
+import { FieldError } from './FieldError.jsx';
+import { invalidProps } from '../utils/fieldErrors.js';
+import { formatExtraHoursCost } from '../utils/extraHoursRequestFormat.js';
+import './ExtraHoursModals.css';
 
+const NOTE_ERROR_ID = 'extra-hours-decision-note-error';
+
+// #87: the Coordinator approves or rejects an extra-hours request with a required response note.
+// Choosing "Reject" and pressing "Confirm rejection" is the explicit confirmation step.
 export function ExtraHoursDecisionModal({
   isOpen,
   onClose,
@@ -10,13 +19,13 @@ export function ExtraHoursDecisionModal({
   const [decisionNote, setDecisionNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  if (!isOpen || !request) return null;
+  const [noteError, setNoteError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (!decisionNote.trim()) {
-      setError('A response note is required with the decision (#87).');
+      setNoteError('Write a response note explaining the decision.');
       return;
     }
 
@@ -26,120 +35,65 @@ export function ExtraHoursDecisionModal({
       await onDecisionSubmitted(request.id, decision, decisionNote.trim());
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to submit decision.');
+      setError(err.message || 'The decision could not be saved. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const total = request?.totalAmount != null
+    ? formatExtraHoursCost(request.totalAmount)
+    : formatExtraHoursCost(Math.round((request?.totalAmountEgp ?? 0) * 100));
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <span className="badge badge-butter">Sprint 2 · #87</span>
-            <h2 style={{ marginTop: '4px' }}>Coordinator Request Decision</h2>
-          </div>
-          <button type="button" className="btn-ghost btn-sm" onClick={onClose}>✕</button>
-        </div>
+    <Modal open={Boolean(isOpen && request)} title="Decide on extra credit hours" onClose={onClose} busy={loading}>
+      {error && <div className="alert-error" role="alert">{error}</div>}
+      {request && <>
+        <dl className="eh-allowance">
+          <div><dt>Requested</dt><dd>{request.totalHours} hours</dd></div>
+          <div><dt>Total cost</dt><dd>{total}</dd></div>
+          <p className="eh-allowance-note eh-decision-courses">
+            {(request.items ?? []).map((i) => `${i.code} (${i.hours} hours, ${i.kind === 'repeated' ? 'repeated' : 'new'})`).join(' · ')}
+          </p>
+        </dl>
 
-        {error && <div className="alert-error" style={{ margin: '16px 0' }}>{error}</div>}
+        <form className="app-modal-body-form" onSubmit={handleSubmit} noValidate>
+          <fieldset className="eh-decision-options">
+            <legend className="form-label">Decision</legend>
+            <label className="eh-decision-option">
+              <input type="radio" name="decision" value="approved" checked={decision === 'approved'}
+                onChange={() => setDecision('approved')} />
+              Approve
+            </label>
+            <label className="eh-decision-option">
+              <input type="radio" name="decision" value="rejected" checked={decision === 'rejected'}
+                onChange={() => setDecision('rejected')} />
+              Reject
+            </label>
+          </fieldset>
 
-        <div className="card-blush" style={{ padding: '16px', borderRadius: 'var(--radius-input)', margin: '16px 0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <span>Requested Hours: <strong>{request.totalHours} hrs</strong></span>
-            <span>Total Cost: <strong>{request.totalAmountEgp ?? (request.totalAmount / 100)} EGP</strong></span>
-          </div>
-          <div style={{ fontSize: '13px', color: 'var(--muted)' }}>
-            Courses: {(request.items ?? []).map((i) => `${i.code} (${i.hours}h · ${i.kind})`).join(', ')}
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <span className="form-label">Decision</span>
-            <div style={{ display: 'flex', gap: '12px', marginTop: '6px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="decision"
-                  value="approved"
-                  checked={decision === 'approved'}
-                  onChange={() => setDecision('approved')}
-                />
-                <span className="badge badge-sage">Approve Request</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="radio"
-                  name="decision"
-                  value="rejected"
-                  checked={decision === 'rejected'}
-                  onChange={() => setDecision('rejected')}
-                />
-                <span className="badge badge-coral" style={{ color: 'var(--coral)' }}>Reject Request</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="form-group" style={{ marginTop: '16px' }}>
-            <label htmlFor="decisionNote" className="form-label">Response Note (Required)</label>
+            <label htmlFor="decisionNote" className="form-label">Response note</label>
             <textarea
               id="decisionNote"
               rows={3}
               className="form-input"
-              style={{ width: '100%', resize: 'vertical' }}
-              placeholder="Provide a rationale for the approval or rejection (e.g. eligibility confirmed, within limits)..."
+              placeholder="For example: within the final-year limit"
               value={decisionNote}
-              onChange={(e) => setDecisionNote(e.target.value)}
-              required
+              onChange={(e) => { setDecisionNote(e.target.value); setNoteError(''); }}
+              {...invalidProps(NOTE_ERROR_ID, noteError)}
             />
+            <FieldError id={NOTE_ERROR_ID}>{noteError}</FieldError>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
-            <button type="button" className="btn-ghost" onClick={onClose} disabled={loading}>
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={decision === 'approved' ? 'btn-primary' : 'btn-danger'}
-              disabled={loading || !decisionNote.trim()}
-            >
-              {loading ? 'Submitting...' : `Confirm ${decision === 'approved' ? 'Approval' : 'Rejection'}`}
+          <div className="modal-actions">
+            <button type="button" className="btn-ghost" onClick={onClose} disabled={loading}>Cancel</button>
+            <button type="submit" className={decision === 'approved' ? 'btn-primary' : 'btn-danger-solid'} disabled={loading}>
+              {loading ? 'Saving…' : decision === 'approved' ? 'Confirm approval' : 'Confirm rejection'}
             </button>
           </div>
         </form>
-      </div>
-
-      <style>{`
-        .modal-backdrop {
-          position: fixed;
-          inset: 0;
-          background: var(--scrim);
-          backdrop-filter: blur(2px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1100;
-          padding: 16px;
-        }
-        .modal-card {
-          background: var(--paper);
-          border-radius: var(--radius-card);
-          box-shadow: var(--shadow-deep);
-          border: 1px solid var(--line);
-          width: 100%;
-          max-width: 520px;
-          padding: 24px;
-        }
-        .modal-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          border-bottom: 1px solid var(--line);
-          padding-bottom: 16px;
-        }
-      `}</style>
-    </div>
+      </>}
+    </Modal>
   );
 }

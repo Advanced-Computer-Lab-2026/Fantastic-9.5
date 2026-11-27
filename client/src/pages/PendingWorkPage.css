@@ -1,0 +1,13 @@
+.pending-row-status { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.pending-row-status .journey-chip { min-width: 0; overflow-wrap: anywhere; }
+.pending-request-marker {
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--butter-strong);
+}
+
+.pending-group-by.is-active .select-trigger { border-color: var(--line-strong); background-color: var(--paper); color: var(--ink); }
+.pending-group-by.is-active .select-trigger:hover:not(:disabled) { border-color: var(--ink); background-color: var(--cream-deep); }
+
+.pending-queue-heading { margin: var(--space-2) 0 var(--space-3); }

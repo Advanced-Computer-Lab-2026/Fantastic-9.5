@@ -1,4 +1,5 @@
-// Financial records, reversals (#102) and CSV export (#127) for extra hours.
+// Financial records, reversals (#102), CSV export (#127) and the record details (#101)
+// for extra hours.
 import mongoose from 'mongoose';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { ExtraHoursPayment } from '../models/ExtraHoursPayment.js';
@@ -12,19 +13,53 @@ import { User } from '../models/User.js';
 import { syncSeats } from './seatReservation.service.js';
 import { startOfCampusDay } from '../utils/campusDate.js';
 import { neutraliseFormula } from '../utils/csv.js';
+import { FINANCIAL_RECORD_TYPES } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+
+// One guard for every staff-only finance entry point (#98-#102, #127). The role
+// comes from the session, never from the request.
+function assertFinanceAccess(actor, message = 'Only a Coordinator or Administrator can access extra-hours financial records.') {
+  if (!actor || !['coordinator', 'admin'].includes(actor.role)) {
+    throw new ForbiddenError(message);
+  }
+}
+
+// A reversal points at the record it reversed, so one map serves both record types.
+export function reversalKey(reversal) {
+  return String(reversal.payment ?? reversal.deferredCharge);
+}
+
+// The status shown to staff: the stored status with an append-only reversal applied
+// on top. The list and the record details must derive it the same way (#101).
+export function deriveFinancialStatus(recordType, record, reversal) {
+  if (recordType === 'payment') return reversal ? 'refunded' : record.status;
+  return reversal || record.status === 'cancelled' ? 'cancelled' : record.status;
+}
+
+// Staff identity for the details: never anything but the public profile fields.
+function staffView(user) {
+  if (!user) return null;
+  return { id: String(user._id), fullName: user.fullName, email: user.email, role: user.role ?? null };
+}
 
 // List extra-hours financial records with search and filter (#98-#101)
 export async function listFinancialRecords(filters = {}, actor) {
-  if (!actor || !['coordinator', 'admin'].includes(actor.role)) {
-    throw new ForbiddenError('Only a Coordinator or Administrator can access extra-hours financial records.');
-  }
+  assertFinanceAccess(actor);
 
   const { search, fromDate, toDate, settlementOption, status } = filters;
 
   // Find payments and deferred charges
   const paymentQuery = {};
   const chargeQuery = {};
+
+  if (settlementOption && !['wallet', 'gateway', 'deferred'].includes(settlementOption)) {
+    throw new BadRequestError('Choose a valid settlement option.');
+  }
+  // A payment's settlement option is its method, so wallet and gateway must each
+  // narrow the payments to that method, not just leave the deferred charges out.
+  if (settlementOption === 'wallet' || settlementOption === 'gateway') {
+    paymentQuery.method = settlementOption;
+  }
 
   if (fromDate || toDate) {
     const dateFilter = {};
@@ -54,12 +89,7 @@ export async function listFinancialRecords(filters = {}, actor) {
     ExtraHoursReversal.find().populate('performedBy', 'fullName email').lean(),
   ]);
 
-  const reversalByPayment = new Map(
-    reversals.filter((r) => r.payment).map((r) => [String(r.payment), r])
-  );
-  const reversalByCharge = new Map(
-    reversals.filter((r) => r.deferredCharge).map((r) => [String(r.deferredCharge), r])
-  );
+  const reversalByRecord = new Map(reversals.map((reversal) => [reversalKey(reversal), reversal]));
 
   // Student profiles for studentId lookup
   const studentIds = [
@@ -75,9 +105,8 @@ export async function listFinancialRecords(filters = {}, actor) {
   const rows = [];
 
   for (const p of payments) {
-    const reversal = reversalByPayment.get(String(p._id));
-    let derivedStatus = p.status;
-    if (reversal) derivedStatus = 'refunded';
+    const reversal = reversalByRecord.get(String(p._id));
+    const derivedStatus = deriveFinancialStatus('payment', p, reversal);
 
     const studentUser = p.student;
     const profile = profileByUser.get(String(studentUser?._id ?? studentUser));
@@ -119,9 +148,8 @@ export async function listFinancialRecords(filters = {}, actor) {
   }
 
   for (const c of charges) {
-    const reversal = reversalByCharge.get(String(c._id));
-    let derivedStatus = c.status;
-    if (reversal || c.status === 'cancelled') derivedStatus = 'cancelled';
+    const reversal = reversalByRecord.get(String(c._id));
+    const derivedStatus = deriveFinancialStatus('deferred', c, reversal);
 
     const studentUser = c.student;
     const profile = profileByUser.get(String(studentUser?._id ?? studentUser));
@@ -186,11 +214,156 @@ export async function listFinancialRecords(filters = {}, actor) {
   return filtered;
 }
 
-// #102 Refund a paid charge or cancel an unpaid deferred charge for an eligible request
-export async function refundOrCancelCharge(requestId, { reason }, actor) {
-  if (!actor || !['coordinator', 'admin'].includes(actor.role)) {
-    throw new ForbiddenError('Only a Coordinator or Administrator can refund or cancel extra-hours charges.');
+// The complete details of one extra-hours financial record, addressed by its own type
+// and id. `ownerId` restricts the lookup to that student's own records: the owner is
+// part of the query, so somebody else's record is simply not found (#97/#101).
+export async function loadFinancialRecordDetail(recordType, recordId, { ownerId = null } = {}) {
+  if (!FINANCIAL_RECORD_TYPES.includes(recordType)) {
+    throw new BadRequestError('Choose a payment or a deferred charge.');
   }
+
+  const isPayment = recordType === 'payment';
+  const Model = isPayment ? ExtraHoursPayment : DeferredCharge;
+  const query = ownerId
+    ? Model.findOne({ _id: recordId, student: ownerId })
+    : Model.findById(recordId);
+  query
+    .populate('student', 'fullName email')
+    // The nested populates must hang off the parent populate: a chained
+    // `populate('request.requestedBy')` is silently ignored.
+    .populate({
+      path: 'request',
+      populate: [
+        { path: 'items.course', select: 'code name creditHours' },
+        { path: 'requestedBy', select: 'fullName email role' },
+        { path: 'decidedBy', select: 'fullName email role' },
+        { path: 'cancelledBy', select: 'fullName email role' },
+        { path: 'term', select: 'academicYear season' },
+      ],
+    });
+  // Only a wallet payment points at a wallet transaction.
+  if (isPayment) query.populate('walletTransaction');
+  const record = await query.lean();
+  if (!record) return null;
+
+  const reversal = await ExtraHoursReversal.findOne(isPayment ? { payment: record._id } : { deferredCharge: record._id })
+    .populate('performedBy', 'fullName email role')
+    .lean();
+
+  const studentUser = record.student;
+  const studentId = String(studentUser?._id ?? studentUser);
+  const profile = await StudentProfile.findOne({ user: studentId }).select('studentId major').lean();
+  const request = record.request;
+
+  const detail = {
+    id: String(record._id),
+    type: recordType,
+    reference: record.reference ?? (isPayment ? `ATTEMPT-${record.attempt}` : null),
+    amount: record.amount,
+    amountEgp: record.amount / 100,
+    status: deriveFinancialStatus(recordType, record, reversal),
+    rawStatus: record.status,
+    settlementOption: isPayment ? record.method : 'deferred',
+    method: isPayment ? record.method : 'deferred',
+    date: record.completedAt ?? record.confirmedAt ?? record.createdAt ?? null,
+    createdAt: record.createdAt ?? null,
+    student: {
+      id: studentId,
+      studentId: profile?.studentId ?? 'N/A',
+      major: profile?.major ?? null,
+      fullName: studentUser?.fullName ?? 'Student',
+      email: studentUser?.email ?? '',
+    },
+    term: request?.term
+      ? { id: String(request.term._id), academicYear: request.term.academicYear, season: request.term.season }
+      : null,
+    request: request ? {
+      id: String(request._id),
+      version: request.__v ?? 0,
+      totalHours: request.totalHours,
+      totalAmount: request.totalAmount,
+      totalAmountEgp: request.totalAmount / 100,
+      decision: request.decision ?? null,
+      decisionNote: request.decisionNote ?? null,
+      decidedBy: staffView(request.decidedBy),
+      decidedAt: request.decidedAt ?? null,
+      requestedBy: staffView(request.requestedBy),
+      settlementOption: request.settlementOption ?? null,
+      activatedAt: request.activatedAt ?? null,
+      revokedAt: request.revokedAt ?? null,
+      cancelledAt: request.cancelledAt ?? null,
+      cancelledBy: staffView(request.cancelledBy),
+      cancelReason: request.cancelReason ?? null,
+      items: (request.items ?? []).map((item) => ({
+        courseId: String(item.course?._id ?? item.course),
+        code: item.course?.code ?? 'N/A',
+        name: item.course?.name ?? 'Course',
+        creditHours: item.course?.creditHours ?? null,
+        hours: item.hours,
+        kind: item.kind,
+        unitPrice: item.unitPrice,
+        unitPriceEgp: item.unitPrice / 100,
+        subtotal: item.subtotal,
+        subtotalEgp: item.subtotal / 100,
+      })),
+    } : null,
+    payment: isPayment ? {
+      attempt: record.attempt,
+      method: record.method,
+      status: record.status,
+      reference: record.reference ?? null,
+      completedAt: record.completedAt ?? null,
+      // The wallet ledger entry of a wallet payment. The transaction reference the
+      // student sees is the payment reference above.
+      walletTransaction: record.walletTransaction ? {
+        id: String(record.walletTransaction._id),
+        type: record.walletTransaction.type,
+        amount: record.walletTransaction.amount,
+        amountEgp: record.walletTransaction.amount / 100,
+        balanceAfter: record.walletTransaction.balanceAfter,
+        createdAt: record.walletTransaction.createdAt ?? null,
+      } : null,
+    } : null,
+    deferred: isPayment ? null : {
+      installment: {
+        label: record.installment?.label ?? null,
+        dueDate: record.installment?.dueDate ?? null,
+      },
+      confirmedAt: record.confirmedAt ?? null,
+      cancelledAt: record.cancelledAt ?? null,
+    },
+    reversal: reversal ? {
+      kind: reversal.kind,
+      amount: reversal.amount,
+      amountEgp: reversal.amount / 100,
+      performedBy: staffView(reversal.performedBy),
+      reason: reversal.reason ?? null,
+      date: reversal.createdAt ?? null,
+    } : null,
+    canRefund: isPayment && request?.decision === 'approved' && record.status === 'succeeded' && !reversal,
+    canCancel: !isPayment && request?.decision === 'approved' && record.status === 'outstanding' && !reversal,
+  };
+
+  return detail;
+}
+
+// #101 Staff details of one extra-hours financial record. The record is addressed by
+// its own type and id; no student or staff identity is accepted from the client, and
+// the read never mutates a financial record.
+export async function getFinancialRecordDetails(recordType, recordId, actor) {
+  assertFinanceAccess(actor);
+  const detail = await loadFinancialRecordDetail(recordType, recordId);
+  if (!detail) {
+    throw new NotFoundError(recordType === 'payment'
+      ? 'That extra-hours payment could not be found.'
+      : 'That deferred charge could not be found.');
+  }
+  return detail;
+}
+
+// #102 Refund a paid charge or cancel an unpaid deferred charge for an eligible request
+export async function refundOrCancelCharge(requestId, { reason, recordId }, actor) {
+  assertFinanceAccess(actor, 'Only a Coordinator or Administrator can refund or cancel extra-hours charges.');
 
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -223,6 +396,10 @@ export async function refundOrCancelCharge(requestId, { reason }, actor) {
 
     if (!payment && !charge) {
       throw new BadRequestError('No settled payment or deferred charge found for this request.');
+    }
+
+    if (recordId && String((payment ?? charge)._id) !== recordId.toLowerCase()) {
+      throw new ConflictError('This record is no longer the eligible settlement for the request.');
     }
 
     let reversalRecord = null;

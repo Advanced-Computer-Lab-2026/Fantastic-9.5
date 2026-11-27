@@ -1,7 +1,7 @@
 async function request(endpoint, options = {}) {
   const response = await fetch(endpoint, { credentials: 'include', ...options });
   const json = await response.json().catch(() => null);
-  if (!response.ok || !json?.ok) throw new Error(json?.error?.message || 'Could not load the schedule history.');
+  if (!response.ok || !json?.ok) throw new Error(json?.error?.message || 'Could not load the schedule processing history.');
   return json.data;
 }
 
@@ -14,11 +14,11 @@ export function getScheduleActivityApi({ studentId, page, filters = {} }, signal
   return request(`${base}?${params}`, { signal, cache: 'no-store' });
 }
 
-export async function exportScheduleActivityApi({ studentId, filters = {} }) {
-  const params = new URLSearchParams();
+export async function exportScheduleActivityApi({ studentId, page = 1, filters = {} }) {
+  const params = new URLSearchParams({ page: String(page) });
   for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
   const base = studentId ? `/api/schedule-activity/students/${encodeURIComponent(studentId)}/export` : '/api/schedule-activity/export';
   const response = await fetch(`${base}?${params}`, { credentials: 'include' });
-  if (!response.ok) throw new Error('Could not export schedule history.');
+  if (!response.ok) throw new Error('Could not export schedule processing history.');
   return response.blob();
 }

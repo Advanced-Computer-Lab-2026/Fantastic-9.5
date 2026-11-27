@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { AuthContext } from "./authContextInstance.js";
 import * as authApi from "../api/authApi.js";
+import { replaceUrl, resetBackHistory } from "../utils/navigation.js";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -58,7 +59,8 @@ export function AuthProvider({ children }) {
       setLoading(true);
       await authApi.logoutApi();
       // Drop the page hash so the next login starts at the default page.
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      replaceUrl(window.location.pathname + window.location.search);
+      resetBackHistory();
       setUser(null);
     } catch (err) {
       setError(err.message);

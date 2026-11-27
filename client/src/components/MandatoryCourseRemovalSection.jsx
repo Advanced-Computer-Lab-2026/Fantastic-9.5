@@ -1,13 +1,14 @@
 import { useId, useState } from 'react';
+import { IconButton } from './IconButton.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useMandatoryRemovals } from '../hooks/useMandatoryRemovals.js';
 import { useConfirm } from '../hooks/useConfirm.js';
+import { REMOVAL_REASON_LABELS } from '../utils/removalRequestFormat.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { MandatoryRemovalDecision } from './MandatoryRemovalDecision.jsx';
 import './MandatoryCourseRemovalSection.css';
-
-const basisLabels = { makeup1: 'First makeup', makeup2: 'Second makeup', completedHours: 'Completed-hours deferral', restrictedPair: 'Restricted-pair deferral' };
+import { Select } from './Select.jsx';
 
 export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
   const { user } = useAuth();
@@ -32,7 +33,7 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
   return <section className="card student-detail-section removal-section" aria-labelledby={`${prefix}-title`} aria-busy={removals.saving}>
     <header className="removal-heading">
       <h3 id={`${prefix}-title`}>Mandatory-course removals</h3>
-      <button type="button" className="btn-ghost btn-sm" onClick={removals.reload} disabled={removals.loading || removals.saving}>Refresh</button>
+      <IconButton icon="refresh" label="Refresh course removals" size="sm" onClick={removals.reload} busy={removals.loading} disabled={removals.saving} />
     </header>
     <p className="student-muted">Request an exception for a mandatory course. The course stays required until a Coordinator approves its removal.</p>
     {removals.notice && <p className="alert-success" role="status">{removals.notice}</p>}
@@ -43,22 +44,22 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
       {user.role === 'advisor' && !data.processed && (data.courses.length ? <form onSubmit={submit} className="removal-form">
         <div className="removal-fields">
           <label className="removal-field"><span className="form-label">Mandatory course</span>
-            <select className="form-input" required value={courseId} disabled={removals.saving} onChange={(event) => {
-              setCourseId(event.target.value); setReasonType(''); setConflictingCourse('');
-            }}><option value="">Choose a course</option>{data.courses.map((item) => <option value={item.courseId} key={item.courseId}>{item.code} · {item.name}</option>)}</select>
+            <Select required value={courseId} disabled={removals.saving} placeholder="Choose a course" onChange={(value) => {
+              setCourseId(value); setReasonType(''); setConflictingCourse('');
+            }} options={data.courses.map((item) => ({ value: item.courseId, label: `${item.code} · ${item.name}` }))} />
           </label>
           <label className="removal-field"><span className="form-label">Removal basis</span>
-            <select className="form-input" required disabled={!course || removals.saving || pending} value={reasonType} onChange={(event) => { setReasonType(event.target.value); setConflictingCourse(''); }}>
-              <option value="">Choose a basis</option>{course?.reasons.map((item) => <option value={item.value} key={item.value} disabled={!item.allowed}>{item.label}{item.allowed ? '' : ' · Not eligible'}</option>)}
-            </select>
+            <Select required disabled={!course || removals.saving || pending} value={reasonType} placeholder="Choose a basis"
+              onChange={(value) => { setReasonType(value); setConflictingCourse(''); }}
+              options={(course?.reasons ?? []).map((item) => ({ value: item.value, label: item.label, disabled: !item.allowed,
+                description: item.allowed ? undefined : 'Not eligible for this student' }))} />
           </label>
         </div>
         {pending && <p className="removal-guidance" role="status">This course already has a Pending request. Its details are below.</p>}
         {basis && <p className="student-muted">{basis.explanation}</p>}
         {reasonType === 'restrictedPair' && <label className="removal-field"><span className="form-label">Other course in the restricted pair</span>
-          <select className="form-input" required disabled={removals.saving} value={conflictingCourse} onChange={(event) => setConflictingCourse(event.target.value)}>
-            <option value="">Choose the other course</option>{course.pairs.map((item) => <option key={item.courseId} value={item.courseId}>{item.code} · {item.name}</option>)}
-          </select>
+          <Select required disabled={removals.saving} value={conflictingCourse} onChange={setConflictingCourse} placeholder="Choose the other course"
+            options={course.pairs.map((item) => ({ value: item.courseId, label: `${item.code} · ${item.name}` }))} />
         </label>}
         <label className="removal-field"><span className="form-label">Reason for removal (required)</span>
           <textarea className="form-input" required rows={3} maxLength={1000} disabled={removals.saving} value={reason}
@@ -73,9 +74,9 @@ export function MandatoryCourseRemovalSection({ studentId, onChanged }) {
         {!data.requests.length && <p className="student-muted">No removal requests have been submitted for this term.</p>}
         {data.requests.map((request) => <article key={request.id} className="removal-request">
           <header className="removal-heading"><strong>{request.code} · {request.name}</strong>
-            <span className={`badge ${request.decision === 'approved' ? 'badge-mint' : request.decision === 'rejected' ? 'badge-cloud' : 'badge-butter'}`}>{request.decision ?? 'Pending'}</span>
+            <span className={`badge ${request.decision === 'approved' ? 'badge-mint' : request.decision === 'rejected' ? 'badge-coral' : 'badge-waiting'}`}>{request.decision ?? 'Pending'}</span>
           </header>
-          <p className="student-muted">{basisLabels[request.reasonType] ?? 'Legacy removal reason'} · {request.requestedBy} · {new Date(request.createdAt).toLocaleDateString()}</p>
+          <p className="student-muted">{REMOVAL_REASON_LABELS[request.reasonType] ?? 'Legacy removal reason'} · {request.requestedBy} · {new Date(request.createdAt).toLocaleDateString()}</p>
           {request.conflictingCourse && <p>Other course: {request.conflictingCourse.code} · {request.conflictingCourse.name}</p>}
           <p className="removal-reason">{request.reason}</p>
           {request.decision && <p className="removal-reason"><strong>{request.decidedBy ?? 'Coordinator'}’s response:</strong> {request.decisionNote || 'No response note recorded.'}</p>}

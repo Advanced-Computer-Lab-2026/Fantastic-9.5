@@ -1,5 +1,4 @@
-/* Site navigation (Meridian). A dark sidebar from 1200px; a top bar with a menu below that.
-   Colours, fonts, radii and spacing come from tokens in index.css. */
+/* A task-grouped sidebar on desktop and a disclosure menu on smaller screens. */
 .site-nav {
   position: fixed;
   top: 0;
@@ -7,8 +6,8 @@
   bottom: 0;
   width: var(--sidebar-width);
   z-index: var(--z-nav);
-  background-color: var(--ink);
-  color: var(--on-ink);
+  background-color: var(--nav-bg);
+  color: var(--nav-ink);
 }
 
 .site-nav-inner {
@@ -16,7 +15,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-3) var(--space-4);
+  padding: var(--space-5) var(--space-4);
 }
 
 .site-nav-brand {
@@ -25,22 +24,23 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  min-height: var(--j-control);
   padding: 0 var(--space-2);
-  color: var(--on-ink);
+  color: var(--nav-ink);
 }
 
 .site-nav-mark {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  fill: var(--accent-line);
+  fill: var(--nav-mark);
 }
 
 .site-nav-name {
   font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -56,13 +56,30 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: var(--space-1);
 }
 
 .site-nav-links {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  margin: 0;
   list-style: none;
+}
+
+/* A bold capitalised label names each group. */
+.site-nav-group-label {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0 0 2px;
+  padding-inline: var(--space-3);
+  color: var(--nav-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .site-nav-link {
@@ -70,34 +87,110 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: 40px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-inline-start: 3px solid transparent;
   border-radius: var(--radius-btn);
   font-size: 14px;
   font-weight: 500;
-  color: var(--on-ink-muted);
+  color: var(--nav-ink);
   text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .site-nav-link:hover {
-  background-color: var(--plum);
-  color: var(--on-ink);
+  background-color: var(--nav-hover);
 }
+
+/* Pages inside a group are indented under its label, so the label reads as a heading
+   and never as another page. */
+.site-nav-group .site-nav-link { padding-inline-start: calc(var(--space-3) + var(--space-4)); }
 
 .site-nav-link[aria-current="page"] {
-  background-color: var(--accent);
+  background-color: var(--nav-current);
+  border-inline-start-color: var(--nav-mark);
+  font-weight: 700;
+}
+
+/* Notifications bell: fixed to the top-right corner of the page on desktop, in the top bar on smaller screens. */
+.notification-bell-wrap {
+  position: fixed;
+  top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+  right: var(--space-5);
+  z-index: var(--z-nav);
+}
+.notification-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-chip);
+  text-decoration: none;
+}
+.notification-bell:hover { color: var(--accent); border-color: currentColor; }
+.notification-bell[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
+.notification-bell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.notification-bell-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--paper);
+  border-radius: 999px;
+  background: var(--accent);
   color: var(--on-ink);
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.site-nav :focus-visible {
-  outline-color: var(--on-ink);
+/* Hover panel: the latest notifications and a link to the full list. */
+.notification-preview {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: min(360px, calc(100vw - 2 * var(--space-4)));
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-popover);
 }
-
-.nav-notification-count {
-  padding: 1px 7px;
+/* Invisible bridge over the gap so moving the pointer down does not close the panel. */
+.notification-preview::before { content: ''; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
+.notification-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.notification-preview-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.notification-preview-unread { color: var(--accent); font-size: 13px; font-weight: 600; }
+.notification-preview-state { padding: 18px 16px; color: var(--muted); font-size: 14px; }
+.notification-preview-list { margin: 0; padding: 4px 0; list-style: none; max-height: min(65vh, 540px); overflow-y: auto; }
+.notification-preview-item { display: flex; gap: 10px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
+.notification-preview-item:hover, .notification-preview-item:focus-visible { background: var(--peach-50); color: var(--ink); }
+.notification-preview-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: transparent; }
+.notification-preview-item.is-unread .notification-preview-dot { background: var(--accent); }
+.notification-preview-text { display: grid; gap: 2px; min-width: 0; }
+.notification-preview-text strong { font-size: 14px; font-weight: 600; }
+.notification-preview-item:not(.is-unread) .notification-preview-text strong { font-weight: 500; }
+.notification-preview-message {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  color: var(--muted); font-size: 13px; line-height: 1.4; white-space: pre-line;
 }
+.notification-preview-text time { color: var(--faint, var(--muted)); font-size: 12px; }
+.notification-preview-footer { display: flex; justify-content: flex-end; gap: var(--space-2); padding: 10px 16px 12px; border-top: 1px solid var(--line); }
+.notification-preview-more { display: inline-flex; align-items: center; text-decoration: none; }
+.notification-preview-state .btn-sm { margin-top: var(--space-2); }
+.notification-preview-error { margin: 10px 16px 0; padding: 8px 10px; border-radius: var(--radius-input); background: var(--danger-bg); color: var(--danger-fg); font-size: 13px; }
 
 /* Account block: who is signed in, then the way out. */
 .site-nav-account {
@@ -105,7 +198,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-2) 0;
-  border-top: 1px solid var(--plum);
+  border-top: 1px solid var(--nav-line);
 }
 
 .site-nav-user {
@@ -113,19 +206,26 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-input);
+  color: inherit;
+  text-decoration: none;
 }
+.site-nav-user:hover, .site-nav-user[aria-current="page"] { background: var(--surface-hover); }
+.site-nav-user:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .site-nav-avatar {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background-color: var(--plum);
-  color: var(--on-ink);
-  font-size: 13px;
+  background-color: var(--nav-hover);
+  color: var(--nav-ink);
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -149,25 +249,22 @@
 }
 
 .site-nav-role {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent-line);
+  font-size: 12px;
+  color: var(--nav-muted);
 }
 
 .site-nav-email {
   font-size: 12px;
-  color: var(--on-ink-muted);
+  color: var(--nav-muted);
 }
 
 .site-nav-logout {
-  min-height: 40px;
-  padding: 8px 16px;
-  border: 1px solid var(--plum);
+  min-height: var(--j-control-sm);
+  padding: 0 16px;
+  border: 1px solid var(--nav-line);
   border-radius: var(--radius-btn);
   background: transparent;
-  color: var(--on-ink);
+  color: var(--nav-ink);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
@@ -176,7 +273,7 @@
 }
 
 .site-nav-logout:hover {
-  background-color: var(--plum);
+  background-color: var(--nav-hover);
 }
 
 /* The menu button only exists on small screens. */
@@ -186,15 +283,15 @@
   height: 44px;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 1px solid var(--plum);
+  background: var(--nav-hover);
+  border: 0;
   border-radius: var(--radius-btn);
-  color: var(--on-ink);
+  color: var(--nav-ink);
   cursor: pointer;
 }
 
 .site-nav-toggle:hover {
-  background-color: var(--plum);
+  background-color: var(--nav-line);
 }
 
 .site-nav-toggle-bars,
@@ -233,6 +330,7 @@
     right: 0;
     width: auto;
     height: var(--nav-height);
+    background-color: var(--nav-bg);
   }
 
   .site-nav-inner {
@@ -243,7 +341,11 @@
     padding: 0 var(--space-4);
   }
 
-  .site-nav-brand { padding: 0; }
+  .site-nav-brand { min-height: 0; padding: 0; }
+  /* In the top bar the bell sits just before the menu button. */
+  .notification-bell-wrap { position: relative; top: auto; right: auto; margin-left: auto; }
+  .notification-bell { box-shadow: none; background: var(--nav-hover); border-color: transparent; color: var(--nav-ink); }
+  .site-nav-name { font-size: 21px; }
   .site-nav-toggle { display: inline-flex; }
 
   .site-nav-menu {
@@ -255,22 +357,20 @@
     max-height: calc(100vh - var(--nav-height));
     overflow-y: auto;
     padding: var(--space-3) var(--space-3) var(--space-5);
-    background-color: var(--ink);
-    border-top: 1px solid var(--plum);
+    background-color: var(--nav-bg);
+    border-top: 1px solid var(--nav-line);
     box-shadow: var(--shadow-deep);
   }
 
   .site-nav-menu.is-open { display: flex; }
   .site-nav-menu > nav { flex: none; overflow: visible; }
 
-  .site-nav-link {
-    min-height: 44px;
-    font-size: 15px;
-  }
+  .site-nav-link { min-height: var(--j-control); font-size: 15px; }
 
   .site-nav-email { white-space: normal; overflow-wrap: anywhere; }
-  .site-nav-logout { min-height: 44px; }
 }
+
+.site-nav :focus-visible { outline-color: var(--nav-mark); }
 
 @media print {
   .site-nav { display: none; }

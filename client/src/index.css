@@ -1,44 +1,97 @@
-/*
- * Design tokens — "Meridian" system.
- * One source colour (indigo) expanded into a tonal scale, on a cool off-white canvas with a
- * deep navy ink. Green, amber, red and rose are state colours only. Soft medium radii, cool
- * low shadows, mono micro-labels for badges and table headers.
- * Every colour, font, radius, shadow and spacing value lives here — components use the
- * variables and never hardcode values (AGENTS.md rule 8).
- */
+/* Shared surfaces, typography and controls for the GUC Scheduling System. */
 :root {
-  /* Primary (the one brand colour and its tones) */
-  --accent: #4f46e5;        /* primary buttons, links, current item, focus */
-  --accent-strong: #4038c7; /* hover / pressed on accent fills, accent text on tints */
-  --accent-soft: #eef0fe;   /* hover tint, selected rows, focus ring */
-  --accent-line: #c9cdfb;   /* border of selected / accent-tinted surfaces */
+  /* The sidebar establishes the peach scale for the app. */
+  --peach-50: #fff1e6;
+  --peach-100: #ffe4ce;
+  --peach-200: #f8c69d;
+  --peach-300: #e9b08a;
+  --brand-500: #a44517;
+  --brand-600: #8d3b14;
+  --brand-800: #5a2e14;
+  --bg: #fbf4ed;
+  --surface: #fffdfa;
+  --border: #e8d9ca;
+  --text: #382318;
+  --text-muted: #654b3a;
+  --text-on-brand: #ffffff;
+  --success-bg: #ddebd8;
+  --success-fg: #2f5d2a;
+  --info-bg: #f8e3c8;
+  --info-fg: #8a4b12;
+  --danger-bg: #f6d6d0;
+  --danger-fg: #8e2b1e;
+  --warning-soft: #fff2d4;
+  --warning-ink: #704b0c;
+  --warning-mark: #a46e13;
+  /* Waiting on someone else's decision or the student's choice: the one cool tone, so it never reads as in progress. */
+  --waiting-bg: #e1e9f4;
+  --waiting-fg: #2c4a72;
+  /* Course-type categories (never statuses): Core peach/brown, Elective sage, HUMA amber. */
+  --type-core-bg: var(--peach-100);
+  --type-core-fg: var(--brand-600);
+  --type-core-line: var(--peach-300);
+  --type-elective-bg: var(--success-bg);
+  --type-elective-fg: var(--success-fg);
+  --type-elective-line: #b9d2b1;
+  --type-huma-bg: var(--warning-soft);
+  --type-huma-fg: var(--warning-ink);
+  --type-huma-line: #e9cf93;
+  --nav-hover: #ffdab9;
+  --nav-line: #d8af90;
+  --surface-hover: #f3e6d9;
+  --control-border: #96745f;
+  --scrim: rgb(56 35 24 / 0.45);
+  --shadow-color: rgb(56 35 24 / 0.4);
 
-  /* Neutrals */
-  --ink: #15182d;          /* text, dark surfaces (navigation) */
-  --plum: #252a4a;         /* raised surface on ink (hover, active nav item) */
-  --on-ink: #ffffff;       /* text on ink and accent fills */
-  --on-ink-muted: #b3b8d6; /* secondary text on ink */
-  --cream: #f5f6fa;        /* page canvas */
-  --paper: #ffffff;        /* card surfaces */
-  --cream-deep: #eceef5;   /* neutral badges, table headers, segmented controls */
-  --line: #e2e5ee;         /* 1px borders, dividers */
-  --line-strong: #cbd0de;  /* input borders, stronger dividers */
-  --muted: #5a6079;        /* secondary text */
-  --faint: #666c86;        /* labels (>= 4.5:1 on the canvas) */
-  --scrim: rgba(21, 24, 45, .45); /* backdrop behind dialogs */
+  --nav-bg: var(--peach-100);
+  --nav-current: var(--peach-200);
+  --nav-mark: var(--brand-600);
+  --nav-ink: var(--text);
+  --nav-muted: var(--text-muted);
 
-  /* State colours (names kept from the previous theme so existing pages keep working) */
-  --sage: #c8ecd8;         /* success / active tint */
-  --sage-strong: #2c9a68;  /* success marker */
-  --butter: #fbe7a1;       /* highlight / count tint */
-  --butter-strong: #c98a06; /* highlight marker */
-  --coral: #e5484d;        /* danger, destructive */
-  --blush: #fbe2e6;        /* soft notice tint */
-  --blush-strong: #d6607a; /* notice marker */
-  --success-ink: #17663f;  /* text on success alerts */
-  --danger-ink: #b3242a;   /* text on error alerts */
-  --danger-bg: #fdeced;
-  --success-bg: #e9f7ef;
+  /* Compatibility aliases used by existing components. */
+  --accent: var(--brand-500);
+  --accent-strong: var(--brand-600);
+  --accent-soft: var(--peach-50);
+  --accent-line: var(--peach-300);
+  --row-hover: var(--peach-50);
+  --ink: var(--text);
+  --on-ink: var(--text-on-brand);
+  --cream: var(--bg);
+  --paper: var(--surface);
+  --cream-deep: var(--surface-hover);
+  --line: var(--border);
+  --line-strong: var(--control-border);
+  --muted: var(--text-muted);
+  --faint: var(--text-muted);
+  --sage: var(--success-bg);
+  --sage-strong: var(--success-fg);
+  --success-ink: var(--success-fg);
+  --butter: var(--warning-soft);
+  --butter-strong: var(--warning-mark);
+  --blush: var(--danger-bg);
+  --blush-strong: var(--danger-fg);
+  --coral: var(--danger-fg);
+  --danger-ink: var(--danger-fg);
+
+  --j-panel-top: var(--surface);
+  --j-panel-fill: var(--surface);
+  --j-button: var(--surface-hover);
+  --j-ink: var(--text);
+  --j-accent: var(--brand-500);
+  --j-ring: var(--control-border);
+  --j-frame: var(--surface-hover);
+  --j-font: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --j-radius-panel: 12px;
+  --j-radius-card: 10px;
+  --j-radius-tile: 6px;
+  --j-radius-pill: 999px;
+  --j-control: 44px;
+  --j-control-sm: 42px;
+  --j-gap: 16px;
+  --j-panel-pad: 24px;
+
+  accent-color: var(--brand-500);
 
   /* Legacy token names — kept as aliases so existing pages pick up the theme untouched.
      Prefer the names above in new code. */
@@ -51,28 +104,44 @@
   --cloud: var(--line);
   --stone: var(--line-strong);
 
-  /* Type */
-  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; /* headlines only, >= 24px */
-  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;         /* body, forms, tables */
-  --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace; /* eyebrows, badges, hints */
+  /* Type: one family. The three names are kept so existing rules keep working. */
+  --font-display: var(--j-font);
+  --font-ui: var(--j-font);
+  --font-mono: var(--j-font);
 
-  --fs-h1: clamp(28px, 4vw, 36px);  /* page title */
-  --fs-h2: 24px;                    /* section title, never below 24px for the display font */
+  --fs-h1: clamp(28px, 3.2vw, 33px); /* page title */
+  --fs-h2: 20px;                     /* panel title */
+  /* Labels are scaffolding: people read them once, then scan the values. So a field label is small,
+     semibold and muted, and the value under it is larger and dark. Form labels stay dark (people read
+     them as instructions), and table column titles are small uppercase muted headings. */
+  --label-size: 13px;
+  --label-weight: 600;
+  --label-color: var(--muted);
+  --form-label-color: var(--ink);
+  --value-size: 16px;
+  --value-weight: 400;
+  --value-color: var(--ink);
+  --th-size: 12px;
+  --th-weight: 600;
+  --th-color: var(--muted);
+  --th-tracking: 0.05em;
 
   /* Radius */
-  --radius-badge: 6px;
-  --radius-btn: 10px;
-  --radius-input: 10px;
-  --radius-card: 16px;
-  --radius-feature: 20px;
-  --radius-mockup: 24px;
-  --radius-pill: var(--radius-btn); /* legacy name */
+  --radius-badge: 4px;
+  --radius-btn: var(--j-radius-tile);
+  --radius-input: var(--j-radius-tile);  /* tiles, notices, list rows */
+  --radius-card: var(--j-radius-card);   /* dialogs, nested cards */
+  --radius-feature: var(--j-radius-panel);
+  --radius-mockup: var(--j-radius-panel);
+  --radius-pill: var(--j-radius-pill);
 
-  /* Shadow */
-  --shadow-warm: 0 1px 2px rgba(21, 24, 45, .05), 0 10px 28px -18px rgba(21, 24, 45, .25); /* cards */
-  --shadow-deep: 0 32px 64px -24px rgba(21, 24, 45, .4); /* dialogs, drawers */
-  --shadow-nav: 0 1px 0 var(--line);
-  --shadow-btn: 0 1px 2px rgba(21, 24, 45, .16);
+  /* Shadow: surfaces are flat; only overlays lift. */
+  --shadow-warm: none;
+  --shadow-deep: 0 32px 64px -24px var(--shadow-color); /* dialogs, drawers */
+  --shadow-popover: 0 12px 32px -12px var(--shadow-color), 0 2px 6px -2px rgb(56 35 24 / 0.12); /* menus, dropdowns, popovers */
+  --shadow-chip: 0 2px 8px rgb(56 35 24 / 0.08); /* small raised badges */
+  --shadow-nav: none;
+  --shadow-btn: none;
 
   /* Spacing rhythm (8px grid) and layout */
   --space-1: 4px;
@@ -83,10 +152,14 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
-  --content-max: 1200px;
+  --content-max: 1360px;
   --nav-height: 60px;     /* height of the top bar; 0 where the nav is a sidebar */
-  --sidebar-width: 240px; /* width of the desktop sidebar */
+  --sidebar-width: 232px; /* width of the desktop sidebar */
   --z-nav: 1000;
+}
+
+@media (max-width: 720px) {
+  :root { --j-panel-pad: 16px; }
 }
 
 /* From 1200px the navigation is a sidebar, so nothing is reserved at the top. */
@@ -102,11 +175,11 @@
 
 body {
   font-family: var(--font-ui);
-  background-color: var(--cream);
+  background: var(--bg);
   color: var(--ink);
-  line-height: 1.55;
+  line-height: 1.45;
   font-size: 16px;
-  letter-spacing: -0.01em;
+  font-weight: 400;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
@@ -118,7 +191,12 @@ body:has(.site-nav) {
 
 @media (min-width: 1200px) {
   body:has(.site-nav) { padding-left: var(--sidebar-width); }
+  /* Room for the notifications bell fixed in the top-right corner. */
+  .page-main > .page-header, .page-main > .journey-head { padding-right: 76px; }
 }
+
+:where(a) { color: var(--brand-500); }
+:where(a:hover) { color: var(--brand-600); }
 
 ::selection {
   background: var(--accent-soft);
@@ -140,29 +218,52 @@ body:has(.site-nav) {
 /* Headings */
 h1, h2 {
   font-family: var(--font-display);
-  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
-h1 { font-size: var(--fs-h1); }
-h2 { font-size: var(--fs-h2); }
+h1 { font-size: var(--fs-h1); font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -0.01em; }
 
-/* Sub-section titles are below the 24px display minimum, so they use the UI font. */
 h3, h4 {
   font-family: var(--font-ui);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 
+h5 {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+/* Emphasis order: page h1 > record title (24px) > key values (16px dark) > section h2 (20px) >
+   sub-section h3/h4 (18px) > h5 (16px) > field labels (13px semibold muted) and column titles
+   (12px uppercase muted). Headings guide navigation; values are what people scan for.
+   Section titles are always --ink and bold; never shrink or fade them to label size. */
+
+/* Record identity on a details page: what kind of record (small label) over its name or reference. */
+.record-eyebrow { display: block; color: var(--muted); font-size: var(--label-size); font-weight: var(--label-weight); }
+.record-title {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 /* Page shell: every routed page uses .page > .page-main, then a PageHeader. */
 .page {
   min-height: 100vh;
-  padding: var(--space-6) var(--space-5) var(--space-8);
+  padding: 20px 20px var(--space-7);
 }
 
 .page-main {
@@ -170,23 +271,26 @@ h3, h4 {
   margin: 0 auto;
 }
 
+/* The heading row: the round back button (BackLink) sits to the left of the title. */
 .page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin: var(--space-5) 0;
+  min-height: var(--j-control);
+  margin: 0 0 var(--space-5);
 }
 
 .page-header-text { min-width: 0; }
 .page-header .badge { margin-bottom: var(--space-3); }
 .page-header h1 { overflow-wrap: anywhere; }
-.page-header p { color: var(--muted); font-size: 15px; margin-top: var(--space-2); max-width: 65ch; }
+.page-header p { color: var(--muted); font-size: 15px; font-weight: 400; margin-top: var(--space-1); max-width: 65ch; }
 .page-header-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); flex-shrink: 0; }
 
-/* Beside the sidebar the page gets wider gutters once there is room for them. */
-@media (min-width: 1440px) {
-  .page { padding: var(--space-6) 40px var(--space-8); }
+/* Give the main column its own gutter beside the sidebar. */
+@media (min-width: 1200px) {
+  .page { padding: var(--space-6) var(--space-6) var(--space-7); }
+
 }
 
 /* Narrow desktops: tighter cells so wide tables still fit beside the sidebar. */
@@ -196,142 +300,89 @@ h3, h4 {
 }
 
 /* Vertical rhythm, defined once for every page. :where() keeps these at zero specificity, so
-   a page stylesheet can still override them. Stacked surfaces sit 24px apart; a title sits
+   a page stylesheet can still override them. Stacked panels sit one panel gap apart; a title sits
    4px above its own description and 16px above the content it introduces. */
-:where(.card, section, .data-table-wrap, .student-detail-grid, form) + :where(.card) { margin-top: var(--space-5); }
-:where(.card) + :where(section, .data-table-wrap, .student-detail-grid) { margin-top: var(--space-5); }
+:where(.card, section, .data-table-wrap, .student-detail-grid, form) + :where(.card) { margin-top: var(--j-gap); }
+:where(.card) + :where(section, .data-table-wrap, .student-detail-grid) { margin-top: var(--j-gap); }
+:where(.card .card) { margin-top: var(--space-4); }
 :where(h2, h3) + :where(p) { margin-top: var(--space-1); }
 :where(h2, h3) + :where(.data-table-wrap, table, ul, ol, dl, form) { margin-top: var(--space-4); }
 :where(h2, h3) + :where(p) + :where(.data-table-wrap, table, ul, ol, dl, form, .card, div) { margin-top: var(--space-4); }
 :where(.card) > :where(h2, h3):first-child + :where(div) { margin-top: var(--space-4); }
 /* Grids space their own children with gap, so the stacking margin is dropped inside them. */
 :where(.student-detail-grid) > :where(.card) { margin-top: 0; }
-:where(.data-table-wrap) + :where(.pagination) { border-top: 1px solid var(--line); }
+:where(.data-table-wrap) + :where(.pagination) { margin-top: var(--space-3); }
+
+@media (max-width: 720px) {
+  .page { padding: var(--space-4) var(--space-3) 40px; }
+  .page-header h1 { font-size: 28px; }
+}
 
 @media (max-width: 640px) {
-  .page { padding: var(--space-4) var(--space-4) var(--space-7); }
-  .page-header { flex-direction: column; align-items: stretch; }
+  .page-header { flex-direction: column; align-items: stretch; justify-content: center; }
   .page-header-actions > .btn-primary { flex: 1 1 100%; }
 }
 
 /* Secondary text and button rows shared by every page. */
 .text-muted { color: var(--muted); font-size: 14px; }
-.btn-danger {
-  background-color: transparent;
-  color: var(--danger-ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  padding: 10px 18px;
-  border-radius: var(--radius-btn);
-  border: 1px solid var(--coral);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.btn-danger:hover:not(:disabled) { background-color: var(--coral); color: var(--paper); }
-.btn-danger:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-danger-solid {
-  background-color: var(--coral);
-  color: var(--paper);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 500;
-  padding: 12px 22px;
-  border-radius: var(--radius-btn);
-  border: none;
-  cursor: pointer;
-}
-.btn-danger-solid:hover:not(:disabled) { background-color: var(--danger-ink); }
-.btn-danger-solid:disabled { opacity: 0.55; cursor: not-allowed; }
-
 /* The one emphasis phrase of a headline (class name kept from the previous theme). */
 .coral-text {
-  color: var(--accent);
+  color: inherit;
 }
 
 /* Mono hint line (was the handwritten note) */
 .handwritten {
-  font-family: var(--font-mono);
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-weight: 500;
   font-size: 13px;
-  letter-spacing: 0.02em;
   color: var(--muted);
   display: inline-block;
 }
 
-/* Buttons */
-.btn-primary {
-  background-color: var(--accent);
-  color: var(--on-ink);
-  font-family: var(--font-ui);
-  font-size: 15px;
-  font-weight: 600;
-  padding: 11px 20px;
-  border-radius: var(--radius-btn);
-  border: none;
-  box-shadow: var(--shadow-btn);
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
+/* Primary actions use blue. Secondary and destructive actions have their own treatments. */
+.btn-primary, .btn-ghost, .btn-danger, .btn-danger-solid, .btn-quick {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-strong);
-}
-
-.btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn-ghost {
-  background-color: var(--paper);
+  gap: var(--space-2);
+  min-height: var(--j-control-sm);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  background-color: transparent;
+  box-shadow: none;
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
-  padding: 10px 18px;
-  border-radius: var(--radius-btn);
-  border: 1px solid var(--line-strong);
-  cursor: pointer;
+  line-height: 1.2;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-line);
-  color: var(--accent-strong);
-}
-
-.btn-ghost:disabled {
-  opacity: 0.55;
+.btn-primary:disabled, .btn-ghost:disabled, .btn-danger:disabled, .btn-danger-solid:disabled, .btn-quick:disabled {
+  opacity: 1;
+  background-color: var(--surface-hover);
+  border-color: var(--border);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 
-.btn-quick {
-  background-color: var(--accent-soft);
-  color: var(--accent-strong);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: var(--radius-btn);
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
+.btn-primary { background-color: var(--brand-500); color: var(--text-on-brand); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background-color: var(--brand-600); }
+.btn-primary:active:not(:disabled) { background-color: var(--brand-800); }
 
-.btn-quick:hover {
-  border-color: var(--accent);
-}
+.btn-ghost { border-color: var(--line-strong); }
+.btn-ghost:hover:not(:disabled) { background-color: var(--cream-deep); }
+
+.btn-quick { min-height: 32px; padding: 0 14px; background-color: var(--paper); font-size: 13px; }
+.btn-quick:hover:not(:disabled) { border-color: var(--line-strong); }
+
+.btn-danger { border-color: var(--coral); color: var(--danger-ink); }
+.btn-danger:hover:not(:disabled) { background-color: var(--coral); color: var(--on-ink); }
+.btn-danger-solid { background-color: var(--coral); color: var(--on-ink); font-weight: 600; }
+.btn-danger-solid:hover:not(:disabled) { background-color: color-mix(in srgb, var(--danger-fg) 80%, var(--text)); }
 
 /* Inputs */
 .form-group {
@@ -343,140 +394,192 @@ h3, h4 {
 
 .form-label {
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: 14px;
+  font-weight: var(--label-weight);
+  color: var(--form-label-color);
 }
 
+/* Label/value pairs (rule 6): a small, muted label says what the data is; the value under it is larger
+   and dark, so the eye lands on the data. Zero specificity, so a page can still tune a pair (e.g. a big headline value). Use
+   dl/dt/dd for static details; for other markup add .detail-value to the value. */
+:where(dt) { color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1.35; }
+:where(dd) { margin: 3px 0 0; color: var(--value-color); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
+:where(.data-label) { display: block; color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); line-height: 1.35; }
+:where(.detail-value) { margin: 3px 0 0; color: var(--value-color); font-size: var(--value-size); font-weight: var(--value-weight); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Keep input boundaries visible on every surface. */
 .form-input {
-  font-family: var(--font-ui);
-  font-size: 15px;
-  padding: 11px 14px;
+  min-height: var(--j-control-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius-input);
-  border: 1px solid var(--line-strong);
   background-color: var(--paper);
   color: var(--ink);
-  outline: none;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.form-input::placeholder { color: var(--faint); opacity: 0.75; }
-.form-input:hover:not(:focus):not(:disabled) { border-color: var(--faint); }
+textarea.form-input { min-height: 112px; padding: var(--space-3); border-radius: var(--j-radius-tile); line-height: 1.5; }
+/* Dropdowns draw their own chevron so it sits as far in from the right edge as the text does
+   from the left; the browser's arrow hugs the edge and cannot be moved. */
+select.form-input:not([multiple]) {
+  appearance: none;
+  padding-right: var(--space-6);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: 14px;
+  cursor: pointer;
+}
+select[multiple].form-input { padding: 12px; border-radius: var(--j-radius-tile); }
+input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
+
+.form-input::placeholder { color: var(--text-muted); opacity: 1; }
+.form-input:hover:not(:focus):not(:disabled) { border-color: var(--ink); }
 
 .form-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.form-input[aria-invalid="true"] { border-color: var(--danger-fg); }
+.form-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--danger-bg); }
+
+/* One error under the field it belongs to (rule 15). */
+.field-error { margin: var(--space-1) 0 0; color: var(--danger-ink); font-size: 13px; font-weight: 600; }
+
 .form-input:disabled { background-color: var(--cream-deep); color: var(--muted); cursor: not-allowed; }
 
-/* Card */
+/* Cards are flat surfaces with a light boundary. */
 .card {
-  background-color: var(--paper);
-  border-radius: var(--radius-card);
+  background: var(--j-panel-fill);
+  border-radius: var(--j-radius-panel);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-warm);
-  padding: 24px;
+  padding: var(--j-panel-pad);
 }
 
-/* Tinted tiles (opt-in variants of .card) for highlighted summaries */
-.card-sage { background-color: var(--sage); border-color: transparent; }
-.card-blush { background-color: var(--blush); border-color: transparent; }
-.card-butter { background-color: var(--butter); border-color: transparent; }
+.card .card { padding: var(--space-5); border-radius: var(--j-radius-tile); background: var(--paper); }
 
-/* Badges */
+/* Tinted tiles (opt-in variants of .card) for highlighted summaries */
+.card-sage { background: var(--sage); }
+.card-blush { background: var(--blush); }
+.card-butter { background: var(--butter); }
+
+/* Status labels use a compact shape and a light tint. */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 2px var(--space-2);
+  border: 1px solid transparent;
   border-radius: var(--radius-badge);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--ink);
 }
 
-.badge-mint { background-color: var(--sage); }
-.badge-butter { background-color: var(--butter); }
-.badge-cloud { background-color: var(--cream-deep); }
+/* A badge with a leading icon: the icon centres on the text. */
+.badge-with-icon { gap: 4px; }
+.badge-with-icon svg { flex: none; }
 
-/* Alerts */
-.alert-error {
-  background-color: var(--danger-bg);
-  border: 1px solid var(--coral);
-  color: var(--danger-ink);
-  border-radius: var(--radius-input);
-  padding: 12px 16px;
+.badge-mint { background-color: var(--success-bg); color: var(--success-fg); } /* done, active, role */
+.badge-butter { background-color: var(--info-bg); color: var(--info-fg); } /* in progress, highlighted */
+.badge-waiting { background-color: var(--waiting-bg); color: var(--waiting-fg); } /* waiting on a decision or the student */
+.badge-cloud { background-color: var(--cream-deep); color: var(--muted); } /* neutral: not started, ended, facts */
+.badge-coral { background-color: var(--danger-bg); color: var(--danger-ink); }   /* failed, cancelled, rejected */
+/* Typography utility: a stored lowercase status shown as a word. */
+.text-capitalize { text-transform: capitalize; }
+
+/* Alerts: tinted tiles with a coloured edge, so the state reads before the words. */
+.alert-error, .alert-success {
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--j-radius-tile);
+  padding: 14px 20px;
+  color: var(--ink);
   font-size: 14px;
+  font-weight: 500;
   margin-bottom: 16px;
 }
 
-.alert-success {
-  background-color: var(--success-bg);
-  border: 1px solid var(--sage);
-  color: var(--success-ink);
-  border-radius: var(--radius-input);
-  padding: 12px 16px;
-  font-size: 14px;
-  margin-bottom: 16px;
-}
+.alert-error { background-color: var(--danger-bg); border-left-color: var(--coral); color: var(--danger-ink); }
+.alert-success { background-color: var(--success-bg); border-left-color: var(--sage-strong); color: var(--success-ink); }
 
 /* Data tables: one pattern for every list with row actions. Row actions are always visible
    (a .row-actions cell) and below 960px each row becomes a labelled stack, so nothing scrolls
    sideways. Give each <td> a data-label; the first cell may omit it (it is the row's title). */
 .data-table-wrap {
   overflow-x: auto;
-  background: var(--paper);
+  padding: var(--space-4) calc(var(--j-panel-pad) - var(--space-4)) var(--space-5);
+  background: var(--j-panel-fill);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--j-radius-panel);
 }
 
 /* Inside a card the card is already the surface. */
-.card .data-table-wrap { background: transparent; border: 0; border-radius: 0; }
+.card .data-table-wrap { padding: 0; background: transparent; border: 0; border-radius: 0; }
+/* Line the first and last columns up with the panel's own padding. */
+.card .data-table th:first-child, .card .data-table td:first-child { padding-left: 0; }
+.card .data-table th:last-child, .card .data-table td:last-child { padding-right: 0; }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
   font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
+/* No header band: small uppercase muted column titles over a rule, then open rows. The row's
+   identifier (name, code, reference) is the one bold thing in a row: wrap it in <strong> or a .link-button. */
 .data-table th {
-  padding: 10px var(--space-4);
-  background: var(--cream-deep);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  padding: 8px var(--space-4) 10px;
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--font-ui);
+  font-size: var(--th-size);
+  font-weight: var(--th-weight);
+  color: var(--th-color);
   text-transform: uppercase;
-  color: var(--faint);
+  letter-spacing: var(--th-tracking);
+  white-space: nowrap;
   vertical-align: bottom;
 }
+.data-table strong { font-weight: 600; }
+/* Numeric columns (hours, amounts, counts): right-aligned so digits line up. Put .cell-num on both
+   the <th> and its <td>s. */
+.cell-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .data-table td {
-  padding: 14px var(--space-4);
-  border-top: 1px solid var(--line);
+  padding: 11px var(--space-4);
   vertical-align: middle;
+  overflow-wrap: break-word;
 }
 
-/* In a padded card the header is a rounded band; on a full-bleed surface it spans the width. */
-.card .data-table th:first-child { border-radius: var(--radius-badge) 0 0 var(--radius-badge); }
-.card .data-table th:last-child { border-radius: 0 var(--radius-badge) var(--radius-badge) 0; }
-.data-table tbody tr:first-child td { border-top: 0; }
-.data-table tbody tr { transition: background-color 0.15s ease; }
-.data-table tbody tr:hover { background: var(--accent-soft); }
-.data-table small { color: var(--muted); }
+.data-table tbody tr + tr td { border-top: 1px solid var(--line); }
+/* A row that opens its record: the whole row is the target and highlights on hover. Rows that do
+   nothing get no hover. Keep a real link or button (e.g. the name as .link-button) in the first cell so
+   keyboard users can open it too, and stopPropagation on any other controls in the row. */
+tr.clickable-row { cursor: pointer; }
+tbody tr.clickable-row:is(:hover, :focus-within) > td { background-color: var(--peach-100); }
+tr.clickable-row:hover .link-button { color: var(--accent); text-decoration: none; }
+.data-table small, .data-table td .text-muted { color: var(--muted); font-size: 13px; font-weight: 400; }
 /* Long machine references wrap inside their cell; names and amounts stay on one line. */
-.data-table .cell-ref { max-width: 26ch; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.data-table .cell-ref { max-width: 26ch; font-size: 13px; overflow-wrap: anywhere; }
 .data-table .cell-nowrap { white-space: nowrap; }
 .data-table small.cell-nowrap { display: block; }
 /* The actions cell stays a table cell so its row line and height match the rest of the row. */
 .data-table .row-actions { text-align: right; white-space: nowrap; }
 .data-table .row-actions > * + * { margin-left: var(--space-2); }
-.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+/* An inline text action that reads as a link. */
+.link-button { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.link-button:hover:not(:disabled) { text-decoration: underline; }
+.link-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.data-table .link-button { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .data-table .link-button:hover { color: var(--accent); text-decoration: underline; }
 
 @media (max-width: 960px) {
@@ -489,33 +592,33 @@ h3, h4 {
   }
 
   .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
-  .data-table tr { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+  .data-table tr { padding: var(--space-3) 0; border-top: 1px solid var(--line); }
   .data-table tbody tr:first-child { border-top: 0; }
-  .data-table td { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
+  .data-table td, .data-table tbody tr + tr td, .card .data-table td:first-child, .card .data-table td:last-child { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border: 0; text-align: right; }
   .data-table td[data-label]::before {
     content: attr(data-label);
     flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--faint);
+    font-size: var(--label-size);
+    font-weight: var(--label-weight);
+    color: var(--label-color);
     text-align: left;
   }
   .data-table td:not([data-label]):not(.row-actions) { display: block; text-align: left; font-size: 16px; }
   .data-table td.row-actions { justify-content: flex-start; padding-top: var(--space-3); }
+  /* A row with no actions shows no empty "Actions" line. */
+  .data-table td.row-actions:empty { display: none; }
   .data-table .row-actions > * + * { margin-left: 0; }
-  .data-table-wrap { border-radius: var(--radius-input); }
+  .data-table-wrap { padding: var(--space-3) var(--j-panel-pad); }
 }
 
-/* Selectable rows (master lists): flat rows, accent tint on hover, accent bar when selected. */
+/* Selectable rows use a visible boundary and a blue tint when selected. */
 .pick-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-3);
+  padding: var(--space-3) 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-input);
   background: var(--paper);
@@ -525,18 +628,21 @@ h3, h4 {
   text-align: left;
   cursor: pointer;
 }
-.pick-row:hover { background: var(--accent-soft); border-color: var(--accent-line); }
-.pick-row[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.pick-row:hover { border-color: var(--line-strong); }
+.pick-row[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
 .pick-row small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: 13px; }
 .pick-row:disabled { cursor: not-allowed; opacity: 0.55; }
-.pick-row:disabled:hover { background: var(--paper); }
+.pick-row:disabled:hover { border-color: var(--line); }
 
 /* Compact buttons for row actions; declared last so they win over the base button padding. */
-.btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn-sm, .btn-ghost.btn-sm, .btn-danger.btn-sm, .btn-primary.btn-sm { min-height: 36px; padding: 0 16px; font-size: 13px; }
+/* Square icon-only buttons (Icon component); the button keeps an aria-label and title. */
+.btn-icon, .btn-ghost.btn-icon, .btn-primary.btn-icon { width: var(--j-control-sm); padding: 0; }
+.btn-sm.btn-icon { width: 36px; padding: 0; }
 
 /* Forms: group fields into labelled sections; the primary action closes the form. */
 .form-section { border: 0; min-width: 0; padding: 0 0 var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
-.form-section legend { padding: 0; margin-bottom: var(--space-3); font-family: var(--font-ui); font-size: 16px; font-weight: 600; }
+.form-section legend { padding: 0; margin-bottom: var(--space-3); font-family: var(--font-ui); font-size: 16px; font-weight: 700; color: var(--ink); }
 .form-section-hint { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--muted); font-size: 14px; }
 .form-grid { display: grid; gap: 0 var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .form-hint { color: var(--muted); font-size: 13px; }
@@ -548,4 +654,3 @@ h3, h4 {
 }
 
 .app-loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-4); }
-.app-loading .card { display: grid; justify-items: start; gap: var(--space-3); }

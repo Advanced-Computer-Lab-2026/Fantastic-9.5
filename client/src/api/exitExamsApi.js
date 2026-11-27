@@ -31,6 +31,16 @@ export function requestExitExamApi(exitExamRequest) {
   return request('/api/exit-exam-requests', { method: 'POST', body: JSON.stringify(exitExamRequest) });
 }
 
+// The Advisor's own requests with their status and the Coordinator's response.
+export function getMyExitExamsApi(signal) {
+  return request('/api/exit-exam-requests/mine', { signal, cache: 'no-store' });
+}
+
+// #115: the exit-exam requests submitted for me, with status and the Coordinator's response.
+export function getExitExamsForMeApi(signal) {
+  return request('/api/exit-exam-requests/me', { signal, cache: 'no-store' });
+}
+
 // #109: the Coordinator's pending requests and decision.
 export function getPendingExitExamsApi(signal) {
   return request('/api/exit-exam-requests/pending', { signal, cache: 'no-store' });

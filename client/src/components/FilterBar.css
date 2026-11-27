@@ -1,0 +1,91 @@
+/* Shared list toolbar (FilterBar.jsx): search, filter pills and page actions on one row. */
+.filter-bar { margin-bottom: var(--space-4); }
+
+.filter-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.filter-bar-search {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 440px;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  /* Rounded like the filter pills beside it, so the whole toolbar reads as one set. */
+  border-radius: var(--j-radius-pill);
+  background: var(--paper);
+  color: var(--muted);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.filter-bar-search:hover { border-color: var(--ink); }
+.filter-bar-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.filter-bar-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.filter-bar-search input::placeholder { color: var(--text-muted); opacity: 1; }
+
+.filter-bar-pills { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.filter-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--j-radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.filter-more:hover { background: var(--cream-deep); border-color: var(--ink); }
+.filter-more.is-active { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+
+.filter-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
+.filter-bar-actions .btn-primary { min-height: 40px; }
+
+.filter-bar-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 24px;
+  margin-top: var(--space-3);
+}
+.filter-bar-summary { margin: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
+.filter-bar-status .filter-chips { margin: 0; padding: 0; }
+.filter-bar-status .filter-chip { padding: 3px 10px 3px 12px; font-size: 13px; }
+.filter-bar-clear { font-size: 13px; }
+
+.filter-date-panel { padding: var(--space-4); overflow: visible; }
+.filter-date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.filter-date-fields .form-group { margin-bottom: 0; }
+.filter-date-fields .form-input { width: 100%; min-width: 0; }
+.filter-date-actions { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-4); }
+
+.filter-drawer-range { margin: 0 0 var(--space-4); padding: 0; border: 0; }
+.filter-drawer-range legend { margin-bottom: var(--space-2); }
+
+@media (max-width: 640px) {
+  .filter-bar-search { flex-basis: 100%; max-width: none; }
+  .filter-bar-actions { margin-left: 0; }
+}

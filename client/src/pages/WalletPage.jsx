@@ -1,4 +1,5 @@
 import { LoadingState } from '../components/LoadingState.jsx';
+import { IconButton } from '../components/IconButton.jsx';
 import { BackLink } from '../components/BackLink.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -20,9 +21,9 @@ export function WalletPage({ onBack }) {
     .format(amount / data.minorUnitFactor);
   return <div className="page wallet-page"><Navbar /><main className="page-main wallet-main">
     <BackLink onClick={onBack} />
-    <PageHeader badge={<span className="badge badge-butter">Advising student</span>}
-      title={<>Your <span className="coral-text">wallet</span></>} subtitle="View your balance, refund credits and payment debits."
-      actions={<button type="button" className="btn-ghost" disabled={loading || loadingMore} onClick={refresh}>Refresh wallet</button>} />
+    <PageHeader
+      title={<>Your <span className="coral-text">wallet</span></>}
+      actions={<IconButton icon="refresh" label="Refresh wallet" busy={loading} disabled={loadingMore} onClick={refresh} />} />
     {loading && <LoadingState label="Loading your wallet…" />}
     {error && <section className="card"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
@@ -30,7 +31,7 @@ export function WalletPage({ onBack }) {
       {notice && <p className="wallet-muted" role="status">{notice}</p>}
       {!data.wallet ? <section className="card wallet-unavailable"><h2>Wallet not set up yet</h2>
         <p className="wallet-muted">Your wallet is not available yet. Contact an Administrator if you expect a balance or transaction history.</p></section> : <>
-        <section className="card wallet-balance" aria-label="Current wallet balance"><span className="form-label">Current balance</span>
+        <section className="card wallet-balance" aria-label="Current wallet balance"><span className="data-label">Current balance</span>
           <p className="wallet-balance-value">{money(data.wallet.balance)}</p>
           <p className="wallet-muted">{data.wallet.updatedAt ? `Last balance update: ${dateLabel(data.wallet.updatedAt)} (your local time).` : 'Current stored balance.'}</p>
           <span className="badge badge-cloud">Read only</span>

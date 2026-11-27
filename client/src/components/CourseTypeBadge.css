@@ -1,0 +1,18 @@
+/* Course type chip: Core warm peach/brown, Elective sage, HUMA amber (tokens in index.css). */
+.course-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-badge);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.course-type-core { background: var(--type-core-bg); border-color: var(--type-core-line); color: var(--type-core-fg); }
+.course-type-elective { background: var(--type-elective-bg); border-color: var(--type-elective-line); color: var(--type-elective-fg); }
+.course-type-huma { background: var(--type-huma-bg); border-color: var(--type-huma-line); color: var(--type-huma-fg); }

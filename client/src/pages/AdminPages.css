@@ -11,15 +11,16 @@
 .admin-state { padding: 0 var(--space-5) var(--space-4); color: var(--muted); }
 .pagination { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 20px; }
 .course-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
-.course-detail-heading p { color: var(--muted); font-size: 14px; }
-.course-detail-actions { display: flex; align-items: center; gap: 12px; }
-.course-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.course-detail-heading p { color: var(--muted); font-size: 14px; }.course-detail-actions { display: flex; align-items: center; gap: 12px; }
+.course-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+/* Side-by-side cards share a top edge: the stacked-card gap from index.css does not apply here. */
+.course-detail-grid > .card { margin-top: 0; }
 .course-detail-section { min-width: 0; }
 .course-detail-section h3 { margin-bottom: 16px; }
 .course-detail-section .course-detail-subheading { margin-top: 24px; }
 .course-detail-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
 .course-detail-item { min-width: 0; overflow-wrap: anywhere; }
-.course-detail-item p { margin-top: 3px; color: var(--ink); font-size: 14px; }
+.course-detail-item p { margin-top: 3px; color: var(--ink); font-size: var(--value-size); font-weight: var(--value-weight); }
 .course-detail-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .course-detail-list li { display: flex; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-input); font-size: 14px; }
 .course-detail-list span { color: var(--muted); }
@@ -30,9 +31,35 @@
   .course-detail-grid, .course-detail-items { grid-template-columns: 1fr; }
 }
 
-.catalogue-filters { display: grid; grid-template-columns: 2fr repeat(3, 1fr) auto; gap: var(--space-4); align-items: end; margin-bottom: var(--space-4); }
-.catalogue-filters .form-group, .catalogue-filters .instant-search { margin-bottom: 0; }
-.catalogue-clear { white-space: nowrap; }
 .term-table-dates { white-space: nowrap; }
-@media (max-width: 900px) { .catalogue-filters { grid-template-columns: 1fr 1fr; } .catalogue-filters .instant-search { grid-column: span 2; } }
-@media (max-width: 640px) { .catalogue-filters { grid-template-columns: 1fr; } .catalogue-filters .instant-search { grid-column: auto; } .catalogue-clear { width: 100%; } .pagination { gap: var(--space-2); padding: var(--space-4); } }
+@media (max-width: 640px) { .pagination { gap: var(--space-2); padding: var(--space-4); } }
+
+/* Narrow terms table: each term becomes a card-width grid (name on top, then the three date
+   fields side by side, label above value) instead of a thin label/value stack hugging the left edge. */
+@media (max-width: 960px) {
+  .admin-table-card .data-table.terms-table tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-5);
+    align-items: start;
+    padding: var(--space-4) var(--space-5);
+  }
+  .admin-table-card .data-table.terms-table tbody td { padding: 0; }
+  .admin-table-card .data-table.terms-table td:first-child { grid-column: 1 / -1; }
+  .admin-table-card .data-table.terms-table td[data-label] { flex-direction: column; justify-content: flex-start; gap: 2px; text-align: left; }
+}
+/* Phones: one field per line, label in a fixed column beside its value. */
+@media (max-width: 560px) {
+  .admin-table-card .data-table.terms-table tr { grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-4) var(--space-5); }
+  .admin-table-card .data-table.terms-table td[data-label] { grid-column: 1 / -1; flex-direction: row; gap: var(--space-3); }
+  .admin-table-card .data-table.terms-table td[data-label]::before { flex: 0 0 7.5rem; }
+}
+
+/* Open term: name with its edit icon button, then Dates / Offerings tabs. */
+.term-view-heading { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.term-view-heading h2 { margin: 0; text-transform: capitalize; }
+.term-dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.term-dates-group h3 { margin-bottom: var(--space-3); font-size: 16px; }
+.term-dates-group dl { display: grid; gap: var(--space-3); margin: 0; }
+.term-dates-group dd { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .term-dates { grid-template-columns: 1fr; } }

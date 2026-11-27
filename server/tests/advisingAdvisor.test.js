@@ -1,3 +1,9 @@
+import { GraduationPlan } from '../src/models/GraduationPlan.js';
+import { ExitExamRequest } from '../src/models/ExitExamRequest.js';
+import { ExtraHoursRequest } from '../src/models/ExtraHoursRequest.js';
+import { SlotChangeRequest } from '../src/models/SlotChangeRequest.js';
+import { ScheduleActivity } from '../src/models/ScheduleActivity.js';
+import { SwapRequest } from '../src/models/SwapRequest.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
@@ -173,6 +179,9 @@ function setupFixture(t) {
   t.mock.method(AcademicTerm, 'findOne', () => query(() => state.terms[0] ?? null));
   t.mock.method(AcademicTerm, 'findById', (id) => query(() => state.terms.find((t) => String(t._id) === String(id)) ?? null));
 
+  for (const model of [SwapRequest, ScheduleActivity, SlotChangeRequest, ExtraHoursRequest, ExitExamRequest, GraduationPlan]) {
+    t.mock.method(model, 'find', () => query(() => []));
+  }
   t.mock.method(Schedule, 'find', () => query(() => []));
   t.mock.method(Schedule, 'findOne', () => query(() => null));
   t.mock.method(Schedule, 'findById', () => query(() => null));
@@ -233,6 +242,21 @@ test('Advisor advising student features (#50, #51, #52, #53, #58, #61)', async (
     assert.ok(student.lastUpdatedAt);
   });
 
+  await t.test('a pending slot change has the same workflow in filtered results and details', async (t) => {
+    setupFixture(t);
+    t.mock.method(SlotChangeRequest, 'find', () => query(() => [
+      { student: advisingStudentId, createdAt: new Date() },
+    ]));
+    const list = await request('/api/students?pendingRequestType=slotChange');
+    const detail = await request('/api/students/advising/' + advisingStudentId);
+    assert.equal(list.status, 200);
+    assert.equal(detail.status, 200);
+    assert.equal(list.data.students.length, 1);
+    for (const student of [list.data.students[0], detail.data]) {
+      assert.equal(student.workflowStatus, 'Change Request Pending');
+      assert.equal(student.blockingStep, 'Slot-change decision');
+    }
+  });
   await t.test('#52 advisor filter lists every advisor still in the advising system', async (t) => {
     const state = setupFixture(t);
     // Both advisors are offered, including one with no advisees, so an advisor can pick themselves.

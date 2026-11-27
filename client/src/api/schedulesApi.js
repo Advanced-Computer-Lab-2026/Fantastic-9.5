@@ -43,6 +43,11 @@ export function getSwapCandidatesApi(signal) {
   return request('/api/schedules/me/swap-requests', { signal });
 }
 
+// #38: my own whole-schedule swap requests with their group details and statuses.
+export function getSwapRequestHistoryApi(signal) {
+  return request('/api/schedules/me/swap-request-history', { signal });
+}
+
 // #37: completes an eligible open request; the session user is the only identity.
 export function completeSwapRequestApi(requestId) {
   return request(`/api/schedules/me/swap-requests/${encodeURIComponent(requestId)}/complete`, { method: 'POST' });

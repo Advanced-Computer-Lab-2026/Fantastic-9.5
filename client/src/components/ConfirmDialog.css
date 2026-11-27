@@ -2,9 +2,9 @@
   margin: auto;
   width: min(440px, calc(100vw - var(--space-5)));
   padding: var(--space-5);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-card);
-  background: var(--paper);
+  background: var(--j-panel-top);
   color: var(--ink);
   box-shadow: var(--shadow-deep);
 }

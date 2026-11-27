@@ -6,7 +6,7 @@ export function OfferingList({ offerings, loading, selectedId, onSelect, onCreat
   return (
     <section className="offering-list" aria-labelledby="offering-list-title">
       <div className="offering-list-heading">
-        <div>{eyebrow && <span className="form-label">{eyebrow}</span>}<h2 id="offering-list-title">{title}</h2></div>
+        <div>{eyebrow && <span className="data-label">{eyebrow}</span>}<h2 id="offering-list-title">{title}</h2></div>
         <span className="badge badge-butter">{offerings.length}</span>
       </div>
       {loading ? <LoadingState label="Loading offerings…" rows={4} />

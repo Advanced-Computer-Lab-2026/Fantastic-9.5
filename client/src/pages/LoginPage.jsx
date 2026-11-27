@@ -1,11 +1,82 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { BackLink } from '../components/BackLink.jsx';
+import { FieldError } from '../components/FieldError.jsx';
+import { Icon } from '../components/Icon.jsx';
+import { LoginPreview } from '../components/LoginPreview.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { invalidProps } from '../utils/fieldErrors.js';
 import './LoginPage.css';
+
+// Temporary product name until the app has its own.
+const PRODUCT_NAME = 'Forma';
+// Optional address for the "Contact support" link; without it the footer points people to their administrator.
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL;
+
+// Sign-in is limited to the domains the server accepts (see auth.service), so catch other addresses early.
+const ACCOUNT_EMAIL = /^[^\s@]+@(student\.)?guc\.edu\.eg$/i;
+
+function emailError(value) {
+  if (!value.trim()) return 'Enter your email address.';
+  if (!ACCOUNT_EMAIL.test(value.trim())) return 'Use the email address linked to your account.';
+  return '';
+}
+
+function focusFirstInvalid(event) {
+  event.currentTarget.querySelector('[aria-invalid="true"]')?.focus();
+}
+
+function Wordmark() {
+  return (
+    <div className="login-wordmark">
+      <svg className="login-wordmark-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect width="32" height="32" rx="9" />
+        <path d="M10 9.5h12M10 16h8M10 9.5v13" />
+      </svg>
+      <span>{PRODUCT_NAME}</span>
+    </div>
+  );
+}
+
+// A password input with a show/hide toggle. The toggle sits inside the field so the layout never shifts.
+function PasswordInput({ id, value, onChange, autoComplete, placeholder, fieldProps }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-field">
+      <input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        className="form-input"
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        {...fieldProps}
+      />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        aria-controls={id}
+        onClick={() => setVisible((v) => !v)}
+      >
+        <Icon name={visible ? 'eyeOff' : 'eye'} size={18} />
+      </button>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const { login, requestPasswordReset, resetPassword } = useAuth();
 
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'reset'
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `Sign in · ${PRODUCT_NAME}`;
+    return () => { document.title = previous; };
+  }, []);
+
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
@@ -21,14 +92,17 @@ export function LoginPage() {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const clearField = (name) => setFieldErrors((current) => (current[name] ? { ...current, [name]: '' } : current));
+  const fieldProps = (name) => invalidProps(`${name}-error`, fieldErrors[name]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    if (loginLoading) return;
     setLoginError('');
-    if (!loginEmail || !loginPassword) {
-      setLoginError('Please enter both email and password.');
-      return;
-    }
+    const found = { loginEmail: emailError(loginEmail), loginPassword: loginPassword ? '' : 'Enter your password.' };
+    setFieldErrors(found);
+    if (found.loginEmail || found.loginPassword) { const form = e.currentTarget; setTimeout(() => focusFirstInvalid({ currentTarget: form })); return; }
 
     try {
       setLoginLoading(true);
@@ -44,11 +118,10 @@ export function LoginPage() {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
-
-    if (!resetEmail) {
-      setResetError('Please enter your GUC email address.');
-      return;
-    }
+    if (resetLoading) return;
+    const found = { resetEmail: emailError(resetEmail) };
+    setFieldErrors(found);
+    if (found.resetEmail) { const form = e.currentTarget; setTimeout(() => focusFirstInvalid({ currentTarget: form })); return; }
 
     try {
       setResetLoading(true);
@@ -66,15 +139,17 @@ export function LoginPage() {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
-
-    if (!otpCode || !newPassword) {
-      setResetError('Please enter the OTP code and your new password.');
-      return;
-    }
+    if (resetLoading) return;
+    const found = {
+      otpCode: /^\d{6}$/.test(otpCode.trim()) ? '' : 'Enter the 6-digit code from the email.',
+      newPassword: newPassword.length >= 6 ? '' : 'Use at least 6 characters.',
+    };
+    setFieldErrors(found);
+    if (found.otpCode || found.newPassword) { const form = e.currentTarget; setTimeout(() => focusFirstInvalid({ currentTarget: form })); return; }
 
     try {
       setResetLoading(true);
-      const res = await resetPassword(resetEmail, otpCode, newPassword);
+      const res = await resetPassword(resetEmail, otpCode.trim(), newPassword);
       setResetSuccess(res.message);
       setTimeout(() => {
         setActiveTab('login');
@@ -90,184 +165,162 @@ export function LoginPage() {
     }
   };
 
+
+  const openReset = () => {
+    setActiveTab('reset');
+    setFieldErrors({});
+    setResetEmail((current) => current || loginEmail);
+    setResetError('');
+    setResetSuccess('');
+  };
+
   return (
     <div className="login-page">
       <aside className="login-aside">
-        <div className="login-brand">
-          <svg className="login-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <rect x="2" y="2" width="9" height="12" rx="1.5" />
-            <rect x="13" y="2" width="9" height="7" rx="1.5" />
-            <rect x="2" y="16" width="9" height="6" rx="1.5" />
-            <rect x="13" y="11" width="9" height="11" rx="1.5" />
-          </svg>
-          <span>GUC Schedule</span>
+        <Wordmark />
+        <div className="login-story">
+          <p className="login-headline"><span>A little less chaos.</span> <span>A little more clarity.</span></p>
+          <p className="login-lede">Bring your schedule, meetings and everyday plans together in one calm place.</p>
         </div>
-        <div className="login-pitch">
-          <h1>Your semester, <span className="login-emphasis">in one place.</span></h1>
-          <p>Schedules, advising, course offerings and requests for the German University in Cairo.</p>
-        </div>
-        <p className="login-note">Accounts are created by the university. Use your GUC email to sign in.</p>
+        <LoginPreview />
       </aside>
 
       <main className="login-main">
-      <div className="login-card">
-        <div className="login-header">
-          <h2>{activeTab === 'login' ? 'Sign in' : 'Reset your password'}</h2>
-          <p>{activeTab === 'login'
-            ? 'Enter your GUC email and password to continue.'
-            : 'We email a one-time code to your GUC address.'}</p>
-        </div>
-        {/* Tab 1: Sign In Form */}
-        {activeTab === 'login' && (
-          <form onSubmit={handleLoginSubmit}>
-            {loginError && <div className="alert-error" role="alert">{loginError}</div>}
+        <div className="login-card">
+          <div className="login-header">
+            <h1>{activeTab === 'login' ? 'Welcome back' : 'Reset your password'}</h1>
+            <p>{activeTab === 'login'
+              ? 'Sign in to pick up where you left off.'
+              : resetStep === 1
+                ? 'Enter your email address and we’ll send you a one-time code.'
+                : `Enter the code we sent to ${resetEmail}.`}</p>
+          </div>
 
-            <div className="form-group">
-              <label htmlFor="loginEmail" className="form-label">GUC Email Address</label>
-              <input
-                id="loginEmail"
-                type="email"
-                className="form-input"
-                placeholder="name@student.guc.edu.eg"
-                autoComplete="username"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                required
-              />
-            </div>
+          {activeTab === 'login' && (
+            <form onSubmit={handleLoginSubmit} noValidate>
+              {loginError && <div className="alert-error" role="alert">{loginError}</div>}
 
-            <div className="form-group">
-              <label htmlFor="loginPassword" className="form-label">Password</label>
-              <input
-                id="loginPassword"
-                type="password"
-                className="form-input"
-                placeholder="Your password"
-                autoComplete="current-password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                required
-              />
-            </div>
+              <div className="form-group">
+                <label htmlFor="loginEmail" className="form-label">Email address</label>
+                <input
+                  id="loginEmail"
+                  type="email"
+                  className="form-input"
+                  autoComplete="username"
+                  value={loginEmail}
+                  onChange={(e) => { setLoginEmail(e.target.value); clearField('loginEmail'); }}
+                  {...fieldProps('loginEmail')}
+                />
+                <FieldError id="loginEmail-error">{fieldErrors.loginEmail}</FieldError>
+              </div>
 
-            <button
-              type="submit"
-              className="btn-primary w-full"
-              disabled={loginLoading}
-            >
-              {loginLoading ? 'Signing In...' : 'Sign In'}
-            </button>
+              <div className="form-group">
+                <div className="login-label-row">
+                  <label htmlFor="loginPassword" className="form-label">Password</label>
+                  <button type="button" className="login-text-link" onClick={openReset}>Forgot password?</button>
+                </div>
+                <PasswordInput
+                  id="loginPassword"
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => { setLoginPassword(e.target.value); clearField('loginPassword'); }}
+                  fieldProps={fieldProps('loginPassword')}
+                />
+                <FieldError id="loginPassword-error">{fieldErrors.loginPassword}</FieldError>
+              </div>
 
-            <button
-              type="button"
-              className="link-small"
-              onClick={() => {
-                setActiveTab('reset');
-                setResetError('');
-                setResetSuccess('');
-              }}
-            >
-              Forgot password?
-            </button>
-          </form>
-        )}
+              <button type="submit" className="btn-primary login-submit" disabled={loginLoading}>
+                {loginLoading ? 'Signing in…' : 'Sign in'}
+              </button>
+            </form>
+          )}
 
-        {/* Tab 2: Password Reset (OTP) */}
-        {activeTab === 'reset' && (
-          <div>
-            {resetError && <div className="alert-error" role="alert">{resetError}</div>}
-            <button
-              type="button"
-              className="link-small link-small-back"
-              onClick={() => {
+          {activeTab === 'reset' && (
+            <div>
+              {resetError && <div className="alert-error" role="alert">{resetError}</div>}
+              <BackLink label="sign in" onClick={() => {
                 setActiveTab('login');
                 setLoginError('');
+                setFieldErrors({});
                 setResetStep(1);
-              }}
-            >
-              &larr; Back to sign in
-            </button>
-            {resetSuccess && <div className="alert-success" role="status">{resetSuccess}</div>}
+              }} />
+              {resetSuccess && <div className="alert-success" role="status">{resetSuccess}</div>}
 
-            {resetStep === 1 ? (
-              <form onSubmit={handleRequestOtpSubmit}>
-                <p className="reset-instruction">
-                  Enter your registered GUC email address to receive a one-time password (OTP).
-                </p>
+              {resetStep === 1 ? (
+                <form onSubmit={handleRequestOtpSubmit} noValidate>
+                  <div className="form-group">
+                    <label htmlFor="resetEmail" className="form-label">Email address</label>
+                    <input
+                      id="resetEmail"
+                      type="email"
+                      className="form-input"
+                      autoComplete="email"
+                      value={resetEmail}
+                      onChange={(e) => { setResetEmail(e.target.value); clearField('resetEmail'); }}
+                      {...fieldProps('resetEmail')}
+                    />
+                    <FieldError id="resetEmail-error">{fieldErrors.resetEmail}</FieldError>
+                  </div>
 
-                <div className="form-group">
-                  <label htmlFor="resetEmail" className="form-label">GUC Email Address</label>
-                  <input
-                    id="resetEmail"
-                    type="email"
-                    className="form-input"
-                    placeholder="name@guc.edu.eg or name@student.guc.edu.eg"
-                    value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-primary w-full"
-                  disabled={resetLoading}
-                >
-                  {resetLoading ? 'Sending OTP...' : 'Send OTP Code'}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleResetPasswordSubmit}>
-                <div className="form-group">
-                  <label htmlFor="otpCode" className="form-label">6-Digit OTP Code</label>
-                  <input
-                    id="otpCode"
-                    type="text"
-                    className="form-input"
-                    placeholder="123456"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="newPassword" className="form-label">New Password</label>
-                  <input
-                    id="newPassword"
-                    type="password"
-                    className="form-input"
-                    placeholder="At least 6 characters"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="reset-action-buttons">
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => setResetStep(1)}
-                  >
-                    Back
+                  <button type="submit" className="btn-primary login-submit" disabled={resetLoading}>
+                    {resetLoading ? 'Sending code…' : 'Send code'}
                   </button>
-                  <button
-                    type="submit"
-                    className="btn-primary"
-                    disabled={resetLoading}
-                  >
-                    {resetLoading ? 'Resetting...' : 'Reset Password'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        )}
-      </div>
+                </form>
+              ) : (
+                <form onSubmit={handleResetPasswordSubmit} noValidate>
+                  <div className="form-group">
+                    <label htmlFor="otpCode" className="form-label">6-digit code</label>
+                    <input
+                      id="otpCode"
+                      type="text"
+                      className="form-input"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={otpCode}
+                      onChange={(e) => { setOtpCode(e.target.value); clearField('otpCode'); }}
+                      {...fieldProps('otpCode')}
+                    />
+                    <FieldError id="otpCode-error">{fieldErrors.otpCode}</FieldError>
+                  </div>
 
+                  <div className="form-group">
+                    <label htmlFor="newPassword" className="form-label">New password</label>
+                    <PasswordInput
+                      id="newPassword"
+                      placeholder="At least 6 characters"
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => { setNewPassword(e.target.value); clearField('newPassword'); }}
+                      fieldProps={fieldProps('newPassword')}
+                    />
+                    <FieldError id="newPassword-error">{fieldErrors.newPassword}</FieldError>
+                  </div>
+
+                  <div className="reset-action-buttons">
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      disabled={resetLoading}
+                      onClick={() => { setResetStep(1); setFieldErrors({}); }}
+                    >
+                      Back
+                    </button>
+                    <button type="submit" className="btn-primary" disabled={resetLoading}>
+                      {resetLoading ? 'Resetting…' : 'Reset password'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+
+          <p className="login-support">
+            Trouble signing in?{' '}
+            {SUPPORT_EMAIL
+              ? <a href={`mailto:${SUPPORT_EMAIL}`}>Contact support</a>
+              : 'Contact your administrator.'}
+          </p>
+        </div>
       </main>
     </div>
   );

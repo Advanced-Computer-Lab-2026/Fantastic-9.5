@@ -19,6 +19,8 @@ import graduationPlanRoutes from "./routes/graduationPlan.routes.js";
 import exitExamRoutes from "./routes/exitExam.routes.js";
 import calendarRoutes from "./routes/calendar.routes.js";
 import extraHoursRoutes, { extraHoursWebhookRoutes } from "./routes/extraHours.routes.js";
+import slotChangeListRoutes from "./routes/slotChangeList.routes.js";
+import mandatoryRemovalListRoutes from "./routes/mandatoryRemovalList.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -47,6 +49,8 @@ app.use("/api/graduation-plans", graduationPlanRoutes);
 app.use("/api/exit-exam-requests", exitExamRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/extra-hours", extraHoursRoutes);
+app.use("/api/slot-change-requests", slotChangeListRoutes);
+app.use("/api/mandatory-course-removals", mandatoryRemovalListRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
 import { getStudentDetailsApi } from '../api/studentsApi.js';
 
-export function useStudentDetails() {
-  const [selectedUserId, setSelectedUserId] = useState('');
+// Details of the student whose id is in the address (#students/<userId>); '' means none is open.
+export function useStudentDetails(selectedUserId) {
+  const [loadedFor, setLoadedFor] = useState(selectedUserId);
   const [student, setStudent] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(selectedUserId));
   const [error, setError] = useState('');
   const [requestKey, setRequestKey] = useState(0);
+
+  // A different student was opened (or the details closed): start again for them.
+  if (loadedFor !== selectedUserId) {
+    setLoadedFor(selectedUserId);
+    setStudent(null);
+    setError('');
+    setLoading(Boolean(selectedUserId));
+  }
 
   useEffect(() => {
     if (!selectedUserId) return;
@@ -18,14 +27,10 @@ export function useStudentDetails() {
     return () => controller.abort();
   }, [selectedUserId, requestKey]);
 
-  function open(userId) {
-    setSelectedUserId(userId); setStudent(null); setLoading(true); setError('');
-  }
-  function close() { setSelectedUserId(''); setStudent(null); setError(''); }
   function refresh({ background = false } = {}) {
     if (!background) setLoading(true);
     setError(''); setRequestKey((key) => key + 1);
   }
 
-  return { selectedUserId, student, loading, error, open, close, refresh, setStudent };
+  return { student, loading, error, refresh, setStudent };
 }

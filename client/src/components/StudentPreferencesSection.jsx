@@ -1,5 +1,6 @@
 import { useStudentPreferences } from '../hooks/useStudentPreferences.js';
 import { describePreference } from '../utils/preferenceFormat.js';
+import { LoadingState } from './LoadingState.jsx';
 
 function formatDate(value) {
   const date = new Date(value);
@@ -7,15 +8,17 @@ function formatDate(value) {
 }
 
 // #58: an advising student's latest submitted preferences, shown while building their schedule.
-export function StudentPreferencesSection({ studentId }) {
+// `embedded` renders it as a section of the schedule builder instead of its own card.
+export function StudentPreferencesSection({ studentId, embedded = false }) {
   const { data, error, loading, refresh } = useStudentPreferences(studentId);
   const preference = data?.preference;
   const term = data?.term;
 
   return (
-    <section className="card student-detail-section" aria-labelledby="student-preferences-title">
-      <h3 id="student-preferences-title">Scheduling preferences</h3>
-      {loading && <p className="student-muted" aria-live="polite">Loading scheduling preferences...</p>}
+    <section className={embedded ? 'builder-step' : 'card student-detail-section'} aria-labelledby="student-preferences-title">
+      {embedded ? <h4 id="student-preferences-title" className="builder-step-title">Student preferences</h4>
+        : <h3 id="student-preferences-title">Scheduling preferences</h3>}
+      {loading && <LoadingState label="Loading scheduling preferences…" />}
       {error && (
         <>
           <p className="alert-error" role="alert">{error}</p>
@@ -43,7 +46,7 @@ export function StudentPreferencesSection({ studentId }) {
           ) : <p className="student-muted">The student submitted a note but no ranked preferences.</p>}
           {preference.note && (
             <div className="student-detail-item">
-              <span className="form-label">Student note</span>
+              <span className="data-label">Student note</span>
               <p>{preference.note}</p>
             </div>
           )}

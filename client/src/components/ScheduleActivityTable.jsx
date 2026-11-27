@@ -2,18 +2,15 @@ import { useEffect, useState } from 'react';
 import { useScheduleActivity } from '../hooks/useScheduleActivity.js';
 import { exportScheduleActivityApi } from '../api/scheduleActivityApi.js';
 import { EmptyState } from './EmptyState.jsx';
-import { FilterChips } from './FilterChips.jsx';
-import { InstantSearch } from './InstantSearch.jsx';
+import { FilterBar } from './FilterBar.jsx';
 import { LoadingState } from './LoadingState.jsx';
-import './ScheduleActivityFilters.css';
 
 const ACTION_LABELS = { processed: 'Processed', reopened: 'Reopened' };
 const ROLE_LABELS = { admin: 'Administrator', coordinator: 'Coordinator', advisor: 'Advisor' };
 
 const formatDateTime = (value) => new Date(value).toLocaleString();
 
-// #123: the recorded processing/reopening history. With `studentId` it shows one student's entries
-// (the student column is then redundant and hidden); without it, every advising student's.
+// Scope the processing audit log to one student when opened from their details.
 export function ScheduleActivityTable({ studentId = '' }) {
   const { data, error, loading, page, setPage, reload, filters, setFilters } = useScheduleActivity(studentId);
   const [exporting, setExporting] = useState(false);
@@ -21,10 +18,11 @@ export function ScheduleActivityTable({ studentId = '' }) {
   const exportRows = async () => {
     setExporting(true); setExportError('');
     try {
-      const blob = await exportScheduleActivityApi({ studentId, filters });
+      // Export exactly the page currently shown in the table, with the same filters.
+      const blob = await exportScheduleActivityApi({ studentId, page, filters });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url; link.download = 'schedule-activity.csv'; link.click();
+      link.href = url; link.download = 'schedule-processing-history.csv'; link.click();
       URL.revokeObjectURL(url);
     } catch (exportFailure) {
       setExportError(exportFailure.message);
@@ -32,8 +30,14 @@ export function ScheduleActivityTable({ studentId = '' }) {
   };
   return (
     <>
+      {/* Export sits on the filter row, on the right, like the other list pages. */}
       <ActivityFilters filters={filters} onApply={setFilters} studentId={studentId} total={data?.total} loading={loading}
-        onExport={exportRows} exporting={exporting} exportError={exportError} />
+        actions={data?.items?.length > 0 && (
+          <button type="button" className="btn-primary" onClick={exportRows} disabled={exporting}>
+            {exporting ? 'Exporting…' : 'Export displayed history'}
+          </button>
+        )} />
+      {exportError && <p className="alert-error" role="alert">{exportError}</p>}
       <ActivityResults {...{ studentId, data, error, loading, page, setPage, reload }} filtered={Object.values(filters).some(Boolean)} />
     </>
   );
@@ -41,11 +45,10 @@ export function ScheduleActivityTable({ studentId = '' }) {
 
 const EMPTY_FILTERS = { action: '', from: '', to: '', search: '' };
 const SEARCH_DELAY_MS = 300;
-const formatDay = (value) => new Date(`${value}T00:00:00`).toLocaleDateString();
 
-// #124 action type and date range; #125 search by student ID or staff name / GUC email. Selects and dates
+// #124 action type and date range; #125 search by student ID or email, or staff name / GUC email. Selects and dates
 // apply at once; typing waits briefly so the history is not reloaded on every letter.
-function ActivityFilters({ filters, onApply, studentId, total, loading, onExport, exporting, exportError }) {
+function ActivityFilters({ filters, onApply, studentId, total, loading, actions }) {
   const [search, setSearch] = useState(filters.search);
 
   useEffect(() => {
@@ -55,52 +58,27 @@ function ActivityFilters({ filters, onApply, studentId, total, loading, onExport
     return () => clearTimeout(timer);
   }, [search, onApply]);
 
-  const setFilter = (name, value) => onApply({ ...filters, [name]: value });
+  const setFilter = (name) => (value) => onApply({ ...filters, [name]: value });
   const clear = () => { setSearch(''); onApply(EMPTY_FILTERS); };
-  const chips = [];
-  if (filters.search) chips.push({ key: 'search', label: `Search: ${filters.search}`, onRemove: () => { setSearch(''); setFilter('search', ''); } });
-  if (filters.action) chips.push({ key: 'action', label: `Action: ${ACTION_LABELS[filters.action]}`, onRemove: () => setFilter('action', '') });
-  if (filters.from) chips.push({ key: 'from', label: `From: ${formatDay(filters.from)}`, onRemove: () => setFilter('from', '') });
-  if (filters.to) chips.push({ key: 'to', label: `To: ${formatDay(filters.to)}`, onRemove: () => setFilter('to', '') });
 
   const noun = total === 1 ? 'entry matches' : 'entries match';
   const summary = loading || total == null ? 'Searching…' : `${total} ${noun}`;
 
   return (
-    <section className="activity-filters" aria-label="Search and filter schedule history">
-      <div className="activity-filter-bar">
-        <InstantSearch className="activity-filter-search" label="Search history"
-          placeholder={studentId ? 'Staff name or GUC email' : 'Student ID, staff name or GUC email'}
-          value={search} onChange={setSearch} />
-        <label className="form-group">
-          <span className="form-label">Action</span>
-          <select className="form-input" value={filters.action} onChange={(event) => setFilter('action', event.target.value)}>
-            <option value="">All actions</option>
-            {Object.entries(ACTION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label className="form-group">
-          <span className="form-label">From</span>
-          <input className="form-input" type="date" value={filters.from} max={filters.to || undefined}
-            onChange={(event) => setFilter('from', event.target.value)} />
-        </label>
-        <label className="form-group">
-          <span className="form-label">To</span>
-          <input className="form-input" type="date" value={filters.to} min={filters.from || undefined}
-            onChange={(event) => setFilter('to', event.target.value)} />
-        </label>
-      </div>
-      <FilterChips chips={chips} summary={summary} onClear={clear} />
-      <button type="button" className="btn-primary btn-sm" onClick={onExport} disabled={exporting}>
-        {exporting ? 'Exporting…' : 'Export displayed history'}
-      </button>
-      {exportError && <p className="alert-error" role="alert">{exportError}</p>}
-    </section>
+    <FilterBar label="Search and filter schedule processing history" summary={summary} onClearAll={clear} actions={actions}
+      search={{ value: search, onChange: setSearch, label: 'Search processing history',
+        placeholder: studentId ? 'Staff name or GUC email' : 'Student ID or email, staff name or email' }}
+      filters={[
+        { key: 'action', label: 'Action', allLabel: 'All actions', value: filters.action, onChange: setFilter('action'),
+          options: Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label })) },
+        { key: 'date', label: 'Date', type: 'dateRange', from: filters.from, to: filters.to,
+          onChange: ({ from, to }) => onApply({ ...filters, from, to }) },
+      ]} />
   );
 }
 
 function ActivityResults({ studentId, data, error, loading, page, setPage, reload, filtered }) {
-  if (loading) return <LoadingState label="Loading schedule history…" />;
+  if (loading) return <LoadingState label="Loading schedule processing history…" />;
   if (error) {
     return (
       <div className="card student-detail-state">
@@ -111,10 +89,10 @@ function ActivityResults({ studentId, data, error, loading, page, setPage, reloa
   }
   if (data.items.length === 0) {
     return (
-      <EmptyState title={filtered ? 'No matching schedule activity' : 'No schedule activity yet'}>
-        {filtered ? 'No entries match the current search and filters. Try widening them or clear them.' : studentId
-          ? 'This student’s schedule has not been processed or reopened. Entries appear here automatically when it is.'
-          : 'No advising schedule has been processed or reopened yet. Entries appear here automatically when one is.'}
+      <EmptyState title={filtered ? 'No matching processing records' : 'No processing history yet'}>
+        {filtered ? 'Clear or adjust the search, action, or date filters to see more records.' : studentId
+          ? 'Processing and reopening actions for this student will appear here automatically.'
+          : 'Records appear here when staff process or reopen an advising schedule.'}
       </EmptyState>
     );
   }
@@ -125,7 +103,7 @@ function ActivityResults({ studentId, data, error, loading, page, setPage, reloa
         <table className="data-table">
           <thead>
             <tr>
-              {!studentId && <th>Student ID</th>}
+              <th>Student ID</th>
               <th>Action</th>
               <th>Schedule version</th>
               <th>Staff member</th>
@@ -137,14 +115,17 @@ function ActivityResults({ studentId, data, error, loading, page, setPage, reloa
           <tbody>
             {data.items.map((entry) => (
               <tr key={entry.id}>
-                {!studentId && <td data-label="Student ID"><strong>{entry.studentId ?? '—'}</strong><br /><span className="text-muted">{entry.studentName}</span></td>}
+                <td data-label="Student ID">
+                  <strong>{entry.studentId ?? '—'}</strong>
+                  {!studentId && <><br /><span className="text-muted">{entry.studentName}</span></>}
+                </td>
                 <td data-label="Action">
                   <span className={`badge ${entry.action === 'processed' ? 'badge-mint' : 'badge-butter'}`}>{ACTION_LABELS[entry.action]}</span>
                 </td>
                 <td data-label="Schedule version">v{entry.scheduleVersion}</td>
                 <td data-label="Staff member">{entry.staff.fullName}<br /><span className="text-muted">{entry.staff.email}</span></td>
                 <td data-label="Role">{ROLE_LABELS[entry.staff.role] ?? entry.staff.role}</td>
-                <td data-label="Date and time">{formatDateTime(entry.performedAt)}</td>
+                <td data-label="Date and time"><time dateTime={entry.performedAt}>{formatDateTime(entry.performedAt)}</time></td>
                 <td data-label="Reopening reason">{entry.reopenReason ?? '—'}</td>
               </tr>
             ))}
@@ -152,7 +133,7 @@ function ActivityResults({ studentId, data, error, loading, page, setPage, reloa
         </table>
       </div>
       {data.pages > 1 && (
-        <nav className="activity-pager" aria-label="Schedule history pages">
+        <nav className="activity-pager" aria-label="Schedule processing history pages">
           <button type="button" className="btn-ghost btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
           <span className="text-muted">Page {data.page} of {data.pages} · {data.total} entries</span>
           <button type="button" className="btn-ghost btn-sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</button>

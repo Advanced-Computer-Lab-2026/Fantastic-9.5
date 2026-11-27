@@ -42,7 +42,7 @@ function installmentView(request, charge, installment = null) {
   return {
     amount: request.totalAmount, version: request.__v ?? 0, activated: active, canReview,
     installment: canReview ? installment : null,
-    charge: charge ? { amount: charge.amount, status: charge.status, installment: {
+    charge: charge ? { id: String(charge._id), amount: charge.amount, status: charge.status, installment: {
       label: charge.installment.label, dueDate: new Date(charge.installment.dueDate).toISOString().slice(0, 10),
     } } : null,
   };

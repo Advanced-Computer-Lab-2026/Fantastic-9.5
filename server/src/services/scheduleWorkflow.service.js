@@ -2,12 +2,12 @@
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { SCHEDULE_STATUSES } from '../constants/academicRules.js';
 
-export async function findCurrentTerm() {
+export async function findCurrentTerm({ currentOnly = false } = {}) {
 	const now = new Date();
 	const current = await AcademicTerm.findOne({ termStartDate: { $lte: now }, termEndDate: { $gte: now } })
 		.sort({ termStartDate: -1 })
 		.lean();
-	if (current) return current;
+	if (current || currentOnly) return current;
 
 	const upcoming = await AcademicTerm.findOne({ termStartDate: { $gt: now } })
 		.sort({ termStartDate: 1 })
@@ -40,6 +40,7 @@ export function deriveStatus(profile, schedule, { swap, pending, paymentChoice, 
   if (profile.studentType === 'normal') {
     if (swap?.status === 'open') return { workflowStatus: 'Swap Request Open', blockingStep: 'Matching swap partner' };
     if (swap?.status === 'completed') return { workflowStatus: 'Swap Completed', blockingStep: 'No blocking step' };
+    if (swap?.status === 'expired') return { workflowStatus: 'Swap Expired', blockingStep: 'No blocking step' };
     return workflow;
   }
   if (schedule?.processedAt) return workflow;

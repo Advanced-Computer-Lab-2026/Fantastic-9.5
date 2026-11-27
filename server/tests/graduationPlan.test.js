@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import app from '../src/app.js';
+import { Course } from '../src/models/Course.js';
 import { GraduationPlan } from '../src/models/GraduationPlan.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { graduationPlanFixture, ids, validPlan } from './helpers/graduationPlanFixture.js';
@@ -238,5 +239,63 @@ test('Requirement 103 create a graduation plan (isolated database mocks)', async
       body: { decision: 'rejected', responseNote: 'x', expectedVersion: 0 } };
     assert.equal((await request({ ...decision, actor: ids.advisor })).status, 403);
     assert.notEqual((await request({ ...decision, actor: ids.coordinator })).status, 403);
+  });
+  await t.test('submitted plans: Coordinators see all, Advisors their own and returned ones, never other drafts (#110)', async (t) => {
+    const state = graduationPlanFixture(t);
+    const submittedAt = new Date('2026-03-01');
+    const rows = [
+      { _id: 'a1', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'a@x' },
+        terms: [{ academicYear: '2026/2027', season: 'spring', courses: [state.byCode['CSEN 201']._id] }], submittedAt, decision: null, __v: 1 },
+      { _id: 'a2', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.otherAdvisor, fullName: 'Rana Mansour', email: 'r@x' },
+        terms: [], submittedAt, decision: 'accepted', decisionNote: 'Good', decidedAt: submittedAt, __v: 2 },
+      { _id: 'a3', student: { _id: ids.student, fullName: 'Omar Khaled', email: 'o@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'a@x' },
+        terms: [], submittedAt: null, decision: 'rejected', decisionNote: 'Move MATH 301', decidedAt: submittedAt, __v: 3 },
+      { _id: 'a4', student: { _id: ids.normal, fullName: 'Ali Hamdy', email: 'l@x' }, createdBy: { _id: ids.advisor, fullName: 'Amr Talaat', email: 'a@x' },
+        terms: [], submittedAt: null, decision: null, __v: 0 },
+    ];
+    const filters = [];
+    t.mock.method(Course, 'find', () => ({ select: () => ({ lean: async () => [state.byCode['CSEN 201']] }) }));
+    t.mock.method(GraduationPlan, 'find', (filter) => {
+      filters.push(filter);
+      const listed = (row) => (filter.$or ? filter.$or.some((clause) => (clause.decision ? row.decision === clause.decision : row.submittedAt)) : row.submittedAt);
+      const result = rows.filter((row) => listed(row) && (!filter.createdBy || row.createdBy._id === filter.createdBy));
+      const q = { populate: () => q, sort: () => q, select: () => q, lean: async () => result };
+      return q;
+    });
+    const path = '/api/graduation-plans/submitted';
+    assert.equal((await request({ method: 'GET', path, authenticated: false })).status, 401);
+    assert.equal((await request({ method: 'GET', path, actor: ids.student })).status, 403);
+    assert.equal((await request({ method: 'GET', path, actor: ids.removedAdvisor })).status, 403);
+
+    const all = await request({ method: 'GET', path, actor: ids.coordinator });
+    assert.equal(all.status, 200);
+    assert.deepEqual(all.body.data.plans.map((plan) => plan.status), ['awaiting_decision', 'accepted']); // no draft, no returned plan
+    assert.equal(all.body.data.plans[0].termDetails[0].courses[0].code, 'CSEN 201');
+    assert.equal(all.body.data.plans[1].advisor.fullName, 'Rana Mansour');
+    assert.deepEqual(filters[0], { submittedAt: { $ne: null } });
+
+    const own = await request({ method: 'GET', path, actor: ids.advisor });
+    assert.equal(own.status, 200);
+    // Own submitted plan plus own rejected (returned) plan; the other unsubmitted draft and the other Advisor's plan stay out.
+    assert.deepEqual(own.body.data.plans.map((plan) => [plan.id, plan.status]), [['a1', 'awaiting_decision'], ['a3', 'rejected']]);
+    assert.equal(own.body.data.plans[1].decisionNote, 'Move MATH 301');
+    assert.deepEqual(filters[1], { createdBy: ids.advisor, $or: [{ submittedAt: { $ne: null } }, { decision: 'rejected' }] });
+
+    const searched = await request({ method: 'GET', path: `${path}?search=Rana Mansour`, actor: ids.coordinator });
+    assert.equal(searched.status, 200);
+    assert.deepEqual(searched.body.data.plans.map((plan) => plan.id), ['a2']);
+
+    const filtered = await request({
+      method: 'GET',
+      path: `${path}?status=accepted&advisor=${ids.otherAdvisor}&fromDate=2026-03-01&toDate=2026-03-01`,
+      actor: ids.coordinator,
+    });
+    assert.equal(filtered.status, 200);
+    assert.deepEqual(filtered.body.data.plans.map((plan) => plan.id), ['a2']);
+
+    // Searching and filtering are Coordinator stories (#111, #112): an Advisor's parameters are ignored.
+    const advisorSearch = await request({ method: 'GET', path: `${path}?search=zzz&status=accepted`, actor: ids.advisor });
+    assert.equal(advisorSearch.status, 200);
+    assert.deepEqual(advisorSearch.body.data.plans.map((plan) => plan.id), ['a1', 'a3']);
   });
 });

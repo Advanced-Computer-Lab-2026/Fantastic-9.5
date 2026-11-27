@@ -22,7 +22,7 @@
 
 .advising-draft-slots { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .advising-draft-slots li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.advising-slot-type { min-width: 72px; color: var(--faint); font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; }
+.advising-slot-type { min-width: 72px; color: var(--faint); font-size: 13px; text-transform: capitalize; }
 
 .advising-slot-picker {
   margin-top: 12px;
@@ -32,7 +32,7 @@
   padding: 12px 16px;
 }
 .advising-slot-group { border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
-.advising-slot-group legend { font-weight: 600; margin-bottom: 4px; }
+.advising-slot-group legend { color: var(--ink); font-weight: 700; margin-bottom: 4px; }
 .advising-slot-option {
   display: flex;
   align-items: flex-start;
@@ -48,43 +48,160 @@
 .advising-slot-option.is-blocked { cursor: not-allowed; opacity: 0.7; }
 .advising-slot-warning { color: var(--danger-ink); }
 
-.advising-validation-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.advising-validation-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 14px; }
-.advising-badge-blocking { background-color: var(--danger-bg); color: var(--danger-ink); }
+/* ---- Schedule builder layout ---- */
+.builder-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.builder-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
+.advising-schedule-builder .builder-header h3 { margin: 0; }
+.builder-term { color: var(--muted); font-size: 14px; text-transform: capitalize; }
+.builder-start { margin: var(--space-4) 0; }
 
-.advising-workflow {
-  border-block: 1px solid var(--line);
-  padding-block: var(--space-5);
-  margin-top: var(--space-5);
-  display: grid;
-  gap: var(--space-4);
+/* Credit totals, visible on every step. */
+.advising-credit-strip {
+  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6);
+  margin: var(--space-4) 0; padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper);
 }
-.advising-workflow-heading,
-.advising-workflow-actions {
+.advising-credit-strip dt { font-size: 13px; }
+.advising-credit-strip dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Step bar: numbered steps on the left, side panels on the right. */
+.builder-nav {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding-bottom: var(--space-3); border-bottom: 1px solid var(--line);
+}
+.builder-steps { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.builder-steps li { display: flex; align-items: center; }
+.builder-steps li + li::before { content: ''; width: 20px; height: 1px; margin-right: var(--space-1); background: var(--line-strong); }
+.builder-step-button, .builder-panel-button {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: 8px 12px; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.builder-step-button:hover, .builder-panel-button:hover { color: var(--ink); background: var(--cream-deep); }
+.builder-step-button[aria-current="step"] { color: var(--ink); background: var(--peach-100); }
+.builder-step-marker {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border: 1.5px solid currentColor; border-radius: 50%; font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+.builder-step-button[aria-current="step"] .builder-step-marker { border-color: var(--accent); background: var(--accent); color: #fff; }
+.builder-step-marker.is-done { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.builder-panels { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.builder-panel-button { border-color: var(--line); font-weight: 500; }
+.builder-panel-button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); background: var(--paper); }
+
+/* One step at a time, with clear titles. */
+.builder-step { margin-top: var(--space-5); }
+.advising-schedule-builder .builder-step-title { margin: 0 0 var(--space-4); color: var(--ink); font-size: 19px; font-weight: 600; }
+.builder-step-count { color: var(--muted); font-size: 14px; font-weight: 500; }
+.builder-step-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.builder-step-head .builder-step-title { margin: 0; }
+.builder-subsection + .builder-subsection { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.builder-subsection h5, .builder-subsection-head h5 { margin: 0 0 var(--space-3); }
+.builder-subsection-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.builder-subsection-head h5 { margin: 0; }
+.builder-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+/* Course rows: code · name · hours · badge · action, aligned in columns. */
+.builder-course-list, .builder-check-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.builder-course-list li, .builder-check-row {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3rem 6.5rem 4.5rem; align-items: center; gap: var(--space-3);
+  padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px;
+}
+.builder-check-row { grid-template-columns: auto 6.5rem minmax(0, 1fr) 3rem 6.5rem; cursor: pointer; }
+.builder-course-list li > button, .builder-course-list li > .builder-remove { justify-self: end; }
+.builder-course-list li:first-child, .builder-check-row:first-child { border-top: 0; }
+.builder-course-hours { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.builder-remove { color: var(--danger-fg); font-weight: 500; font-size: 13.5px; }
+.builder-remove:hover:not(:disabled) { text-decoration: underline; }
+.builder-locked { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-input); background: var(--cream-deep); font-size: 14px; }
+
+/* Group cards: status badge next to the course, picker opens inside the card. */
+.advising-course-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.advising-course-title .badge { margin-left: 0; }
+.advising-draft-course.is-active { border-color: var(--accent); }
+.advising-draft-course .advising-slot-picker { margin-top: var(--space-3); }
+.advising-slot-remove { color: var(--danger-fg); font-weight: 500; font-size: 13px; }
+
+.builder-step-footer { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+
+@media (max-width: 640px) {
+  .builder-steps li + li::before { display: none; }
+  .builder-course-list li, .builder-check-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; }
+  .builder-check-row { grid-template-columns: auto 5.5rem minmax(0, 1fr); }
+  .builder-course-list li > :nth-child(n+4), .builder-check-row > :nth-child(n+5) { grid-column: 2 / -1; justify-self: start; }
+}
+
+/* ---- #80–#82 status bar: where the schedule stands and the next action, on every step ---- */
+.schedule-status-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--paper);
 }
-.advising-workflow-heading { justify-content: space-between; }
-.advising-workflow .advising-workflow-heading h4 { margin: 0; }
-.advising-workflow > .student-detail-list { margin: 0; padding: 0; border: 0; }
-.advising-workflow p { max-width: 75ch; }
-.advising-workflow > button { justify-self: start; }
-.advising-processing-blockers {
-  background: var(--cream-deep);
+.schedule-status-bar.is-ready { border-left-color: var(--warning-mark); }
+.schedule-status-bar.is-processed { border-left-color: var(--success-fg); }
+.schedule-status-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
+.schedule-status-chip { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 16px; font-weight: 700; }
+.schedule-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+.is-ready .schedule-status-dot { background: var(--warning-mark); }
+.is-processed .schedule-status-dot { background: var(--success-fg); }
+.schedule-status-summary { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.schedule-status-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
+.schedule-status-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+.schedule-status-hint.is-alert { color: var(--danger-fg); font-weight: 600; }
+
+/* ---- Process step: checkpoints before sharing (#80, #79 checks) and before processing (#81) ---- */
+.schedule-checks { display: grid; gap: var(--space-5); }
+.schedule-checks-title { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: 15px; }
+.schedule-checks-title svg { color: var(--success-fg); }
+.schedule-checks .builder-subsection { margin: 0; padding: 0; border: 0; }
+.advising-validation .builder-subsection-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.advising-validation-summary { margin: 0; color: var(--muted); font-size: 14px; }
+
+.advising-validation-list, .schedule-gates { display: grid; gap: var(--space-2); margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.advising-validation-list li, .schedule-gate {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
   border-radius: var(--radius-input);
-  padding: var(--space-4);
+  background: var(--paper);
   font-size: 14px;
 }
-.advising-processing-blockers ul,
-.advising-schedule-builder .alert-error ul { padding-left: var(--space-5); }
-.advising-processing-blockers p { margin-top: var(--space-2); }
-.advising-reopen-form { display: grid; gap: var(--space-2); max-width: 640px; }
-.advising-reopen-form textarea { width: 100%; resize: vertical; }
+.advising-issue-icon, .schedule-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+}
+.is-blocking .advising-issue-icon, .schedule-gate.is-blocked .schedule-gate-icon { background: var(--danger-bg); color: var(--danger-fg); }
+.is-warning .advising-issue-icon { background: var(--warning-soft); color: var(--warning-ink); }
+.is-ok .advising-issue-icon, .schedule-gate.is-ok .schedule-gate-icon { background: var(--success-bg); color: var(--success-fg); }
+.advising-validation-list li.is-blocking { border-color: color-mix(in srgb, var(--danger-fg) 30%, var(--line)); }
+.advising-issue-text, .schedule-gate > div { display: grid; gap: 2px; min-width: 0; }
+.advising-issue-text span, .schedule-gate p { margin: 0; color: var(--muted); }
+.advising-issue-fix, .schedule-gate-link { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 13px; }
+.schedule-gate-link { justify-self: start; }
 
-@media (max-width: 600px) {
-  .advising-workflow-actions { align-items: stretch; flex-direction: column; }
-  .advising-workflow-actions button { width: 100%; }
-  .advising-workflow-heading .badge { white-space: normal; }
+/* Reopen (#82) dialog: the shared confirm dialog with a reason field. */
+.reopen-dialog textarea { width: 100%; margin-top: var(--space-2); resize: vertical; }
+.reopen-dialog .form-label { display: block; margin-top: var(--space-4); }
+.reopen-dialog-hint { margin: var(--space-1) 0 0; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .schedule-status-actions { justify-content: stretch; width: 100%; }
+  .schedule-status-actions > .btn-primary, .schedule-status-actions > .btn-ghost { flex: 1 1 auto; }
+  .advising-validation-list li, .schedule-gate { grid-template-columns: 24px minmax(0, 1fr); }
+  .advising-issue-fix { grid-column: 2; justify-self: start; }
 }

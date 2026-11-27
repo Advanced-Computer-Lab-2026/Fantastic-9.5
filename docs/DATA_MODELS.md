@@ -76,8 +76,8 @@ Field reference for the Mongoose models in `server/src/models/`, written from th
 - Partial unique index on `student` where `status: 'open'` gives one open request per student; the service checks it too. A second index on `(term, status)` serves the matching view (#36).
 - `desiredGroupNumbers` are the eligible destinations (#34 exact course-code-set match) chosen at submission and are revalidated when the swap completes (#37).
 - Completion (#37) and withdrawal (#39) change `status` only through a status-conditioned update (`status: 'open'`), so exactly one actor wins; both record `statusChangedAt` / `statusChangedBy`.
-- Submission is blocked after `term.swapDeadline`.
-- Optional, set on completion (#37, read by #38): `completedWith` (the partner, never exposed in the matching view) and `newGroupNumber`.
+- Submission is blocked after `term.swapDeadline`. Once it passes, an `open` request becomes `expired` (#38, `swapExpiry.service.js`) through the same status-conditioned update, with `statusChangedAt` set and `statusChangedBy` null.
+- Optional, set on completion (#37, read by #38): `completedWith` (the partner, never exposed in the matching view) and `newGroupNumber` (the group the requester moved into — the completing student's group before the exchange).
 
 ### `ScheduleActivity` (Sprint 2, #123)
 `student` (`User` ref), `term` (`AcademicTerm` ref), `action`, `scheduleVersion`, `performedBy` (`User` ref), `performedByRole`, `reopenReason`, `createdAt`.

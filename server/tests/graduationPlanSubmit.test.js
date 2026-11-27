@@ -39,6 +39,34 @@ test('Requirement 107 submit a finalized graduation plan (isolated database mock
     assert.equal((await submit(draft, { expectedVersion: 1 })).status, 409);
   });
 
+  await t.test('a plan the Coordinator rejected is corrected and resubmitted, clearing the old decision (#113)', async (t) => {
+    const state = graduationPlanFixture(t); const draft = addDraft(state);
+    Object.assign(draft, { decision: 'rejected', decisionNote: 'Move MATH 301 earlier', decidedBy: ids.coordinator,
+      decidedAt: new Date('2026-03-02'), decisionHistory: [{ decision: 'rejected', note: 'Move MATH 301 earlier' }] });
+    const result = await submit(draft);
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.ok(draft.submittedAt instanceof Date);
+    assert.equal(draft.decision, null);
+    assert.equal(draft.decisionNote, null);
+    assert.equal(draft.decidedAt, null);
+    assert.equal(result.body.data.plan.decision, null);
+    assert.equal(draft.decisionHistory.length, 1);
+  });
+
+  await t.test('an Advisor cannot start another plan once theirs is submitted or accepted', async (t) => {
+    const state = graduationPlanFixture(t); const plan = addDraft(state);
+    plan.submittedAt = new Date('2026-03-01');
+    const create = () => call('/api/graduation-plans', { body: validPlan(state) });
+    const waiting = await create();
+    assert.equal(waiting.status, 409);
+    assert.match(waiting.body.error.message, /awaiting the Coordinator/);
+    plan.decision = 'accepted';
+    const accepted = await create();
+    assert.equal(accepted.status, 409);
+    assert.match(accepted.body.error.message, /accepted your graduation plan/);
+    assert.equal(GraduationPlan.create.mock.callCount(), 0);
+  });
+
   await t.test('an unfinished draft cannot be submitted and lists what is missing', async (t) => {
     const state = graduationPlanFixture(t); const draft = addDraft(state);
     draft.terms = withoutCourse(state, 'CSEN 202');
@@ -47,6 +75,23 @@ test('Requirement 107 submit a finalized graduation plan (isolated database mock
     assert.match(JSON.stringify(result.body), /Still unassigned: CSEN 202/);
     assert.equal(draft.submittedAt, null);
     assert.equal(GraduationPlan.findOneAndUpdate.mock.callCount(), 0);
+  });
+
+  await t.test('an unfinished plan is called unfinished, not broken (#107)', async (t) => {
+    const state = graduationPlanFixture(t); const draft = addDraft(state);
+    // Two things left: CSEN 202 has no term, and one elective is missing.
+    draft.terms = withoutCourse(state, 'CSEN 202').map((term) => ({ ...term,
+      courses: term.courses.filter((id) => id !== state.byCode['CSEN 911']._id) })).filter((term) => term.courses.length);
+    const result = await submit(draft);
+    assert.equal(result.status, 400);
+    assert.match(result.body.error.message, /not finished yet: 2 items still need attention/);
+    assert.doesNotMatch(result.body.error.message, /breaks/);
+    assert.equal(result.body.error.details.length, 2);
+
+    const one = graduationPlanFixture(t); const single = addDraft(one);
+    single.terms = withoutCourse(one, 'CSEN 202');
+    const only = await submit(single);
+    assert.match(only.body.error.message, /^This graduation plan is not finished yet\. Assign every remaining course to a term\. Still unassigned: CSEN 202\.$/);
   });
 
   await t.test('a prerequisite still missing from the plan blocks submission', async (t) => {

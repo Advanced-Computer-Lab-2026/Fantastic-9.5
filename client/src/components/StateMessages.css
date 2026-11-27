@@ -7,16 +7,17 @@
   max-width: 52ch;
 }
 
-.empty-state p { color: var(--muted); font-size: 14px; }
+.empty-state h3 { font-weight: 700; }
+.empty-state p { color: var(--muted); font-size: 14px; font-weight: 500; }
 .empty-state > :last-child:not(h3):not(p) { margin-top: var(--space-2); }
 
 .loading-state { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
 
 .skeleton-row {
   display: block;
-  height: 44px;
-  border-radius: var(--radius-input);
-  background: linear-gradient(90deg, var(--cream-deep) 25%, var(--line) 50%, var(--cream-deep) 75%);
+  height: 46px;
+  border-radius: var(--j-radius-pill);
+  background: linear-gradient(90deg, var(--paper) 25%, var(--j-frame) 50%, var(--paper) 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }

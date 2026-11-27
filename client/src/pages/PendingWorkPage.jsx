@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { FilterBar } from '../components/FilterBar.jsx';
+import { PendingWorkQueue } from '../components/PendingWorkQueue.jsx';
 import { usePendingWork } from '../hooks/usePendingWork.js';
+import { filterGroups, matchesFilters, plural, statusOptions, SUMMARY_ALL, SUMMARY_PENDING, termLabel, uniqueStudents } from '../utils/pendingWork.js';
+import './PendingWorkPage.css';
+import { Select } from '../components/Select.jsx';
 
 const GROUPINGS = [
   { value: 'studentType', label: 'Student type' },
@@ -12,64 +17,82 @@ const GROUPINGS = [
   { value: 'advisor', label: 'Advisor' },
 ];
 
-// #122: every student's derived workflow status, blocking step and requests awaiting action.
+// #122: which term, how many students have requests awaiting action, and what blocks each student.
+// The summary card and workflow status are client-side filters over the fetched grouping, so they
+// survive a change of grouping. Statuses are derived on the server; the queue is read-only.
 export function PendingWorkPage({ onBack }) {
   const [groupBy, setGroupBy] = useState('studentType');
-  const { data, error, loading, reload } = usePendingWork(groupBy);
+  const [summary, setSummary] = useState(SUMMARY_ALL);
+  const [status, setStatus] = useState('');
+  const { data, shown, error, loading, reload } = usePendingWork(groupBy);
+
+  // Totals and statuses do not depend on the grouping, so the filters stay in place while a new grouping loads.
+  const students = useMemo(() => (shown ? uniqueStudents(shown.groups) : []), [shown]);
+  const options = useMemo(() => statusOptions(students, summary), [students, summary]);
+  const groups = useMemo(() => (data ? filterGroups(data.groups, { summary, status }) : []), [data, summary, status]);
+  const matching = students.filter((student) => matchesFilters(student, { summary, status })).length;
+  const hasRoster = Boolean(shown?.term) && shown.totals.students > 0;
+  const clearFilters = () => { setSummary(SUMMARY_ALL); setStatus(''); };
 
   return (
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink label="dashboard" onClick={onBack} />
-        <PageHeader badge={<span className="badge badge-mint">Coordinator</span>}
-          title={<>Pending <span className="coral-text">work</span></>}
-          subtitle={data?.term
-            ? `Workflow status, blocking step and open requests for ${data.term.academicYear} ${data.term.season}. Statuses are derived automatically.`
-            : 'Workflow status, blocking step and open requests. Statuses are derived automatically.'} />
-        <div role="group" aria-label="Group by" className="activity-pager"
-          style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 'var(--space-2)', marginBottom: 'var(--space-5)' }}>
-          {GROUPINGS.map((option) => (
-            <button key={option.value} type="button" aria-pressed={groupBy === option.value}
-              className={groupBy === option.value ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}
-              onClick={() => setGroupBy(option.value)}>{option.label}</button>
-          ))}
+        <div className="journey-head">
+          <BackLink variant="icon" onClick={onBack} />
+          <PageHeader title="Pending work"
+            subtitle={shown?.term ? termLabel(shown.term) : undefined} />
         </div>
-        {loading && <LoadingState label="Loading pending work…" />}
+
         {error && (
-          <div className="card student-detail-state">
+          <section className="journey-panel journey-state">
             <p className="alert-error" role="alert">{error}</p>
             <button type="button" className="btn-primary" onClick={reload}>Try again</button>
-          </div>
-        )}
-        {data && data.groups.length === 0 && (
-          <EmptyState title="No students to show">There are no active students in the current term.</EmptyState>
-        )}
-        {data?.groups.map((group) => (
-          <section key={group.key} className="card" aria-label={group.label}>
-            <h2>{group.label} <span className="text-muted">· {group.count} students, {group.needingAction} awaiting action</span></h2>
-            <div className="data-table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr><th>Student</th><th>Advisor</th><th>Workflow status</th><th>Blocking step</th><th>Awaiting action</th></tr>
-                </thead>
-                <tbody>
-                  {group.students.map((student) => (
-                    <tr key={student.userId}>
-                      <td data-label="Student"><strong>{student.studentId}</strong><br /><span className="text-muted">{student.fullName}</span></td>
-                      <td data-label="Advisor">{student.advisor?.fullName ?? '—'}</td>
-                      <td data-label="Workflow status"><span className="badge badge-butter">{student.workflowStatus}</span></td>
-                      <td data-label="Blocking step">{student.blockingStep}</td>
-                      <td data-label="Awaiting action">
-                        {student.pendingRequests.length === 0 ? '—' : student.pendingRequests.map((r) => r.label).join(', ')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </section>
-        ))}
+        )}
+        {!error && !shown && <section className="journey-panel"><LoadingState label="Loading pending work…" rows={5} /></section>}
+        {!error && shown && !shown.term && (
+          <section className="journey-panel">
+            <EmptyState title="No current term">
+              Pending work is shown for the current academic term, and none is running today. An Administrator sets the term dates.
+            </EmptyState>
+          </section>
+        )}
+        {!error && shown?.term && !hasRoster && (
+          <section className="journey-panel">
+            <EmptyState title="No active students">
+              No active students are enrolled in {termLabel(shown.term)}, so there is no work to review yet.
+            </EmptyState>
+          </section>
+        )}
+
+        {!error && hasRoster && <>
+          {/* The site's shared list toolbar. Both filters are client-side and keep their counts; grouping
+              is a view setting, so it sits with the page's own controls and never shows as active. */}
+          <FilterBar label="Filter the student queue" onClearAll={clearFilters}
+            summary={loading ? 'Loading students…' : plural(matching, 'student')}
+            filters={[
+              { key: 'students', label: 'Students', allLabel: `All active (${shown.totals.students})`,
+                value: summary === SUMMARY_PENDING ? SUMMARY_PENDING : '',
+                onChange: (value) => setSummary(value || SUMMARY_ALL),
+                options: [{ value: SUMMARY_PENDING, label: `With pending requests (${shown.totals.withPendingRequests})` }] },
+              { key: 'status', label: 'Workflow status', value: status, onChange: setStatus,
+                allLabel: `All statuses (${summary === SUMMARY_ALL ? shown.totals.students : shown.totals.withPendingRequests})`,
+                options: options.map((option) => ({ value: option.status, label: `${option.status} (${option.count})` })) },
+            ]}
+            actions={<Select pillLabel="Group by" className="pending-group-by" value={groupBy} onChange={setGroupBy}
+              options={GROUPINGS} menuWidth={220} />} />
+          <h2 className="pending-queue-heading">Student queue</h2>
+          {loading && <section className="journey-panel"><LoadingState label="Loading pending work…" rows={5} /></section>}
+          {!loading && groups.length === 0 && (
+            <section className="journey-panel">
+              <EmptyState title="No students match these filters">
+                Choose another workflow status or clear the filters to see all active students.
+              </EmptyState>
+            </section>
+          )}
+          {!loading && <PendingWorkQueue groups={groups} />}
+        </>}
       </main>
     </div>
   );

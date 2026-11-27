@@ -1,0 +1,37 @@
+/* Shared creation wizard (Wizard.jsx): step bar, review summary and Back / Next row. */
+.wizard-form { display: grid; gap: var(--space-4); }
+.wizard-form h2 { margin: 0; }
+/* The step title takes focus on each step for screen readers; it is not a control, so no ring. */
+.wizard-form h2:focus { outline: none; }
+/* One section shows at a time, so it needs no divider below it. */
+.wizard-form .form-section { margin: 0; padding: 0; border: 0; }
+.wizard-form .form-actions { margin: 0; }
+.wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(var(--wizard-steps, 4), minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wizard-progress li { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); border-block-end: 2px solid var(--line); }
+.wizard-progress li[aria-current="step"] { border-color: var(--accent); font-weight: 700; }
+.wizard-progress small { display: block; color: var(--success-ink); }
+.wizard-step-number { border-radius: var(--j-radius-pill); background: var(--accent-soft); padding-inline: var(--space-2); }
+
+.wizard-review {
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--space-5) 0;
+  border-block: 1px solid var(--line);
+}
+
+.wizard-actions { justify-content: space-between; }
+.wizard-actions > .btn-primary { margin-inline-start: auto; }
+
+@media (max-width: 640px) {
+  .wizard-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wizard-review { grid-template-columns: 1fr; }
+}

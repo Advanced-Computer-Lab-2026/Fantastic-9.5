@@ -301,3 +301,31 @@ test('bulk read leaves the unread filter empty and resets out-of-range paginatio
   assert.equal(body.data.pagination.page, 1);
   assert.deepEqual(body.data.notifications, []);
 });
+
+test('each notification says what it is about, when it has a related item', async () => {
+  fixtures(); records = [];
+  records.push(
+    { _id: 'a'.repeat(24), recipient: owner, title: 'Request approved', message: 'Text', createdAt: new Date('2026-10-06'), readAt: null,
+      related: { kind: 'extraHoursRequest', item: 'b'.repeat(24) } },
+    { _id: 'c'.repeat(24), recipient: owner, title: 'Plain update', message: 'Text', createdAt: new Date('2026-10-05'), readAt: null },
+  );
+  const { notifications } = (await request()).body.data;
+  assert.deepEqual(notifications.map((item) => item.related), [{ kind: 'extraHoursRequest', id: 'b'.repeat(24) }, null]);
+});
+
+test('a read notification can be marked unread again, only by its recipient', async () => {
+  fixtures();
+  records[0].readAt = originalReadAt;
+  const result = await request(`/api/notifications/${ownId}/unread`, { method: 'PATCH' });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.notification.readAt, null);
+  assert.equal(records[0].readAt, null);
+  assert.equal((await request('/api/notifications/unread-count')).body.data.unreadCount, 1);
+
+  records[1].readAt = originalReadAt;
+  const foreign = await request(`/api/notifications/${otherId}/unread`, { method: 'PATCH' });
+  assert.equal(foreign.status, 404);
+  assert.equal(records[1].readAt, originalReadAt);
+  assert.equal((await request('/api/notifications/not-an-id/unread', { method: 'PATCH' })).status, 400);
+  assert.equal((await request(`/api/notifications/${ownId}/unread`, { auth: false, method: 'PATCH' })).status, 401);
+});

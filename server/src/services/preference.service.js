@@ -1,6 +1,5 @@
 // #57 own scheduling preferences, #58 advisor/coordinator read access.
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
-import { AcademicTerm } from '../models/AcademicTerm.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { SchedulingPreference } from '../models/SchedulingPreference.js';
 import { CourseOffering } from '../models/CourseOffering.js';
@@ -29,26 +28,24 @@ function editable(term, now = new Date()) {
   return Boolean(term?.advisingDeadline && now < new Date(term.advisingDeadline));
 }
 
-export async function getMyPreferences(termId, actor) {
+export async function getMyPreferences(actor) {
   const profile = await requireAdvisingStudent(actor);
-  const terms = await AcademicTerm.find().sort({ termStartDate: -1 })
-    .select('academicYear season termStartDate termEndDate advisingDeadline').lean();
-  const now = new Date();
-  const term = termId ? terms.find((item) => String(item._id) === termId)
-    : terms.find((item) => item.termStartDate <= now && item.termEndDate >= now)
-      ?? terms.filter((item) => item.termStartDate > now).at(-1) ?? terms[0] ?? null;
-  if (termId && !term) throw new NotFoundError('This academic term no longer exists. Choose another term.');
+  const term = await findCurrentTerm({ currentOnly: true });
   const preference = term ? await SchedulingPreference.findOne({ student: actor.id, term: term._id }).lean() : null;
   const offerings = term ? await offeringsFor(term._id, profile.major) : [];
-  return { terms, term, preference, offerings, canEdit: editable(term), serverTime: new Date(),
+  const serverTime = new Date();
+  return { term, preference, offerings, canEdit: editable(term, serverTime), serverTime,
     kinds: PREFERENCE_KINDS, weekDays: WEEK_DAYS, minutesPerDay: MINUTES_PER_DAY,
     maxNoteLength: SchedulingPreference.schema.path('note').options.maxlength };
 }
 
 export async function saveMyPreferences(input, actor) {
   const profile = await requireAdvisingStudent(actor);
-  const term = await AcademicTerm.findById(input.term).lean();
-  if (!term) throw new NotFoundError('This academic term no longer exists. Choose another term.');
+  const term = await findCurrentTerm({ currentOnly: true });
+  if (!term) throw new ConflictError('There is no active advising term. Preferences cannot be edited right now.');
+  if (String(term._id) !== input.term) {
+    throw new ConflictError('The active advising term changed. Reload your preferences before saving.');
+  }
   const assertDeadline = () => {
     if (!editable(term)) throw new ConflictError('The advising deadline has passed. Your saved preferences are still available to view.');
   };

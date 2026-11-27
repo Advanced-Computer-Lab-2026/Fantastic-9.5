@@ -1,5 +1,6 @@
 .preference-muted { color: var(--muted); font-size: 14px; }
 .preferences-term { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: center; }
+.preferences-term dd { margin: var(--space-1) 0 0; }
 .preferences-term p { margin-top: 8px; }
 .preferences-page .card { margin-bottom: 20px; }
 .preferences-page .form-group { margin: 0; }
@@ -20,7 +21,7 @@
 .preferences-note textarea { resize: vertical; }
 .preferences-note p { text-align: right; margin-top: 8px; }
 .preferences-actions { margin-top: 24px; }
-.preferences-page button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.preferences-page button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 3px; }
 .preferences-page button:disabled { cursor: not-allowed; opacity: 0.6; }
 @media (max-width: 600px) {
   .preferences-page { padding: 24px 16px var(--space-8); }

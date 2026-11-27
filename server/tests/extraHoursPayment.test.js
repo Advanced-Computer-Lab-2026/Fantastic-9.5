@@ -134,6 +134,9 @@ test('Story 91 pay-now payments (isolated database and gateway)', async (t) => {
     assert.equal(params.get('line_items[0][price_data][currency]'), 'egp');
     assert.equal(params.get('success_url'), `http://localhost:5173/#extraHours/${ids.template}`);
     assert.equal((await check()).data.activated, false);
+    assert.equal((await pay('gateway', { recordId: ids.other })).status, 409);
+    assert.equal((await request(path + '/check', { method: 'POST', data: { recordId: ids.other } })).status, 409);
+    assert.equal((await request(path + '/check', { method: 'POST', data: { recordId: String(s.db.payments[0]._id) } })).status, 200);
     assert.equal((await pay()).status, 409);
     assert.equal((await pay('gateway')).status, 200);
     assert.equal(s.db.payments.length, 1);

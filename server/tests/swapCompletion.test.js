@@ -45,6 +45,8 @@ test('User story 37 completing an eligible open whole-schedule swap (isolated tr
     assert.equal(s.transactions, 1);
     assert.equal(s.request.statusChangedBy, ids.user);
     assert.ok(s.request.statusChangedAt);
+    assert.equal(s.request.completedWith, ids.user, 'the completing student is recorded for the history (#38)');
+    assert.equal(s.request.newGroupNumber, 2, 'the requester moved into the completing student’s group');
     assert.deepEqual(seatCounts(s), [20, 12, 3, 2], 'seat totals survive the exchange');
     assert.equal(seatCounts(s)[0], 20, 'the full lecture seat is released before its new claim (release-first order)');
   });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getExtraHoursDocumentApi } from '../api/extraHoursApi.js';
 import { createExtraHoursDocumentPdf, getExtraHoursDocumentContent, saveExtraHoursDocumentPdf } from '../utils/extraHoursDocument.js';
 
-export function useExtraHoursDocument(id) {
+export function useExtraHoursDocument(id, expectedReference) {
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -13,11 +13,11 @@ export function useExtraHoursDocument(id) {
   useEffect(() => {
     const controller = new AbortController();
     getExtraHoursDocumentApi(id, controller.signal)
-      .then((data) => { if (!controller.signal.aborted) setRecord(data.document); })
+      .then((data) => { if (!controller.signal.aborted) setRecord(data.document?.reference === expectedReference ? data.document : null); })
       .catch((reason) => { if (!controller.signal.aborted) setError(reason.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => { controller.abort(); download.current?.abort(); };
-  }, [id, refreshKey]);
+  }, [id, expectedReference, refreshKey]);
 
   function reload() {
     if (download.current) return;
@@ -33,6 +33,10 @@ export function useExtraHoursDocument(id) {
     try {
       const data = await getExtraHoursDocumentApi(id, controller.signal);
       if (controller.signal.aborted) return;
+      if (data.document?.reference !== expectedReference) {
+        setRecord(null);
+        return;
+      }
       setRecord(data.document);
       if (!data.document) return;
       const content = getExtraHoursDocumentContent(data.document);

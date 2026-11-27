@@ -19,9 +19,10 @@ function onlyKeys(body, keys, message) {
 }
 
 // Shape of the planned terms: [{ academicYear: '2026/2027', season, courses: [courseId] }].
-// The academic rules themselves are checked in graduationPlan.service.js.
-function parseTerms(value) {
-  if (!Array.isArray(value) || !value.length || value.length > GRADUATION_PLAN_MAX_TERMS) {
+// The academic rules themselves are checked in graduationPlan.service.js. A suggestion request may
+// send no terms at all (`allowEmpty`); every term sent still needs at least one course.
+function parseTerms(value, { allowEmpty = false } = {}) {
+  if (!Array.isArray(value) || (!allowEmpty && !value.length) || value.length > GRADUATION_PLAN_MAX_TERMS) {
     throw new BadRequestError(`Plan between 1 and ${GRADUATION_PLAN_MAX_TERMS} upcoming terms.`);
   }
   const seenTerms = new Set();
@@ -114,5 +115,13 @@ export function validatePlanDecision(req, res, next) {
     throw new BadRequestError('Reload the plan before deciding it.');
   }
   req.validated = { planId: req.params.planId, decision: req.body.decision, responseNote, expectedVersion: req.body.expectedVersion };
+  next();
+}
+
+// Suggestion body: { terms } — the planner's current stops (may be empty); placed electives are kept.
+export function validateSuggestPlan(req, res, next) {
+  req.params.studentId = objectId(req.params.studentId, 'Choose a valid advising student from the directory.');
+  onlyKeys(req.body, ['terms'], 'Send only the planner’s current terms.');
+  req.validated = { terms: parseTerms(req.body.terms ?? [], { allowEmpty: true }) };
   next();
 }

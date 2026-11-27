@@ -19,28 +19,35 @@ import {
   EXTRA_HOURS_MAX_TOTAL_HOURS,
   EXTRA_HOURS_MAX_ABOVE_ALLOWANCE,
   EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS,
+  EXTRA_HOURS_SETTLEMENT_STATUS,
   PROBATION_GPA_THRESHOLD,
   REQUEST_DECISIONS,
 } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
+const withdrawableState = {
+  decision: null, decidedAt: null, withdrawnAt: null, settlementOption: null,
+  activatedAt: null, revokedAt: null, cancelledAt: null,
+};
+
 // Derive workflow status (#95)
 export function deriveRequestStatus(request, payment = null, charge = null, reversal = null) {
+  const status = EXTRA_HOURS_SETTLEMENT_STATUS;
   if (reversal) {
-    return reversal.kind === 'refund' ? 'Refunded' : 'Cancelled';
+    return reversal.kind === 'refund' ? status.refunded : status.cancelled;
   }
-  if (request.cancelledAt) return 'Cancelled';
+  if (request.cancelledAt) return status.cancelled;
   if (request.withdrawnAt) return 'Withdrawn';
   if (request.decision === 'rejected') return 'Rejected';
   if (!request.decision) return 'Pending Coordinator Review';
 
   // Approved
-  if (payment?.status === 'succeeded') return 'Paid';
-  if (charge?.status === 'outstanding') return 'Deferred to Next Installment';
+  if (payment?.status === 'succeeded') return status.paid;
+  if (charge?.status === 'outstanding') return status.deferred;
   // The latest gateway attempt ended without payment; the student can retry it (#93).
-  if (payment?.status === 'failed') return 'Failed';
-  if (payment?.status === 'cancelled') return 'Cancelled';
-  return 'Awaiting Payment Choice';
+  if (payment?.status === 'failed') return status.failed;
+  if (payment?.status === 'cancelled') return status.cancelled;
+  return status.awaiting;
 }
 
 // Extra hours exist only for advising students (#83); any role allowed by the route may then act.
@@ -307,13 +314,13 @@ export async function decideExtraHoursRequest(requestId, { decision, decisionNot
     changes.totalAmount = priced.totalAmount;
   }
 
-  // Only the first decision can win when two Coordinators act at once.
+  // A concurrent decision or Advisor withdrawal can win this race.
   const decided = await ExtraHoursRequest.findOneAndUpdate(
     { _id: requestId, decision: null, withdrawnAt: null },
     { $set: changes },
     { new: true, runValidators: true },
   );
-  if (!decided) throw new ConflictError('This extra-hours request has already been decided.');
+  if (!decided) throw new ConflictError('This extra-hours request is no longer pending. Reload the request.');
 
   // The requesting Advisor is told here. The student's notice comes from the student-event worker (#117),
   // so sending one here as well would show it twice.
@@ -325,6 +332,21 @@ export async function decideExtraHoursRequest(requestId, { decision, decisionNot
   });
 
   return decided;
+}
+
+// #96 Keep the original request and close it only while it is awaiting review.
+export async function withdrawExtraHoursRequest(requestId, actor) {
+  if (actor?.role !== 'advisor') throw new ForbiddenError('Only the requesting Advisor can withdraw extra hours.');
+  const owner = { _id: requestId, requestedBy: actor.id };
+  const request = await ExtraHoursRequest.findOneAndUpdate(
+    { ...owner, ...withdrawableState },
+    { $set: { withdrawnAt: new Date() }, $inc: { __v: 1 } },
+    { new: true, runValidators: true },
+  ).select('withdrawnAt').lean();
+  if (request) return { id: String(request._id), withdrawnAt: request.withdrawnAt };
+
+  if (!await ExtraHoursRequest.exists(owner)) throw new NotFoundError('Extra-hours request not found.');
+  throw new ConflictError('Only a pending extra-hours request can be withdrawn. Reload the request for its current status.');
 }
 
 // #95 View status and history of extra-hours requests for a student
@@ -344,10 +366,16 @@ export async function getExtraHoursRequests(studentId, actor) {
     .sort({ createdAt: -1 })
     .lean();
 
-  if (!requests.length) return [];
+  const history = await presentExtraHoursRequests(requests);
+  return history.map(({ requestedBy, ...item }, index) => {
+    const request = requests[index];
+    return { ...item, canWithdraw: actor.role === 'advisor' && String(actor.id) === String(requestedBy?._id ?? requestedBy)
+      && Object.keys(withdrawableState).every((field) => request[field] == null) };
+  });
+}
 
-  const requestIds = requests.map((r) => r._id);
-
+// A successful payment wins over any other attempt; otherwise use the newest attempt.
+export async function loadExtraHoursSettlementRecords(requestIds) {
   const [payments, charges, reversals] = await Promise.all([
     ExtraHoursPayment.find({ request: { $in: requestIds } }).sort({ attempt: -1 }).lean(),
     DeferredCharge.find({ request: { $in: requestIds } }).lean(),
@@ -363,6 +391,14 @@ export async function getExtraHoursRequests(studentId, actor) {
 
   const chargeByReq = new Map(charges.map((c) => [String(c.request), c]));
   const reversalByReq = new Map(reversals.map((r) => [String(r.request), r]));
+  return { paymentByReq, chargeByReq, reversalByReq };
+}
+
+// Both the student history and Coordinator search show the same settlement status.
+export async function presentExtraHoursRequests(requests, records) {
+  if (!requests.length) return [];
+  const { paymentByReq, chargeByReq, reversalByReq } = records
+    ?? await loadExtraHoursSettlementRecords(requests.map(({ _id }) => _id));
 
   return requests.map((req) => {
     const id = String(req._id);
@@ -374,12 +410,14 @@ export async function getExtraHoursRequests(studentId, actor) {
     return {
       id,
       student: req.student,
+      requestedBy: req.requestedBy,
       term: req.term,
       totalHours: req.totalHours,
       totalAmount: req.totalAmount,
       totalAmountEgp: req.totalAmount / 100,
       decision: req.decision,
       decisionNote: req.decisionNote,
+      eligibility: req.eligibility,
       decidedBy: req.decidedBy,
       decidedAt: req.decidedAt,
       settlementOption: req.settlementOption,

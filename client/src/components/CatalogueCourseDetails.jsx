@@ -1,10 +1,11 @@
-import { BackLink } from './BackLink.jsx';
+import { CourseTypeBadge } from './CourseTypeBadge.jsx';
+import { IconButton } from './IconButton.jsx';
 import { capitalize } from '../utils/scheduleFormat.js';
 
 function DetailItem({ label, children }) {
   return (
     <div className="course-detail-item">
-      <span className="form-label">{label}</span>
+      <span className="data-label">{label}</span>
       <p>{children || 'Not recorded'}</p>
     </div>
   );
@@ -16,7 +17,7 @@ function formatDate(value) {
 }
 
 // Full catalogue record of one course, opened from the catalogue results table.
-export function CatalogueCourseDetails({ course, backLabel = 'results', onBack, onEdit }) {
+export function CatalogueCourseDetails({ course, onEdit, onDelete }) {
   const hours = [
     ['Lecture hours', course.lectureHours],
     ['Tutorial hours', course.tutorialHours],
@@ -26,17 +27,15 @@ export function CatalogueCourseDetails({ course, backLabel = 'results', onBack, 
 
   return (
     <section className="course-detail-view">
-      <BackLink label={backLabel} onClick={onBack} />
-
       <header className="course-detail-heading">
         <div>
-          <span className="form-label">Course record</span>
-          <h2>{course.code}</h2>
+          <span className="record-eyebrow">Course</span>
+          <h2 className="record-title">{course.code}</h2>
           <p>{course.name}</p>
         </div>
         <div className="course-detail-actions">
-          <span className="badge badge-cloud">{course.type}</span>
-          <button type="button" className="btn-ghost" onClick={() => onEdit(course)}>Edit course</button>
+          <IconButton icon="edit" label={`Edit ${course.code}`} onClick={() => onEdit(course)} />
+          <button type="button" className="btn-danger" onClick={() => onDelete(course)}>Delete course</button>
         </div>
       </header>
 
@@ -45,7 +44,7 @@ export function CatalogueCourseDetails({ course, backLabel = 'results', onBack, 
           <h3>Course information</h3>
           <div className="course-detail-items">
             <DetailItem label="Code">{course.code}</DetailItem>
-            <DetailItem label="Type">{capitalize(course.type)}</DetailItem>
+            <DetailItem label="Type"><CourseTypeBadge type={course.type} /></DetailItem>
             <DetailItem label="Credit hours">{course.creditHours}</DetailItem>
             <DetailItem label="Offering seasons">
               {course.offeringSeasons?.map(capitalize).join(', ')}
@@ -65,7 +64,7 @@ export function CatalogueCourseDetails({ course, backLabel = 'results', onBack, 
                 <li key={item.major}><strong>{item.major}</strong><span>Semester {item.semester}</span></li>
               ))}
             </ul>
-          ) : <p className="admin-state">This course is not placed in any major yet.</p>}
+          ) : <p className="text-muted">This course is not placed in any major yet.</p>}
 
           <h3 className="course-detail-subheading">Prerequisites</h3>
           {course.prerequisites?.length ? (
@@ -74,7 +73,7 @@ export function CatalogueCourseDetails({ course, backLabel = 'results', onBack, 
                 <li key={item.code}><strong>{item.code}</strong><span>{item.name}</span></li>
               ))}
             </ul>
-          ) : <p className="admin-state">No prerequisites.</p>}
+          ) : <p className="text-muted">No prerequisites.</p>}
         </section>
       </div>
     </section>

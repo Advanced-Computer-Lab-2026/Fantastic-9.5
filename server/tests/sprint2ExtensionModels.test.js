@@ -27,11 +27,14 @@ test('CalendarConnection (#116)', async (t) => {
     assert.equal(CalendarConnection.schema.path('password'), undefined);
   });
 
-  await t.test('one slot maps to one calendar event', async () => {
+  await t.test('each weekly meeting maps to one unique calendar event', async () => {
     const [offering, slot] = [oid(), oid()];
     const events = [{ offering, slot, providerEventId: 'a' }, { offering, slot, providerEventId: 'b' }];
     await assertInvalid(connection({ syncedEvents: events }), 'syncedEvents');
     await assertValid(connection({ syncedEvents: [events[0]] }));
+    const sessions = events.map((event, index) => ({ ...event, sessionKey: `meeting-${index}` }));
+    await assertValid(connection({ syncedEvents: sessions }));
+    await assertInvalid(connection({ syncedEvents: [sessions[0], { ...sessions[1], sessionKey: sessions[0].sessionKey }] }), 'syncedEvents');
   });
 
   await t.test('one connection per user and provider', async () => {

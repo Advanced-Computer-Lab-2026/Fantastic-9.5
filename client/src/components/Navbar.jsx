@@ -1,58 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { NotificationNavLink } from './NotificationNavLink.jsx';
+import { NotificationBell } from './NotificationBell.jsx';
 import { useAppPage } from '../hooks/useAppPage.js';
 import { useAuth } from '../hooks/useAuth.js';
 import './Navbar.css';
+import { initials } from '../utils/initials.js';
+import { linkGroupsFor } from '../utils/navLinks.js';
 
 // The same links are shown on every page (the current one is highlighted), so the bar never
 // shifts while moving around. Each role sees only the pages it may open.
-const COMMON_LINKS = [{ page: 'home', label: 'Dashboard' }];
-const STUDENT_DIRECTORY_LINK = { page: 'students', label: 'Student directory' };
-const ROLE_LINKS = {
-  admin: [
-    STUDENT_DIRECTORY_LINK,
-    { page: 'terms', label: 'Terms' },
-    { page: 'catalogue', label: 'Catalogue' },
-    { page: 'courseOfferings', label: 'Course offerings' },
-    { page: 'scheduleActivity', label: 'Schedule history' },
-    { page: 'extraHoursFinance', label: 'Extra hours finance' },
-  ],
-  coordinator: [
-    STUDENT_DIRECTORY_LINK,
-    { page: 'templates', label: 'Templates' },
-    { page: 'advisors', label: 'Advisors' },
-    { page: 'pendingWork', label: 'Pending work' },
-    { page: 'reviews', label: 'Reviews' },
-    { page: 'scheduleActivity', label: 'Schedule history' },
-    { page: 'extraHoursFinance', label: 'Extra hours finance' },
-  ],
-  advisor: [STUDENT_DIRECTORY_LINK],
-};
-const STUDENT_LINKS = {
-  normal: [{ page: 'schedule', label: 'My schedule' }, { page: 'swapGroups', label: 'Swap groups' }, { page: 'calendar', label: 'Calendar' }],
-  advising: [
-    { page: 'schedule', label: 'My schedule' },
-    { page: 'preferences', label: 'Preferences' },
-    { page: 'wallet', label: 'Wallet' },
-    { page: 'extraHours', label: 'Extra hours' },
-    { page: 'calendar', label: 'Calendar' },
-    { page: 'academicHistory', label: 'Academic history' },
-  ],
-};
-
 const ROLE_LABELS = {
   admin: 'Administrator',
   coordinator: 'Coordinator',
   advisor: 'Advisor',
   student: 'Student',
 };
-
-// First and last initials for the account avatar, e.g. "Mona Saleh" -> "MS".
-function initials(fullName = '') {
-  const words = fullName.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return '?';
-  return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
-}
 
 // Site navigation: a sidebar from 1200px, a top bar below it. On narrow screens the links
 // collapse behind a menu button; the menu closes on Escape, on an outside click and whenever
@@ -88,15 +49,12 @@ export function Navbar() {
   if (!user) return null;
 
   const roleLabel = ROLE_LABELS[user.role] || user.role;
-  const roleLinks = user.role === 'student'
-    ? STUDENT_LINKS[user.profile?.studentType] || []
-    : ROLE_LINKS[user.role] || [];
-  // The profile is part of the dashboard for every role, so it has no link of its own.
-  const links = [...COMMON_LINKS, ...roleLinks];
-  // Sub-pages (e.g. academicHistory/<id>, editTemplate) keep their parent link highlighted.
-  const isCurrent = (target) => page === target || page.startsWith(`${target}/`)
-    || (target === 'templates' && ['createTemplate', 'editTemplate'].includes(page))
-    || (target === 'students' && ['assignGroup', 'studentSchedule'].includes(page));
+  const groups = linkGroupsFor(user);
+  const route = page.split('?')[0];
+  // Keep the parent link highlighted on detail pages.
+  const isCurrent = (target) => route === target || route.startsWith(`${target}/`)
+    || (target === 'students' && (route.startsWith('assignGroup/') || route.startsWith('studentSchedule/')
+      || route.startsWith('graduationPlan/') || route.startsWith('academicHistory/')));
   // Following a link to the page already open does not change the hash, so close explicitly.
   const closeOnLinkClick = (event) => {
     if (event.target.closest('a')) setOpenPage(null);
@@ -115,6 +73,8 @@ export function Navbar() {
           <span className="site-nav-name">GUC Schedule</span>
         </div>
 
+        <NotificationBell userId={user.id} active={isCurrent('notifications')} />
+
         <button
           ref={toggleRef}
           type="button"
@@ -130,27 +90,35 @@ export function Navbar() {
         <div id={menuId} className={`site-nav-menu${open ? ' is-open' : ''}`} onClick={closeOnLinkClick}>
           <nav aria-label="Main">
             <ul className="site-nav-links">
-              {links.map((link) => (
-                <li key={link.page}>
-                  <a href={`#${link.page}`} className="site-nav-link"
-                    aria-current={isCurrent(link.page) ? 'page' : undefined}>{link.label}</a>
-                </li>
-              ))}
-              <li><NotificationNavLink userId={user.id} active={page === 'notifications'} /></li>
+              <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>{user.role === 'student' ? 'Dashboard' : 'Action items'}</a></li>
             </ul>
+            {groups?.map(({ label, links }) => (
+              <div className="site-nav-group" key={label}>
+                <h2 className="site-nav-group-label">{label}</h2>
+                <ul className="site-nav-links" aria-label={label}>
+                  {links.map((link) => (
+                    <li key={link.page}>
+                      <a href={`#${link.page}`} className="site-nav-link"
+                        aria-current={isCurrent(link.page) ? 'page' : undefined}>{link.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
 
           <div className="site-nav-account">
-            <div className="site-nav-user">
+            <a href="#profile" className="site-nav-user" aria-label={`My profile: ${user.fullName}, ${roleLabel}`}
+              aria-current={isCurrent('profile') ? 'page' : undefined} title="My profile">
               <span className="site-nav-avatar" aria-hidden="true">{initials(user.fullName)}</span>
               <span className="site-nav-identity">
                 <span className="site-nav-user-name">{user.fullName}</span>
                 <span className="site-nav-role">{roleLabel}</span>
-                <span className="site-nav-email" title={user.email}>{user.email}</span>
+                <span className="site-nav-email">{user.email}</span>
               </span>
-            </div>
+            </a>
             <button type="button" onClick={logout} className="site-nav-logout">
-              Log Out
+              Log out
             </button>
           </div>
         </div>

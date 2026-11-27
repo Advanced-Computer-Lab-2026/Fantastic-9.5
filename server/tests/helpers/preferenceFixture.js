@@ -15,8 +15,8 @@ export function preferenceFixture(t) {
   const state = { role: 'student', active: true, preference: null, writes: [], queries: [],
     profile: { _id: ids.other, user: ids.user, studentId: '64-12345', studentType: 'advising', major: 'CS', currentSemester: 3,
       faculty: 'MET', academicStanding: 'probation', advisingReason: 'probation' },
-    terms: [{ _id: ids.term, academicYear: '2026/2027', season: 'winter', termStartDate: new Date('2026-09-01'),
-      termEndDate: new Date('2027-01-31'), advisingDeadline: new Date(Date.now() + 86_400_000) }],
+    terms: [{ _id: ids.term, academicYear: '2026/2027', season: 'winter', termStartDate: new Date(Date.now() - 86_400_000),
+      termEndDate: new Date(Date.now() + 2 * 86_400_000), advisingDeadline: new Date(Date.now() + 86_400_000) }],
     offerings: [{ _id: ids.offering, term: ids.term, isPublished: true, eligibleGroups: [{ major: 'CS', semester: 1 }],
       course: { _id: ids.course, code: 'CSEN 102', name: 'Introduction to Computer Science' },
       slots: [{ groupNumber: 1, capacity: 20, assignedCount: 20 }, { groupNumber: 2, capacity: 20, assignedCount: 0 }] }],
@@ -28,8 +28,9 @@ export function preferenceFixture(t) {
   t.mock.method(StudentProfile, 'findOne', (filter) => query(() => {
     state.profileQuery = filter; return state.profile;
   }));
-  t.mock.method(AcademicTerm, 'find', () => query(() => state.terms));
-  t.mock.method(AcademicTerm, 'findById', (id) => query(() => state.terms.find((term) => term._id === id) ?? null));
+  t.mock.method(AcademicTerm, 'findOne', (filter) => query(() => state.terms
+    .filter((term) => term.termStartDate <= filter.termStartDate.$lte && term.termEndDate >= filter.termEndDate.$gte)
+    .sort((left, right) => right.termStartDate - left.termStartDate)[0] ?? null));
   t.mock.method(CourseOffering, 'find', (filter) => query(() => {
     state.queries.push(filter); state.afterOfferingsRead?.();
     return state.offerings.filter((item) => String(item.term) === String(filter.term) && item.isPublished

@@ -26,6 +26,12 @@ export async function submit(req, res) {
   sendSuccess(res, await slots.submitChange(req.user, { offering: id(body.offering), currentSlot: id(body.currentSlot),
     slotType: choice(body.slotType, SLOT_TYPES), preferenceNote: note(body.preferenceNote) }), 201);
 }
+export async function preview(req, res) {
+  sendSuccess(res, await slots.previewOwnSlot(req.user, {
+    offering: id(req.params.offering), currentSlot: id(req.params.slot),
+    slotType: choice(req.params.type, SLOT_TYPES),
+  }));
+}
 export async function compare(req, res) { sendSuccess(res, await slots.compare(id(req.params.id), req.user)); }
 export async function decide(req, res) {
   const status = choice(req.body?.status, ['approved', 'rejected']);

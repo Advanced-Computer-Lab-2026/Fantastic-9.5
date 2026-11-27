@@ -34,6 +34,15 @@ export const ENROLLMENT_STATUSES = ['active', 'inactive'];
 // statuses keep history for the workflow status (#6).
 export const SWAP_REQUEST_STATUSES = ['open', 'completed', 'withdrawn', 'expired'];
 
+// User-facing labels for the swap request statuses (#38). The stored status stays
+// lowercase; only the presentation is capitalised here.
+export const SWAP_REQUEST_STATUS_LABELS = {
+  open: 'Open',
+  completed: 'Completed',
+  withdrawn: 'Withdrawn',
+  expired: 'Expired',
+};
+
 // Schedule activity history (#123): staff actions on an advising schedule that are recorded automatically.
 export const SCHEDULE_ACTIVITY_ACTIONS = ['processed', 'reopened'];
 
@@ -109,6 +118,17 @@ export const EXTRA_HOURS_MAX_ABOVE_ALLOWANCE = 3; // for students not graduating
 // TEAM: confirm with the course staff.
 export const EXTRA_HOURS_UNDEFINED_ALLOWANCE_HOURS = 18;
 export const EXTRA_HOURS_SETTLEMENT_OPTIONS = ['payNow', 'deferred'];
+export const EXTRA_HOURS_SETTLEMENT_STATUS = {
+  awaiting: 'Awaiting Payment Choice',
+  paid: 'Paid',
+  deferred: 'Deferred to Next Installment',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+  refunded: 'Refunded',
+};
+// The two kinds of extra-hours financial record the finance list and the record
+// details show (#98-#101): a payment attempt or a deferred charge.
+export const FINANCIAL_RECORD_TYPES = ['payment', 'deferred'];
 export const PAYMENT_METHODS = ['wallet', 'gateway'];
 export const PAYMENT_ATTEMPT_STATUSES = ['pending', 'succeeded', 'failed', 'cancelled'];
 export const DEFERRED_CHARGE_STATUSES = ['outstanding', 'cancelled'];
@@ -116,6 +136,11 @@ export const REVERSAL_KINDS = ['refund', 'deferredCancellation'];
 
 // Bachelor project (#60) is taken in Winter or Spring.
 export const BACHELOR_PROJECT_SEASONS = ['winter', 'spring'];
+export const BACHELOR_PROJECT_CURRICULUM_SEMESTERS = 6;
+export const BACHELOR_PROJECT_MAX_FAILED_COURSES = 2;
+export const BACHELOR_PROJECT_ENGLISH_CODES = ['AS102', 'SM101', 'CPS402', 'RPW401'];
+export const BACHELOR_PROJECT_MAX_CORE_COURSES = 2;
+export const BACHELOR_PROJECT_MAX_HUMANITIES = 2;
 
 // Calendar sync (#116).
 export const CALENDAR_PROVIDERS = ['google', 'microsoft'];
@@ -129,6 +154,9 @@ export const ADVISING_REMINDER_PREVIEW_STUDENTS = 5;
 
 // #118: the probation warning evaluation runs on its own; it is idempotent per student and term.
 export const PROBATION_WARNING_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+// #38: open whole-schedule swap requests become Expired once their term's swap deadline passes.
+export const SWAP_EXPIRY_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
 // Graduation plans (#103–#107). Credit-hour limits apply to each planned term; they are the
 // student's standard allowance unless a separately approved limit exists for that term.

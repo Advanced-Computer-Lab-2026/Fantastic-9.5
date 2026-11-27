@@ -13,8 +13,17 @@ Fantastic-9.5/
 │       ├── config/  # DB connection
 │       ├── app.js
 │       └── server.js
+├── docs/            # team documentation (see below)
 └── README.md
 ```
+
+## Documentation
+
+- [`docs/AGENTS.md`](docs/AGENTS.md): conventions, architecture rules, shared building blocks and commands.
+- [`docs/design.md`](docs/design.md): the design guide (theme, tokens, components and UI rules). Read it before building any UI.
+- [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): user stories by `#ID`, with grading notes.
+- [`docs/DATA_MODELS.md`](docs/DATA_MODELS.md): the shared Mongoose models.
+- [`docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md`](docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md): integration contract for mandatory-course removals.
 
 ## Setup
 
@@ -52,7 +61,7 @@ GOOGLE_CALENDAR_CLIENT_ID=your_google_oauth_client_id
 GOOGLE_CALENDAR_CLIENT_SECRET=your_google_oauth_client_secret
 CALENDAR_OAUTH_REDIRECT_URI=http://localhost:4000/api/calendar/oauth/google/callback
 # Student calendar page: GET /api/calendar/status, GET /api/calendar/oauth/google, POST /api/calendar/sync.
-# Re-syncing replaces earlier events. Probation warnings also run automatically every 6 hours (PROBATION_WARNING_CHECK_INTERVAL_MS).
+# Re-syncing updates the events added by the app. Probation warnings also run automatically every 6 hours (PROBATION_WARNING_CHECK_INTERVAL_MS).
 SERVER_URL=http://localhost:4000
 ```
 
@@ -124,7 +133,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 
 ## Personal profile (requirement #4)
 
-After signing in, choose **My profile** in the floating navigation. Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+After signing in, select your name at the bottom of the navigation (the sidebar on desktop, the menu button on smaller screens) to open **My profile** (`#profile`). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Students also see this profile on their dashboard. Administrators, Coordinators and Advisors land on **Action items** instead: only the things waiting on them (unread notifications, requests to decide, charges to refund or cancel, unpublished offerings, schedules to build), each linking to the list where it is handled.
 
 `GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
 
@@ -137,7 +146,7 @@ npm run test:profile
 
 ## In-app notifications (requirement #5)
 
-Choose **Notifications** in the floating navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
+Choose **Notifications** in the navigation after signing in. The inbox displays your updates newest first, with 20 notifications per page, read/unread labels, and a **Mark as read** action. **Refresh** checks for updates; **Back to dashboard** returns to the existing screen.
 
 - `GET /api/notifications?page=1&status=all` returns `{ ok: true, data: { notifications, pagination, unreadCount } }`.
 - `PATCH /api/notifications/:notificationId/read` returns `{ ok: true, data: { notification } }`.
@@ -171,7 +180,7 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 ## Advisor emails and assignments (requirements #13–#15)
 
-- **#13:** Adding, restoring or removing an advisor creates an in-app notification for that advisor (their notifications page). The advisor is notified in the app only (no email is sent). Membership responses include `data.notification` (`status`, `event`, `changedAt`); a notification failure never undoes the membership change.
+- **#13:** Adding, restoring or removing an advisor sends an email to their GUC address and creates an in-app notification. The membership response reports each delivery separately in `data.notification.emailStatus` and `data.notification.status`.
 - **#14:** In the coordinator’s student directory, open an **Advising** student and use **Assign an advisor**. `GET /api/advisors` lists only active advisor accounts with current advising membership. `PATCH /api/students/:userId/advisor` accepts `{ advisorId, expectedAdvisorId }`, using `null` for an unassigned student. The precondition detects stale edits. Reassignment updates the current advisor, closes the old open history record and creates a new record in one MongoDB transaction. Schedules and other student records are not changed. The shared Atlas deployment supports these transactions.
 - **#15:** An advising student can choose **My advisor** on their dashboard or **My profile** in the navigation to see their assigned advisor’s full name and GUC email. This reuses `GET /api/users/me`, which always reads the session owner. An unassigned student sees **No advisor assigned yet**. Removing advising membership keeps current student assignments visible until the coordinator reassigns them.
 
@@ -186,6 +195,37 @@ Advisors open an advising student in the student directory, choose the **Plannin
 - Limits and counts live in `server/src/constants/academicRules.js` (`STANDARD_TERM_CREDIT_HOURS`, `PROBATION_CREDIT_HOUR_REDUCTION`, `GRADUATION_ELECTIVES_REQUIRED`, `GRADUATION_PLAN_MAX_TERMS`). The current values are placeholders until the course staff confirm them.
 
 `npm test` in `server/` covers these rules with isolated database mocks.
+
+## Extra-hours financial record details (requirement #101)
+
+On the **Extra Hours Finance** page, a Coordinator or Administrator selects a record from the filtered list and opens its complete details below the list. The selected row stays highlighted, the list filters and the CSV export are untouched, and refund or cancellation stay explicit row actions that never open the details.
+
+- `GET /api/extra-hours/finance/records/:recordType/:recordId` returns the details of one record. The type is `payment` or `deferred`; nothing else is accepted and unknown query filters are rejected.
+- The details show the record reference, date, amount in piastres and EGP, the stored and derived status, the settlement option, the student, the term, the request behind the record with its requested courses, hours, snapshotted prices and subtotals, the requesting Advisor, the Coordinator decision with its note and decider, the payment attempt or the deferred installment, and the reversal audit with the staff member who performed it.
+- The record is addressed by its own type and id, so no student or staff identity is accepted from the client. Reading a record never changes it, and the snapshotted prices are never recalculated.
+- A refunded payment shows its reversal and can no longer be refunded; an outstanding deferred charge can still be cancelled.
+- The status shown is derived the same way as in the list: a reversal turns a succeeded payment into `refunded`, and a cancelled charge into `cancelled`.
+
+Run `npm test` in `server/` — `tests/extraHoursFinanceDetails.test.js` covers the Coordinator and Administrator access, the payment and deferred-charge details, the request items and staff, the reversal, the missing, malformed and unsupported records, and the refusal of every other role.
+
+For graduation planning, an upcoming term already defined in **Terms** accepts only courses with a published offering in that term (#27). An upcoming season that has no configured term yet uses catalogue season eligibility, so advisors can still plan ahead (#103). Manual placement and suggestions use the same rule. Drafts are rechecked when reopened, saved, or submitted.
+
+## Submitted graduation plans (requirement #110)
+
+Advisors and Coordinators open **Graduation plans** in the navigation to see submitted plans and their status (**Awaiting decision** or **Accepted**). A Coordinator sees every submitted plan; an Advisor sees the plans they submitted plus their own plans the Coordinator rejected (status **Rejected**, with the Coordinator's note and a **Revise plan** button that opens the plan to edit and resubmit). Other private drafts are never listed, and a rejected plan is not listed for the Coordinator until it is resubmitted. An Advisor also gets an **Exit exams** tab listing their own exit-exam requests with status and the Coordinator's note; a rejected one has a **Revise request** button that opens the plan page on its Exit exam tab (`#graduationPlan/<studentId>?tab=exitExam`) to send a new request. Otherwise the Advisor's page is read-only. A Coordinator chooses **Review** on a plan awaiting a decision (#113) and accepts it, or rejects it and returns it to its Advisor as a draft, with a required response note; the **Exit exams** tab lists pending exit-exam requests to approve or reject with a required note (#109). Advisors see the Coordinator's note on the returned plan, the accepted plan and the exit-exam request. There is no separate Reviews page.
+
+- `GET /api/exit-exam-requests/mine` (Advisor) returns `{ requests }` with each request's `status` and `responseNote`.
+- `GET /api/graduation-plans/submitted` returns `{ plans }` (newest submission first) for an active Advisor or a Coordinator; each plan has `status`, `student`, `advisor`, `submittedAt`, `decisionNote`, `decidedAt` and `termDetails` with course codes.
+
+## My graduation plan (requirement #114)
+
+An advising student opens **Graduation plan** in the navigation to see their accepted plan: each term with its courses and credit hours, who prepared it, when it was accepted, and the failed course (if any) covered by an approved exit exam. The plan appears only after the Coordinator accepted it. Drafts, plans awaiting a decision and rejected plans are never shown, and neither is the Coordinator's response note, which is addressed to the Advisor. Until then the page says no accepted plan exists yet.
+
+- `GET /api/graduation-plans/mine` (advising students only) returns `{ plan }`, or `{ plan: null }`.
+
+The same page has an **Exit exam** tab (requirement #115) listing the exit-exam requests an Advisor submitted for the student, each with its status (**Awaiting decision**, **Approved** or **Rejected**), the Advisor's reason and, once decided, the Coordinator's response and date. Students cannot create or change requests.
+
+- `GET /api/exit-exam-requests/me` (advising students only) returns `{ requests }`, newest first.
 
 ## Exit-exam requests (requirement #108)
 
@@ -219,7 +259,7 @@ Run `npm test` in `server/` for isolated tests of access controls, repeat attemp
 
 ## Whole-schedule swap request (requirement #35)
 
-Normal students choose **Swap groups** in the floating navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
+Normal students choose **Swap groups** in the navigation. The page shows the current group and the complete weekly schedule as read-only server data, plus every eligible destination group (same term, exactly the same subjects — requirement #34). Select one or more desired groups and choose **Submit swap request** before the term's swap deadline.
 
 - `GET /api/schedules/me/swap-request` returns the current group, the current schedule, the eligible groups and the active request.
 - `POST /api/schedules/me/swap-request` with `{ "groupNumbers": [1, 2] }` submits the request. The server revalidates eligibility, rejects empty, duplicate or repeated selections, enforces only one open request per student (one transaction) and blocks submissions after the swap deadline.
@@ -246,6 +286,19 @@ On the **Open swap requests** tab, a normal student completes an eligible reques
 - The request is marked `completed` only after the whole exchange succeeded; the status-conditioned update lets exactly one concurrent completion win. Any failure rolls the transaction back — no partial swaps.
 - The frontend asks for confirmation, shows a loading state, prevents duplicate submissions, and surfaces success, conflict, deadline and validation messages, refreshing the list afterwards (the completed request disappears).
 
+## My whole-schedule swap request history (requirement #38)
+
+On the swap page, the **Request history** tab lists every whole-schedule swap request the signed-in normal student submitted, with the group they were in when they asked for it, the groups they wanted and the status of the request. The statuses are Open, Completed, Withdrawn and Expired.
+
+- `GET /api/schedules/me/swap-request-history` returns the student's own requests, newest first and across terms. The session user is the only source of identity: no student, request or term identifier is accepted, and unknown query filters are rejected like on the other read endpoints.
+- Each entry carries the status and its label (`Open`, `Completed`, `Withdrawn`, `Expired`), the term, the submission date, the date the status changed, the group at submission, the desired group numbers and — for a completed request — the group the student moved into.
+- The partner is never identified: `completedWith` and `statusChangedBy` stay on the server, exactly like the anonymous matching view of requirement #36.
+- Closed requests are history and are never hard-deleted. An empty history is a successful empty result with guidance, not an error.
+- Completing a request (requirement #37) records the partner and the group the requester moved into, so a completed request can show its group details later.
+- An open request that was never completed or withdrawn becomes **Expired** once its term's swap deadline passes. `server.js` starts a worker after MongoDB connects that checks every 15 minutes (`SWAP_EXPIRY_CHECK_INTERVAL_MS`), and opening the history also expires the student's own late request at once. Expiry is a system action (`statusChangedBy` stays empty), uses a status-conditioned update so it never touches a completed or withdrawn request, and is safe to run again. An expired latest request shows as `Swap Expired` in the student directory.
+
+Run `npm test` in `server/` — `tests/swapExpiry.test.js` covers expiry and `tests/swapHistory.test.js` covers the ownership filter, the four statuses and their labels, the group details, the anonymity of the partner, the empty history and the access rules with isolated mocks that never touch the database.
+
 ## Advising deadline reminders (requirement #121)
 
 Advisors and Coordinators receive reminders in the existing **Notifications** inbox while advising schedules remain open. No new screen, npm package, SMTP setting or manually triggered endpoint is required. `server.js` starts the reminder worker after MongoDB connects and the HTTP server starts listening; it checks immediately and hourly while the backend is running, stops when the HTTP server closes, skips overlapping checks and retries failures at the next check.
@@ -265,6 +318,15 @@ Run `node --test tests/advisingDeadlineReminder.test.js test/notification.test.j
 ## Mandatory-course removal (requirements #64 and #69)
 
 Mandatory-course removal requests and Coordinator decisions (#64/#69) are available on an advising student's **Planning** tab. Advisors submit a structured basis and a reason; Coordinators provide a response note and approve or reject. Approval removes the course and its seats from the unprocessed schedule atomically. A Ready schedule returns to a private Draft for review. The #60 bachelor-project workflow remains separate; its owner should read [the dependency and integration handoff](docs/MANDATORY_COURSE_REMOVAL_HANDOFF.md). Restricted-pair requests name the other course and require explicit Coordinator verification because the requirements do not enumerate exact pairs.
+
+## Searching slot-change and removal requests (requirements #44 and #66)
+
+Both request lists have a search box that updates the results as you type (the server is asked once typing pauses). Search is case-insensitive and every typed word must match, in any order, so `khaled omar` and `CSEN 301` work.
+
+- **Slot changes (#44):** Advisors and Coordinators open **Slot changes** and search by student ID, student name or course code. The search combines with the #45 filters and the Advisor's own-students scope, shows as a removable chip, and **Clear all** clears it. `GET /api/slot-change-requests?search=…`.
+- **Course removals (#65–#68)** — Coordinators open **Requests → Course removals** to see requests across all terms, newest first. Search by student ID, course code, or the requesting Advisor's name or GUC email. Combine search with the requesting Advisor, derived status, and an inclusive submission date range in Cairo time. Choose **View details** to see the original reason, any restricted-pair course, and the recorded decision. **Back to results** restores the search, filters, and page. Decisions are made on the student's **Planning** tab. The Coordinator-only API provides `GET /api/mandatory-course-removals` with optional `page`, `search`, `advisor` (user ID), `status`, `from`, and `to` (`YYYY-MM-DD`), plus `GET /api/mandatory-course-removals/:requestId` for details.
+
+Run `node --test tests/requestSearch.test.js` from `server/` for isolated tests (mocked models, no database).
 
 ## Advising schedule review, processing and reopening (requirements #80–#82)
 
@@ -286,8 +348,23 @@ An advising student uses **My schedule → Request a slot change** on a complete
 
 ## Student event notifications (#117)
 
-The server starts a MongoDB change-stream consumer after connecting. It needs a replica set or sharded cluster (such as Atlas), permission to watch the application database, and write access to the notification and checkpoint collections. It starts with new events, persists its resume position in `notificationWorkerCheckpoints`, and deduplicates deliveries per recipient. It does not backfill historical records. If the resume token ages out of the oplog during extended downtime, investigate missed events before resetting the checkpoint.
+The server starts a MongoDB change-stream consumer after connecting. It needs a replica set or sharded cluster (such as Atlas), permission to watch the application database, and write access to the notification and checkpoint collections. It starts with new events, persists its resume position in `notificationWorkerCheckpoints`, and deduplicates deliveries per recipient. It does not backfill historical records. If MongoDB reports an expired change-stream position (error 286), the worker logs a delivery gap and automatically resumes from the current database time. Existing inbox records are preserved. Events in the gap require separate investigation because the worker does not replay them.
 
 Notifications follow committed swap, advising-review, slot decision, process/reopen activity, extra-hours, payment, deferred-charge, refund, graduation-plan and exit-exam records. They do not create or approve those records. The graduation-plan decision producer (#113) must persist its documented coordinator decision before it can generate a notification. Open swaps use the same anonymous eligibility rules as the swap page.
 
 Run the focused tests from `server/`: `node --test tests/advisingWork.test.js`.
+
+## Advisor notifications (#119)
+
+Advisors get an in-app notification in their **Notifications** inbox when a Coordinator assigns them an advising student, and when one of their assigned students submits or withdraws a slot-change request. Each message names the student, their ID and, for slot changes, the slot type and course code. Notifications are sent only after the assignment or request is saved and are never duplicated; if one cannot be written, the action itself still succeeds. No new setting or endpoint is needed. Test with `cd server && node --test tests/advisorNotification.test.js`.
+
+## My slot-change requests (#41–#42)
+
+Advising students choose **Scheduling → Slot changes** or **View my requests** in the schedule request form. The page shows their request history across terms, all four statuses, the staff response and the approved replacement group. Missing course/group references remain visible with a fallback label.
+
+**Withdraw request** asks for confirmation and changes only an owned Pending request to Withdrawn. It preserves the request history, schedule and seats. There is no additional deadline restriction on withdrawal. A concurrent staff decision or withdrawal is protected by the atomic Pending condition; a stale action returns a conflict and refreshes the list.
+
+- `GET /api/slot-change-requests/me?page=1`: 20 owned records per page.
+- `PATCH /api/slot-change-requests/me/:requestId/withdraw`: no body or query parameters.
+- Both require an active advising-student session. Foreign and missing request IDs return the same 404.
+- Isolated verification: `cd server && node --test tests/studentSlotRequest.test.js`.

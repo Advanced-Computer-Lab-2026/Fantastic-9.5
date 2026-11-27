@@ -20,7 +20,7 @@ function sameCodes(left, right) {
 export async function getSwapCandidates(actor) {
   const { profile, term, schedule } = await loadSwapContext(actor);
   const result = {
-    weekDays: WEEK_DAYS, requests: [], message: '',
+    weekDays: WEEK_DAYS, currentGroup: null, currentSchedule: null, requests: [], message: '',
     term: term ? { id: String(term._id), academicYear: term.academicYear, season: term.season } : null,
   };
   if (!term) {
@@ -52,7 +52,8 @@ export async function getSwapCandidates(actor) {
 
   // One offerings query resolves the viewer's and every requester's code set.
   const byId = await loadOfferings([schedule, ...scheduleByStudent.values()].flatMap((item) => item.entries));
-  const viewerCodes = codeSet(await resolveScheduleEntries(schedule.entries, byId));
+  const currentSchedule = await resolveScheduleEntries(schedule.entries, byId);
+  const viewerCodes = codeSet(currentSchedule);
 
   const requests = [];
   for (const request of open) {
@@ -70,6 +71,6 @@ export async function getSwapCandidates(actor) {
       schedule: resolved,
     });
   }
-  return { ...result, requests,
+  return { ...result, currentGroup: profile.studyGroup ?? null, currentSchedule, requests,
     message: requests.length ? '' : 'No open swap requests match your exact subjects right now. Check again later.' };
 }
