@@ -93,18 +93,23 @@ We follow the rules in [`docs/AGENTS.md`](docs/AGENTS.md) and the UI guide in [`
 Taken from the app running locally with the seeded data.
 
 **Login page**
+
 ![Login page](docs/screenshots/login.png)
 
 **Student directory (Administrator / Coordinator)** – search, filters, workflow status and blocking step for every student
+
 ![Student directory](docs/screenshots/student-directory.png)
 
 **My schedule (Normal Student)** – weekly calendar with print / PDF and CSV download
+
 ![Student weekly schedule](docs/screenshots/student-schedule.png)
 
 **Create an academic term (Administrator)** – step-by-step form for year, season, dates and deadlines
+
 ![Create term](docs/screenshots/create-term.png)
 
 **Course offerings (Administrator)** – search, publish/unpublish, edit, delete and the groups with remaining seats
+
 ![Course offerings](docs/screenshots/course-offerings.png)
 
 More screenshots of the API being tested in Postman are in the [Tests](#tests) section.
@@ -154,7 +159,7 @@ Five roles use the system: **Normal Student**, **Advising Student**, **Advisor**
 - Activate or deactivate user accounts (#10).
 - Create and update academic terms with registration and advising dates (#16–#17).
 - Manage the course catalogue: create, view, update, delete, and bulk import from CSV (#18–#21, #128).
-- Create, view, update, delete, publish and unpublish course offerings with lecture, tutorial and lab slots, and duplicate offerings from a previous term (#22–#27, #24).
+- Create, view, update, delete, publish and unpublish course offerings with lecture, tutorial and lab slots, and duplicate offerings from a previous term (#22–#27).
 
 **Coordinator**
 - Student directory with search, filters and student details (#6–#9).
@@ -556,21 +561,27 @@ Run one file, for example: `node --test tests/swapRequest.test.js`. Client check
 We also tested the API by hand in Postman against the seeded database. The session cookie from the login request is reused by the next requests.
 
 **1. `POST /api/auth/login` as the Administrator → 200, sets the session cookie**
+
 ![Login as admin](docs/screenshots/postman/01-login-admin.png)
 
 **2. `GET /api/notifications/unread-count` → 200 with the unread count**
+
 ![Unread count](docs/screenshots/postman/02-unread-count.png)
 
 **3. `GET /api/students` as the Administrator → 200 with the student directory**
+
 ![List students](docs/screenshots/postman/03-list-students.png)
 
 **4. `GET /api/graduation-plans/submitted` as the Administrator → 403, only Advisors and Coordinators may see plans**
+
 ![Submitted plans forbidden](docs/screenshots/postman/04-submitted-plans-forbidden.png)
 
 **5. `POST /api/auth/login` as an Advisor → 200 with the advisor profile**
+
 ![Login as advisor](docs/screenshots/postman/05-login-advisor.png)
 
 **6. `GET /api/graduation-plans/submitted` as the Advisor → 200 with their submitted plans**
+
 ![Submitted plans as advisor](docs/screenshots/postman/06-submitted-plans-advisor.png)
 
 ### Examples of what is tested
@@ -652,7 +663,7 @@ Useful areas to help with: client tests, a shared Postman collection, a CI workf
 
 This project is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
-The project uses [Stripe](https://stripe.com/) for payments; Stripe's libraries and API tooling are released under the Apache License 2.0, so this project follows the same license.
+The project uses [Stripe](https://stripe.com/) for extra-hours payments, so, following the course guidance for projects that use Stripe, it is released under Apache 2.0. The [Stripe CLI](https://github.com/stripe/stripe-cli) used to forward webhooks during local testing is itself licensed under Apache 2.0.
 
 Third-party packages keep their own licenses:
 
