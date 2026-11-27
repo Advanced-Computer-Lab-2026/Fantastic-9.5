@@ -16,9 +16,10 @@
   min-width: 0;
   max-width: 440px;
   min-height: 40px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-input);
+  /* Rounded like the filter pills beside it, so the whole toolbar reads as one set. */
+  border-radius: var(--j-radius-pill);
   background: var(--paper);
   color: var(--muted);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;

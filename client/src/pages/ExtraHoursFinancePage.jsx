@@ -5,9 +5,11 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { FilterBar } from '../components/FilterBar.jsx';
 import { ExtraHoursFinancialRecordDetails } from '../components/ExtraHoursFinancialRecordDetails.jsx';
 import { useConfirm } from '../hooks/useConfirm.js';
 import { useDetailRoute } from '../hooks/useDetailRoute.js';
+import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
 import { useFinancialRecordDetails } from '../hooks/useFinancialRecordDetails.js';
 import * as extraHoursApi from '../api/extraHoursApi.js';
 import { formatEgp } from '../utils/extraHoursRequestFormat.js';
@@ -21,6 +23,18 @@ const STATUS_BADGE = {
   cancelled: 'badge-cloud',
   failed: 'badge-coral',
 };
+
+const SETTLEMENT_OPTIONS = [
+  { value: 'wallet', label: 'Wallet' },
+  { value: 'gateway', label: 'Payment gateway' },
+  { value: 'deferred', label: 'Next installment' },
+];
+const STATUS_OPTIONS = [
+  { value: 'succeeded', label: 'Succeeded / Paid' },
+  { value: 'outstanding', label: 'Outstanding' },
+  { value: 'refunded', label: 'Refunded' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
 
 function StatusBadge({ status }) {
   return <span className={`badge ${STATUS_BADGE[status.toLowerCase()] ?? 'badge-cloud'}`}>{status}</span>;
@@ -50,6 +64,9 @@ function unopenedRecord(status, message) {
 export function ExtraHoursFinancePage() {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  // A filter change keeps the current rows on screen, dimmed, until the new ones
+  // arrive, so the list changes once instead of silently swapping a moment later.
+  const [loadedKey, setLoadedKey] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -60,6 +77,10 @@ export function ExtraHoursFinancePage() {
   const [status, setStatus] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  // Typing searches once the reader pauses, not on every keystroke.
+  const searchQuery = useDebouncedValue(search.trim());
+  const filtersKey = JSON.stringify([searchQuery, settlementOption, status, fromDate, toDate, reloadKey]);
+  const refreshing = !loading && loadedKey !== filtersKey;
 
   // #101 a record opens at #extraHoursFinance/<type>/<id>, so it has its own address and
   // the list keeps its filters. The details replace the list; they are not a panel below it.
@@ -82,7 +103,7 @@ export function ExtraHoursFinancePage() {
   useEffect(() => {
     let isMounted = true;
     extraHoursApi.getFinancialRecordsApi({
-      search,
+      search: searchQuery,
       settlementOption,
       status,
       fromDate,
@@ -91,18 +112,21 @@ export function ExtraHoursFinancePage() {
       .then((data) => {
         if (isMounted) {
           setRecords(data);
+          setError('');
           setLoading(false);
+          setLoadedKey(filtersKey);
         }
       })
       .catch((err) => {
         if (isMounted) {
           setError(err.message || 'Failed to load financial records.');
           setLoading(false);
+          setLoadedKey(filtersKey);
         }
       });
 
     return () => { isMounted = false; };
-  }, [search, settlementOption, status, fromDate, toDate, reloadKey]);
+  }, [filtersKey, searchQuery, settlementOption, status, fromDate, toDate]);
 
   // Returning from a record puts the reader back where the list was on screen.
   useEffect(() => {
@@ -126,13 +150,12 @@ export function ExtraHoursFinancePage() {
     setFromDate('');
     setToDate('');
   };
-  const hasFilters = Boolean(search || settlementOption || status || fromDate || toDate);
 
   const handleExport = async () => {
     try {
       setError('');
       await extraHoursApi.exportFinancialRecordsCsvApi({
-        search,
+        search: searchQuery,
         settlementOption,
         status,
         fromDate,
@@ -245,82 +268,23 @@ export function ExtraHoursFinancePage() {
           )
         ) : (
           <>
-            {/* Filter bar */}
-            <div className="card finance-filter-card">
-              <div className="finance-filters">
-                <div className="form-group">
-                  <label htmlFor="search" className="form-label">Search</label>
-                  <input
-                    id="search"
-                    type="text"
-                    className="form-input"
-                    placeholder="Student ID, name or reference"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
+            <FilterBar label="Search and filter financial records" onClearAll={clearFilters}
+              summary={loading ? 'Loading records…' : `${records.length} ${records.length === 1 ? 'record' : 'records'}`}
+              search={{ value: search, onChange: setSearch, label: 'Search financial records',
+                placeholder: 'Student ID, name or reference' }}
+              filters={[
+                { key: 'settlementOption', label: 'Settlement option', allLabel: 'All options',
+                  value: settlementOption, onChange: setSettlementOption, options: SETTLEMENT_OPTIONS },
+                { key: 'status', label: 'Status', allLabel: 'All statuses',
+                  value: status, onChange: setStatus, options: STATUS_OPTIONS },
+                { key: 'date', label: 'Date', type: 'dateRange', from: fromDate, to: toDate,
+                  onChange: ({ from, to }) => { setFromDate(from); setToDate(to); } },
+              ]}
+              actions={records.length > 0 && (
+                <button type="button" className="btn-primary" onClick={handleExport}>Export to CSV</button>
+              )} />
 
-                <div className="form-group">
-                  <label htmlFor="settlementOption" className="form-label">Settlement option</label>
-                  <select
-                    id="settlementOption"
-                    className="form-input"
-                    value={settlementOption}
-                    onChange={(e) => setSettlementOption(e.target.value)}
-                  >
-                    <option value="">All options</option>
-                    <option value="wallet">Wallet</option>
-                    <option value="gateway">Payment gateway</option>
-                    <option value="deferred">Next installment</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="status" className="form-label">Status</label>
-                  <select
-                    id="status"
-                    className="form-input"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
-                    <option value="">All statuses</option>
-                    <option value="succeeded">Succeeded / Paid</option>
-                    <option value="outstanding">Outstanding</option>
-                    <option value="refunded">Refunded</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="fromDate" className="form-label">From date</label>
-                  <input
-                    id="fromDate"
-                    type="date"
-                    className="form-input"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="toDate" className="form-label">To date</label>
-                  <input
-                    id="toDate"
-                    type="date"
-                    className="form-input"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                  />
-                </div>
-              </div>
-              {hasFilters && (
-                <button type="button" className="btn-ghost finance-clear" onClick={clearFilters}>
-                  Clear filters
-                </button>
-              )}
-            </div>
-
-            {/* Data Table */}
+            <div className={refreshing ? 'finance-results is-refreshing' : 'finance-results'} aria-busy={refreshing}>
             {loading ? (
               <LoadingState label="Loading financial records…" rows={5} />
             ) : records.length === 0 ? (
@@ -329,10 +293,6 @@ export function ExtraHoursFinancePage() {
               </EmptyState>
             ) : (
               <>
-                {/* Table actions sit above the table, on the right. */}
-                <div className="finance-table-toolbar">
-                  <button type="button" className="btn-primary btn-sm" onClick={handleExport}>Export to CSV</button>
-                </div>
                 <div className="data-table-wrap">
                   <table className="data-table finance-table">
                     <thead>
@@ -384,6 +344,7 @@ export function ExtraHoursFinancePage() {
                 </div>
               </>
             )}
+            </div>
           </>
         )}
 

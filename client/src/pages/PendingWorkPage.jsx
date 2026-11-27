@@ -71,10 +71,9 @@ export function PendingWorkPage({ onBack }) {
           <section className="journey-panel pending-filters" aria-label="Queue filters">
             <PendingWorkFilters totals={shown.totals} summary={summary} onSummary={setSummary}
               options={options} status={status} onStatus={setStatus} />
-            <label className="pending-field">
-              <span className="form-label">Group by</span>
-              <Select value={groupBy} onChange={setGroupBy} options={GROUPINGS} />
-            </label>
+            {/* Grouping is a view setting, not a filter, so its pill never shows as active. */}
+            <Select pillLabel="Group by" className="pending-group-by" value={groupBy} onChange={setGroupBy}
+              options={GROUPINGS} menuWidth={220} />
             {filtered && <button type="button" className="btn-ghost" onClick={clearFilters}>Clear filters</button>}
           </section>
           <div className="pending-queue-heading">

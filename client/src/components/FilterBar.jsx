@@ -3,6 +3,7 @@ import { usePopover } from '../hooks/usePopover.js';
 import { FilterDrawer } from './FilterDrawer.jsx';
 import { Icon } from './Icon.jsx';
 import { Select } from './Select.jsx';
+import './FilterChips.css';
 import './FilterBar.css';
 
 const formatDay = (value) => new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });

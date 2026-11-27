@@ -1,8 +1,8 @@
 .pending-filters {
   display: flex;
-  align-items: end;
+  align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .pending-summary {
@@ -17,10 +17,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: var(--j-control-sm);
-  padding: 0 var(--space-3);
+  min-height: 38px;
+  padding: 0 var(--space-3) 0 14px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-btn);
+  border-radius: var(--j-radius-pill);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -56,8 +56,8 @@
   background: var(--butter-strong);
 }
 
-.pending-field { display: grid; gap: var(--space-1); min-width: 0; width: 220px; }
-.pending-field .form-input { width: 100%; }
+.pending-group-by.is-active .select-trigger { border-color: var(--line-strong); background-color: var(--paper); color: var(--ink); }
+.pending-group-by.is-active .select-trigger:hover:not(:disabled) { border-color: var(--ink); background-color: var(--cream-deep); }
 
 .pending-queue-heading {
   display: flex;
@@ -69,6 +69,5 @@
 }
 
 @media (max-width: 640px) {
-  .pending-field { width: 100%; }
   .pending-summary-option { flex: 1 1 auto; }
 }

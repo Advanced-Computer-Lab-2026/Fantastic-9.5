@@ -20,11 +20,8 @@ export function PendingWorkFilters({ totals, summary, onSummary, options, status
           </button>
         ))}
       </div>
-      <label className="pending-field">
-        <span className="form-label">Workflow status</span>
-        <Select value={status} onChange={onStatus}
-          options={[{ value: '', label: `All statuses (${all})` }, ...options.map((option) => ({ value: option.status, label: `${option.status} (${option.count})` }))]} />
-      </label>
+      <Select pillLabel="Workflow status" value={status} onChange={onStatus} menuWidth={260}
+        options={[{ value: '', label: `All statuses (${all})` }, ...options.map((option) => ({ value: option.status, label: `${option.status} (${option.count})` }))]} />
     </>
   );
 }
