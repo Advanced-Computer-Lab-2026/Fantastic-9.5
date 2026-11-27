@@ -84,7 +84,6 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
                 ))}</td>
                 <td data-label="Seats" className="cell-num"><strong>{slot.remainingCapacity}</strong> left · {slot.assignedCount} of {slot.capacity} taken</td>
                 <td className="row-actions">
-                  <IconButton icon="edit" label={`Edit ${slot.type} group ${slot.groupNumber}`} size="sm" onClick={() => setEditing(true)} />
                   <button className="btn-danger btn-sm" type="button" onClick={() => onDeleteSlot(offering, slot)}
                     aria-label={`Delete ${slot.type} group ${slot.groupNumber}`}>Delete</button>
                 </td>

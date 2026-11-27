@@ -41,6 +41,42 @@
 .slot-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .edit-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sessions-editor { display: grid; gap: var(--space-3); }
+.sessions-editor-title { color: var(--label-color); font-size: var(--label-size); font-weight: 700; }
+/* Inside a group card: a small text action that adds one more weekly session to that group. */
+.add-session-button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-session-button:hover { text-decoration: underline; }
+/* Below the group cards: a dashed full-width placeholder that adds a whole new group card. */
+.add-group-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-group-button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.add-group-button:disabled { opacity: 0.55; cursor: not-allowed; }
 .session-row { display: grid; gap: var(--space-2); grid-template-columns: 1.2fr 1fr 1fr 1fr auto; align-items: end; }
 .session-row .form-group { margin-bottom: 0; }
 
@@ -77,19 +113,11 @@
 .duplicate-report button { justify-self: start; }
 .duplicate-picker { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-3, 12px); }
 
-.offering-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
-.offering-progress li { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); border-block-end: 2px solid var(--line); }
-.offering-progress li[aria-current="step"] { border-color: var(--accent); font-weight: 700; }
-.offering-progress small { display: block; color: var(--success-ink); }
-.offering-step-number { border-radius: var(--j-radius-pill); background: var(--accent-soft); padding-inline: var(--space-2); }
 .offering-instructors, .offering-instructor-list, .offering-review-groups { display: grid; gap: var(--space-2); }
 .offering-instructor-list { margin: 0; padding: 0; list-style: none; }
 .offering-instructor-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .offering-review-groups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin: 0; }
-.offering-wizard-actions { justify-content: space-between; }
-.offering-wizard-actions > .btn-primary { margin-inline-start: auto; }
 @media (max-width: 640px) {
-  .offering-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .picker-meta { white-space: normal; }
 }
 @media (min-width: 901px) {

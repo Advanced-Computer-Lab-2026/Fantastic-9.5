@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './Icon.jsx';
 import { SessionsEditor } from './SessionsEditor.jsx';
 import { blankSession, capitalize } from '../utils/scheduleFormat.js';
 import { useOfferingRequirements } from '../hooks/useOfferingRequirements.js';
@@ -103,8 +104,8 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
           <h4>{capitalize(type)} groups</h4>
           {slots.filter((slot) => slot.type === type).map((slot) => renderSlot(slot, (patch) => patchSlot(slot._id, patch), false))}
           {added.map((slot, index) => (slot.type === type ? renderSlot(slot, (patch) => patchAdded(index, patch), true) : null))}
-          <div className="form-actions"><button type="button" className="btn-ghost btn-sm" disabled={saving}
-            onClick={() => addGroup(type)}>Add {type} group</button></div>
+          <button type="button" className="add-group-button" disabled={saving}
+            onClick={() => addGroup(type)}><Icon name="plus" size={18} />Add another {type} group</button>
         </section>
       ))}
 

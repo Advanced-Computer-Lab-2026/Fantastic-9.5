@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { BackLink } from './BackLink.jsx';
+import { WizardActions, WizardProgress } from './Wizard.jsx';
 import { CourseTypeBadge } from './CourseTypeBadge.jsx';
+import { Icon } from './Icon.jsx';
 import { OfferingInstructorPicker } from './OfferingInstructorPicker.jsx';
 import { SessionsEditor } from './SessionsEditor.jsx';
 import { useCourseOfferings } from '../hooks/useCourseOfferings.js';
@@ -155,11 +157,7 @@ export function OfferingCreateForm({ terms, termsLoading, userId, onCreated }) {
   }
 
   return <form className="card offering-form" onSubmit={submit} aria-labelledby="offering-step-title">
-    <ol className="offering-progress" aria-label="Offering creation steps">
-      {STEPS.map((name, index) => <li key={name} aria-current={index === step ? 'step' : undefined}>
-        <span className="offering-step-number">{index + 1}</span><span>{name}{index < step && <small>Complete</small>}</span>
-      </li>)}
-    </ol>
+    <WizardProgress steps={STEPS} step={step} label="Offering creation steps" />
     <h2 ref={title} tabIndex={-1} id="offering-step-title">{STEPS[step]}</h2>
     {error && <p ref={invalid} tabIndex={-1} className="alert-error" role="alert">{error}</p>}
 
@@ -213,10 +211,10 @@ export function OfferingCreateForm({ terms, termsLoading, userId, onCreated }) {
             onClick={() => patchDraft({ slots: draft.slots.filter(item => item.key !== slot.key) })}>Remove {groupLabel(slot).toLowerCase()}</button>
         </div>}
       </fieldset>)}
-      <div className="form-actions"><button type="button" className="btn-ghost" onClick={() => {
+      <button type="button" className="add-group-button" onClick={() => {
         const number = Math.max(0, ...draft.slots.filter(slot => slot.type === type).map(slot => Number(slot.groupNumber))) + 1;
         patchDraft({ slots: [...draft.slots, newGroup(type, number, sessions, nextKey.current++)] });
-      }}>Add {type} group</button></div>
+      }}><Icon name="plus" size={18} />Add another {type} group</button>
     </section>)}
 
     {step === 3 && <>
@@ -242,11 +240,8 @@ export function OfferingCreateForm({ terms, termsLoading, userId, onCreated }) {
         onChange={event => patchDraft({ isPublished: event.target.checked })} />Publish when created</label>
     </>}
 
-    <div className="form-actions offering-wizard-actions">
-      {step > 0 && <BackLink label={STEPS[step - 1].toLowerCase()} disabled={saving} onClick={() => navigate(step - 1)} />}
-      <button className="btn-primary" type="submit" disabled={saving || (step === 0 && (!term || catalogue.loading || offered.loading || requirements.loading))}>
-        {saving ? 'Creating…' : step === 3 ? 'Create offering' : 'Next'}
-      </button>
-    </div>
+    <WizardActions steps={STEPS} step={step} saving={saving} onBack={() => navigate(step - 1)}
+      finishLabel="Create offering" savingLabel="Creating…"
+      disabled={step === 0 && (!term || catalogue.loading || offered.loading || requirements.loading)} />
   </form>;
 }

@@ -12,6 +12,7 @@ import { TermOfferings } from '../components/TermOfferings.jsx';
 import { createTermApi, getTermsApi, updateTermApi } from '../api/termsApi.js';
 import './AdminPages.css';
 import { Select } from '../components/Select.jsx';
+import { WizardActions, WizardProgress, WizardReview } from '../components/Wizard.jsx';
 
 const emptyTerm = { academicYear: '', season: 'winter', termStartDate: '', termEndDate: '', teachingStartDate: '', teachingEndDate: '', advisingDeadline: '', swapDeadline: '' };
 const dateFields = [['termStartDate', 'Term start'], ['termEndDate', 'Term end'], ['teachingStartDate', 'Teaching start'], ['teachingEndDate', 'Teaching end'], ['advisingDeadline', 'Advising deadline'], ['swapDeadline', 'Whole-schedule swap deadline']];
@@ -40,43 +41,93 @@ function validateTermForm(form) {
   return errors;
 }
 
-// The term fields, shared by the create and edit views (each passes its own form state).
-function TermForm({ title, form, setForm, saving, submitLabel, onSubmit, onCancel }) {
+const SEASON_OPTIONS = [{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }, { value: 'summer', label: 'Summer' }];
+
+// Creating a term is a wizard. Term and teaching dates share a step because they are checked
+// against each other; each step checks only its own fields before moving on.
+const WIZARD_STEPS = [
+  { name: 'Year and season', fields: ['academicYear'] },
+  { name: 'Term and teaching dates', fields: ['termStartDate', 'termEndDate', 'teachingStartDate', 'teachingEndDate'], groups: ['Term dates', 'Teaching dates'] },
+  { name: 'Deadlines', fields: ['advisingDeadline', 'swapDeadline'], groups: ['Deadlines'] },
+  { name: 'Review and create', fields: [] },
+];
+const STEP_NAMES = WIZARD_STEPS.map((item) => item.name);
+
+// The term fields, shared by the create wizard and the edit view (each passes its own form state).
+function TermForm({ title, form, setForm, saving, submitLabel, onSubmit, onCancel, wizard = false }) {
   const [errors, setErrors] = useState({});
+  const [step, setStep] = useState(0);
   const formRef = useRef(null);
+  const titleRef = useRef(null);
+  const current = WIZARD_STEPS[step];
   const update = (field, value) => {
-    setErrors((current) => (current[field] ? { ...current, [field]: '' } : current));
+    setErrors((existing) => (existing[field] ? { ...existing, [field]: '' } : existing));
     setForm({ ...form, [field]: value });
   };
+  const show = (found) => {
+    setErrors(found);
+    if (!Object.keys(found).length) return false;
+    requestAnimationFrame(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus());
+    return true;
+  };
+  const goToStep = (next) => { setStep(next); requestAnimationFrame(() => titleRef.current?.focus()); };
   const submit = (event) => {
     event.preventDefault();
     if (saving) return;
     const found = validateTermForm(form);
-    setErrors(found);
-    if (Object.keys(found).length) { formRef.current?.querySelector('[aria-invalid="true"]')?.focus(); return; }
+    if (wizard && step < WIZARD_STEPS.length - 1) {
+      const here = Object.fromEntries(Object.entries(found).filter(([field]) => current.fields.includes(field)));
+      if (!show(here)) goToStep(step + 1);
+      return;
+    }
+    if (show(found)) {
+      // A problem left on an earlier step: go back to the first step that has one.
+      if (wizard) setStep(WIZARD_STEPS.findIndex((item) => item.fields.some((field) => found[field])));
+      return;
+    }
     onSubmit(event);
   };
   const errorId = (field) => `term-${field}-error`;
+  const yearSection = <fieldset className="form-section" key="term">{!wizard && <legend>Term</legend>}
+    <div className="form-grid">
+      <label className="form-group"><span className="form-label">Academic year</span>
+        <input className="form-input" placeholder="2026/2027" value={form.academicYear} onChange={(e) => update('academicYear', e.target.value)}
+          {...invalidProps(errorId('academicYear'), errors.academicYear)} />
+        {!errors.academicYear && <span className="form-hint">Format: 2026/2027</span>}
+        <FieldError id={errorId('academicYear')}>{errors.academicYear}</FieldError>
+      </label>
+      <label className="form-group"><span className="form-label">Season</span><Select value={form.season} onChange={(season) => setForm({ ...form, season })} options={SEASON_OPTIONS} /></label>
+    </div>
+  </fieldset>;
+  const dateSection = ([legend, fields]) => <fieldset className="form-section" key={legend}><legend>{legend}</legend>
+    <div className="form-grid">{fields.map((field) => <label className="form-group" key={field}><span className="form-label">{dateLabels[field]}</span>
+      <input className="form-input" type="date" value={form[field]} onChange={(e) => update(field, e.target.value)}
+        {...invalidProps(errorId(field), errors[field])} />
+      <FieldError id={errorId(field)}>{errors[field]}</FieldError>
+    </label>)}</div>
+  </fieldset>;
+
+  if (wizard) {
+    const season = SEASON_OPTIONS.find((option) => option.value === form.season)?.label;
+    return <section className="card admin-form-card">
+      <form ref={formRef} className="wizard-form" onSubmit={submit} noValidate aria-labelledby="term-step-title">
+        <WizardProgress steps={STEP_NAMES} step={step} label="Term creation steps" />
+        <h2 ref={titleRef} tabIndex={-1} id="term-step-title">{current.name}</h2>
+        {step === 0 && yearSection}
+        {current.groups && dateGroups.filter(([legend]) => current.groups.includes(legend)).map(dateSection)}
+        {step === WIZARD_STEPS.length - 1 && <WizardReview items={[
+          ['Academic year', form.academicYear.trim()], ['Season', season],
+          ...dateFields.map(([field, label]) => [label, form[field]]),
+        ]} />}
+        <WizardActions steps={STEP_NAMES} step={step} saving={saving} onBack={() => goToStep(step - 1)} finishLabel={submitLabel} />
+      </form>
+    </section>;
+  }
+
   return <section className="card admin-form-card"><h2>{title}</h2>
     <form ref={formRef} onSubmit={submit} noValidate>
-      <fieldset className="form-section"><legend>Term</legend>
-        <div className="form-grid">
-          <label className="form-group"><span className="form-label">Academic year</span>
-            <input className="form-input" placeholder="2026/2027" value={form.academicYear} onChange={(e) => update('academicYear', e.target.value)}
-              {...invalidProps(errorId('academicYear'), errors.academicYear)} />
-            {!errors.academicYear && <span className="form-hint">Format: 2026/2027</span>}
-            <FieldError id={errorId('academicYear')}>{errors.academicYear}</FieldError>
-          </label>
-          <label className="form-group"><span className="form-label">Season</span><Select value={form.season} onChange={(season) => setForm({ ...form, season })} options={[{ value: 'winter', label: 'Winter' }, { value: 'spring', label: 'Spring' }, { value: 'summer', label: 'Summer' }]} /></label>
-        </div>
-      </fieldset>
-      {dateGroups.map(([legend, fields]) => <fieldset className="form-section" key={legend}><legend>{legend}</legend>
-        <div className="form-grid">{fields.map((field) => <label className="form-group" key={field}><span className="form-label">{dateLabels[field]}</span>
-          <input className="form-input" type="date" value={form[field]} onChange={(e) => update(field, e.target.value)}
-            {...invalidProps(errorId(field), errors[field])} />
-          <FieldError id={errorId(field)}>{errors[field]}</FieldError>
-        </label>)}</div>
-      </fieldset>)}
+      {yearSection}
+      {dateGroups.map(dateSection)}
       <div className="form-actions"><button className="btn-primary" disabled={saving}>{saving ? 'Saving…' : submitLabel}</button>{onCancel && <button type="button" className="btn-ghost" disabled={saving} onClick={onCancel}>Cancel</button>}</div>
     </form>
   </section>;
@@ -162,7 +213,7 @@ export function TermsPage({ onViewOfferings }) {
     <PageHeader title={<>Terms <span className="coral-text">&amp; seasons</span></>} />
     <SectionTabs label="Term sections" tabs={tabs} active={tab} onChange={changeTab} />
     {error && <p className="alert-error" role="alert">{error}</p>}{notice && <p className="alert-success" role="status">{notice}</p>}
-    {tab === 'create' && <TermForm title="Create academic term" form={createForm} setForm={setCreateForm} saving={saving} submitLabel="Create term" onSubmit={submitCreate} />}
+    {tab === 'create' && <TermForm wizard title="Create academic term" form={createForm} setForm={setCreateForm} saving={saving} submitLabel="Create term" onSubmit={submitCreate} />}
     {tab === 'term' && openTerm && <>
       <div className="term-view-heading">
         <h2>{termName(openTerm)}</h2>
