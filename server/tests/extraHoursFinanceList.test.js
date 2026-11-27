@@ -18,8 +18,8 @@ test('Stories 98 and 99 list and search extra-hours financial records', async (t
   await once(server, 'listening');
 
   const state = extraHoursFinanceFixture(t);
-  async function get(search = '', authenticated = true) {
-    const query = new URLSearchParams({ search });
+  async function get(search = '', authenticated = true, filters = {}) {
+    const query = new URLSearchParams({ search, ...filters });
     const headers = authenticated ? { Cookie: `session=${signSessionToken(state.actor._id)}` } : {};
     const response = await fetch(`http://127.0.0.1:${server.address().port}/api/extra-hours/finance/records?${query}`, { headers });
     return { status: response.status, ...await response.json() };
@@ -67,6 +67,22 @@ test('Stories 98 and 99 list and search extra-hours financial records', async (t
         assert.deepEqual(response.data.map(({ id }) => id), expected, search);
       }
     }
+  });
+
+  await t.test('the settlement option filter keeps only records settled that way', async () => {
+    const cases = [
+      ['wallet', [financeIds.payment]],
+      ['gateway', [financeIds.refundedPayment]],
+      ['deferred', [financeIds.charge]],
+      ['', [financeIds.refundedPayment, financeIds.payment, financeIds.charge]],
+    ];
+    state.actor.role = 'coordinator';
+    for (const [settlementOption, expected] of cases) {
+      const response = await get('', true, { settlementOption });
+      assert.equal(response.status, 200, settlementOption);
+      assert.deepEqual(response.data.map(({ id }) => id), expected, settlementOption);
+    }
+    assert.equal((await get('', true, { settlementOption: 'cash' })).status, 400);
   });
 
   await t.test('anonymous callers, Advisors and students cannot list or search', async () => {

@@ -52,6 +52,15 @@ export async function listFinancialRecords(filters = {}, actor) {
   const paymentQuery = {};
   const chargeQuery = {};
 
+  if (settlementOption && !['wallet', 'gateway', 'deferred'].includes(settlementOption)) {
+    throw new BadRequestError('Choose a valid settlement option.');
+  }
+  // A payment's settlement option is its method, so wallet and gateway must each
+  // narrow the payments to that method, not just leave the deferred charges out.
+  if (settlementOption === 'wallet' || settlementOption === 'gateway') {
+    paymentQuery.method = settlementOption;
+  }
+
   if (fromDate || toDate) {
     const dateFilter = {};
     const start = fromDate ? startOfCampusDay(fromDate) : null;

@@ -99,8 +99,10 @@ export function extraHoursFinanceFixture(t) {
   t.mock.method(StudentProfile, 'findOne', () => query(() => state.profile));
   t.mock.method(StudentProfile, 'find', ({ user }) => query(() =>
     user.$in.map(String).includes(state.profile.user) ? [state.profile] : []));
-  t.mock.method(ExtraHoursPayment, 'find', () => query(() =>
-    [state.payment, state.refundedPayment].map(withRequest)));
+  t.mock.method(ExtraHoursPayment, 'find', (filter = {}) => query(() =>
+    [state.payment, state.refundedPayment]
+      .filter((payment) => !filter.method || payment.method === filter.method)
+      .map(withRequest)));
   t.mock.method(DeferredCharge, 'find', () => query(() => [withRequest(state.charge)]));
   t.mock.method(ExtraHoursReversal, 'find', () => query(() => [state.reversal]));
   t.mock.method(ExtraHoursPayment, 'findById', (id) => query(() => {
