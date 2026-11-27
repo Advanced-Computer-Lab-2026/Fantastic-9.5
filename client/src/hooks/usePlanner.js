@@ -61,9 +61,10 @@ export function usePlanner(studentId, options) {
       update(planFromTerms(index, result.terms));
       setSelectedId('');
       if (result.terms[0]) setActiveKey(termKey(result.terms[0]));
-      setFeedback(result.unplaced.length
-        ? { tone: 'info', message: `Suggested a plan, but ${result.unplaced.length} course${result.unplaced.length === 1 ? '' : 's'} still need a stop. Review it, then save.`,
-          details: result.unplaced.map((course) => `${course.code}: ${course.reason}`) }
+      const dropped = result.droppedElectives ?? [];
+      const details = [...result.unplaced.map(course => `${course.code}: ${course.reason}`), ...dropped];
+      setFeedback(details.length
+        ? { tone: 'info', message: 'Review the suggested plan before saving. Some courses need your attention.', details }
         : { tone: 'success', message: 'Suggested a plan for every required course. Placed electives were kept. Review it, then save.' });
     } catch (error) {
       setFeedback({ tone: 'error', message: error.message, details: error.details });

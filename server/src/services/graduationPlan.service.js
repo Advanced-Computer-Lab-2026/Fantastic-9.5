@@ -2,6 +2,8 @@
 // upcoming Winter, Spring or Summer terms. Rules: offering seasons, prerequisite order, the per-term
 // credit-hour limit, and an approved exit exam may replace the single failed course it covers.
 // All business logic and database access for this feature lives here. Never touch req/res.
+import { AcademicTerm } from '../models/AcademicTerm.js';
+import { CourseOffering } from '../models/CourseOffering.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { Course } from '../models/Course.js';
 import { CourseRecord } from '../models/CourseRecord.js';
@@ -34,6 +36,27 @@ function termAt(index) {
 }
 
 const termKey = (term) => `${term.academicYear}:${term.season}`;
+
+// A configured term carries its actual published course IDs, even when the list is empty.
+async function withPublication(terms, courses) {
+  const configured = await AcademicTerm.find({ $or: terms.map(({ academicYear, season }) => ({ academicYear, season })) })
+    .select('academicYear season').lean();
+  if (!configured.length) return terms;
+  const published = courses.length ? await CourseOffering.find({
+    term: { $in: configured.map(term => term._id) }, course: { $in: courses.map(course => course._id) }, isPublished: true,
+  }).select('term course').lean() : [];
+  const byId = new Map(configured.map(term => [String(term._id), []]));
+  for (const offering of published) byId.get(String(offering.term))?.push(String(offering.course));
+  const byTerm = new Map(configured.map(term => [termKey(term), byId.get(String(term._id))]));
+  return terms.map(term => {
+    const publishedCourseIds = byTerm.get(termKey(term));
+    return publishedCourseIds ? { ...term, publishedCourseIds } : term;
+  });
+}
+
+export function hasPublishedOffering(course, term) {
+  return !term.publishedCourseIds || term.publishedCourseIds.includes(String(course._id));
+}
 
 const seasonName = (season) => `${season[0].toUpperCase()}${season.slice(1)}`;
 export const termLabel = (term) => `${seasonName(term.season)} ${term.academicYear}`;
@@ -128,13 +151,14 @@ export async function planningContext(studentId) {
     .map((exam) => [String(exam.course), exam]));
 
   const firstIndex = termIndex(referenceTerm) + 1;
-  const availableTerms = Array.from({ length: GRADUATION_PLAN_MAX_TERMS }, (_, offset) => {
+  const upcomingTerms = Array.from({ length: GRADUATION_PLAN_MAX_TERMS }, (_, offset) => {
     const term = termAt(firstIndex + offset);
     return { ...term, ...creditLimitFor(term, profile, approvedLimits) };
   });
 
   return {
-    profile, required, electiveOptions, exams, failed, availableTerms,
+    profile, required, electiveOptions, exams, failed,
+    availableTerms: await withPublication(upcomingTerms, remaining),
     referenceTerm: { academicYear: referenceTerm.academicYear, season: referenceTerm.season },
     electivesNeeded: Math.min(Math.max(GRADUATION_ELECTIVES_REQUIRED - electivesTaken, 0), electiveOptions.length),
     satisfied: new Set([...passed, ...current]),
@@ -186,6 +210,9 @@ export function checkPlan(terms, context) {
       hours += course.creditHours;
       if (!course.offeringSeasons.includes(term.season)) {
         errors.push(`${course.code} is offered only in ${course.offeringSeasons.map(seasonName).join(' and ')}, so it cannot be taken in ${label}.`);
+      }
+      if (!hasPublishedOffering(course, limits)) {
+        errors.push(`${course.code} has no published offering in ${label}. Choose another term or ask an Administrator to publish it.`);
       }
       for (const prerequisite of course.prerequisites ?? []) {
         const prerequisiteId = String(prerequisite._id ?? prerequisite);
