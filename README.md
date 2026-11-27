@@ -644,12 +644,6 @@ Useful areas to help with: client tests, a shared Postman collection, a CI workf
 - [MDN Web Docs](https://developer.mozilla.org/) (Canvas API used for the PDF exports, Fetch API)
 - The ACL course README template and course materials
 
-**Videos and tutorials**
-
-> **TODO before submission:** add every YouTube video, tutorial or blog post the team used, as `- [Title](link) – what it helped with`. The rubric requires all online sources, including YouTube.
-
-- _to be filled in by the team_
-
 **Team** – Fantastic-9.5 (Advanced Computer Lab, Winter 2026). See the [contributors page](https://github.com/Advanced-Computer-Lab-2026/Fantastic-9.5/graphs/contributors).
 
 ---
