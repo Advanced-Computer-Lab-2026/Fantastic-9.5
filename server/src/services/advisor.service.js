@@ -2,6 +2,7 @@
 import { User } from '../models/User.js';
 import { AdvisorProfile } from '../models/AdvisorProfile.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { sendEmail } from './email.service.js';
 import { createNotification } from './notification.service.js';
 import { matchEveryWord } from '../utils/search.js';
 
@@ -33,9 +34,7 @@ function advisorDetails(user, profile) {
   };
 }
 
-// #13: the advisor is told in the app with an in-app notification (no email is sent).
-// Best effort — it must never undo or fail the
-// membership change.
+// Notify through both channels after the membership change commits.
 async function notifyMembership(user, profile) {
   const event = profile.removedAt == null ? 'added' : 'removed';
   const changedAt = new Date(event === 'added' ? profile.addedAt : profile.removedAt).toISOString();
@@ -43,10 +42,13 @@ async function notifyMembership(user, profile) {
   const message = `You have been ${event} ${event === 'added' ? 'to' : 'from'} the GUC advising system.\n\n`
     + (event === 'removed' ? 'Your previous schedule activity and current student assignments have been preserved.\n\n' : '')
     + 'If you have questions, contact your Coordinator.';
-  const [result] = await Promise.allSettled([createNotification({ recipient: user._id, title, message })]);
+  const [result, email] = await Promise.allSettled([
+    createNotification({ recipient: user._id, title, message }),
+    sendEmail({ to: user.email, subject: title, text: message }),
+  ]);
   return {
     ...advisorDetails(user, profile),
-    notification: { event, changedAt, status: result.status === 'fulfilled' ? 'sent' : 'failed' },
+    notification: { event, changedAt, emailStatus: email.status === 'fulfilled' ? 'sent' : 'failed', status: result.status === 'fulfilled' ? 'sent' : 'failed' },
   };
 }
 

@@ -77,13 +77,13 @@ function PlansSection({ isCoordinator }) {
                 const reviewing = isCoordinator && plan.status === 'awaiting_decision';
                 return (
                   <tr key={plan.id}>
-                    <td><strong>{plan.student?.fullName ?? 'Unknown student'}</strong>
+                    <td data-label="Student"><strong>{plan.student?.fullName ?? 'Unknown student'}</strong>
                       <span>{plan.student?.studentId ?? 'No student ID'} · {plan.student?.email}</span></td>
-                    {isCoordinator && <td><strong>{plan.advisor?.fullName ?? 'Unknown Advisor'}</strong>
+                    {isCoordinator && <td data-label="Advisor"><strong>{plan.advisor?.fullName ?? 'Unknown Advisor'}</strong>
                       <span>{plan.advisor?.email}</span></td>}
-                    <td>{plan.submittedAt ? formatPlanDate(plan.submittedAt) : 'Not resubmitted'}</td>
-                    <td><span className={`badge badge-with-icon ${status.badge}`}><Icon name={status.icon} size={14} />{status.label}</span></td>
-                    <td>{plan.termDetails.length} term{plan.termDetails.length === 1 ? '' : 's'}
+                    <td data-label="Submitted">{plan.submittedAt ? formatPlanDate(plan.submittedAt) : 'Not resubmitted'}</td>
+                    <td data-label="Status"><span className={`badge badge-with-icon ${status.badge}`}><Icon name={status.icon} size={14} />{status.label}</span></td>
+                    <td data-label="Terms">{plan.termDetails.length} term{plan.termDetails.length === 1 ? '' : 's'}
                       {last && <span>Graduates after {termLabel(last)}</span>}</td>
                     <td>
                       <button type="button" className={`${reviewing ? 'btn-primary' : 'btn-ghost'} btn-sm btn-icon`}

@@ -2,6 +2,7 @@
 // Requirements: #6-#9 list/search/filter/open students (coordinator, admin), #50-#53 list/search/filter/open advising students (advisor), #14 assign or reassign an advisor, #15 view my advisor, #54 academic history, #55-#56 transcript by academic year and PDF, #61 mandatory-course candidates.
 // All business logic and database access for this feature lives here. Never touch
 // req/res. Throw errors from utils/errors.js; the central error handler formats them.
+import { loadStudentWorkflows } from './studentWorkflowRows.service.js';
 import mongoose from 'mongoose';
 import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { AdvisorAssignment } from '../models/AdvisorAssignment.js';
@@ -26,16 +27,11 @@ function latestDate(...dates) {
 	}, null);
 }
 
-// Sprint 2 attaches its request collections here: return, per student user id, the types of the
-// requests still waiting for approval. Until those exist nobody has a pending request.
-async function getPendingRequestTypes() {
-	return new Map();
-}
-
-function toStudentRow(profile, schedule, pendingRequestTypes = []) {
+function toStudentRow(profile, workflow = getWorkflow(profile, null)) {
 	const user = profile.user;
 	const advisor = profile.currentAdvisor;
-	const workflow = getWorkflow(profile, schedule);
+	const schedule = workflow.schedule;
+	const pendingRequestTypes = [...new Set((workflow.pendingRequests ?? []).map(request => request.type))];
 
 	return {
 		userId: String(user._id),
@@ -115,11 +111,9 @@ async function findStudentRow(userId) {
 	if (!profile?.user) throw new NotFoundError('We could not find that student.');
 
 	const term = await findCurrentTerm();
-	const schedule = term
-		? await Schedule.findOne({ student: userId, term: term._id }).lean()
-		: null;
-
-	return { row: toStudentRow(profile, schedule), term, schedule };
+	const workflows = await loadStudentWorkflows([profile], term);
+	const workflow = workflows.get(String(userId));
+	return { row: toStudentRow(profile, workflow), term, schedule: workflow?.schedule };
 }
 
 export async function listStudents(filters = {}, actor) {
@@ -133,17 +127,9 @@ export async function listStudents(filters = {}, actor) {
 	]);
 
 	const validProfiles = profiles.filter((profile) => profile.user);
-	const schedules = term && validProfiles.length
-		? await Schedule.find({
-			student: { $in: validProfiles.map((profile) => profile.user._id) },
-			term: term._id,
-		}).lean()
-		: [];
-	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
-	const pendingByStudent = await getPendingRequestTypes(validProfiles.map((profile) => profile.user._id));
+	const workflows = await loadStudentWorkflows(validProfiles, term);
 	const allStudents = validProfiles
-		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
-			pendingByStudent.get(String(profile.user._id))))
+		.map((profile) => toStudentRow(profile, workflows.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
 	const advisorOptions = await loadAdvisorFilterOptions();
 	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));
@@ -258,17 +244,9 @@ export async function listAdvisingStudents(filters = {}) {
 	]);
 
 	const validProfiles = profiles.filter((profile) => profile.user);
-	const schedules = term && validProfiles.length
-		? await Schedule.find({
-			student: { $in: validProfiles.map((profile) => profile.user._id) },
-			term: term._id,
-		}).lean()
-		: [];
-	const schedulesByStudent = new Map(schedules.map((schedule) => [String(schedule.student), schedule]));
-	const pendingByStudent = await getPendingRequestTypes(validProfiles.map((profile) => profile.user._id));
+	const workflows = await loadStudentWorkflows(validProfiles, term);
 	const allStudents = validProfiles
-		.map((profile) => toStudentRow(profile, schedulesByStudent.get(String(profile.user._id)),
-			pendingByStudent.get(String(profile.user._id))))
+		.map((profile) => toStudentRow(profile, workflows.get(String(profile.user._id))))
 		.sort((left, right) => left.fullName.localeCompare(right.fullName));
 	const advisorOptions = await loadAdvisorFilterOptions();
 	const students = allStudents.filter((row) => matchesSearch(row, filters.search) && matchesFilters(row, filters));

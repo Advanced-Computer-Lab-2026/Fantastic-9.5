@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import nodemailer from 'nodemailer';
+import { resetEmailTransport } from '../src/services/email.service.js';
 import app from '../src/app.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { Notification } from '../src/models/Notification.js';
@@ -218,13 +220,18 @@ test('Requirements 11 and 12 advisor membership (isolated database mocks)', asyn
     assert.equal(state.lookups.length, 0);
   });
 
-  await t.test('#13 notifies the advisor in the app on addition, removal and restoration, and sends no email', async (t) => {
+  await t.test('#13 notifies the advisor in the app on addition, removal and restoration, and sends each membership email', async (t) => {
     const state = fixture(t);
-    const realFetch = globalThis.fetch;
-    const externalCalls = [];
-    t.mock.method(globalThis, 'fetch', async (url, ...rest) => {
-      if (!String(url).startsWith('http://127.0.0.1')) externalCalls.push(String(url));
-      return realFetch(url, ...rest);
+    const messages = [];
+    t.mock.method(nodemailer, 'createTransport', () => ({ sendMail: async mail => messages.push(mail) }));
+    const previous = { SMTP_HOST: process.env.SMTP_HOST, MAIL_FROM: process.env.MAIL_FROM };
+    Object.assign(process.env, { SMTP_HOST: 'smtp.test.invalid', MAIL_FROM: 'advising@test.invalid' });
+    resetEmailTransport();
+    t.after(() => {
+      resetEmailTransport();
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      }
     });
     await request();
     assert.equal(state.notifications.length, 0);
@@ -242,7 +249,9 @@ test('Requirements 11 and 12 advisor membership (isolated database mocks)', asyn
     assert.match(state.notifications[1].title, /you have been removed/);
     assert.equal((await request(operations[1])).status, 409);
     assert.equal(state.notifications.length, 3);
-    assert.deepEqual(externalCalls, []);
+    assert.equal(added.body.data.notification.emailStatus, 'sent');
+    assert.deepEqual(messages.map(mail => mail.to), Array(3).fill(state.advisor.email));
+    assert.deepEqual(messages.map(mail => mail.subject), state.notifications.map(item => item.title));
   });
   await t.test('a notification failure never undoes the membership change', async (t) => {
     const state = fixture(t);

@@ -1,3 +1,10 @@
+import { MandatoryCourseRemovalRequest } from '../../src/models/MandatoryCourseRemovalRequest.js';
+import { GraduationPlan } from '../../src/models/GraduationPlan.js';
+import { ExitExamRequest } from '../../src/models/ExitExamRequest.js';
+import { ExtraHoursRequest } from '../../src/models/ExtraHoursRequest.js';
+import { SlotChangeRequest } from '../../src/models/SlotChangeRequest.js';
+import { ScheduleActivity } from '../../src/models/ScheduleActivity.js';
+import { SwapRequest } from '../../src/models/SwapRequest.js';
 import { User } from '../../src/models/User.js';
 import { StudentProfile } from '../../src/models/StudentProfile.js';
 import { Course } from '../../src/models/Course.js';
@@ -66,6 +73,9 @@ export function academicHistoryFixture(t) {
   t.mock.method(CourseRecord, 'find', (filter) => query(state.records.filter((item) => item.student === filter.student
     && (!filter.academicYear || item.academicYear === filter.academicYear))));
   t.mock.method(AcademicTerm, 'findOne', () => query(null));
+  for (const model of [SwapRequest, ScheduleActivity, SlotChangeRequest, ExtraHoursRequest, ExitExamRequest, GraduationPlan, MandatoryCourseRemovalRequest]) {
+    t.mock.method(model, 'find', () => query([]));
+  }
   t.mock.method(Schedule, 'find', () => query([]));
   t.mock.method(Schedule, 'findOne', () => query(null));
   t.mock.method(AdvisorAssignment, 'find', () => query([]));

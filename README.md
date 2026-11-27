@@ -180,7 +180,7 @@ The advisor tests run under `cd server` → `npm test`; they use isolated databa
 
 ## Advisor emails and assignments (requirements #13–#15)
 
-- **#13:** Adding, restoring or removing an advisor creates an in-app notification for that advisor (their notifications page). The advisor is notified in the app only (no email is sent). Membership responses include `data.notification` (`status`, `event`, `changedAt`); a notification failure never undoes the membership change.
+- **#13:** Adding, restoring or removing an advisor sends an email to their GUC address and creates an in-app notification. The membership response reports each delivery separately in `data.notification.emailStatus` and `data.notification.status`.
 - **#14:** In the coordinator’s student directory, open an **Advising** student and use **Assign an advisor**. `GET /api/advisors` lists only active advisor accounts with current advising membership. `PATCH /api/students/:userId/advisor` accepts `{ advisorId, expectedAdvisorId }`, using `null` for an unassigned student. The precondition detects stale edits. Reassignment updates the current advisor, closes the old open history record and creates a new record in one MongoDB transaction. Schedules and other student records are not changed. The shared Atlas deployment supports these transactions.
 - **#15:** An advising student can choose **My advisor** on their dashboard or **My profile** in the navigation to see their assigned advisor’s full name and GUC email. This reuses `GET /api/users/me`, which always reads the session owner. An unassigned student sees **No advisor assigned yet**. Removing advising membership keeps current student assignments visible until the coordinator reassigns them.
 

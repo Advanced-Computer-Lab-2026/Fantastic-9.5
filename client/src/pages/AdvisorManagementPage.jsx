@@ -40,8 +40,10 @@ export function AdvisorManagementPage() {
           </div>}
           {notice && <p className="advisor-notice" role="status">{notice}</p>}
           {notification?.status === 'sent' && <p className="advisor-hint" role="status">{advisor.fullName} was notified in the app.</p>}
-          {notification?.status === 'failed' && <p className="advisor-hint" role="status">The membership change is saved, but {advisor.fullName} could not be notified.</p>}
+          {notification?.status === 'failed' && <p className="advisor-hint" role="status">The membership change is saved, but {advisor.fullName} could not receive an in-app notification.</p>}
 
+          {notification?.emailStatus && <p className="advisor-hint" role="status">{notification.emailStatus === 'sent'
+            ? `Membership email sent to ${advisor.email}.` : `Membership email delivery to ${advisor.email} failed.`}</p>}
           {advisor && <section className="advisor-result" aria-labelledby="advisor-name">
             <h2 id="advisor-name">{advisor.fullName}</h2>
             <dl className="advisor-fields">
