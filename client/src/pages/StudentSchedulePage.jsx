@@ -75,7 +75,7 @@ export function StudentSchedulePage({ studentId = '', backLabel, onBack }) {
             && schedule.readyForReviewAt && !schedule.processedAt && data.slotChangesOpen && <SlotChangeForm courses={schedule.courses} />}
           <SectionTabs label="Schedule sections" tabs={TABS} active={tab} onChange={setTab} />
           {data.canExport && <ScheduleExportActions student={student} term={data.term} schedule={schedule} />}
-          {own && !data.canExport && <p className="schedule-note no-print" role="status">
+          {own && !data.canExport && <p className="schedule-note schedule-note-page no-print" role="status">
             You can download or print your schedule once it is processed.</p>}
           {/* Hidden, not unmounted, so the calendar still prints from the other tab. */}
           <section className="card template-preview schedule-week schedule-print-keep" aria-label="Weekly schedule" hidden={tab !== 'week'}>
