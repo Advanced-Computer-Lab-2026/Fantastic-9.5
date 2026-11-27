@@ -1,10 +1,10 @@
+import { Icon } from './Icon.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { capitalize } from '../utils/scheduleFormat.js';
 import './ExtraHoursFinancialRecordDetails.css';
 import { formatExtraHoursCost } from '../utils/extraHoursRequestFormat.js';
 
-// Only the badge classes that exist in index.css are used: mint for a settled
-// amount, butter for an open amount, cloud for a closed one, coral for a failure.
+// Mint for a settled amount, butter for an open one, cloud for a closed one, coral for a failure.
 const STATUS_BADGE = {
   succeeded: 'badge-mint',
   outstanding: 'badge-butter',
@@ -13,35 +13,39 @@ const STATUS_BADGE = {
   cancelled: 'badge-cloud',
   failed: 'badge-coral',
 };
+const SETTLEMENT_LABELS = { wallet: 'Wallet', gateway: 'Payment gateway', deferred: 'Next installment' };
+const WALLET_TYPES = { paymentDebit: 'Payment debit', refundCredit: 'Refund credit' };
 
 function statusBadge(status) {
   return <span className={`badge ${STATUS_BADGE[status?.toLowerCase()] ?? 'badge-cloud'}`}>{status}</span>;
 }
 
 const money = formatExtraHoursCost;
+const dateLabel = (value) => (value ? new Date(value).toLocaleDateString() : '—');
+const dateTimeLabel = (value) => (value ? new Date(value).toLocaleString() : '—');
 
-function dateLabel(value) {
-  return value ? new Date(value).toLocaleDateString() : '—';
-}
-
-function dateTimeLabel(value) {
-  return value ? new Date(value).toLocaleString() : '—';
-}
-
-function staffLabel(staff) {
+// A staff member as their name, with their email under it.
+function Staff({ staff }) {
   if (!staff) return 'Not recorded';
-  return `${staff.fullName}${staff.email ? ` · ${staff.email}` : ''}`;
+  return <>{staff.fullName}{staff.email && <small className="finance-fact-sub">{staff.email}</small>}</>;
 }
 
-function Fact({ label, children }) {
-  return <div className="finance-fact">
-    <dt className="data-label">{label}</dt>
+function Fact({ label, children, wide = false }) {
+  return <div className={`finance-fact${wide ? ' finance-fact-wide' : ''}`}>
+    <dt>{label}</dt>
     <dd>{children}</dd>
   </div>;
 }
 
-// #101 The complete details of one extra-hours financial record: the student, the
-// request behind it, the payment or deferred charge and the reversal audit.
+function Panel({ title, icon, children }) {
+  return <section className="finance-panel">
+    <h3 className="finance-panel-title"><Icon name={icon} size={16} />{title}</h3>
+    <dl className="finance-facts">{children}</dl>
+  </section>;
+}
+
+// #101 The complete details of one extra-hours financial record. The header answers "what, how much,
+// for whom and in what state"; a reversal is called out under it; the rest is grouped into panels.
 export function ExtraHoursFinancialRecordDetails({
   detail, loading, error, onRetry, onRefund, onCancelCharge, children,
 }) {
@@ -58,49 +62,96 @@ export function ExtraHoursFinancialRecordDetails({
 
   if (!detail) return null;
 
-  const request = detail.request;
+  const { request, payment, deferred, reversal } = detail;
+  const isPayment = detail.type === 'payment';
+  const term = detail.term ? `${capitalize(detail.term.season)} ${detail.term.academicYear}` : null;
+  const settlement = SETTLEMENT_LABELS[detail.settlementOption] ?? capitalize(detail.settlementOption ?? '—');
+  const canRefund = detail.canRefund && onRefund;
+  const canCancel = detail.canCancel && onCancelCharge;
+  const wallet = payment?.walletTransaction;
 
-  return <section className="card finance-detail" aria-label="Financial record details">
-    <div className="template-section-heading">
-      <div>
-        <span className="record-eyebrow">{detail.type === 'payment' ? 'Payment' : 'Deferred charge'}</span>
+  return <section className="card finance-detail" aria-labelledby="finance-record-title">
+    <header className="finance-detail-header">
+      <div className="finance-detail-identity">
+        <span className="record-eyebrow">{isPayment ? 'Payment' : 'Deferred charge'}</span>
         <div className="finance-detail-heading">
-          <h2 className="record-title">{detail.reference ?? (detail.type === 'payment' ? 'Payment record' : 'Deferred charge')}</h2>
+          <h2 id="finance-record-title" className="record-title">{detail.reference ?? (isPayment ? 'Payment record' : 'Deferred charge')}</h2>
           {statusBadge(detail.status)}
         </div>
+        <p className="finance-detail-summary">
+          {[`${detail.student.fullName} (${detail.student.studentId})`, term, settlement, dateLabel(detail.date)].filter(Boolean).join(' · ')}
+        </p>
       </div>
+      <div className="finance-detail-amount">
+        <span>Amount</span>
+        <strong>{money(detail.amount)}</strong>
+      </div>
+    </header>
+
+    {(canRefund || canCancel) && <div className="finance-detail-actions">
+      {canRefund && <button type="button" className="btn-danger" onClick={onRefund}>Refund to wallet</button>}
+      {canCancel && <button type="button" className="btn-danger" onClick={onCancelCharge}>Cancel deferred charge</button>}
+    </div>}
+
+    {reversal && <div className="finance-reversal" role="note">
+      <Icon name="undo" size={18} />
+      <div>
+        <p className="finance-reversal-title">
+          {capitalize(reversal.kind)} of {money(reversal.amount)} on {dateTimeLabel(reversal.date)}
+        </p>
+        <p>By {reversal.performedBy?.fullName ?? 'Not recorded'}{reversal.reason && <> · {reversal.reason}</>}</p>
+      </div>
+    </div>}
+
+    <div className="finance-panels">
+      {/* Student and the payment / charge stack on the left; the request sits beside them. */}
+      <div className="finance-panel-stack">
+      <Panel title="Student" icon="user">
+        <Fact label="Name">{detail.student.fullName}</Fact>
+        <Fact label="Student ID">{detail.student.studentId}</Fact>
+        <Fact label="GUC email" wide>{detail.student.email || '—'}</Fact>
+        <Fact label="Term">{term ?? '—'}</Fact>
+      </Panel>
+
+      {payment && <Panel title="Payment" icon="send">
+        <Fact label="Method">{SETTLEMENT_LABELS[payment.method] ?? capitalize(payment.method)}</Fact>
+        <Fact label="Attempt">{payment.attempt}</Fact>
+        <Fact label="Completed at">{dateTimeLabel(payment.completedAt)}</Fact>
+        <Fact label="Transaction reference" wide><span className="finance-mono">{payment.reference ?? '—'}</span></Fact>
+        {wallet && <Fact label="Wallet transaction" wide>
+          {WALLET_TYPES[wallet.type] ?? wallet.type} of {money(wallet.amount)}
+          <small className="finance-fact-sub">Balance after: {money(wallet.balanceAfter)}</small>
+        </Fact>}
+      </Panel>}
+
+      {deferred && <Panel title="Deferred charge" icon="calendar">
+        <Fact label="Installment" wide>{deferred.installment.label ?? '—'}</Fact>
+        <Fact label="Due date">{dateLabel(deferred.installment.dueDate)}</Fact>
+        <Fact label="Confirmed at">{dateTimeLabel(deferred.confirmedAt)}</Fact>
+        {deferred.cancelledAt && <Fact label="Cancelled at">{dateTimeLabel(deferred.cancelledAt)}</Fact>}
+      </Panel>}
+      </div>
+
+      {request && <Panel title="Request and decision" icon="flag">
+        <Fact label="Decision">{request.decision
+          ? <span className={`badge ${request.decision === 'approved' ? 'badge-mint' : 'badge-coral'}`}>{capitalize(request.decision)}</span>
+          : <span className="badge badge-waiting">Not decided</span>}</Fact>
+        <Fact label="Decided at">{dateTimeLabel(request.decidedAt)}</Fact>
+        <Fact label="Requested by"><Staff staff={request.requestedBy} /></Fact>
+        <Fact label="Decided by"><Staff staff={request.decidedBy} /></Fact>
+        {request.decisionNote && <Fact label="Response note" wide>{request.decisionNote}</Fact>}
+        {/* A reversal is the same event, already called out above the panels. */}
+        {request.cancelledAt && !reversal && <>
+          <Fact label="Request cancelled at">{dateTimeLabel(request.cancelledAt)}</Fact>
+          <Fact label="Request cancelled by"><Staff staff={request.cancelledBy} /></Fact>
+          {request.cancelReason && <Fact label="Cancellation reason" wide>{request.cancelReason}</Fact>}
+        </>}
+        <Fact label="Request reference" wide><span className="finance-mono">{request.id}</span></Fact>
+      </Panel>}
     </div>
 
-    <h3>Settlement summary</h3>
-    <dl className="finance-facts">
-      <Fact label="Student">{detail.student.fullName} · {detail.student.studentId}</Fact>
-      <Fact label="Student email">{detail.student.email || '—'}</Fact>
-      <Fact label="Term">{detail.term ? `${capitalize(detail.term.season)} ${detail.term.academicYear}` : '—'}</Fact>
-      <Fact label="Date">{dateLabel(detail.date)}</Fact>
-      <Fact label="Amount">{money(detail.amount)}</Fact>
-      <Fact label="Settlement">{capitalize(detail.settlementOption ?? '—')}</Fact>
-      {detail.payment && <Fact label="Payment attempt">Attempt {detail.payment.attempt} · {capitalize(detail.payment.method)}</Fact>}
-    </dl>
-
-    {request && <>
-      <h3>Request and decision history</h3>
-      <dl className="finance-facts">
-        <Fact label="Request reference">{request.id}</Fact>
-        <Fact label="Requested by">{staffLabel(request.requestedBy)}</Fact>
-        <Fact label="Decision">{request.decision ? capitalize(request.decision) : 'Not decided'}</Fact>
-        <Fact label="Decided by">{staffLabel(request.decidedBy)}</Fact>
-        <Fact label="Decided at">{dateTimeLabel(request.decidedAt)}</Fact>
-        <Fact label="Total hours">{request.totalHours}</Fact>
-        <Fact label="Total amount">{money(request.totalAmount)}</Fact>
-      </dl>
-      {request.cancelledAt && <dl className="finance-facts">
-        <Fact label="Request cancelled at">{dateTimeLabel(request.cancelledAt)}</Fact>
-        <Fact label="Request cancelled by">{staffLabel(request.cancelledBy)}</Fact>
-        {request.cancelReason && <Fact label="Cancellation reason">{request.cancelReason}</Fact>}
-      </dl>}
-      {request.decisionNote && <p className="finance-note"><strong>Response note:</strong> {request.decisionNote}</p>}
-
-      <h3>Course breakdown</h3>
+    {request && <section className="finance-breakdown" aria-labelledby="finance-breakdown-title">
+      <h3 id="finance-breakdown-title" className="finance-panel-title"><Icon name="book" size={16} />Course breakdown</h3>
       <div className="data-table-wrap">
         <table className="data-table">
           <thead>
@@ -114,60 +165,25 @@ export function ExtraHoursFinancialRecordDetails({
           </thead>
           <tbody>
             {request.items.map((item) => <tr key={item.courseId}>
-              <td data-label="Course">
-                <strong>{item.code}</strong> <small>{item.name}</small>
-              </td>
+              <td data-label="Course"><strong>{item.code}</strong> <small>{item.name}</small></td>
               <td data-label="Kind">{capitalize(item.kind)}</td>
               <td data-label="Hours" className="cell-num">{item.hours}</td>
               <td data-label="Price / hour" className="cell-num">{money(item.unitPrice)}</td>
               <td data-label="Subtotal" className="cell-num">{money(item.subtotal)}</td>
             </tr>)}
           </tbody>
+          <tfoot>
+            <tr className="finance-breakdown-total">
+              <th scope="row" colSpan={2}>Total</th>
+              <td data-label="Hours" className="cell-num">{request.totalHours}</td>
+              <td aria-hidden="true" />
+              <td data-label="Total" className="cell-num">{money(request.totalAmount)}</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-    </>}
-
-    {detail.payment && <>
-      <h3>Payment</h3>
-      <dl className="finance-facts">
-        <Fact label="Method">{capitalize(detail.payment.method)}</Fact>
-        <Fact label="Attempt">{detail.payment.attempt}</Fact>
-        <Fact label="Status">{detail.payment.status}</Fact>
-        <Fact label="Transaction reference">{detail.payment.reference ?? '—'}</Fact>
-        <Fact label="Completed at">{dateTimeLabel(detail.payment.completedAt)}</Fact>
-        <Fact label="Wallet transaction">{detail.payment.walletTransaction
-          ? `${detail.payment.walletTransaction.type} · ${money(detail.payment.walletTransaction.amount)} · balance after ${money(detail.payment.walletTransaction.balanceAfter)}`
-          : 'Not a wallet payment'}</Fact>
-      </dl>
-    </>}
-
-    {detail.deferred && <>
-      <h3>Deferred charge</h3>
-      <dl className="finance-facts">
-        <Fact label="Installment">{detail.deferred.installment.label ?? '—'}</Fact>
-        <Fact label="Due date">{dateLabel(detail.deferred.installment.dueDate)}</Fact>
-        <Fact label="Confirmed at">{dateTimeLabel(detail.deferred.confirmedAt)}</Fact>
-        <Fact label="Cancelled at">{detail.deferred.cancelledAt ? dateTimeLabel(detail.deferred.cancelledAt) : 'Not cancelled'}</Fact>
-      </dl>
-    </>}
-
-    {detail.reversal && <>
-      <h3>Reversal</h3>
-      <dl className="finance-facts">
-        <Fact label="Kind">{capitalize(detail.reversal.kind)}</Fact>
-        <Fact label="Amount">{money(detail.reversal.amount)}</Fact>
-        <Fact label="Performed by">{staffLabel(detail.reversal.performedBy)}</Fact>
-        <Fact label="Date">{dateTimeLabel(detail.reversal.date)}</Fact>
-      </dl>
-      {detail.reversal.reason && <p className="finance-note"><strong>Reason:</strong> {detail.reversal.reason}</p>}
-    </>}
+    </section>}
 
     {children}
-    {((detail.canRefund && onRefund) || (detail.canCancel && onCancelCharge)) && <div className="finance-detail-actions">
-      {detail.canRefund && onRefund && <button type="button" className="btn-danger" onClick={onRefund}>
-        Refund to wallet</button>}
-      {detail.canCancel && onCancelCharge && <button type="button" className="btn-danger" onClick={onCancelCharge}>
-        Cancel deferred charge</button>}
-    </div>}
   </section>;
 }

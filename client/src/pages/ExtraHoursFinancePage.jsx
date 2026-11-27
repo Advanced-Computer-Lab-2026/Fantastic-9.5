@@ -300,7 +300,7 @@ export function ExtraHoursFinancePage() {
                         <th>Reference</th>
                         <th>Date</th>
                         <th>Student</th>
-                        <th>Settlement option</th>
+                        <th className="finance-settlement">Settlement option</th>
                         <th className="cell-num">Amount</th>
                         <th>Status</th>
                       </tr>
@@ -328,7 +328,7 @@ export function ExtraHoursFinancePage() {
                             <span><strong className="cell-nowrap">{r.student.fullName}</strong>
                               <small className="cell-nowrap">ID: {r.student.studentId}</small></span>
                           </td>
-                          <td data-label="Settlement Option" className="text-capitalize">
+                          <td data-label="Settlement Option" className="text-capitalize finance-settlement">
                             {r.settlementOption}
                           </td>
                           <td data-label="Amount" className="cell-num finance-amount">

@@ -32,3 +32,7 @@
 .finance-results { transition: opacity 120ms ease; }
 .finance-results.is-refreshing { opacity: 0.5; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .finance-results { transition: none; } }
+
+/* Settlement option sits centred in its column. */
+.finance-table .finance-settlement { text-align: center; }
+@media (max-width: 960px) { .finance-table td.finance-settlement { text-align: right; } }

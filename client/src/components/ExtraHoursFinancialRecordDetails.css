@@ -1,44 +1,38 @@
-/* #101 The details of one extra-hours financial record: facts, request items and audit. */
+/* #101 The details of one extra-hours financial record: a summary header, a reversal callout,
+   grouped panels and the course breakdown. */
 
 .finance-detail {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
+/* Header: what and for whom on the left, the amount on the right. */
+.finance-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.finance-detail-identity { min-width: 0; }
 .finance-detail-heading {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
-
-.finance-detail-heading h2 {
-  margin: 0;
-}
-
-.finance-detail h3 {
-  margin: var(--space-4) 0 0;
-}
-
-.finance-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-3) var(--space-5);
-  margin: 0;
-}
-
-.finance-fact dt {
-  margin-bottom: 2px;
-}
-
-.finance-fact dd {
-  margin: 0;
-}
-
-.finance-note {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
+.finance-detail-heading h2 { margin: 0; overflow-wrap: anywhere; }
+.finance-detail-summary { margin: var(--space-2) 0 0; color: var(--muted); font-size: 15px; }
+.finance-detail-amount { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.finance-detail-amount span { color: var(--label-color); font-size: var(--label-size); font-weight: var(--label-weight); }
+.finance-detail-amount strong {
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .finance-detail-actions {
@@ -48,8 +42,72 @@
   flex-wrap: wrap;
 }
 
+/* A refund or cancellation is the most important fact once it has happened. */
+.finance-reversal {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-input);
+  border-inline-start: 4px solid var(--line-strong);
+  background: var(--cream-deep);
+  font-size: 14px;
+}
+.finance-reversal svg { flex: none; margin-top: 2px; color: var(--muted); }
+.finance-reversal p { margin: 0; color: var(--muted); }
+.finance-reversal .finance-reversal-title { color: var(--ink); font-size: 15px; font-weight: 700; }
+
+/* Panels: each group of facts in its own bordered box. */
+.finance-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch; /* the request panel matches the height of the stack beside it */
+  gap: var(--space-4);
+}
+.finance-panel-stack { display: grid; align-content: start; gap: var(--space-4); }
+.finance-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+.finance-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 16px;
+}
+.finance-panel-title svg { color: var(--accent); }
+
+.finance-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.finance-fact { min-width: 0; }
+.finance-fact-wide { grid-column: 1 / -1; }
+.finance-fact dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.finance-fact-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.finance-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
+/* Course breakdown with its total. */
+.finance-breakdown { display: grid; gap: var(--space-3); }
+.finance-breakdown-total th, .finance-breakdown-total td {
+  border-top: 2px solid var(--line-strong);
+  font-weight: 700;
+  text-align: right;
+}
+.finance-breakdown-total th { text-align: left; border-bottom: 0; }
+
 @media (max-width: 720px) {
-  .finance-detail-actions > .btn-danger {
-    flex: 1 1 100%;
-  }
+  .finance-detail-amount { justify-items: start; text-align: left; }
+  .finance-detail-actions > .btn-danger { flex: 1 1 100%; }
+  .finance-facts { grid-template-columns: minmax(0, 1fr); }
+  .finance-panels { grid-template-columns: minmax(0, 1fr); }
 }
