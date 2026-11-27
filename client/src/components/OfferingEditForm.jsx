@@ -8,7 +8,8 @@ import { LoadingState } from './LoadingState.jsx';
 const groupKey = (group) => `${group.major}-${group.semester}`;
 
 // Edit an existing offering in one place: instructors, eligible groups and every lecture, tutorial and lab group.
-export function OfferingEditForm({ offering, onSave, onCancel }) {
+// Deleting a saved group happens here too (after a confirmation), so the details table stays read-only.
+export function OfferingEditForm({ offering, onSave, onDeleteSlot, onCancel }) {
   const requirements = useOfferingRequirements(offering.course._id);
   const curriculum = offering.course.curriculum ?? [];
   const choices = [...curriculum, ...offering.eligibleGroups.filter((group) => !curriculum.some((item) => groupKey(item) === groupKey(group)))];
@@ -23,6 +24,12 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
 
   const patchSlot = (id, patch) => setSlots((current) => current.map((slot) => (slot._id === id ? { ...slot, ...patch } : slot)));
   const patchAdded = (index, patch) => setAdded((current) => current.map((slot, i) => (i === index ? { ...slot, ...patch } : slot)));
+  const removeAdded = (index) => setAdded((current) => current.filter((_, i) => i !== index));
+  // Deleting is immediate; the other groups keep any unsaved edits.
+  async function deleteSaved(slot) {
+    const original = offering.slots.find((item) => item._id === slot._id) ?? slot;
+    if (await onDeleteSlot(offering, original)) setSlots((current) => current.filter((item) => item._id !== slot._id));
+  }
   const types = [...new Set([...(requirements.data?.slotTypes.map(({ type }) => type) ?? []),
     ...offering.slots.map((slot) => slot.type)])];
 
@@ -56,11 +63,15 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
     if (ok) onCancel();
   }
 
-  const renderSlot = (slot, onChange, isNew) => (
+  const renderSlot = (slot, onChange, isNew, onRemove) => (
     <div className="slot-card" key={isNew ? `new-${slot.type}-${slot.groupNumber}` : slot._id}>
       <div className="slot-card-heading">
         <strong>{capitalize(slot.type)} group {slot.groupNumber}{isNew ? ' (new)' : ''}</strong>
-        {!isNew && <span className="text-muted">{slot.assignedCount} students assigned</span>}
+        <div className="slot-card-tools">
+          {!isNew && <span className="text-muted">{slot.assignedCount} students assigned</span>}
+          <button type="button" className="btn-danger btn-sm" disabled={saving} onClick={onRemove}
+            aria-label={`${isNew ? 'Remove' : 'Delete'} ${slot.type} group ${slot.groupNumber}`}>{isNew ? 'Remove' : 'Delete group'}</button>
+        </div>
       </div>
       <div className="edit-grid">
         {isNew && (
@@ -102,8 +113,8 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
       {types.map((type) => (
         <section className="slot-group" key={type}>
           <h4>{capitalize(type)} groups</h4>
-          {slots.filter((slot) => slot.type === type).map((slot) => renderSlot(slot, (patch) => patchSlot(slot._id, patch), false))}
-          {added.map((slot, index) => (slot.type === type ? renderSlot(slot, (patch) => patchAdded(index, patch), true) : null))}
+          {slots.filter((slot) => slot.type === type).map((slot) => renderSlot(slot, (patch) => patchSlot(slot._id, patch), false, () => deleteSaved(slot)))}
+          {added.map((slot, index) => (slot.type === type ? renderSlot(slot, (patch) => patchAdded(index, patch), true, () => removeAdded(index)) : null))}
           <button type="button" className="add-group-button" disabled={saving}
             onClick={() => addGroup(type)}><Icon name="plus" size={18} />Add another {type} group</button>
         </section>
@@ -113,7 +124,7 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
       {requirements.error && <div className="alert-error" role="alert">{requirements.error}
         <button type="button" className="btn-ghost btn-sm" onClick={requirements.reload}>Try again</button></div>}
 
-      <p className="text-muted">Deleting a group is done from the table below. Seats already assigned are never reset by an edit.</p>
+      <p className="text-muted">Deleting a saved group takes effect straight away. Seats already assigned are never reset by an edit.</p>
       <button className="btn-primary offering-save" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save offering'}</button>
     </form>
   );

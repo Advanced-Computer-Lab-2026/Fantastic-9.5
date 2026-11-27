@@ -38,7 +38,7 @@
 
 .slot-group { display: grid; gap: var(--space-3); padding-top: var(--space-3); }
 .slot-card { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--paper); }
-.slot-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.slot-card-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .edit-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sessions-editor { display: grid; gap: var(--space-3); }
 .sessions-editor-title { color: var(--label-color); font-size: var(--label-size); font-weight: 700; }
@@ -129,3 +129,16 @@
   .offerings-layout .offering-list { position: sticky; inset-block-start: var(--space-4); }
   .offerings-layout .offering-rows { max-block-size: calc(100dvh - var(--space-8)); }
 }
+
+/* Group type in the assigned-groups table: sized like the course-type badge so it matches the row text. */
+.slot-type-badge { padding: 3px 10px; font-size: 14px; }
+
+/* Assigned groups is read-only (deleting is in Edit offering), so its four columns share the full width. */
+.offering-groups-table { table-layout: fixed; width: 100%; }
+.offering-groups-table th:nth-child(1) { width: 20%; }
+.offering-groups-table th:nth-child(2) { width: 15%; }
+.offering-groups-table th:nth-child(3) { width: 40%; }
+.offering-groups-table th:nth-child(4) { width: 25%; }
+
+/* A group card's header: assigned count, then its delete / remove action. */
+.slot-card-tools { display: flex; align-items: center; gap: var(--space-3); }

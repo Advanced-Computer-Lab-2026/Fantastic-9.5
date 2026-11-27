@@ -63,19 +63,19 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
         <SummaryItem label="Assigned seats across groups" value={String(seated)} />
       </dl>
 
-      {editing && <OfferingEditForm offering={offering} onSave={onSave} onCancel={() => setEditing(false)} />}
+      {editing && <OfferingEditForm offering={offering} onSave={onSave} onDeleteSlot={onDeleteSlot} onCancel={() => setEditing(false)} />}
 
       <div className="offering-slots-heading">
         <h3>Assigned groups</h3>
         <span className="text-muted">{offering.slots.length} {offering.slots.length === 1 ? 'group' : 'groups'}</span>
       </div>
       <div className="data-table-wrap">
-        <table className="data-table">
-          <thead><tr><th>Type</th><th>Group</th><th>Meetings and rooms</th><th className="cell-num">Seats</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+        <table className="data-table offering-groups-table">
+          <thead><tr><th>Type</th><th>Group</th><th>Meetings and rooms</th><th className="cell-num">Seats</th></tr></thead>
           <tbody>
             {offering.slots.map((slot) => (
               <tr key={slot._id}>
-                <td data-label="Type"><span className="badge badge-cloud">{slot.type}</span></td>
+                <td data-label="Type"><span className="badge badge-cloud slot-type-badge">{capitalize(slot.type)}</span></td>
                 <td data-label="Group">G{slot.groupNumber}</td>
                 <td data-label="Meetings and rooms">{slot.sessions.map((item) => (
                   <div key={`${item.day}-${item.startMinute}-${item.room}`}>
@@ -83,10 +83,6 @@ export function OfferingDetails({ offering, onPublication, onSave, onDeleteSlot,
                   </div>
                 ))}</td>
                 <td data-label="Seats" className="cell-num"><strong>{slot.remainingCapacity}</strong> left · {slot.assignedCount} of {slot.capacity} taken</td>
-                <td className="row-actions">
-                  <button className="btn-danger btn-sm" type="button" onClick={() => onDeleteSlot(offering, slot)}
-                    aria-label={`Delete ${slot.type} group ${slot.groupNumber}`}>Delete</button>
-                </td>
               </tr>
             ))}
           </tbody>
