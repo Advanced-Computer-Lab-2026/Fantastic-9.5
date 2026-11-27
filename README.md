@@ -131,6 +131,12 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 | Advising Student | Laila Mahmoud | `laila.mahmoud@student.guc.edu.eg` | DMET semester 3, probation, no advisor, no schedule, inactive enrollment |
 | Advising Student | Mostafa Wael | `mostafa.wael@student.guc.edu.eg` | CS semester 9, advisor Dina Fouad, previous advisor Sherif Nabil, processed schedule |
 
+### Ready-made test scenarios
+
+To test one feature without first clicking through other accounts to set it up, run `cd server && npm run seed:scenarios`. It adds about 47 accounts, all with emails starting `test.` and the password `Password123!`. Each account is left in one specific state: an open swap request, a pending slot change, approved but unpaid extra hours, a failed Stripe attempt, a refund waiting to be issued, a submitted graduation plan, a pending exit exam, a probation warning that is due, and so on. The script ends by printing every account, its state and the stories it tests. `test.advisor@guc.edu.eg` advises every `test.` advising student, and the existing Coordinator and Administrator make the decisions.
+
+Run it after `npm run seed`. It never wipes anything: each run first deletes the earlier `test.` accounts and their records, and releases the seats they held. After a test uses up a scenario (you completed the swap, paid the request, and so on), run it again to reset. To remove only the scenario data, run `npm run seed:scenarios -- --remove`. The probation-warning worker runs every 6 hours, so it may send the `test.adv.probation.due` warning on its own; run the script again to restore that state.
+
 ## Personal profile (requirement #4)
 
 After signing in, select your name at the bottom of the navigation (the sidebar on desktop, the menu button on smaller screens) to open **My profile** (`#profile`). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Students also see this profile on their dashboard. Administrators, Coordinators and Advisors land on **Action items** instead: only the things waiting on them (unread notifications, requests to decide, charges to refund or cancel, unpublished offerings, schedules to build), each linking to the list where it is handled.
