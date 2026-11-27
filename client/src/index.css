@@ -481,6 +481,10 @@ input[type='file'].form-input { padding: var(--space-2) var(--space-3); }
   color: var(--ink);
 }
 
+/* A badge with a leading icon: the icon centres on the text. */
+.badge-with-icon { gap: 4px; }
+.badge-with-icon svg { flex: none; }
+
 .badge-mint { background-color: var(--success-bg); color: var(--success-fg); } /* done, active, role */
 .badge-butter { background-color: var(--info-bg); color: var(--info-fg); } /* in progress, highlighted */
 .badge-waiting { background-color: var(--waiting-bg); color: var(--waiting-fg); } /* waiting on a decision or the student */

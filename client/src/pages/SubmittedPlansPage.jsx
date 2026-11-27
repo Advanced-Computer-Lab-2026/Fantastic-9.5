@@ -41,7 +41,7 @@ function PlansSection({ isCoordinator }) {
   const summary = loading ? 'Loading…' : `${plans.length} plan${plans.length === 1 ? '' : 's'}`;
 
   if (open) {
-    return <SubmittedPlanReview plan={open} isCoordinator={isCoordinator} onClose={detail.close}
+    return <SubmittedPlanReview plan={open} isCoordinator={isCoordinator}
       onDecide={async (decision, note) => { await decide(open, decision, note); detail.close(); }} />;
   }
   if (detail.id && loading) return <LoadingState label="Loading the graduation plan…" />;
@@ -75,7 +75,6 @@ function PlansSection({ isCoordinator }) {
                 <th scope="col">Submitted</th>
                 <th scope="col">Status</th>
                 <th scope="col">Terms</th>
-                <th scope="col"><span className="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -83,9 +82,13 @@ function PlansSection({ isCoordinator }) {
                 const status = PLAN_STATUS[plan.status] ?? PLAN_STATUS.awaiting_decision;
                 const last = plan.termDetails.at(-1);
                 const reviewing = isCoordinator && plan.status === 'awaiting_decision';
+                // The whole row opens the plan; the name is the real button for keyboard and screen-reader use.
                 return (
-                  <tr key={plan.id}>
-                    <td data-label="Student"><strong>{plan.student?.fullName ?? 'Unknown student'}</strong>
+                  <tr key={plan.id} className="clickable-row" onClick={() => detail.open(plan.id)}>
+                    <td data-label="Student"><button type="button" className="link-button submitted-plans-open"
+                      aria-label={`${reviewing ? 'Review' : 'View'} plan for ${plan.student?.fullName ?? 'student'}`}
+                      onClick={(event) => { event.stopPropagation(); detail.open(plan.id); }}>
+                      {plan.student?.fullName ?? 'Unknown student'}</button>
                       <span>{plan.student?.studentId ?? 'No student ID'} · {plan.student?.email}</span></td>
                     {isCoordinator && <td data-label="Advisor"><strong>{plan.advisor?.fullName ?? 'Unknown Advisor'}</strong>
                       <span>{plan.advisor?.email}</span></td>}
@@ -93,11 +96,6 @@ function PlansSection({ isCoordinator }) {
                     <td data-label="Status"><span className={`badge badge-with-icon ${status.badge}`}><Icon name={status.icon} size={14} />{status.label}</span></td>
                     <td data-label="Terms">{plan.termDetails.length} term{plan.termDetails.length === 1 ? '' : 's'}
                       {last && <span>Graduates after {termLabel(last)}</span>}</td>
-                    <td>
-                      <button type="button" className={`${reviewing ? 'btn-primary' : 'btn-ghost'} btn-sm btn-icon`}
-                        aria-label={`${reviewing ? 'Review' : 'View'} plan for ${plan.student?.fullName ?? 'student'}`}
-                        title={reviewing ? 'Review' : 'View'} onClick={() => detail.open(plan.id)}><Icon name="eye" /></button>
-                    </td>
                   </tr>
                 );
               })}
@@ -156,11 +154,13 @@ export function SubmittedPlansPage({ onBack }) {
   const { user } = useAuth();
   const isCoordinator = user.role === 'coordinator';
   const [tab, setTab] = useState('plans');
+  // With a plan open, the page's back button returns to the plans list.
+  const detail = useDetailRoute('submittedPlans');
   return (
     <div className="page">
       <Navbar />
       <main className="page-main">
-        <BackLink onClick={onBack} />
+        {detail.id && tab === 'plans' ? <BackLink label="graduation plans" onClick={detail.close} /> : <BackLink onClick={onBack} />}
         <PageHeader title={<>Graduation <span className="coral-text">plans</span></>} />
         <SectionTabs label="Graduation plan sections" active={tab} onChange={setTab}
           tabs={[{ id: 'plans', label: 'Plans' }, { id: 'exams', label: 'Exit exams' }]} />

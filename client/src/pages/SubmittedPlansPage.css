@@ -7,8 +7,10 @@
 .submitted-plans-table th { font-size: var(--th-size); font-weight: var(--th-weight); color: var(--th-color); text-transform: uppercase; letter-spacing: var(--th-tracking); white-space: nowrap; border-bottom: 1px solid var(--line-strong); }
 .submitted-plans-table th, .submitted-plans-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .submitted-plans-table tbody tr:last-child td { border-bottom: 0; }
-.submitted-plans-table td > strong, .submitted-plans-table td > span { display: block; }
-.submitted-plans-table td > .badge { display: inline-block; margin-bottom: 4px; }
+/* Text lines stack; a badge is a span too, but keeps its own inline-flex so its icon centres on the text. */
+.submitted-plans-table td > strong, .submitted-plans-table td > span:not(.badge) { display: block; }
+.submitted-plans-open { display: block; font-weight: 700; text-align: left; }
+.submitted-plans-table td > .badge { margin-bottom: 4px; } /* keeps .badge's inline-flex, so an icon centres on the text */
 .submitted-plans-table td > span:not(.badge) { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .submitted-plans-terms { margin: 0; padding: 0; list-style: none; }
 .submitted-plans-terms li + li { margin-top: 4px; }
@@ -33,3 +35,6 @@
   .submitted-plans-table td { display: block; padding: var(--space-2) 0; border: 0; overflow-wrap: anywhere; }
   .submitted-plans-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: var(--th-size); }
 }
+
+/* The plan's status is the headline fact of the review, so its badge is sized to sit beside the student's name. */
+.submitted-plan-status { gap: var(--space-2); padding: 8px 16px; border-radius: var(--radius-input); font-size: 18px; font-weight: 700; }

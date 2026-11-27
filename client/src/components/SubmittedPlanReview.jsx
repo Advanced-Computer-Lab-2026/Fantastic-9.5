@@ -5,7 +5,8 @@ import { PLAN_STATUS, formatPlanDate } from '../utils/graduationPlanFormat.js';
 
 // Details of one submitted plan (#110): who and when, the read-only metro line, and for a Coordinator on a plan
 // awaiting a decision, Accept / Reject with the required note (#113). An Advisor gets a link back to the plan.
-export function SubmittedPlanReview({ plan, isCoordinator, onDecide, onClose }) {
+// The page's own back button (top left) returns to the list, so the card has none.
+export function SubmittedPlanReview({ plan, isCoordinator, onDecide }) {
   const status = PLAN_STATUS[plan.status] ?? PLAN_STATUS.awaiting_decision;
   const deciding = isCoordinator && plan.status === 'awaiting_decision';
   return (
@@ -23,9 +24,7 @@ export function SubmittedPlanReview({ plan, isCoordinator, onDecide, onClose }) 
           </p>
         </div>
         <div className="submitted-plan-review-actions">
-          <span className={`badge badge-with-icon ${status.badge}`}><Icon name={status.icon} size={14} />{status.label}</span>
-          <button type="button" className="btn-ghost btn-sm btn-icon" aria-label="Back to list" title="Back to list" onClick={onClose}>
-            <Icon name="back" /></button>
+          <span className={`badge badge-with-icon submitted-plan-status ${status.badge}`}><Icon name={status.icon} size={20} />{status.label}</span>
         </div>
       </div>
       {plan.decisionNote && plan.status !== 'awaiting_decision' && (
