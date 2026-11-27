@@ -12,8 +12,7 @@
     "start": "node src/server.js",
     "seed": "node src/seed/index.js",
     "seed:extra-hours": "node scripts/seedExtraHoursTest.js",
-    "seed:process-schedule": "node scripts/processScheduleTest.js",
-    "seed:scenarios": "node scripts/seedScenarios.js"
+    "seed:process-schedule": "node scripts/processScheduleTest.js"
   },
   "keywords": [],
   "author": "",
