@@ -3,4 +3,6 @@ node_modules/
 hi.env
 dist/
 .DS_Store
-server/src/seed/
+# Local one-off helpers; the seed itself (server/src/seed/index.js) is committed
+server/src/seed/seed.js
+server/src/seed/addStudent.js
