@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
 import * as extraHoursApi from '../api/extraHoursApi.js';
+import { Modal } from './Modal.jsx';
+import { FieldError } from './FieldError.jsx';
+import { formatExtraHoursCost } from '../utils/extraHoursRequestFormat.js';
+import './ExtraHoursModals.css';
 
+const COURSES_ERROR_ID = 'extra-hours-courses-error';
+
+// #83: an Advisor picks the courses that need extra credit hours and sees the itemized price before submitting.
 export function ExtraHoursRequestModal({
   isOpen,
   onClose,
@@ -14,8 +21,8 @@ export function ExtraHoursRequestModal({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState('');
+  const [coursesError, setCoursesError] = useState('');
 
-  // Fetch pricing preview when selected courses change
   useEffect(() => {
     if (!selectedCourseIds.length) return undefined;
 
@@ -38,10 +45,9 @@ export function ExtraHoursRequestModal({
     return () => { isMounted = false; };
   }, [studentId, selectedCourseIds]);
 
-  if (!isOpen) return null;
-
   const handleToggleCourse = (courseId) => {
     setError('');
+    setCoursesError('');
     setSelectedCourseIds((prev) => {
       const next = prev.includes(courseId)
         ? prev.filter((id) => id !== courseId)
@@ -52,166 +58,120 @@ export function ExtraHoursRequestModal({
     });
   };
 
+  const isProbation = eligibility?.isProbation;
+  const maxAllowed = eligibility?.maxAllowedTotalHours ?? 34;
+  const currentHours = eligibility?.currentScheduleHours ?? 0;
+  const activePricing = selectedCourseIds.length ? pricingPreview : null;
+  const totalWithRequest = currentHours + (activePricing?.totalHours ?? 0);
+  const overLimit = totalWithRequest > maxAllowed;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitLoading) return;
     if (!selectedCourseIds.length) {
-      setError('Select at least one course to request extra hours.');
+      setCoursesError('Choose at least one course.');
+      return;
+    }
+    if (overLimit) {
+      setCoursesError(`These courses bring the schedule to ${totalWithRequest} hours, above the ${maxAllowed}-hour limit. Remove a course.`);
       return;
     }
 
     try {
       setSubmitLoading(true);
       setError('');
-      await extraHoursApi.requestExtraHoursApi(studentId, {
-        courseIds: selectedCourseIds,
-      });
+      await extraHoursApi.requestExtraHoursApi(studentId, { courseIds: selectedCourseIds });
       onRequestSubmitted?.();
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to submit extra credit hours request.');
+      setError(err.message || 'The extra-hours request could not be submitted. Try again.');
     } finally {
       setSubmitLoading(false);
     }
   };
 
-  const isProbation = eligibility?.isProbation;
-  const maxAllowed = eligibility?.maxAllowedTotalHours ?? 34;
-  const currentHours = eligibility?.currentScheduleHours ?? 0;
-  const activePricing = selectedCourseIds.length ? pricingPreview : null;
-  const totalWithRequest = currentHours + (activePricing?.totalHours ?? 0);
-
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <span className="badge badge-butter">Sprint 2 · #83</span>
-            <h2 style={{ marginTop: '4px' }}>Request Extra Credit Hours</h2>
-          </div>
-          <button type="button" className="btn-ghost btn-sm" onClick={onClose}>✕</button>
+    <Modal open={Boolean(isOpen)} title="Request extra credit hours" onClose={onClose} busy={submitLoading} size="wide">
+      {error && <div className="alert-error" role="alert">{error}</div>}
+
+      {isProbation ? (
+        <div className="alert-error" role="alert">
+          <strong>Not available on probation.</strong> Students on academic probation cannot receive extra credit hours.
         </div>
+      ) : (
+        <form className="app-modal-body-form" onSubmit={handleSubmit} noValidate>
+          <dl className="eh-allowance">
+            <div><dt>Standard allowance</dt><dd>{eligibility?.standardHours ?? 18} hours</dd></div>
+            <div><dt>Current schedule</dt><dd>{currentHours} hours</dd></div>
+            <div><dt>Maximum</dt><dd>{maxAllowed} hours</dd></div>
+            <p className="eh-allowance-note">
+              {eligibility?.isGraduatingWithinYear
+                ? 'Final-year student: the schedule can reach 34 hours in total.'
+                : 'Not graduating within a year: at most 3 hours above the standard allowance.'}
+            </p>
+          </dl>
 
-        {error && <div className="alert-error" style={{ margin: '16px 0' }}>{error}</div>}
-
-        {isProbation ? (
-          <div className="alert-error" style={{ margin: '16px 0' }}>
-            <strong>Probation Restriction:</strong> Students on academic probation cannot receive extra credit hours.
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <div className="eligibility-banner card-blush" style={{ padding: '12px 16px', borderRadius: 'var(--radius-input)', margin: '16px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                <span>Standard Allowance: <strong>{eligibility?.standardHours ?? 18} hrs</strong></span>
-                <span>Current Schedule: <strong>{currentHours} hrs</strong></span>
-                <span>Max Capacity: <strong>{maxAllowed} hrs</strong></span>
-              </div>
-              <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '6px' }}>
-                {eligibility?.isGraduatingWithinYear
-                  ? 'Student is in final year: can add up to 34 total hours.'
-                  : 'Student not graduating within 1 year: may add at most 3 hours above standard allowance.'}
-              </p>
-            </div>
-
-            <fieldset className="form-section">
-              <legend>Select Courses for Extra Hours</legend>
-              <div className="course-picker-list" style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 'var(--radius-input)', padding: '8px' }}>
-                {availableCourses.length === 0 ? (
-                  <p style={{ fontSize: '13px', color: 'var(--muted)', padding: '12px' }}>
-                    No additional candidate courses found.
-                  </p>
-                ) : (
-                  availableCourses.map((c) => {
-                    const id = c.courseId ?? c._id;
-                    const checked = selectedCourseIds.includes(id);
-                    return (
-                      <label key={id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 8px', borderBottom: '1px solid var(--line)', cursor: 'pointer' }}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleToggleCourse(id)}
-                        />
-                        <span style={{ fontWeight: 600 }}>{c.code}</span>
-                        <span style={{ flex: 1, fontSize: '14px', color: 'var(--ink)' }}>{c.name}</span>
-                        <span className="badge badge-cream">{c.creditHours} hrs</span>
+          <fieldset className="form-section" aria-describedby={coursesError ? COURSES_ERROR_ID : undefined}>
+            <legend>Courses that need extra hours</legend>
+            {availableCourses.length === 0 ? (
+              <p className="eh-empty">There are no other courses this student can add.</p>
+            ) : (
+              <ul className="eh-course-list">
+                {availableCourses.map((c) => {
+                  const id = c.courseId ?? c._id;
+                  return (
+                    <li key={id}>
+                      <label className="eh-course-option">
+                        <input type="checkbox" checked={selectedCourseIds.includes(id)} onChange={() => handleToggleCourse(id)}
+                          aria-invalid={coursesError ? true : undefined} />
+                        <span className="eh-course-code">{c.code}</span>
+                        <span className="eh-course-name">{c.name}</span>
+                        <span className="badge badge-cream">{c.creditHours} hours</span>
                       </label>
-                    );
-                  })
-                )}
-              </div>
-            </fieldset>
-
-            {previewLoading && <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '12px 0' }}>Calculating itemized pricing...</p>}
-
-            {activePricing && (
-              <div className="pricing-breakdown card" style={{ padding: '16px', margin: '16px 0' }}>
-                <h4 style={{ marginBottom: '8px', fontSize: '14px', textTransform: 'uppercase', letterSpacing: '.04em' }}>Itemized Cost Breakdown</h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-                  {activePricing.items.map((item) => (
-                    <div key={item.course} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px dashed var(--line)', paddingBottom: '4px' }}>
-                      <span>
-                        <strong>{item.code}</strong> ({item.hours} hrs · <span style={{ color: item.kind === 'repeated' ? 'var(--danger-ink)' : 'var(--success-ink)' }}>{item.kind}</span>)
-                      </span>
-                      <span>
-                        {item.hours} × {item.unitPrice / 100} EGP = <strong>{item.subtotal / 100} EGP</strong>
-                      </span>
-                    </div>
-                  ))}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '15px', paddingTop: '6px' }}>
-                    <span>Total Requested: {activePricing.totalHours} hrs</span>
-                    <span style={{ color: 'var(--ink)' }}>{activePricing.totalAmount / 100} EGP</span>
-                  </div>
-                  <div style={{ fontSize: '12px', color: totalWithRequest > maxAllowed ? 'var(--coral)' : 'var(--muted)', marginTop: '4px' }}>
-                    Resulting semester total: <strong>{totalWithRequest} hrs</strong> / {maxAllowed} allowed.
-                  </div>
-                </div>
-              </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
+            <FieldError id={COURSES_ERROR_ID}>{coursesError}</FieldError>
+          </fieldset>
 
-            <div className="modal-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '20px' }}>
-              <button type="button" className="btn-ghost" onClick={onClose} disabled={submitLoading}>
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn-primary"
-                disabled={submitLoading || selectedCourseIds.length === 0 || totalWithRequest > maxAllowed}
-              >
-                {submitLoading ? 'Submitting...' : 'Submit Extra Hours Request'}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+          {previewLoading && <p className="text-muted" role="status">Calculating the price…</p>}
 
-      <style>{`
-        .modal-backdrop {
-          position: fixed;
-          inset: 0;
-          background: var(--scrim);
-          backdrop-filter: blur(2px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1100;
-          padding: 16px;
-        }
-        .modal-card {
-          background: var(--j-panel-top);
-          border-radius: var(--radius-card);
-          box-shadow: var(--shadow-deep);
-          border: 0;
-          width: 100%;
-          max-width: 580px;
-          padding: 28px 32px;
-        }
-        .modal-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          border-bottom: 1px solid var(--line);
-          padding-bottom: 16px;
-        }
-      `}</style>
-    </div>
+          {activePricing && (
+            <section className="eh-pricing" aria-label="Price breakdown">
+              <h3>Price breakdown</h3>
+              {activePricing.items.map((item) => (
+                <div key={item.course} className="eh-pricing-row">
+                  <span>
+                    <strong>{item.code}</strong> · {item.hours} hours ·{' '}
+                    <span className={item.kind === 'repeated' ? 'eh-kind-repeated' : 'eh-kind-new'}>
+                      {item.kind === 'repeated' ? 'Repeated' : 'New'}
+                    </span>
+                  </span>
+                  <span>
+                    {item.hours} × {formatExtraHoursCost(item.unitPrice)} = <strong>{formatExtraHoursCost(item.subtotal)}</strong>
+                  </span>
+                </div>
+              ))}
+              <div className="eh-pricing-total">
+                <span>Total: {activePricing.totalHours} hours</span>
+                <span>{formatExtraHoursCost(activePricing.totalAmount)}</span>
+              </div>
+              <p className={`eh-pricing-limit${overLimit ? ' is-over' : ''}`}>
+                Semester total after this request: <strong>{totalWithRequest} of {maxAllowed} hours</strong>.
+              </p>
+            </section>
+          )}
+
+          <div className="modal-actions">
+            <button type="button" className="btn-ghost" onClick={onClose} disabled={submitLoading}>Cancel</button>
+            <button type="submit" className="btn-primary" disabled={submitLoading}>
+              {submitLoading ? 'Submitting…' : 'Submit request'}
+            </button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }

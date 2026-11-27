@@ -270,9 +270,10 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
             onWithdraw={withdrawExtraHours} withdrawing={extraHours.withdrawing}
             onOpenCancel={async (item) => {
               const ok = await confirm({
-                title: 'Cancel Extra Hours Request?',
-                message: 'Are you sure you want to cancel this approved extra hours request?',
-                confirmLabel: 'Cancel Request',
+                title: 'Cancel this extra-hours request?',
+                message: 'The approved hours are removed. A paid amount can then be refunded, or a deferred charge cancelled, from Extra hours finance.',
+                confirmLabel: 'Cancel request',
+                cancelLabel: 'Keep request',
                 destructive: true,
               });
               if (ok) await extraHours.cancelRequest(item.id, 'Cancelled by staff');
@@ -293,6 +294,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
       }}
     />
     <ExtraHoursDecisionModal
+      key={decisionModalRequest?.id ?? 'closed'}
       isOpen={Boolean(decisionModalRequest)}
       onClose={() => setDecisionModalRequest(null)}
       request={decisionModalRequest}

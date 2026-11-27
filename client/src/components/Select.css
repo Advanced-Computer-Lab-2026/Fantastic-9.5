@@ -54,7 +54,7 @@
   border: 1px solid var(--border);
   border-radius: var(--j-radius-card);
   background: var(--paper);
-  box-shadow: 0 12px 32px -12px var(--shadow-color), 0 2px 6px -2px rgb(56 35 24 / 0.12);
+  box-shadow: var(--shadow-popover);
   animation: select-in 0.12s ease-out;
 }
 @keyframes select-in { from { opacity: 0; transform: translateY(-4px); } }

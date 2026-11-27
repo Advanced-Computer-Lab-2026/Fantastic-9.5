@@ -1,3 +1,22 @@
+import { formatExtraHoursCost, formatExtraHoursDate } from '../utils/extraHoursRequestFormat.js';
+import './ExtraHoursHistoryCard.css';
+
+// The server derives these statuses; show them in the app's sentence case with one chip colour per meaning.
+const STATUS = {
+  'Paid': ['Paid', 'badge-mint'],
+  'Deferred to Next Installment': ['Deferred to next installment', 'badge-mint'],
+  'Pending Coordinator Review': ['Awaiting Coordinator review', 'badge-butter'],
+  'Awaiting Payment Choice': ['Awaiting payment choice', 'badge-butter'],
+  'Refunded': ['Refunded', 'badge-cloud'],
+  'Cancelled': ['Cancelled', 'badge-cloud'],
+  'Failed': ['Payment failed', 'badge-coral'],
+  'Rejected': ['Rejected', 'badge-coral'],
+  'Withdrawn': ['Withdrawn', 'badge-cloud'],
+};
+
+const egp = (amountEgp) => formatExtraHoursCost(Math.round(Number(amountEgp ?? 0) * 100));
+const REVERSAL_KIND = { refund: 'Refund', deferredCancellation: 'Deferred charge cancelled' };
+
 export function ExtraHoursHistoryCard({
   request,
   userRole,
@@ -8,109 +27,79 @@ export function ExtraHoursHistoryCard({
 }) {
   if (!request) return null;
 
-  const statusBadgeClass = {
-    'Paid': 'badge-mint',
-    'Deferred to Next Installment': 'badge-mint',
-    'Pending Coordinator Review': 'badge-butter',
-    'Awaiting Payment Choice': 'badge-butter',
-    'Refunded': 'badge-cloud',
-    'Cancelled': 'badge-cloud',
-    'Failed': 'badge-coral',
-    'Rejected': 'badge-coral',
-    'Withdrawn': 'badge-cloud',
-  }[request.derivedStatus] || 'badge-cloud';
-
+  const [statusLabel, statusBadgeClass] = STATUS[request.derivedStatus] ?? [request.derivedStatus, 'badge-cloud'];
+  const isStaffDecider = userRole === 'coordinator' || userRole === 'admin';
   const isUndecided = !request.decision && !request.withdrawnAt;
   const isApproved = request.decision === 'approved';
 
   return (
-    <div className="card extra-hours-card" style={{ marginBottom: '16px' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--line)', paddingBottom: '12px', marginBottom: '12px' }}>
-        <div>
-          <span className={`badge ${statusBadgeClass}`}>{request.derivedStatus}</span>
-          <h4 style={{ margin: '6px 0 2px 0', fontSize: '16px' }}>
-            {request.totalHours} Extra Credit Hours · {request.totalAmountEgp} EGP
-          </h4>
-          <span style={{ fontSize: '12px', color: 'var(--muted)' }}>
-            Requested on {new Date(request.createdAt).toLocaleDateString()}
+    <article className="card extra-hours-card">
+      <header className="eh-card-header">
+        <div className="eh-card-identity">
+          <h4>{request.totalHours} extra credit hours · {egp(request.totalAmountEgp)}</h4>
+          <span className={`badge ${statusBadgeClass}`}>{statusLabel}</span>
+          <p className="eh-card-meta">
+            Requested {formatExtraHoursDate(request.createdAt)}
             {request.term ? ` · ${request.term.season} ${request.term.academicYear}` : ''}
-          </span>
-          {request.withdrawnAt && <p className="text-muted">Withdrawn on {new Date(request.withdrawnAt).toLocaleDateString()}</p>}
+            {request.withdrawnAt ? ` · Withdrawn ${formatExtraHoursDate(request.withdrawnAt)}` : ''}
+          </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="eh-card-actions">
           {request.canWithdraw && onWithdraw && (
-            <button type="button" className="btn-ghost btn-sm" disabled={withdrawing}
-              onClick={() => onWithdraw(request)}>
-              Withdraw request
+            <button type="button" className="btn-danger btn-sm" disabled={withdrawing} onClick={() => onWithdraw(request)}>
+              {withdrawing ? 'Withdrawing…' : 'Withdraw request'}
             </button>
           )}
-          {isUndecided && (userRole === 'coordinator' || userRole === 'admin') && (
-            <button
-              type="button"
-              className="btn-primary btn-sm"
-              onClick={() => onOpenDecision?.(request)}
-            >
-              Review & Decide
+          {isUndecided && isStaffDecider && (
+            <button type="button" className="btn-primary btn-sm" onClick={() => onOpenDecision?.(request)}>
+              Review and decide
             </button>
           )}
-          {isApproved && !request.cancelledAt && (userRole === 'coordinator' || userRole === 'admin') && (
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => onOpenCancel?.(request)}
-            >
-              Cancel Request
+          {isApproved && !request.cancelledAt && isStaffDecider && (
+            <button type="button" className="btn-danger btn-sm" onClick={() => onOpenCancel?.(request)}>
+              Cancel request
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      <div style={{ marginBottom: '12px' }}>
-        <span className="data-label" style={{ display: 'block', marginBottom: '6px' }}>Requested Courses & Cost</span>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
+      <section className="eh-card-section" aria-label="Requested courses and cost">
+        <span className="data-label">Requested courses and cost</span>
+        <ul className="eh-card-items">
           {(request.items ?? []).map((item) => (
-            <div key={item.courseId} style={{ display: 'flex', justifyContent: 'space-between', background: 'var(--cream)', padding: '6px 10px', borderRadius: 'var(--radius-input)' }}>
+            <li key={item.courseId}>
               <span>
-                <strong>{item.code}</strong> — {item.name} ({item.hours} hrs · <em style={{ color: item.kind === 'repeated' ? 'var(--coral)' : 'inherit' }}>{item.kind}</em>)
+                <strong>{item.code}</strong> {item.name} · {item.hours} hours ·{' '}
+                <span className={item.kind === 'repeated' ? 'eh-kind-repeated' : 'eh-kind-new'}>
+                  {item.kind === 'repeated' ? 'Repeated' : 'New'}
+                </span>
               </span>
-              <span>
-                {item.hours} × {item.unitPriceEgp} EGP = <strong>{item.subtotalEgp} EGP</strong>
-              </span>
-            </div>
+              <span>{item.hours} × {egp(item.unitPriceEgp)} = <strong>{egp(item.subtotalEgp)}</strong></span>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </section>
 
       {request.decision && (
-        <div
-          className={request.decision === 'approved' ? undefined : 'card-blush'}
-          style={{
-            padding: '10px 14px',
-            borderRadius: 'var(--radius-input)',
-            fontSize: '13px',
-            marginTop: '10px',
-            ...(request.decision === 'approved'
-              ? { background: 'var(--success-bg)', border: '1px solid var(--sage-strong)' }
-              : {}),
-          }}
-        >
-          <div style={{ fontWeight: 600, marginBottom: '2px' }}>
-            Coordinator Decision: <span className="text-capitalize">{request.decision}</span>
-            {request.decidedAt ? ` on ${new Date(request.decidedAt).toLocaleDateString()}` : ''}
-          </div>
-          <div style={{ color: 'var(--ink)' }}>
-            <em>"{request.decisionNote}"</em>
-          </div>
+        <div className={`eh-card-note ${request.decision === 'approved' ? 'is-approved' : 'is-rejected'}`}>
+          <p className="eh-card-note-title">
+            Coordinator {request.decision === 'approved' ? 'approved' : 'rejected'} this request
+            {request.decidedAt ? ` on ${formatExtraHoursDate(request.decidedAt)}` : ''}
+          </p>
+          {request.decisionNote && <p>{request.decisionNote}</p>}
         </div>
       )}
 
       {request.reversal && (
-        <div style={{ padding: '8px 12px', background: 'var(--cream-deep)', borderRadius: 'var(--radius-input)', fontSize: '12px', marginTop: '10px' }}>
-          <strong>Reversal Audit ({request.reversal.kind}):</strong> {request.reversal.amountEgp} EGP reversed by {request.reversal.performedBy} on {new Date(request.reversal.date ?? request.reversal.createdAt).toLocaleDateString()}.
-          {request.reversal.reason && <span> Reason: {request.reversal.reason}</span>}
+        <div className="eh-card-note">
+          <p className="eh-card-note-title">{REVERSAL_KIND[request.reversal.kind] ?? 'Reversal'}: {egp(request.reversal.amountEgp)}</p>
+          <p>
+            By {request.reversal.performedBy} on {formatExtraHoursDate(request.reversal.date ?? request.reversal.createdAt)}.
+            {request.reversal.reason ? ` Reason: ${request.reversal.reason}` : ''}
+          </p>
         </div>
       )}
-    </div>
+    </article>
   );
 }

@@ -1,5 +1,6 @@
 import { useStudentPreferences } from '../hooks/useStudentPreferences.js';
 import { describePreference } from '../utils/preferenceFormat.js';
+import { LoadingState } from './LoadingState.jsx';
 
 function formatDate(value) {
   const date = new Date(value);
@@ -17,7 +18,7 @@ export function StudentPreferencesSection({ studentId, embedded = false }) {
     <section className={embedded ? 'builder-step' : 'card student-detail-section'} aria-labelledby="student-preferences-title">
       {embedded ? <h4 id="student-preferences-title" className="builder-step-title">Student preferences</h4>
         : <h3 id="student-preferences-title">Scheduling preferences</h3>}
-      {loading && <p className="student-muted" aria-live="polite">Loading scheduling preferences...</p>}
+      {loading && <LoadingState label="Loading scheduling preferences…" />}
       {error && (
         <>
           <p className="alert-error" role="alert">{error}</p>

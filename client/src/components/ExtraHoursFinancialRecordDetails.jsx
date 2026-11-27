@@ -1,6 +1,7 @@
 import { LoadingState } from './LoadingState.jsx';
 import { capitalize } from '../utils/scheduleFormat.js';
 import './ExtraHoursFinancialRecordDetails.css';
+import { formatExtraHoursCost } from '../utils/extraHoursRequestFormat.js';
 
 // Only the badge classes that exist in index.css are used: mint for a settled
 // amount, butter for an open amount, cloud for a closed one, coral for a failure.
@@ -17,9 +18,7 @@ function statusBadge(status) {
   return <span className={`badge ${STATUS_BADGE[status?.toLowerCase()] ?? 'badge-cloud'}`}>{status}</span>;
 }
 
-function money(piastres) {
-  return `${(piastres / 100).toFixed(2)} EGP`;
-}
+const money = formatExtraHoursCost;
 
 function dateLabel(value) {
   return value ? new Date(value).toLocaleDateString() : '—';

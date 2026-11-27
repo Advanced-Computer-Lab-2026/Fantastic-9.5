@@ -8,6 +8,7 @@ import { useExitExamRequests } from '../hooks/useExitExamRequests.js';
 import { useGraduationPlan } from '../hooks/useGraduationPlan.js';
 import { termLabel } from '../utils/graduationPlanFormat.js';
 import '../pages/GraduationPlanPage.css';
+import { LoadingState } from './LoadingState.jsx';
 
 const STANDING_LABELS = { good: 'Good standing', probation: 'Probation' };
 const SAVED_MESSAGES = {
@@ -53,7 +54,7 @@ export function GraduationPlanWorkspace({ studentId, initialTab = '', showStuden
   }
 
   return <>
-    {loading && <p className="plan-muted" role="status">Loading remaining courses…</p>}
+    {loading && <LoadingState label="Loading remaining courses…" />}
     {error && <section className="card plan-section"><p className="alert-error" role="alert">{error}</p>
       <button type="button" className="btn-ghost" onClick={refresh}>Try again</button></section>}
 

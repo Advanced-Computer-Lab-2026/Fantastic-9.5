@@ -133,7 +133,7 @@ The shared database is seeded with dummy accounts. Every password is `Password12
 
 ## Personal profile (requirement #4)
 
-After signing in, choose **My profile** in the navigation (the sidebar on desktop, the menu button on smaller screens). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Use **Back to dashboard** to return.
+After signing in, select your name at the bottom of the navigation (the sidebar on desktop, the menu button on smaller screens) to open **My profile** (`#profile`). Every role can view their own name, GUC email and role; students also see their academic details, assigned advisor when applicable, and derived schedule status. Students also see this profile on their dashboard. Administrators, Coordinators and Advisors land on **Action items** instead: only the things waiting on them (unread notifications, requests to decide, charges to refund or cancel, unpublished offerings, schedules to build), each linking to the list where it is handled.
 
 `GET /api/users/me` requires the session cookie and always uses the authenticated user. It accepts no target user ID. Schedule contents and password hashes are excluded. Term selection matches the student directory: current term, then nearest upcoming term, then latest past term.
 

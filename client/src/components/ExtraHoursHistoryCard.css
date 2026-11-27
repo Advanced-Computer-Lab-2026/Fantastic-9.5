@@ -1,0 +1,40 @@
+.eh-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.eh-card-identity { display: grid; gap: var(--space-1); justify-items: start; }
+.eh-card-identity h4 { margin: 0; font-size: 16px; }
+.eh-card-meta { margin: 0; color: var(--muted); font-size: 13px; }
+.eh-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.eh-card-section { display: grid; gap: var(--space-2); padding-top: var(--space-3); }
+.eh-card-items { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.eh-card-items li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--cream);
+}
+
+.eh-card-note {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--cream-deep);
+  font-size: 14px;
+}
+.eh-card-note p { margin: 0; }
+.eh-card-note.is-approved { background: var(--success-bg); }
+.eh-card-note.is-rejected { background: var(--blush); }
+.eh-card-note-title { font-weight: 600; }
+
+.eh-kind-repeated { color: var(--danger-ink); }
+.eh-kind-new { color: var(--success-ink); }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SessionsEditor } from './SessionsEditor.jsx';
 import { blankSession, capitalize } from '../utils/scheduleFormat.js';
 import { useOfferingRequirements } from '../hooks/useOfferingRequirements.js';
+import { LoadingState } from './LoadingState.jsx';
 
 const groupKey = (group) => `${group.major}-${group.semester}`;
 
@@ -107,12 +108,12 @@ export function OfferingEditForm({ offering, onSave, onCancel }) {
         </section>
       ))}
 
-      {requirements.loading && <p role="status">Loading required group types…</p>}
+      {requirements.loading && <LoadingState label="Loading required group types…" rows={2} />}
       {requirements.error && <div className="alert-error" role="alert">{requirements.error}
         <button type="button" className="btn-ghost btn-sm" onClick={requirements.reload}>Try again</button></div>}
 
       <p className="text-muted">Deleting a group is done from the table below. Seats already assigned are never reset by an edit.</p>
-      <button className="btn-primary offering-save" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save offering'}</button>
+      <button className="btn-primary offering-save" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save offering'}</button>
     </form>
   );
 }

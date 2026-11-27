@@ -1,5 +1,19 @@
 import { useState } from 'react';
 import { BackLink } from '../components/BackLink.jsx';
+import { FieldError } from '../components/FieldError.jsx';
+import { invalidProps } from '../utils/fieldErrors.js';
+
+const GUC_EMAIL = /^[^\s@]+@(student\.)?guc\.edu\.eg$/i;
+
+function emailError(value) {
+  if (!value.trim()) return 'Enter your GUC email.';
+  if (!GUC_EMAIL.test(value.trim())) return 'Use your GUC email, ending in @guc.edu.eg or @student.guc.edu.eg.';
+  return '';
+}
+
+function focusFirstInvalid(event) {
+  event.currentTarget.querySelector('[aria-invalid="true"]')?.focus();
+}
 import { useAuth } from '../hooks/useAuth.js';
 import campusPhoto from '../assets/guc-campus-d-building.jpg';
 import './LoginPage.css';
@@ -23,14 +37,17 @@ export function LoginPage() {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState('');
   const [resetSuccess, setResetSuccess] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const clearField = (name) => setFieldErrors((current) => (current[name] ? { ...current, [name]: '' } : current));
+  const fieldProps = (name) => invalidProps(`${name}-error`, fieldErrors[name]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    if (loginLoading) return;
     setLoginError('');
-    if (!loginEmail || !loginPassword) {
-      setLoginError('Please enter both email and password.');
-      return;
-    }
+    const found = { loginEmail: emailError(loginEmail), loginPassword: loginPassword ? '' : 'Enter your password.' };
+    setFieldErrors(found);
+    if (found.loginEmail || found.loginPassword) { const form = e.currentTarget; setTimeout(() => focusFirstInvalid({ currentTarget: form })); return; }
 
     try {
       setLoginLoading(true);
@@ -46,11 +63,10 @@ export function LoginPage() {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
-
-    if (!resetEmail) {
-      setResetError('Please enter your GUC email address.');
-      return;
-    }
+    if (resetLoading) return;
+    const found = { resetEmail: emailError(resetEmail) };
+    setFieldErrors(found);
+    if (found.resetEmail) { const form = e.currentTarget; setTimeout(() => focusFirstInvalid({ currentTarget: form })); return; }
 
     try {
       setResetLoading(true);
@@ -68,15 +84,17 @@ export function LoginPage() {
     e.preventDefault();
     setResetError('');
     setResetSuccess('');
-
-    if (!otpCode || !newPassword) {
-      setResetError('Please enter the OTP code and your new password.');
-      return;
-    }
+    if (resetLoading) return;
+    const found = {
+      otpCode: /^\d{6}$/.test(otpCode.trim()) ? '' : 'Enter the 6-digit code from the email.',
+      newPassword: newPassword.length >= 6 ? '' : 'Use at least 6 characters.',
+    };
+    setFieldErrors(found);
+    if (found.otpCode || found.newPassword) { const form = e.currentTarget; setTimeout(() => focusFirstInvalid({ currentTarget: form })); return; }
 
     try {
       setResetLoading(true);
-      const res = await resetPassword(resetEmail, otpCode, newPassword);
+      const res = await resetPassword(resetEmail, otpCode.trim(), newPassword);
       setResetSuccess(res.message);
       setTimeout(() => {
         setActiveTab('login');
@@ -126,7 +144,7 @@ export function LoginPage() {
           </div>
           {/* Tab 1: Sign In Form */}
           {activeTab === 'login' && (
-            <form onSubmit={handleLoginSubmit}>
+            <form onSubmit={handleLoginSubmit} noValidate>
               {loginError && <div className="alert-error" role="alert">{loginError}</div>}
 
               <div className="form-group">
@@ -138,9 +156,10 @@ export function LoginPage() {
                   placeholder="name@student.guc.edu.eg"
                   autoComplete="username"
                   value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  required
+                  onChange={(e) => { setLoginEmail(e.target.value); clearField('loginEmail'); }}
+                  {...fieldProps('loginEmail')}
                 />
+                <FieldError id="loginEmail-error">{fieldErrors.loginEmail}</FieldError>
               </div>
 
               <div className="form-group">
@@ -151,9 +170,10 @@ export function LoginPage() {
                   className="form-input"
                   autoComplete="current-password"
                   value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  required
+                  onChange={(e) => { setLoginPassword(e.target.value); clearField('loginPassword'); }}
+                  {...fieldProps('loginPassword')}
                 />
+                <FieldError id="loginPassword-error">{fieldErrors.loginPassword}</FieldError>
               </div>
 
               <button
@@ -169,6 +189,8 @@ export function LoginPage() {
                 className="link-small"
                 onClick={() => {
                   setActiveTab('reset');
+                  setFieldErrors({});
+                  setResetEmail((current) => current || loginEmail);
                   setResetError('');
                   setResetSuccess('');
                 }}
@@ -185,12 +207,13 @@ export function LoginPage() {
               <BackLink label="sign in" onClick={() => {
                 setActiveTab('login');
                 setLoginError('');
+                setFieldErrors({});
                 setResetStep(1);
               }} />
               {resetSuccess && <div className="alert-success" role="status">{resetSuccess}</div>}
 
               {resetStep === 1 ? (
-                <form onSubmit={handleRequestOtpSubmit}>
+                <form onSubmit={handleRequestOtpSubmit} noValidate>
                   <div className="form-group">
                     <label htmlFor="resetEmail" className="form-label">GUC email</label>
                     <input
@@ -199,9 +222,10 @@ export function LoginPage() {
                       className="form-input"
                       autoComplete="email"
                       value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      required
+                      onChange={(e) => { setResetEmail(e.target.value); clearField('resetEmail'); }}
+                      {...fieldProps('resetEmail')}
                     />
+                    <FieldError id="resetEmail-error">{fieldErrors.resetEmail}</FieldError>
                   </div>
 
                   <button
@@ -213,7 +237,7 @@ export function LoginPage() {
                   </button>
                 </form>
               ) : (
-                <form onSubmit={handleResetPasswordSubmit}>
+                <form onSubmit={handleResetPasswordSubmit} noValidate>
                   <div className="form-group">
                     <label htmlFor="otpCode" className="form-label">6-digit code</label>
                     <input
@@ -223,9 +247,10 @@ export function LoginPage() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
-                      required
+                      onChange={(e) => { setOtpCode(e.target.value); clearField('otpCode'); }}
+                      {...fieldProps('otpCode')}
                     />
+                    <FieldError id="otpCode-error">{fieldErrors.otpCode}</FieldError>
                   </div>
 
                   <div className="form-group">
@@ -237,16 +262,18 @@ export function LoginPage() {
                       placeholder="At least 6 characters"
                       autoComplete="new-password"
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      required
+                      onChange={(e) => { setNewPassword(e.target.value); clearField('newPassword'); }}
+                      {...fieldProps('newPassword')}
                     />
+                    <FieldError id="newPassword-error">{fieldErrors.newPassword}</FieldError>
                   </div>
 
                   <div className="reset-action-buttons">
                     <button
                       type="button"
                       className="btn-ghost"
-                      onClick={() => setResetStep(1)}
+                      disabled={resetLoading}
+                      onClick={() => { setResetStep(1); setFieldErrors({}); }}
                     >
                       Back
                     </button>

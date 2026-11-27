@@ -2,6 +2,7 @@ import { useAdvisorAssignment } from '../hooks/useAdvisorAssignment.js';
 import { IconButton } from './IconButton.jsx';
 import { AdvisorCombobox } from './AdvisorCombobox.jsx';
 import './AdvisorAssignmentForm.css';
+import { LoadingState } from './LoadingState.jsx';
 
 export function AdvisorAssignmentForm({ student, onAssigned, onRefreshStudent }) {
   const { advisors, advisorId, loading, saving, error, stale, refresh, assign, selectAdvisor } = useAdvisorAssignment(student, onAssigned);
@@ -18,7 +19,7 @@ export function AdvisorAssignmentForm({ student, onAssigned, onRefreshStudent })
       <p className="advisor-assignment-current">Current advisor: <strong>{student.assignedAdvisor?.fullName ?? 'No advisor assigned yet'}</strong>
         {student.assignedAdvisor && <span>{student.assignedAdvisor.email}</span>}
       </p>
-      {loading && <p role="status">Loading available advisors…</p>}
+      {loading && <LoadingState label="Loading available advisors…" rows={2} />}
       {error && <div className="advisor-assignment-error" role="alert">
         <p>{error}</p>
         <IconButton icon="refresh" label={stale ? 'Refresh student details' : 'Retry advisor list'}

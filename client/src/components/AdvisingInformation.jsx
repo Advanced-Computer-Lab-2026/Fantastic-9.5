@@ -5,6 +5,7 @@ import { useAdvisingWork } from '../hooks/useAdvisingWork.js';
 import { statusTone } from '../utils/pendingWork.js';
 import { capitalize } from '../utils/scheduleFormat.js';
 import { Select } from './Select.jsx';
+import { LoadingState } from './LoadingState.jsx';
 
 // #15 assigned advisor and #59 advising reason, credit-hour allowance, schedule status and bachelor-project
 // eligibility, as one advising group of label/value pairs. Only rendered for advising students.
@@ -34,7 +35,7 @@ export function AdvisingInformation({ student, canEdit, advisor }) {
             {data.season && <span className="detail-sub">Project season: {capitalize(data.season)}</span>}</dd></div>
       </>}
     </dl>
-    {!data && !error && <p className="student-muted" role="status">Loading advising information…</p>}
+    {!data && !error && <LoadingState label="Loading advising information…" />}
     {data?.reasons?.length > 0 && <div className="advising-info-reasons">
       <h4>{data.eligible ? 'Eligibility notes' : 'Why not eligible'}</h4>
       <ul>{data.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>

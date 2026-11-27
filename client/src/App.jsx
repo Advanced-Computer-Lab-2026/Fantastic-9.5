@@ -1,6 +1,7 @@
 import { MySlotRequestsPage } from './pages/MySlotRequestsPage.jsx';
 import { useState } from 'react';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
 import { useAppPage } from './hooks/useAppPage.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
@@ -34,7 +35,7 @@ import { CalendarPage } from './pages/CalendarPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
-const pages = { notifications: NotificationsPage };
+const pages = { notifications: NotificationsPage, profile: ProfilePage };
 
 function setPage(page) {
   window.location.hash = page === 'dashboard' ? 'home' : page;
@@ -128,7 +129,7 @@ function AppRoutes() {
   if (user.role === 'coordinator' && isRoute(page, 'extraHoursRequests')) {
     return <ExtraHoursRequestsPage key={user.id} onBack={goBack} />;
   }
-  if (['advisor', 'coordinator'].includes(user.role) && page === 'submittedPlans') {
+  if (['advisor', 'coordinator'].includes(user.role) && isRoute(page, 'submittedPlans')) {
     return <SubmittedPlansPage key={user.id} onBack={goBack} />;
   }
   if (user.role === 'student' && user.profile?.studentType === 'advising' && page === 'slotRequests') return <MySlotRequestsPage key={user.id} />;

@@ -9,6 +9,7 @@ export function MandatoryRemovalDecision({ request, processed, saving, onDecide,
   async function decide(decision) {
     if (!await confirm({ title: `${decision === 'approved' ? 'Approve' : 'Reject'} removal of ${request.code}?`,
       confirmLabel: decision === 'approved' ? 'Approve removal' : 'Reject request', cancelLabel: 'Keep reviewing',
+      destructive: decision === 'rejected',
       message: decision === 'approved'
         ? 'The course will leave the mandatory list and unprocessed schedule. Its group seats will be released. A Ready schedule returns to a private Draft for review.'
         : 'The course will remain mandatory. Your response note will be saved with the request.' })) return;
@@ -29,7 +30,7 @@ export function MandatoryRemovalDecision({ request, processed, saving, onDecide,
     {!request.reasonType && <p className="student-muted">This older request has no structured removal basis. Reject it with a note so the Advisor can submit an eligible request.</p>}
     <div className="removal-actions">
       <span className="removal-actions-hint">{noteMissing ? 'A note is required to approve or reject.' : ''}</span>
-      <button type="button" className="btn-ghost" disabled={saving || noteMissing} onClick={() => decide('rejected')}>Reject request</button>
+      <button type="button" className="btn-danger" disabled={saving || noteMissing} onClick={() => decide('rejected')}>Reject request</button>
       <button type="button" className="btn-primary" disabled={saving || noteMissing || approveBlocked} onClick={() => decide('approved')}>Approve removal</button>
     </div>
   </div>;

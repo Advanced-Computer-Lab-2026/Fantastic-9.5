@@ -1,5 +1,6 @@
 import { useMandatoryCourses } from '../hooks/useMandatoryCourses.js';
 import './MandatoryCoursesSection.css';
+import { LoadingState } from './LoadingState.jsx';
 
 // #61: failed and unattended courses are mandatory candidates until an approved removal applies.
 export function MandatoryCoursesSection({ studentId }) {
@@ -11,7 +12,7 @@ export function MandatoryCoursesSection({ studentId }) {
         <h3 id="mandatory-courses-title">Mandatory-course candidates</h3>
         {courses.length > 0 && <span className="badge badge-butter">{courses.length} candidate{courses.length === 1 ? '' : 's'}</span>}
       </div>
-      {loading && <p className="student-muted" aria-live="polite">Loading failed and unattended courses...</p>}
+      {loading && <LoadingState label="Loading failed and unattended courses…" />}
       {error && (
         <>
           <p className="alert-error" role="alert">{error}</p>
