@@ -12,6 +12,7 @@ const STORE_KEY = 'app-nav-history';
 // Names for the back control ("Back to <name>"); keyed by the route's first segment.
 const PAGE_NAMES = {
   home: 'dashboard',
+  profile: 'my profile',
   notifications: 'notifications',
   students: 'student directory',
   terms: 'terms',

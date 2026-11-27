@@ -90,7 +90,7 @@ export function Navbar() {
         <div id={menuId} className={`site-nav-menu${open ? ' is-open' : ''}`} onClick={closeOnLinkClick}>
           <nav aria-label="Main">
             <ul className="site-nav-links">
-              <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>Dashboard</a></li>
+              <li><a href="#home" className="site-nav-link" aria-current={isCurrent('home') ? 'page' : undefined}>{user.role === 'student' ? 'Dashboard' : 'Action items'}</a></li>
             </ul>
             {groups?.map(({ label, links }) => (
               <div className="site-nav-group" key={label}>
@@ -108,14 +108,15 @@ export function Navbar() {
           </nav>
 
           <div className="site-nav-account">
-            <div className="site-nav-user">
+            <a href="#profile" className="site-nav-user" aria-label={`My profile: ${user.fullName}, ${roleLabel}`}
+              aria-current={isCurrent('profile') ? 'page' : undefined} title="My profile">
               <span className="site-nav-avatar" aria-hidden="true">{initials(user.fullName)}</span>
               <span className="site-nav-identity">
                 <span className="site-nav-user-name">{user.fullName}</span>
                 <span className="site-nav-role">{roleLabel}</span>
-                <span className="site-nav-email" title={user.email}>{user.email}</span>
+                <span className="site-nav-email">{user.email}</span>
               </span>
-            </div>
+            </a>
             <button type="button" onClick={logout} className="site-nav-logout">
               Log out
             </button>

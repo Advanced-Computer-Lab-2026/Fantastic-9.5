@@ -197,7 +197,14 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-input);
+  color: inherit;
+  text-decoration: none;
 }
+.site-nav-user:hover, .site-nav-user[aria-current="page"] { background: var(--surface-hover); }
+.site-nav-user:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .site-nav-avatar {
   display: inline-flex;
