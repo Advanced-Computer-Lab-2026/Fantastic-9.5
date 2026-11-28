@@ -35,7 +35,7 @@ This is usually spread over spreadsheets, emails and paper forms, so requests ge
 
 ## Build Status
 
-- The `main` branch builds and runs. The server test suite passes (**960 of 960 tests** on `main`, 27 Nov 2026), and `npm run lint` in `client/` reports no errors.
+- The `main` branch builds and runs. The server test suite passes (**962 of 962 tests** on `main`, 28 Nov 2026), and `npm run lint` in `client/` reports no errors.
 - The project is still in development (Sprint 2 of 3). It is **not deployed**; it runs locally against a MongoDB Atlas database.
 - There is no CI pipeline yet. Tests and lint are run by hand before merging.
 
@@ -546,11 +546,11 @@ cd server
 node --test tests/*.test.js test/*.test.js
 ```
 
-Result on `main` (27 Nov 2026):
+Result on `main` (28 Nov 2026):
 
 ```
-# tests 960
-# pass 960
+# tests 962
+# pass 962
 # fail 0
 ```
 

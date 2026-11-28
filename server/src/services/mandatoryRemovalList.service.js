@@ -37,17 +37,20 @@ function filterQuery({ advisor, status, from, to }) {
   return query;
 }
 
-// #66 one search word matches the student's ID, the course code, or the student's GUC email.
+// #66 one search word matches the student's ID, the course code, the student's GUC email,
+// or the requesting Advisor's name or GUC email.
 async function searchCondition(pattern) {
-  const [profiles, courses, students] = await Promise.all([
+  const [profiles, courses, students, advisors] = await Promise.all([
     StudentProfile.find({ studentId: pattern }).select('user').lean(),
     Course.find({ code: pattern }).select('_id').lean(),
     User.find({ role: 'student', email: pattern }).select('_id').lean(),
+    User.find({ role: 'advisor', $or: [{ fullName: pattern }, { email: pattern }] }).select('_id').lean(),
   ]);
   return { $or: [
     { student: { $in: profiles.map((profile) => profile.user) } },
     { course: { $in: courses.map((course) => course._id) } },
     { student: { $in: students.map((student) => student._id) } },
+    { requestedBy: { $in: advisors.map((advisor) => advisor._id) } },
   ] };
 }
 

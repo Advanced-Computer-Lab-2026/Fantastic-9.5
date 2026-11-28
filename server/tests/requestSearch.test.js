@@ -320,13 +320,29 @@ test('User stories 65–68 Coordinator removal request directory', async (t) => 
     assert.deepEqual(seen.query.$and[0].$or[2].student.$in.map(String), [ids.student]);
   });
 
-  await t.test('an Advisor\'s name or email no longer matches', async (t) => {
+  await t.test('the requesting Advisor\'s name matches their requests', async (t) => {
     mockDirectory(t);
     const seen = mockList(t, MandatoryCourseRemovalRequest, []);
-    for (const search of ['talaat', 'amr.talaat@guc.edu.eg']) {
+    for (const search of ['talaat', 'Amr Talaat']) {
       await listRemovalRequests({ page: 1, search }, coordinator);
-      assert.deepEqual(seen.query.$and[0].$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 0]);
+      for (const word of seen.query.$and) assert.deepEqual(word.$or[3].requestedBy.$in.map(String), [ids.advisor]);
     }
+  });
+
+  await t.test('the requesting Advisor\'s GUC email matches their requests', async (t) => {
+    mockDirectory(t);
+    const seen = mockList(t, MandatoryCourseRemovalRequest, []);
+    await listRemovalRequests({ page: 1, search: 'amr.talaat@guc.edu.eg' }, coordinator);
+    const [word] = seen.query.$and;
+    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 0, 1]);
+    assert.deepEqual(word.$or[3].requestedBy.$in.map(String), [ids.advisor]);
+  });
+
+  await t.test('a student\'s email never matches an Advisor', async (t) => {
+    mockDirectory(t);
+    const seen = mockList(t, MandatoryCourseRemovalRequest, []);
+    await listRemovalRequests({ page: 1, search: 'omar.khaled@student.guc.edu.eg' }, coordinator);
+    assert.deepEqual(seen.query.$and[0].$or[3].requestedBy.$in, []);
   });
 
   await t.test('part of a student\'s email (e.g. their first name) matches only through the email', async (t) => {
@@ -334,7 +350,7 @@ test('User stories 65–68 Coordinator removal request directory', async (t) => 
     const seen = mockList(t, MandatoryCourseRemovalRequest, []);
     await listRemovalRequests({ page: 1, search: 'Omar' }, coordinator);
     const [word] = seen.query.$and;
-    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 1]);
+    assert.deepEqual(word.$or.map((part) => Object.values(part)[0].$in.length), [0, 0, 1, 0]);
     assert.deepEqual(word.$or[2].student.$in.map(String), [ids.student]);
   });
 

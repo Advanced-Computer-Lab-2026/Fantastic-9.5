@@ -41,7 +41,7 @@ export function MandatoryRemovalRequestsPage({ onBack }) {
         <RequestListFilters filters={requests.filters} onChange={requests.setFilters}
           search={requests.search} onSearch={requests.setSearch} options={requests.options}
           label="Search and filter mandatory-course removal requests" statusLabels={REMOVAL_STATUS_LABELS}
-          searchPlaceholder="Student ID, student email or course code"
+          searchPlaceholder="Student ID or email, course code, or Advisor name or email"
           total={requests.data?.total} loading={requests.loading} onClear={clearFilters} />
         <MandatoryRemovalRequestTable data={requests.data} loading={requests.loading} error={requests.error}
           filtered={filtered} page={requests.page} onPage={requests.setPage} onSelect={detail.open}
