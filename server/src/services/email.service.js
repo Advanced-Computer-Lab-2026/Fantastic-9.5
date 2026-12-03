@@ -32,6 +32,12 @@ export async function sendEmail({ to, subject, text }) {
   if (!isEmailConfigured()) {
     throw new AppError('Email delivery is not set up on the server. Contact an administrator.', 503);
   }
+  // Development only: EMAIL_REDIRECT_TO sends every email to one test inbox, noting the real recipient.
+  const redirect = process.env.NODE_ENV !== 'production' && process.env.EMAIL_REDIRECT_TO?.trim();
+  if (redirect) {
+    text = `[Dev redirect: originally to ${to}]\n\n${text}`;
+    to = redirect;
+  }
   try {
     await getTransport().sendMail({ from: process.env.MAIL_FROM, to, subject, text });
   } catch (error) {
