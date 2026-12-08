@@ -16,6 +16,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { requiredSlotTypes } from '../utils/scheduleEntries.js';
 import { findCurrentTerm, getWorkflow } from './scheduleWorkflow.service.js';
 import { syncSeats } from './seatReservation.service.js';
+import { announceFreedSeats } from '../utils/seatEvents.js';
 
 async function loadStudent(studentId, actor, session = null) {
   if (!mongoose.isValidObjectId(studentId)) throw new BadRequestError('Choose a valid advising student.');
@@ -165,6 +166,7 @@ export async function saveEntries(studentId, actor, expectedVersion, mutate) {
   const session = await mongoose.startSession();
   try {
     let result;
+    let released = [];
     await session.withTransaction(async () => {
       const { profile, term, schedule: current } = await getContext(studentId, actor, session);
       if (!current) throw new ConflictError('Start a draft schedule before selecting courses.');
@@ -173,12 +175,13 @@ export async function saveEntries(studentId, actor, expectedVersion, mutate) {
       const mandatory = await mandatoryIds(studentId, term._id, session);
       const updatedEntries = await mutate({ profile, term, schedule: current, mandatory, session });
       if (current.bachelorProject) await validateProjectCourses(updatedEntries, profile, term._id, session);
-      await syncSeats(current.entries, updatedEntries, session);
+      released = await syncSeats(current.entries, updatedEntries, session);
       const updated = await Schedule.findOneAndUpdate({ _id: current._id, __v: current.__v ?? 0, readyForReviewAt: null, processedAt: null },
         { $set: { entries: updatedEntries, lastUpdatedBy: actor.id }, $inc: { __v: 1 } }, { new: true, runValidators: true, session });
       if (!updated) throw new ConflictError('This draft changed in another session. Reload it and try again.');
       result = await buildView(profile, term, updated.toObject(), session);
     });
+    announceFreedSeats(released);
     return result;
   } finally { await session.endSession(); }
 }

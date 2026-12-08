@@ -48,9 +48,12 @@ async function claimSeat({ offering, slot }, session) {
 
 // Releases seats that are only in `previous` and claims seats that are only in `next`.
 // Releases run first so moving within the same offering never needs an extra free seat.
+// Returns the released seats so the caller can announce them (utils/seatEvents.js) after commit.
 export async function syncSeats(previousEntries, nextEntries, session) {
   const previous = seatsOf(previousEntries);
   const next = seatsOf(nextEntries);
-  for (const [key, seat] of previous) if (!next.has(key)) await releaseSeat(seat, session);
+  const released = [];
+  for (const [key, seat] of previous) if (!next.has(key)) { await releaseSeat(seat, session); released.push(seat); }
   for (const [key, seat] of next) if (!previous.has(key)) await claimSeat(seat, session);
+  return released;
 }

@@ -95,7 +95,7 @@ export function checkoutLink(checkout) {
   try {
     const url = new URL(checkout.url);
     if (url.origin === 'https://checkout.stripe.com' && !url.username && !url.password
-      && url.pathname === `/c/pay/${checkout.id}`) return url.href;
+      && /^\/[cg]\/pay\//.test(url.pathname) && url.pathname.endsWith(checkout.id)) return url.href;
   } catch { /* An invalid link cannot be returned to the browser. */ }
   throw new AppError('The sandbox checkout link could not be verified.', 502);
 }

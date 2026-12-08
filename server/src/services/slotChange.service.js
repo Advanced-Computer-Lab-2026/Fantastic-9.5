@@ -7,6 +7,7 @@ import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { loadOfferings, resolveScheduleEntries } from './scheduleView.service.js';
 import { assignedMeetings, clashesFor } from '../utils/timetable.js';
 import { syncSeats } from './seatReservation.service.js';
+import { announceFreedSeats } from '../utils/seatEvents.js';
 import { notifySlotChange } from './advisorNotification.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
@@ -113,15 +114,16 @@ export async function previewOwnSlot(actor, input) {
   return compareAssignedSlot(schedule, offerings, input).comparison;
 }
 
-export function decide(id, actor, decision, replacement, note) {
-  return mongoose.connection.transaction(async session => {
+export async function decide(id, actor, decision, replacement, note) {
+  let released = [];
+  const result = await mongoose.connection.transaction(async session => {
     if (decision === 'approved') {
       const { schedule, entry, field, comparison } = await inspect(id, actor, session);
       const alternative = comparison.alternatives.find(s => s.id === replacement);
       if (!alternative) throw new BadRequestError('Choose an alternative of the same component.');
       if (alternative.remaining <= 0 || alternative.clashes.length) throw new ConflictError('The slot is full or clashes with the timetable.');
       const next = schedule.entries.map(e => e === entry ? { ...e, [field]: replacement } : e);
-      await syncSeats(schedule.entries, next, session);
+      released = await syncSeats(schedule.entries, next, session);
       const saved = await Schedule.updateOne({ _id: schedule._id, __v: schedule.__v, processedAt: null }, {
         $set: { entries: next, lastUpdatedBy: actor.id }, $inc: { __v: 1 } }, { session, runValidators: true });
       if (!saved.modifiedCount) throw new ConflictError('Schedule changed. Refresh the request.');
@@ -133,4 +135,6 @@ export function decide(id, actor, decision, replacement, note) {
     if (!updated.modifiedCount) throw new ConflictError('Another reviewer resolved this request.');
     return { status: decision };
   });
+  announceFreedSeats(released);
+  return result;
 }

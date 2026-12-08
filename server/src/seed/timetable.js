@@ -29,12 +29,37 @@ export function buildTermTimetable(term, courses) {
   const busy = new Map(); // `${major}-${semester}-${group}` → Set of cell indexes
   const roomUse = new Map(); // `${type}-${cell}` → rooms used so far
 
+  const occupants = CELLS.map(() => []); // per cell: the cohort keys already placed there
+
   const isFree = (keys, cell) => keys.every((key) => !busy.get(key)?.has(cell));
 
+  // How much a cell is worth avoiding for these keys. A student retaking a failed course from one or
+  // two semesters back needs it at times their current semester leaves free, and the other study
+  // group should meet at different times so changing tutorial group is a real alternative.
+  function overlapCost(keys, cell) {
+    return keys.reduce((cost, key) => {
+      const [major, semester, group] = key.split('-');
+      return cost + occupants[cell].reduce((sum, other) => {
+        const [otherMajor, otherSemester, otherGroup] = other.split('-');
+        if (otherMajor !== major) return sum;
+        const gap = Math.abs(Number(otherSemester) - Number(semester));
+        if (gap === 0) return sum + (otherGroup === group ? 0 : 1);
+        return sum + (gap <= 2 ? 3 : 0);
+      }, 0);
+    }, 0);
+  }
+
   function reserve(keys, type) {
-    const cell = CELLS.findIndex((_, i) => isFree(keys, i));
+    let cell = -1;
+    let best = Infinity;
+    CELLS.forEach((_, i) => {
+      if (!isFree(keys, i)) return;
+      const cost = overlapCost(keys, i);
+      if (cost < best) { best = cost; cell = i; }
+    });
     if (cell === -1) throw new Error(`Timetable full for ${keys[0]}`);
     keys.forEach((key) => busy.set(key, (busy.get(key) ?? new Set()).add(cell)));
+    occupants[cell].push(...keys);
 
     const roomNumber = (roomUse.get(`${type}-${cell}`) ?? 0) + 1;
     roomUse.set(`${type}-${cell}`, roomNumber);
@@ -43,6 +68,7 @@ export function buildTermTimetable(term, courses) {
   }
 
   const offerings = [];
+  const pending = []; // { slot, keys, shared, count }
   courses
     .filter((course) => course.offeringSeasons.includes(term.season))
     .forEach((course, index) => {
@@ -60,13 +86,16 @@ export function buildTermTimetable(term, courses) {
       // Electives run a single tutorial group shared by everyone
       const groupsFor = (type) => (type === 'lecture' || course.type === 'elective' ? [1] : STUDY_GROUPS);
 
+      // Sessions are reserved below, once every course's slots are known.
       const slots = [];
       for (const type of ['lecture', 'tutorial', 'lab']) {
         if (!hours[type]) continue;
         for (const groupNumber of groupsFor(type)) {
-          const keys = groupsFor(type).length === 1 ? keysFor(STUDY_GROUPS) : keysFor([groupNumber]);
-          const sessions = Array.from({ length: sessionCount(hours[type]) }, () => reserve(keys, type));
-          slots.push({ _id: newId(), type, groupNumber, sessions, capacity: CAPACITY[type], assignedCount: 0 });
+          const shared = groupsFor(type).length === 1;
+          const keys = shared ? keysFor(STUDY_GROUPS) : keysFor([groupNumber]);
+          const slot = { _id: newId(), type, groupNumber, sessions: [], capacity: CAPACITY[type], assignedCount: 0 };
+          pending.push({ slot, keys, shared, count: sessionCount(hours[type]) });
+          slots.push(slot);
         }
       }
 
@@ -81,6 +110,14 @@ export function buildTermTimetable(term, courses) {
         courseType: course.type, // seed-only helper, stripped before insert
       });
     });
+
+  // Slots shared by both study groups go first: they need a time free for both groups, which gets
+  // scarce once each group's own tutorials and labs are spread over different times.
+  for (const shared of [true, false]) {
+    for (const { slot, keys, count } of pending.filter((item) => item.shared === shared)) {
+      slot.sessions = Array.from({ length: count }, () => reserve(keys, slot.type));
+    }
+  }
 
   return { offerings, templates: buildTemplates(term, offerings) };
 }

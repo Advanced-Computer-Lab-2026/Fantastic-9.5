@@ -37,3 +37,8 @@
 }
 
 .section-tab:focus-visible { outline-offset: -3px; }
+
+/* An optional count after a tab's label: <span className="tab-count">6</span>. */
+.tab-count { display: inline-grid; place-items: center; min-width: 22px; margin-left: var(--space-1); padding: 0 6px;
+  border-radius: var(--j-radius-pill); background: var(--cream-deep); color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.section-tab[aria-current="page"] .tab-count { background: var(--accent-soft); color: var(--accent-strong); }

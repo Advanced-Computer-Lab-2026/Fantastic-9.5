@@ -8,6 +8,7 @@ import { Schedule } from '../models/Schedule.js';
 import { ScheduleTemplate } from '../models/ScheduleTemplate.js';
 import { CONTACT_HOURS_PER_SESSION } from '../constants/academicRules.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
+import { announceFreedSeats } from '../utils/seatEvents.js';
 import { assertNoAssignedTimetableClash, assertNoRoomClash, sessionsOverlap } from './offeringConflict.service.js';
 
 const COURSE_FIELDS = 'code name creditHours type curriculum offeringSeasons prerequisites lectureHours tutorialHours labHours';
@@ -276,6 +277,8 @@ export async function updateSlot(offeringId, slotId, input) {
   if (result.matchedCount === 0) {
     throw new ConflictError('Students were assigned to this group while you were editing. Refresh the offering and try again.');
   }
+  // A capacity increase opens seats for students waiting on this group.
+  if (input.capacity > slot.capacity) announceFreedSeats([{ offering: offeringId, slot: slotId }]);
   return getOffering(offeringId);
 }
 

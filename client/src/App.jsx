@@ -32,6 +32,8 @@ import { SubmittedPlansPage } from './pages/SubmittedPlansPage.jsx';
 import { SlotRequestsPage } from './pages/SlotRequestsPage.jsx';
 import { MandatoryRemovalRequestsPage } from './pages/MandatoryRemovalRequestsPage.jsx';
 import { CalendarPage } from './pages/CalendarPage.jsx';
+import { WaitlistsPage } from './pages/WaitlistsPage.jsx';
+import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -142,6 +144,8 @@ function AppRoutes() {
   if (user.role === 'student' && page.split('?')[0] === 'calendar') {
     return <CalendarPage key={user.id} onBack={goBack} />;
   }
+  if (advisingStudent && page === 'waitlists') return <WaitlistsPage key={user.id} />;
+  if (user.role === 'coordinator' && isRoute(page, 'seatManagement')) return <SeatManagementPage key={user.id} />;
   if (user.role === 'coordinator' && page === 'pendingWork') {
     return <PendingWorkPage key={user.id} onBack={goBack} />;
   }

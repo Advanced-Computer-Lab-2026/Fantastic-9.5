@@ -11,6 +11,7 @@ import { Schedule } from '../models/Schedule.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
 import { syncSeats } from './seatReservation.service.js';
+import { announceFreedSeats } from '../utils/seatEvents.js';
 import { startOfCampusDay } from '../utils/campusDate.js';
 import { neutraliseFormula } from '../utils/csv.js';
 import { FINANCIAL_RECORD_TYPES } from '../constants/academicRules.js';
@@ -367,6 +368,7 @@ export async function refundOrCancelCharge(requestId, { reason, recordId }, acto
 
   const session = await mongoose.startSession();
   session.startTransaction();
+  let released = [];
 
   try {
     const request = await ExtraHoursRequest.findById(requestId).session(session);
@@ -496,7 +498,7 @@ export async function refundOrCancelCharge(requestId, { reason, recordId }, acto
         if (schedule.processedAt) {
           throw new ConflictError('Reopen the student\'s processed schedule before reversing these extra hours.');
         }
-        await syncSeats(previous, remainingEntries, session);
+        released = await syncSeats(previous, remainingEntries, session);
         schedule.entries = remainingEntries;
         // The contents changed, so a schedule already shared with the student returns to Draft.
         schedule.readyForReviewAt = null;
@@ -506,6 +508,7 @@ export async function refundOrCancelCharge(requestId, { reason, recordId }, acto
     }
 
     await session.commitTransaction();
+    announceFreedSeats(released);
     return reversalRecord;
   } catch (err) {
     await session.abortTransaction();

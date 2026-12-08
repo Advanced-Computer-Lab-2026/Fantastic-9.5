@@ -46,6 +46,7 @@ import * as swaps from '../services/swapRequest.service.js';
 import { completeSwapRequest } from '../services/swapCompletion.service.js';
 import { getSwapCandidates } from '../services/swapCandidates.service.js';
 import { saveMyPreferences } from '../services/preference.service.js';
+import { assignedMeetings, clashesFor } from '../utils/timetable.js';
 
 const PREFIX = 'test.';
 const STUDENT_DOMAIN = '@student.guc.edu.eg';
@@ -304,15 +305,21 @@ async function slotTargets(student) {
   const schedule = await Schedule.findOne({ student: student.user._id, term: ctx.term._id }).lean();
   const offerings = new Map((await CourseOffering.find({ _id: { $in: schedule.entries.map((e) => e.offering) } }).lean())
     .map((o) => [String(o._id), o]));
+  const meetings = assignedMeetings(schedule.entries, offerings);
   const targets = [];
   for (const entry of schedule.entries) {
     for (const type of ['tutorial', 'lab', 'lecture']) {
       const current = entry[`${type}Slot`];
       const others = offerings.get(String(entry.offering)).slots.filter((s) => s.type === type && String(s._id) !== String(current));
-      if (current && others.length) targets.push({ offering: String(entry.offering), slotType: type, currentSlot: String(current), replacement: String(others[0]._id) });
+      if (!current || !others.length) continue;
+      const rest = meetings.filter((m) => m.offering !== String(entry.offering) || m.type !== type);
+      const replacement = others.find((s) => !clashesFor(s, rest).length) ?? others[0];
+      targets.push({ offering: String(entry.offering), slotType: type, currentSlot: String(current),
+        replacement: String(replacement._id), fits: !clashesFor(replacement, rest).length });
     }
   }
-  return targets;
+  // The first target is approved, which needs a replacement that fits the rest of the timetable.
+  return targets.sort((a, b) => Number(b.fits) - Number(a.fits));
 }
 async function submitSlot(student, target, note) {
   return slotChange.submitChange(actorOf(student.user), { offering: target.offering, slotType: target.slotType,

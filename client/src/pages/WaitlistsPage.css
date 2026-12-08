@@ -1,0 +1,80 @@
+/* Group waitlists (advising students): request a group, own places and past outcomes. */
+/* Request a group */
+.group-request { display: grid; gap: var(--space-4); }
+.group-request > .form-group { margin: 0; }
+.group-request-credits { display: flex; justify-content: flex-end; margin-bottom: calc(-1 * var(--space-2)); }
+
+.segmented { display: inline-flex; width: fit-content; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-input); overflow: hidden; }
+.segment { display: grid; place-items: center; min-width: 120px; min-height: var(--j-control-sm); padding: 0 var(--space-4);
+  background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 500; cursor: pointer; }
+.segment + .segment { border-left: 1px solid var(--line-strong); }
+.segment:hover:not(.is-disabled) { background: var(--cream-deep); }
+.segment:has(input:checked) { background: var(--accent); color: var(--on-ink); font-weight: 600; }
+.segment:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -4px; box-shadow: inset 0 0 0 4px var(--paper); }
+.segment.is-disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+
+.group-request-groups { min-width: 0; margin: 0; padding: 0; border: 0; }
+.group-request-groups legend { padding: 0; margin-bottom: var(--space-3); }
+.group-request-groups legend h2 { margin: 0; font-size: var(--fs-h2); }
+.group-options { display: grid; gap: var(--space-2); }
+
+/* One selectable group: radio, name, meetings, room, availability, extra. Columns line up across rows. */
+.group-option { display: grid; grid-template-columns: auto minmax(90px, 0.8fr) minmax(150px, 1.4fr) minmax(70px, 0.7fr) minmax(80px, 0.6fr) minmax(110px, 0.9fr);
+  align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--paper); cursor: pointer; }
+.group-option > span { min-width: 0; }
+.group-option > span + span { padding-left: var(--space-3); border-left: 1px solid var(--line); }
+.group-option:hover { border-color: var(--line-strong); }
+.group-option.is-suggested { background: color-mix(in srgb, var(--success-bg) 45%, var(--paper)); }
+.group-option.is-clash { background: var(--cream-deep); }
+.group-option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.group-option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.group-option:has(input:disabled) { cursor: default; }
+.group-option input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.group-option-name { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.group-option-time, .group-option-room { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.group-option-time > span { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.group-option-time svg { flex: none; color: var(--muted); }
+.group-option-suggested { border-color: var(--success-fg); background: var(--paper); color: var(--success-fg); }
+
+.group-request-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-input); font-size: 15px; }
+.group-request-note.is-suggestion { background: var(--success-bg); color: var(--success-fg); }
+.group-request-note.is-suggestion .text-muted { color: var(--success-fg); }
+.group-request-note.is-clash { justify-content: flex-start; background: var(--danger-bg); color: var(--danger-ink); font-weight: 500; }
+.group-request-note.is-clash svg { flex: none; }
+
+.group-request-footer { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3);
+  padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.group-request-footer > .link-button { min-height: var(--j-control-sm); }
+.group-request-action { display: grid; justify-items: center; gap: var(--space-1); min-width: min(100%, 280px); }
+.group-request-action > .btn-primary, .group-request-action > .btn-ghost { width: 100%; }
+.group-request-action > a.btn-primary { text-decoration: none; }
+
+/* My waitlists and past outcomes */
+.waitlist-sub { display: block; margin-top: 2px; }
+.waitlist-badges { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.waitlist-badges .waitlist-sub { flex-basis: 100%; }
+.waitlist-position strong { font-size: 22px; line-height: 1; }
+@media (min-width: 961px) {
+  .waitlist-badges { justify-content: flex-start; }
+  .waitlist-table .waitlist-position { width: 1%; }
+}
+
+@media (max-width: 960px) {
+  .group-option { grid-template-columns: auto 1fr auto; grid-template-areas: 'radio name status' 'radio time time' 'radio room extra'; row-gap: var(--space-1); }
+  .group-option > span + span { padding-left: 0; border-left: 0; }
+  .group-option input { grid-area: radio; align-self: start; margin-top: 3px; }
+  .group-option-name { grid-area: name; }
+  .group-option-time { grid-area: time; }
+  .group-option-room { grid-area: room; color: var(--muted); }
+  .group-option-status { grid-area: status; justify-self: end; }
+  .group-option-extra { grid-area: extra; justify-self: end; }
+}
+
+@media (max-width: 640px) {
+  .segmented { display: flex; width: 100%; }
+  .segment { flex: 1; min-width: 0; }
+  .group-request-footer { flex-direction: column-reverse; align-items: stretch; }
+  .group-request-action { min-width: 0; }
+}

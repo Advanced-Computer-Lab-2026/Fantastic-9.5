@@ -7,6 +7,7 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { getContext } from './advisingSchedule.service.js';
 import { removalEligibility } from './mandatoryRemovalEligibility.service.js';
 import { syncSeats } from './seatReservation.service.js';
+import { announceFreedSeats } from '../utils/seatEvents.js';
 import { notifyCoordinators } from './notification.service.js';
 
 function checkReason(eligibility, courseId, reasonType, conflictingCourse) {
@@ -80,7 +81,8 @@ export async function requestRemoval(studentId, input, actor) {
 
 export async function decideRemoval(studentId, requestId, input, actor) {
   if (actor.role !== 'coordinator') throw new ForbiddenError('Only a Coordinator can decide a removal request.');
-  return inTransaction(async (session) => {
+  let released = [];
+  const result = await inTransaction(async (session) => {
     const { profile, term, schedule } = await getContext(studentId, actor, session);
     const request = await MandatoryCourseRemovalRequest.findOne({ _id: requestId, student: studentId, term: term._id }).session(session).lean();
     if (!request) throw new NotFoundError('This removal request is unavailable for the student’s current term.');
@@ -98,7 +100,7 @@ export async function decideRemoval(studentId, requestId, input, actor) {
           throw new ConflictError('Resolve this course’s Pending slot-change requests before removing it.');
         }
         const entries = schedule.entries.filter((entry) => !ids.has(String(entry.offering)));
-        await syncSeats(schedule.entries, entries, session);
+        released = await syncSeats(schedule.entries, entries, session);
         const updated = await Schedule.findOneAndUpdate({ _id: schedule._id, __v: schedule.__v ?? 0, processedAt: null },
           { $set: { entries, readyForReviewAt: null, readyForReviewBy: null, lastUpdatedBy: actor.id }, $inc: { __v: 1 } }, { session, new: true, runValidators: true });
         if (!updated) throw new ConflictError('The schedule changed. Reload the student and try again.');
@@ -111,4 +113,6 @@ export async function decideRemoval(studentId, requestId, input, actor) {
     if (!decided) throw new ConflictError('Another Coordinator already decided this request. Reload the student.');
     return getRemovalContext(studentId, actor, session);
   });
+  announceFreedSeats(released);
+  return result;
 }

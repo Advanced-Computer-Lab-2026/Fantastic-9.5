@@ -174,6 +174,16 @@ New optional `dedupeKey`: a partial unique index on `(recipient, dedupeKey)` (on
 `student` (`User` ref), `term` (`AcademicTerm` ref), `warnedAt` (null until the warning), `createdAt`.
 - Unique index on `(student, term)`. One record per probation semester (#118) is the only probation history: the second consecutive probation semester sets `warnedAt` beside the previous record; a semester without probation leaves a gap that resets the consecutive count. Reruns of the evaluation are idempotent through the unique pair.
 
+## Seat management
+
+### `WaitlistEntry`
+`student`, `term`, `offering`, `slotType`, `slot` (a `CourseOffering.slots` id), `status` (`waiting | enrolled | left | cancelled | expired`), `statusChangedAt`, `priorityMove` (`SeatMove` ref when a Coordinator gave the seat), `lastSkippedAt`, `lastSkipReason`, `lastSkipMessage`, `closedNote`, timestamps.
+- Partial unique index on `(student, slot)` for `waiting`. Queue position is derived, never stored: graduation-priority students first, then by `createdAt` then `_id` among the group's waiting entries. Entries are never deleted. Advising students only.
+
+### `SeatMove`
+`term`, `offering`, `slotType`, `action` (`moved | removed`), `student`, `fromSlot`, `fromGroupNumber`, `toSlot`/`toGroupNumber` (null when removed), `beneficiary`, `waitlistEntry`, `reason`, `performedBy`, `createdAt`.
+- Append-only audit of graduation-priority seating (who, when, from and to which group, reason).
+
 ## Not models
 
 Offering duplication (#24) creates ordinary `CourseOffering` documents (unpublished, `assignedCount` 0) and adds no model. Workflow status and blocking step (#6), remaining capacity, academic history and transcripts (#54, #55), and the CSV import (#128) are computed in services. Transcript PDF files (#56) are rendered in the browser from authenticated transcript responses, without persisting a document.
