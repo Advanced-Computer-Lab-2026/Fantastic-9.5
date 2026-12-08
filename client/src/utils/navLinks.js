@@ -23,6 +23,7 @@ export const ROLE_GROUPS = {
       { page: 'pendingWork', label: 'Pending work' },
       STUDENT_DIRECTORY_LINK,
       { page: 'templates', label: 'Templates' },
+      { page: 'seatManagement', label: 'Seat management' },
       { page: 'advisors', label: 'Advisors' },
       SCHEDULE_HISTORY_LINK,
     ] },
@@ -43,7 +44,7 @@ export const STUDENT_GROUPS = {
     { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK] },
   ],
   advising: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, CALENDAR_LINK, { page: 'preferences', label: 'Preferences' }] },
+    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, { page: 'waitlists', label: 'Waitlists' }, CALENDAR_LINK, { page: 'preferences', label: 'Preferences' }] },
     { label: 'Academics', links: [
       { page: 'academicHistory', label: 'Academic history' },
       { page: 'myGraduationPlan', label: 'Graduation plan' },

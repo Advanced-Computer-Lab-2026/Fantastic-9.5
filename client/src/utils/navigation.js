@@ -40,6 +40,8 @@ const PAGE_NAMES = {
   removalRequests: 'course removals',
   calendar: 'calendar',
   pendingWork: 'pending work',
+  waitlists: 'waitlists',
+  seatManagement: 'seat management',
 };
 
 const currentHash = () => window.location.hash.slice(1) || 'home';

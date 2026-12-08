@@ -173,3 +173,24 @@ export const EXIT_EXAM_DECISIONS = ['approved', 'rejected'];
 
 // Why a failed course cannot be repeated before graduation (#108).
 export const EXIT_EXAM_REASONS = ['notOffered', 'noValidPlacement', 'other'];
+
+// ---- Seat management: waitlists and graduation-priority seating --------------------------------
+// Waitlist entry lifecycle. Only 'waiting' entries hold a place in the queue; the others are history.
+// enrolled: given the seat; left: the student left the queue; cancelled: closed because the student got
+// another group of the same course component or the group disappeared; expired: the advising deadline passed.
+export const WAITLIST_STATUSES = ['waiting', 'enrolled', 'left', 'cancelled', 'expired'];
+export const WAITLIST_STATUS_LABELS = {
+  waiting: 'Waiting',
+  enrolled: 'Enrolled',
+  left: 'Left',
+  cancelled: 'Closed',
+  expired: 'Expired',
+};
+// Why a waiting student was passed over for a freed seat. They keep their place and are notified once per reason.
+export const WAITLIST_SKIP_REASONS = ['clash', 'creditHours', 'ineligible', 'pendingSlotChange', 'bachelorProject'];
+// Safety net: freed seats are normally filled straight after the change that frees them.
+export const WAITLIST_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+// Graduation-priority seating: what a Coordinator did to the non-priority student, and the reason length.
+export const SEAT_MOVE_ACTIONS = ['moved', 'removed'];
+export const SEAT_MOVE_REASON_MIN_LENGTH = 10;
+export const SEAT_MOVE_REASON_MAX_LENGTH = 500;

@@ -10,6 +10,7 @@ import { User } from '../models/User.js';
 import { SLOT_TYPES, WEEK_DAYS } from '../constants/academicRules.js';
 import { requiredSlotTypes, validateScheduleEntries } from '../utils/scheduleEntries.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
+import { announceFreedSeats } from '../utils/seatEvents.js';
 
 function requireCoordinator(actor) {
   if (actor?.role !== 'coordinator') throw new ForbiddenError('Only Coordinators can assign standard groups.');
@@ -90,8 +91,9 @@ function versionFilter(version) {
 
 export async function assignStandardGroup(studentId, input, actor) {
   requireCoordinator(actor);
+  let released = [];
   try {
-    return await mongoose.connection.transaction(async (session) => {
+    const result = await mongoose.connection.transaction(async (session) => {
       const { profile } = await findStudent(studentId, session);
       // Serialize all assignments for this student, including first-time assignments.
       await StudentProfile.updateOne({ _id: profile._id }, { $inc: { __v: 1 } }, { session });
@@ -117,6 +119,7 @@ export async function assignStandardGroup(studentId, input, actor) {
       if (!locked) throw new ConflictError('This template changed. Reload the available groups.');
       const previous = seats(current?.entries);
       const next = seats(template.entries);
+      released = [...previous].filter(([key]) => !next.has(key)).map(([, seat]) => seat);
       for (const [key, { offering, slot }] of previous) if (!next.has(key)) {
         const result = await CourseOffering.updateOne({ _id: offering,
           slots: { $elemMatch: { _id: slot, assignedCount: { $gte: 1 } } } },
@@ -144,6 +147,8 @@ export async function assignStandardGroup(studentId, input, actor) {
       await StudentProfile.updateOne({ _id: profile._id }, { $set: { studyGroup: template.groupNumber } }, { session });
       return { schedule, groupNumber: template.groupNumber };
     });
+    announceFreedSeats(released);
+    return result;
   } catch (error) {
     if (error.code === 11000) throw new ConflictError('This student already has an assignment for the term. Reload the groups.');
     throw error;
