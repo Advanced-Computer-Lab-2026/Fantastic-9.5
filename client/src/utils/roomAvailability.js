@@ -42,6 +42,14 @@ export function freeStreak(room, day, fromPeriod, totalPeriods) {
   return until;
 }
 
+// First period >= `fromPeriod` where the room is free for `span` consecutive periods, or null.
+export function nextFreePeriod(room, day, fromPeriod, totalPeriods, span = 1) {
+  for (let start = fromPeriod; start + span - 1 <= totalPeriods; start += 1) {
+    if (freeInPeriods(room, day, start, start + span - 1)) return start;
+  }
+  return null;
+}
+
 // Weekly and optional per-day free period counts for a room's schedule summary.
 export function roomScheduleStats(room, weekDays, totalPeriods, regularCount, selectedDay) {
   const totalRegular = weekDays.length * regularCount;

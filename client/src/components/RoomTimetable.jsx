@@ -12,6 +12,7 @@ export function RoomTimetable({
   highlightDay = '',
   highlightFirst = 0,
   highlightLast = 0,
+  showTitle = false,
 }) {
   const stats = roomScheduleStats(room, WEEK_DAYS, periods.length, regularPeriods, highlightDay);
   const hasHighlight = Boolean(highlightDay && highlightFirst >= 1 && highlightLast >= highlightFirst);
@@ -23,15 +24,17 @@ export function RoomTimetable({
   return (
     <div className="rooms-detail">
       <header className="card rooms-detail-head">
-        <div className="rooms-detail-title-row">
-          <div>
-            {buildingName && <p className="record-eyebrow">{buildingName}</p>}
-            <h2 className="record-title">{room.name}</h2>
+        {showTitle && (
+          <div className="rooms-detail-title-row">
+            <div>
+              {buildingName && <p className="record-eyebrow">{buildingName}</p>}
+              <h2 className="record-title">{room.name}</h2>
+            </div>
+            <button type="button" className="btn-ghost btn-sm no-print" onClick={() => window.print()}>
+              Print schedule
+            </button>
           </div>
-          <button type="button" className="btn-ghost btn-sm no-print" onClick={() => window.print()}>
-            Print schedule
-          </button>
-        </div>
+        )}
         <ul className="rooms-stats" aria-label="Room availability summary">
           <li className="is-free">
             <Icon name="clock" size={16} />

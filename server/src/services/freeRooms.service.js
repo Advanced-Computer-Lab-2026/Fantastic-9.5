@@ -18,7 +18,8 @@ export function weeklyRooms(offerings) {
   for (const offering of offerings) {
     for (const slot of offering.slots) {
       for (const session of slot.sessions) {
-        const name = session.room.trim().replace(/\s+/g, ' ').toUpperCase();
+        const name = session.room?.trim().replace(/\s+/g, ' ').toUpperCase();
+        if (!name) continue;
         if (!rooms.has(name)) rooms.set(name, {});
         const days = rooms.get(name);
         const periods = days[session.day] ??= new Set();

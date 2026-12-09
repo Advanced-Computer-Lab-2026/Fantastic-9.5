@@ -13,6 +13,7 @@ import {
   currentPeriodFor,
   freeInPeriods,
   freeStreak,
+  nextFreePeriod,
   roomScheduleStats,
 } from '../../client/src/utils/roomAvailability.js';
 
@@ -31,6 +32,10 @@ test('weekly lookup and inclusive period filtering agree for partial, adjacent a
   assert.equal(freeStreak(first, 'monday', 2, 8), null);
   assert.equal(freeStreak(second, 'tuesday', 1, 8), 1);
   assert.equal(freeStreak(second, 'tuesday', 4, 8), 8);
+  assert.equal(nextFreePeriod(first, 'monday', 1, 5, 1), 3);
+  assert.equal(nextFreePeriod(first, 'monday', 1, 5, 2), 3);
+  assert.equal(nextFreePeriod(second, 'tuesday', 2, 5, 2), 4);
+  assert.equal(nextFreePeriod(second, 'tuesday', 2, 3, 1), null);
   const [late] = weeklyRooms([{ slots: [{ sessions: [session('H1', 1035, 1215)] }] }]);
   assert.deepEqual(late.busy.monday, [6, 7]);
   assert.equal(freeInPeriods(late, 'monday', 5, 8), false);
