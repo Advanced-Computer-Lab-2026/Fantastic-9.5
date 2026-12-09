@@ -44,25 +44,25 @@ function roomStatusSummary(room, day, first, last, periods, regularPeriods) {
   const isFree = freeInPeriods(room, day, first, last);
   if (isFree) {
     const until = freeStreak(room, day, first, periods.length);
-    if (first === 1 && until === periods.length) return { isFree: true, text: 'Free all day' };
+    if (first === 1 && until === periods.length) return { isFree: true, text: 'All day' };
     const endTime = timeLabel(periods[until - 1][1]);
     return {
       isFree: true,
       text: until === periods.length
-        ? `Free from P${first} (${timeLabel(periods[first - 1][0])}+)`
-        : `Free until ${endTime} (P${until})`,
+        ? `From P${first} (${timeLabel(periods[first - 1][0])}+)`
+        : `Until ${endTime} (P${until})`,
     };
   }
   const span = last - first + 1;
   const nextRegular = nextFreePeriod(room, day, first + 1, regularPeriods, span);
   if (nextRegular) {
-    return { isFree: false, text: `Busy · next free ${timeLabel(periods[nextRegular - 1][0])} (P${nextRegular})` };
+    return { isFree: false, text: `Next ${timeLabel(periods[nextRegular - 1][0])} (P${nextRegular})` };
   }
   const nextLate = nextFreePeriod(room, day, first + 1, periods.length, span);
   if (nextLate) {
-    return { isFree: false, text: `Busy · free after hours at ${timeLabel(periods[nextLate - 1][0])} (P${nextLate})` };
+    return { isFree: false, text: `Late ${timeLabel(periods[nextLate - 1][0])} (P${nextLate})` };
   }
-  return { isFree: false, text: 'Busy for the rest of the day' };
+  return { isFree: false, text: 'Busy today' };
 }
 
 function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChange, onResetToToday, onInspectSelection }) {
@@ -75,20 +75,19 @@ function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChang
   const [last, setLast] = useState(initialPeriod);
   const [building, setBuilding] = useState('');
   const [includeBusy, setIncludeBusy] = useState(false);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => rooms[0]?.name ?? '');
   const { query, setQuery, results: searchedRooms } = useInstantSearch(rooms, roomSearchFields);
 
-  const selected = rooms.find((room) => room.name === name);
+  const selected = rooms.find((room) => room.name === name) ?? rooms[0] ?? null;
   const buildings = [...new Set(rooms.map((room) => buildingOf(room.name)))].sort(buildingComparator);
   const options = periods.map(([start, end], i) => ({
     value: i + 1,
-    label: `P${i + 1} · ${timeLabel(start)}–${timeLabel(end)}${i + 1 > regularPeriods ? ' (After hours)' : ''}`,
+    label: `P${i + 1} · ${timeLabel(start)}–${timeLabel(end)}${i + 1 > regularPeriods ? ' (Late)' : ''}`,
   }));
   const matchingRooms = searchedRooms.filter((room) => !building || buildingOf(room.name) === building);
   const freeRooms = matchingRooms.filter((room) => freeInPeriods(room, day, first, last));
   const shownRooms = includeBusy ? matchingRooms : freeRooms;
-  const selectedDateWeekday = weekdayForDate(date);
-  const isFridayDate = selectedDateWeekday === 'friday';
+  const isFridayDate = weekdayForDate(date) === 'friday';
   const hasFilters = Boolean(building || query.trim() || includeBusy);
 
   function handleDateChange(nextDate) {
@@ -130,9 +129,9 @@ function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChang
     <SectionTabs tabs={tabs} active={tab} onChange={setTab} label="Campus room tools" />
     {tab === 'find' ? <>
       <section className="card rooms-filters" aria-label="Room filters">
-        <div className="rooms-filter-grid">
-          <div className="form-group">
-            <label className="form-label" htmlFor="room-search">Search rooms</label>
+        <div className="rooms-filter-row">
+          <div className="form-group rooms-filter-search">
+            <label className="form-label" htmlFor="room-search">Search</label>
             <div className="rooms-search-field">
               <Icon name="search" size={16} />
               <input id="room-search" className="form-input" type="search" value={query}
@@ -151,38 +150,38 @@ function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChang
               options={[{ value: '', label: 'All buildings' }, ...buildings.map((value) => ({ value, label: buildingLabel(value) }))]} />
           </div>
           <div className="form-group">
-            <label className="form-label" htmlFor="period-from">Start period</label>
+            <label className="form-label" htmlFor="period-from">From</label>
             <Select id="period-from" value={first} onChange={handleStartPeriodChange} options={options} />
           </div>
           <div className="form-group">
-            <label className="form-label" htmlFor="period-to">End period</label>
+            <label className="form-label" htmlFor="period-to">To</label>
             <Select id="period-to" value={last} onChange={setLast}
               options={options.filter((option) => option.value >= first)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="room-date">Term date</label>
-            <input id="room-date" className="form-input" type="date" value={date}
-              onChange={(event) => handleDateChange(event.target.value)} />
           </div>
         </div>
         <div className="rooms-filter-footer">
           <p className="rooms-status" role="status">
             <strong>{freeRooms.length}</strong> free {freeRooms.length === 1 ? 'room' : 'rooms'}
-            {includeBusy && ` (${matchingRooms.length} shown)`}
+            {includeBusy && ` · ${matchingRooms.length} shown`}
             {' · '}{capitalize(day)} · {periodRangeLabel}
             {loading && ' · Updating…'}
           </p>
           <div className="rooms-status-actions">
+            <label className="rooms-inline-date">
+              <span>Date</span>
+              <input id="room-date" className="form-input" type="date" value={date}
+                onChange={(event) => handleDateChange(event.target.value)} />
+            </label>
             <button
               type="button"
               className="journey-pill journey-pill-outline rooms-toggle-pill"
               aria-pressed={includeBusy}
               onClick={() => setIncludeBusy((value) => !value)}
             >
-              Include busy rooms
+              Include busy
             </button>
-            {hasFilters && <button type="button" className="link-button" onClick={clearFilters}>Clear filters</button>}
-            <button type="button" className="btn-ghost btn-sm" onClick={handleUseCurrentTime}>Use current time</button>
+            {hasFilters && <button type="button" className="link-button" onClick={clearFilters}>Clear</button>}
+            <button type="button" className="btn-ghost btn-sm" onClick={handleUseCurrentTime}>Now</button>
           </div>
         </div>
       </section>
@@ -196,140 +195,127 @@ function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChang
         <span>Periods {regularPeriods + 1}–{periods.length} are after hours. Check building access before going.</span>
       </p>}
 
-      {!shownRooms.length && <section className="card">
-        <EmptyState title={matchingRooms.length ? 'No free rooms in this slot' : 'No matching rooms'}
-          action={<div className="rooms-empty-actions">
-            {!includeBusy && matchingRooms.length > 0 && (
-              <button type="button" className="btn-primary" onClick={() => setIncludeBusy(true)}>
-                Show {matchingRooms.length} busy {matchingRooms.length === 1 ? 'room' : 'rooms'} &amp; next openings
+      {!shownRooms.length ? (
+        <section className="card">
+          <EmptyState title={matchingRooms.length ? 'No free rooms in this slot' : 'No matching rooms'}
+            action={<div className="rooms-empty-actions">
+              {!includeBusy && matchingRooms.length > 0 && (
+                <button type="button" className="btn-primary" onClick={() => setIncludeBusy(true)}>
+                  Show {matchingRooms.length} busy {matchingRooms.length === 1 ? 'room' : 'rooms'}
+                </button>
+              )}
+              <button type="button" className="btn-ghost" onClick={hasFilters ? clearFilters : handleUseCurrentTime}>
+                {hasFilters ? 'Clear filters' : 'Use current time'}
               </button>
-            )}
-            <button type="button" className="btn-ghost" onClick={hasFilters ? clearFilters : handleUseCurrentTime}>
-              {hasFilters ? 'Clear filters' : 'Use current time'}
-            </button>
-          </div>}>
-          {matchingRooms.length
-            ? `All ${matchingRooms.length} matching ${matchingRooms.length === 1 ? 'room is' : 'rooms are'} scheduled during ${periodRangeLabel} on ${capitalize(day)}. Show busy rooms to see when they open next.`
-            : 'No rooms match your search or building filter. Try clearing filters or checking another period.'}
-        </EmptyState>
-      </section>}
-
-      {buildings.map((value) => {
-        const group = shownRooms.filter((room) => buildingOf(room.name) === value);
-        if (!group.length) return null;
-        const freeInGroup = group.filter((room) => freeInPeriods(room, day, first, last)).length;
-        return <section className="card" key={value}>
-          <div className="rooms-building-head">
-            <h2>{buildingLabel(value)}</h2>
-            <span className={`badge ${freeInGroup ? 'badge-mint' : 'badge-cloud'}`}>
-              {freeInGroup} of {group.length} free
-            </span>
-          </div>
-          <div className="room-grid">
-            {group.map((room) => {
-              const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
-              return (
-                <a
-                  className={`room-tile${summary.isFree ? '' : ' is-busy'}`}
-                  key={room.name}
-                  href={`#freeRooms/${encodeURIComponent(room.name)}`}
-                  onClick={() => onInspectSelection({ day, first, last })}
-                >
-                  <div className="room-tile-top">
-                    <strong className="room-tile-name">{room.name}</strong>
-                    <span className={`badge ${summary.isFree ? 'badge-mint' : 'badge-cloud'}`}>
-                      {summary.isFree ? 'Free' : 'Busy'}
-                    </span>
-                  </div>
-                  <span className="room-tile-meta">{summary.text}</span>
-                </a>
-              );
-            })}
-          </div>
-        </section>;
-      })}
-    </> : <>
-      <section className="card rooms-schedule-picker">
-        <div className="rooms-picker-row">
-          <div className="form-group">
-            <label className="form-label" htmlFor="room-name">Room name</label>
-            <Select
-              id="room-name"
-              searchable
-              value={name}
-              onChange={setName}
-              placeholder="Search for a room"
-              options={[
-                { value: '', label: 'Browse all rooms by building' },
-                ...rooms.map((room) => {
-                  const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
-                  return {
-                    value: room.name,
-                    label: room.name,
-                    description: `${buildingLabel(buildingOf(room.name))} · ${summary.text}`,
-                  };
-                }),
-              ]}
-            />
-          </div>
-          {selected && (
-            <button type="button" className="btn-ghost btn-sm" onClick={() => setName('')}>
-              All rooms
-            </button>
-          )}
-        </div>
-      </section>
-      {selected ? (
+            </div>}>
+            {matchingRooms.length
+              ? `All ${matchingRooms.length} matching ${matchingRooms.length === 1 ? 'room is' : 'rooms are'} busy during ${periodRangeLabel} on ${capitalize(day)}.`
+              : 'No rooms match your search or building filter.'}
+          </EmptyState>
+        </section>
+      ) : (
+        <section className="card rooms-results-card" aria-label="Matching rooms">
+          {buildings.map((value) => {
+            const group = shownRooms.filter((room) => buildingOf(room.name) === value);
+            if (!group.length) return null;
+            const freeInGroup = group.filter((room) => freeInPeriods(room, day, first, last)).length;
+            return (
+              <div className="rooms-group" key={value}>
+                <div className="rooms-group-head">
+                  <h2>{buildingLabel(value)}</h2>
+                  <span className="text-muted">
+                    {includeBusy ? `${freeInGroup} of ${group.length} free` : `${group.length} free`}
+                  </span>
+                </div>
+                <div className="room-grid">
+                  {group.map((room) => {
+                    const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
+                    return (
+                      <a
+                        className={`room-item${summary.isFree ? '' : ' is-busy'}`}
+                        key={room.name}
+                        href={`#freeRooms/${encodeURIComponent(room.name)}`}
+                        onClick={() => onInspectSelection({ day, first, last })}
+                      >
+                        <span className="room-item-top">
+                          <strong>{room.name}</strong>
+                          {!summary.isFree && <span className="badge badge-cloud">Busy</span>}
+                        </span>
+                        <span className="room-item-meta">{summary.text}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </> : (
+      selected && (
         <RoomTimetable
           room={selected}
           periods={periods}
           regularPeriods={regularPeriods}
-          buildingName={buildingLabel(buildingOf(selected.name))}
           highlightDay={day}
           highlightFirst={first}
           highlightLast={last}
-          showTitle
+          toolbar={
+            <div className="rooms-schedule-bar">
+              <div className="form-group">
+                <label className="form-label" htmlFor="room-name">Room</label>
+                <Select
+                  id="room-name"
+                  searchable
+                  value={selected.name}
+                  onChange={setName}
+                  placeholder="Search for a room"
+                  options={rooms.map((room) => {
+                    const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
+                    return {
+                      value: room.name,
+                      label: room.name,
+                      description: `${buildingLabel(buildingOf(room.name))} · ${summary.isFree ? `Free (${summary.text})` : summary.text}`,
+                    };
+                  })}
+                />
+              </div>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => window.print()}>
+                Print schedule
+              </button>
+            </div>
+          }
+          footer={
+            <div className="rooms-quick-switch">
+              <span className="form-label">Switch room</span>
+              <div className="rooms-quick-groups">
+                {buildings.map((value) => {
+                  const group = rooms.filter((room) => buildingOf(room.name) === value);
+                  return (
+                    <div className="rooms-quick-group" key={value}>
+                      <span className="rooms-quick-label">{value === 'H' ? 'Halls' : value}:</span>
+                      <div className="rooms-quick-pills">
+                        {group.map((room) => (
+                          <button
+                            type="button"
+                            key={room.name}
+                            className="journey-pill journey-pill-outline rooms-switch-pill"
+                            aria-pressed={room.name === selected.name}
+                            onClick={() => setName(room.name)}
+                          >
+                            {room.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          }
         />
-      ) : (
-        <section className="card">
-          <div className="rooms-building-head">
-            <h2>Browse by building</h2>
-            <span className="badge badge-cloud">{rooms.length} rooms · {capitalize(day)} P{first}</span>
-          </div>
-          <div className="rooms-browse-groups">
-            {buildings.map((value) => {
-              const group = rooms.filter((room) => buildingOf(room.name) === value);
-              return (
-                <div className="rooms-browse-group" key={value}>
-                  <h3>{buildingLabel(value)}</h3>
-                  <div className="room-grid">
-                    {group.map((room) => {
-                      const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
-                      return (
-                        <button
-                          type="button"
-                          className={`room-tile${summary.isFree ? '' : ' is-busy'}`}
-                          key={room.name}
-                          onClick={() => setName(room.name)}
-                        >
-                          <div className="room-tile-top">
-                            <strong className="room-tile-name">{room.name}</strong>
-                            <span className={`badge ${summary.isFree ? 'badge-mint' : 'badge-cloud'}`}>
-                              {summary.isFree ? 'Free' : 'Busy'}
-                            </span>
-                          </div>
-                          <span className="room-tile-meta">{summary.text}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </>}
+      )
+    )}
   </div>;
 }
 
@@ -347,8 +333,8 @@ export function FreeRoomsPage() {
   const subtitle = detailRoom
     ? `${buildingLabel(buildingOf(detailRoom.name))}${termsText ? ` · ${termsText}` : ''}`
     : termsText
-      ? `${termsText} · Scheduled class timetable (rooms may be locked or in use for unscheduled activities)`
-      : 'Current teaching timetable. Rooms may be locked or in use for unscheduled activities.';
+      ? `${termsText} · Scheduled class timetable (rooms may be locked or in use)`
+      : 'Scheduled class timetable. Rooms may be locked or in use.';
 
   const headerActions = detailRoom ? (
     <>
@@ -382,7 +368,6 @@ export function FreeRoomsPage() {
           room={detailRoom}
           periods={activeData.periods}
           regularPeriods={activeData.regularPeriods ?? 5}
-          buildingName={buildingLabel(buildingOf(detailRoom.name))}
           highlightDay={selection?.day ?? ''}
           highlightFirst={selection?.first ?? 0}
           highlightLast={selection?.last ?? 0}

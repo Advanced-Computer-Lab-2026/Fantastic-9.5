@@ -688,17 +688,18 @@ term's published offerings for the selected Cairo date. Room availability reflec
 scheduled classes, and building access, labs and ad hoc events can affect physical
 availability.
 
-1. Under **Find free rooms**, search by room name or building, choose a teaching date,
-   weekday, start and end period, and optionally a building. Every listed room is free
-   for every selected period and shows how long its free streak lasts. Use **Use current time**
-   to snap back to the current Cairo date and active/upcoming period.
-2. Select any room tile (or open `#freeRooms/<room>` directly) to view its weekly
+1. Under **Find free rooms**, search by room name or building, choose a weekday,
+   start and end period, and optionally a building or teaching date. Every listed room
+   is free for every selected period and shows how long its free streak lasts. Toggle
+   **Include busy** to view scheduled rooms and their next openings, or click **Now** to
+   snap back to the current Cairo date and active/upcoming period.
+2. Select any room (or open `#freeRooms/<room>` directly) to view its weekly
    availability matrix (`P1`–`P8` with exact times and after-hours markers for `P6`–`P8`)
    with the selected weekday and periods highlighted. Use **Back to free rooms** to return
    with your finder filters intact and try a period marked **Busy** for that room.
-3. Under **Check room schedule**, search directly for a room (for example, C3.201 in the
-   standard seed) or pick one from the building quick-browse list. Inspect Saturday through
-   Thursday, periods 1–8. Periods 6–8 are after hours.
+3. Under **Check room schedule**, the weekly timetable appears directly under the room
+   selector (`C3.201` by default) with one-click room-switch pills below. Inspect Saturday
+   through Thursday, periods 1–8. Periods 6–8 are after hours.
 
 The authenticated endpoint is `GET /api/free-rooms?date=YYYY-MM-DD`. The Cairo date
 identifies the teaching period and returns term metadata alongside room occupancy.
