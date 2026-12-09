@@ -1,6 +1,16 @@
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { CourseOffering } from '../models/CourseOffering.js';
-import { CAMPUS_PERIODS } from '../constants/academicRules.js';
+import { CAMPUS_PERIODS, CAMPUS_REGULAR_PERIOD_COUNT } from '../constants/academicRules.js';
+
+function termSummary(term) {
+  return {
+    id: String(term._id),
+    ...(term.academicYear && { academicYear: term.academicYear }),
+    ...(term.season && { season: term.season }),
+    ...(term.teachingStartDate && { teachingStartDate: term.teachingStartDate }),
+    ...(term.teachingEndDate && { teachingEndDate: term.teachingEndDate }),
+  };
+}
 
 // Record only occupancy. Course and student details are unnecessary for room lookup.
 export function weeklyRooms(offerings) {
@@ -28,9 +38,25 @@ export async function getFreeRooms(date) {
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 1);
   const terms = await AcademicTerm.find({ teachingStartDate: { $lt: end }, teachingEndDate: { $gte: start } })
-    .select('_id').lean();
-  if (!terms.length) return { status: 'outside-teaching-period', rooms: [], periods: CAMPUS_PERIODS };
+    .select('_id academicYear season teachingStartDate teachingEndDate').lean();
+  if (!terms.length) {
+    return {
+      date,
+      status: 'outside-teaching-period',
+      terms: [],
+      regularPeriods: CAMPUS_REGULAR_PERIOD_COUNT,
+      periods: CAMPUS_PERIODS,
+      rooms: [],
+    };
+  }
   const offerings = await CourseOffering.find({ term: { $in: terms.map(term => term._id) }, isPublished: true })
     .select('slots.sessions').lean();
-  return { status: 'teaching-period', rooms: weeklyRooms(offerings), periods: CAMPUS_PERIODS };
+  return {
+    date,
+    status: 'teaching-period',
+    terms: terms.map(termSummary),
+    regularPeriods: CAMPUS_REGULAR_PERIOD_COUNT,
+    periods: CAMPUS_PERIODS,
+    rooms: weeklyRooms(offerings),
+  };
 }

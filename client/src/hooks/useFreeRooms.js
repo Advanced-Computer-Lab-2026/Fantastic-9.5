@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getRoomTimetables } from '../api/freeRoomsApi.js';
+import { cairoDateTime } from '../utils/roomAvailability.js';
 
-export function useFreeRooms(date) {
+export function useFreeRooms(initialDate) {
+  const [date, setDate] = useState(() => initialDate || cairoDateTime().date);
   const [revision, setRevision] = useState(0);
   const [response, setResponse] = useState(null);
   useEffect(() => {
@@ -19,6 +21,20 @@ export function useFreeRooms(date) {
     return () => controller.abort();
   }, [date, revision]);
   const current = response?.date === date && response.revision === revision ? response : null;
-  return { data: current?.data, error: current?.error, loading: Boolean(date && !current),
-    refresh: () => setRevision(value => value + 1) };
+  const refresh = () => setRevision((value) => value + 1);
+  const resetToToday = () => {
+    const today = cairoDateTime().date;
+    setDate(today);
+    setRevision((value) => value + 1);
+    return today;
+  };
+  return {
+    date,
+    setDate,
+    resetToToday,
+    data: current?.data,
+    error: current?.error,
+    loading: Boolean(date && !current),
+    refresh,
+  };
 }

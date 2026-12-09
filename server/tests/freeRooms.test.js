@@ -4,9 +4,16 @@ import app from '../src/app.js';
 import { AcademicTerm } from '../src/models/AcademicTerm.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { User } from '../src/models/User.js';
+import { CAMPUS_PERIODS, CAMPUS_REGULAR_PERIOD_COUNT } from '../src/constants/academicRules.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { weeklyRooms } from '../src/services/freeRooms.service.js';
-import { cairoDateTime, freeInPeriods } from '../../client/src/utils/roomAvailability.js';
+import {
+  buildingComparator,
+  cairoDateTime,
+  currentPeriodFor,
+  freeInPeriods,
+  freeStreak,
+} from '../../client/src/utils/roomAvailability.js';
 
 const session = (room, startMinute, endMinute, day = 'monday') => ({ room, day, startMinute, endMinute });
 const offerings = [{ slots: [{ sessions: [session('c3.201', 600, 630), session('C3.201 ', 570, 610),
@@ -19,10 +26,27 @@ test('weekly lookup and inclusive period filtering agree for partial, adjacent a
   assert.equal(freeInPeriods(first, 'monday', 2, 4), false);
   assert.equal(freeInPeriods(first, 'monday', 3, 4), true);
   assert.equal(freeInPeriods(first, 'tuesday', 1, 8), true);
+  assert.equal(freeStreak(first, 'monday', 3, 8), 8);
+  assert.equal(freeStreak(first, 'monday', 2, 8), null);
+  assert.equal(freeStreak(second, 'tuesday', 1, 8), 1);
+  assert.equal(freeStreak(second, 'tuesday', 4, 8), 8);
   const [late] = weeklyRooms([{ slots: [{ sessions: [session('H1', 1035, 1215)] }] }]);
   assert.deepEqual(late.busy.monday, [6, 7]);
   assert.equal(freeInPeriods(late, 'monday', 5, 8), false);
   assert.equal(freeInPeriods(late, 'monday', 8, 8), true);
+});
+
+test('currentPeriodFor selects the active or next period and buildingComparator puts Other last', () => {
+  assert.deepEqual(currentPeriodFor(CAMPUS_PERIODS, 450, CAMPUS_REGULAR_PERIOD_COUNT),
+    { period: 1, isAfterHours: false, dayEnded: false });
+  // 09:50 (590) sits between P1 (ends 09:45) and P2 (starts 10:00), so P2 is next.
+  assert.deepEqual(currentPeriodFor(CAMPUS_PERIODS, 590, CAMPUS_REGULAR_PERIOD_COUNT),
+    { period: 2, isAfterHours: false, dayEnded: false });
+  assert.deepEqual(currentPeriodFor(CAMPUS_PERIODS, 1050, CAMPUS_REGULAR_PERIOD_COUNT),
+    { period: 6, isAfterHours: true, dayEnded: false });
+  assert.deepEqual(currentPeriodFor(CAMPUS_PERIODS, 1320, CAMPUS_REGULAR_PERIOD_COUNT),
+    { period: 1, isAfterHours: false, dayEnded: true });
+  assert.deepEqual(['S', 'Other', 'H', 'C'].sort(buildingComparator), ['C', 'H', 'S', 'Other']);
 });
 
 test('current time uses the Cairo date across UTC midnight and daylight-saving offsets', () => {
@@ -43,9 +67,18 @@ test('authenticated room finder validates dates and scopes occupancy to publishe
   });
   const id = '800000000000000000000001';
   t.mock.method(User, 'findById', () => ({ select: async () => ({ _id: id, role: 'student', isActive: true }) }));
-  let termIds = ['winter', 'overlap'];
+  let activeTerms = [
+    {
+      _id: 'winter',
+      academicYear: '2026/2027',
+      season: 'winter',
+      teachingStartDate: new Date('2026-10-01Z'),
+      teachingEndDate: new Date('2027-01-15Z'),
+    },
+    { _id: 'overlap', academicYear: '2026/2027', season: 'spring' },
+  ];
   const query = data => ({ select: () => ({ lean: async () => data }) });
-  const terms = t.mock.method(AcademicTerm, 'find', () => query(termIds.map(_id => ({ _id }))));
+  const terms = t.mock.method(AcademicTerm, 'find', () => query(activeTerms));
   const published = t.mock.method(CourseOffering, 'find', () => query(offerings));
   const url = 'http://127.0.0.1:' + server.address().port + '/api/free-rooms';
   const headers = { Cookie: 'session=' + signSessionToken(id) };
@@ -59,11 +92,19 @@ test('authenticated room finder validates dates and scopes occupancy to publishe
     return (await response.json()).data;
   }
   assert.equal(terms.mock.callCount(), 0);
-  assert.deepEqual((await load('2026-12-07')).rooms, weeklyRooms(offerings));
+  const loaded = await load('2026-12-07');
+  assert.equal(loaded.date, '2026-12-07');
+  assert.equal(loaded.regularPeriods, CAMPUS_REGULAR_PERIOD_COUNT);
+  assert.equal(loaded.terms.length, 2);
+  assert.equal(loaded.terms[0].academicYear, '2026/2027');
+  assert.equal(loaded.terms[0].season, 'winter');
+  assert.deepEqual(loaded.rooms, weeklyRooms(offerings));
   assert.deepEqual(terms.mock.calls[0].arguments[0], { teachingStartDate: { $lt: new Date('2026-12-08Z') },
     teachingEndDate: { $gte: new Date('2026-12-07Z') } });
-  assert.deepEqual(published.mock.calls[0].arguments[0], { term: { $in: termIds }, isPublished: true });
-  termIds = [];
-  assert.equal((await load('2026-12-07')).status, 'outside-teaching-period');
+  assert.deepEqual(published.mock.calls[0].arguments[0], { term: { $in: ['winter', 'overlap'] }, isPublished: true });
+  activeTerms = [];
+  const outside = await load('2026-12-07');
+  assert.equal(outside.status, 'outside-teaching-period');
+  assert.deepEqual(outside.terms, []);
   assert.equal(published.mock.callCount(), 1);
 });

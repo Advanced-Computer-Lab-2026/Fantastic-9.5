@@ -8,9 +8,36 @@ export function cairoDateTime(now = new Date()) {
 }
 
 export function freeInPeriods(room, day, first, last) {
-  return !(room.busy[day] ?? []).some(period => period >= first && period <= last);
+  return !(room.busy[day] ?? []).some((period) => period >= first && period <= last);
 }
 
 export function buildingOf(name) {
   return /^[A-Z]/.exec(name)?.[0] ?? 'Other';
+}
+
+export function buildingComparator(a, b) {
+  if (a === b) return 0;
+  if (a === 'Other') return 1;
+  if (b === 'Other') return -1;
+  return a.localeCompare(b, 'en', { numeric: true });
+}
+
+// Active or next upcoming period for `timeMinutes` (minutes from midnight).
+// After the last period ends, wraps to period 1 and flags `dayEnded`.
+export function currentPeriodFor(periods, timeMinutes, regularCount = periods.length) {
+  if (!periods.length || timeMinutes == null) return { period: 1, isAfterHours: false, dayEnded: false };
+  const index = periods.findIndex(([, end]) => timeMinutes < end);
+  if (index === -1) return { period: 1, isAfterHours: false, dayEnded: true };
+  const period = index + 1;
+  return { period, isAfterHours: period > regularCount, dayEnded: false };
+}
+
+// Last contiguous free period starting at `fromPeriod`, or null if already busy at `fromPeriod`.
+export function freeStreak(room, day, fromPeriod, totalPeriods) {
+  if (!freeInPeriods(room, day, fromPeriod, fromPeriod)) return null;
+  let until = fromPeriod;
+  while (until < totalPeriods && freeInPeriods(room, day, until + 1, until + 1)) {
+    until += 1;
+  }
+  return until;
 }

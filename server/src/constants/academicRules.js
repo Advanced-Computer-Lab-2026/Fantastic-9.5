@@ -196,6 +196,7 @@ export const SEAT_MOVE_REASON_MIN_LENGTH = 10;
 export const SEAT_MOVE_REASON_MAX_LENGTH = 500;
 
 // Teaching periods in Cairo minutes from midnight, followed by three after-hours periods.
+export const CAMPUS_REGULAR_PERIOD_COUNT = 5;
 export const CAMPUS_PERIODS = [
   [495, 585], [600, 690], [705, 795], [825, 915], [945, 1035],
   [1035, 1125], [1125, 1215], [1215, 1305],
