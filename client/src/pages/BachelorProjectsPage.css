@@ -1,0 +1,24 @@
+.bachelor-stack, .bachelor-overview { display: grid; gap: var(--space-4); }
+.bachelor-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr); gap: var(--space-5); align-items: start; }
+.bachelor-project-grid, .bachelor-facts, .bachelor-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-4);
+}
+.bachelor-project-grid { margin-top: var(--space-4); }
+.bachelor-card { display: grid; align-content: start; justify-items: start; gap: var(--space-3); overflow-wrap: anywhere; }
+.bachelor-card summary, .bachelor-stack summary, .bachelor-ranking summary { cursor: pointer; font-weight: 600; }
+.bachelor-overview, .bachelor-fields { margin-top: var(--space-3); min-width: 0; }
+.bachelor-facts dt, .bachelor-fields label, .bachelor-filters label { font-weight: 600; }
+.bachelor-facts dd { margin: var(--space-1) 0 0; }
+.bachelor-actions, .bachelor-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.bachelor-filters { margin-top: var(--space-3); }
+.bachelor-filters label { flex: 1 1 9rem; }
+.bachelor-fields label .form-input, .bachelor-filters label .form-input { display: block; width: 100%; margin-top: var(--space-1); }
+.bachelor-ranking ol, .bachelor-checks { padding-inline-start: var(--space-5); }
+.bachelor-ranking li { padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+.bachelor-result { margin-bottom: var(--space-5); }
+.bachelor-overview p { white-space: pre-line; }
+@media (max-width: 900px) {
+  .bachelor-split { grid-template-columns: minmax(0, 1fr); }
+}

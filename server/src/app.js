@@ -1,3 +1,4 @@
+import bachelorAllocationRoutes from './routes/bachelorAllocation.routes.js';
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -55,6 +56,7 @@ app.use("/api/slot-change-requests", slotChangeListRoutes);
 app.use("/api/mandatory-course-removals", mandatoryRemovalListRoutes);
 app.use("/api/waitlists", waitlistRoutes);
 app.use("/api/seat-management", seatManagementRoutes);
+app.use("/api/bachelor-projects", bachelorAllocationRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

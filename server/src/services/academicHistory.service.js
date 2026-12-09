@@ -47,6 +47,22 @@ async function recordsFor(studentId, academicYear) {
     || a.course.code.localeCompare(b.course.code));
 }
 
+// A repeat pass earns credit once; transcripts retain every attempt.
+export function uniquePassedCourses(records, courseKey) {
+  const passed = new Map();
+  for (const record of records) {
+    const key = courseKey(record);
+    if (record.status === 'passed' && !passed.has(key)) passed.set(key, record);
+  }
+  return passed;
+}
+
+export function completedCreditHours(passed, creditsFor) {
+  let total = 0;
+  for (const [key, record] of passed) total += creditsFor(record, key) ?? 0;
+  return total;
+}
+
 export async function getAcademicHistory(studentId, actor) {
   const student = await academicStudent(studentId, actor);
   const [records, curriculum] = await Promise.all([
@@ -55,19 +71,14 @@ export async function getAcademicHistory(studentId, actor) {
       .select('code name creditHours curriculum prerequisites offeringSeasons')
       .populate({ path: 'prerequisites', select: 'code name' }).sort({ code: 1 }).lean(),
   ]);
-  // A repeat pass earns credit once; transcripts retain every attempt.
-  const completed = new Map();
-  for (const record of records) {
-    const key = record.course.id ?? record.id;
-    if (record.status === 'passed' && !completed.has(key)) completed.set(key, record);
-  }
+  const completed = uniquePassedCourses(records, (record) => record.course.id ?? record.id);
   const current = new Map();
   for (const record of records) {
     const key = record.course.id ?? record.id;
     if (record.status === 'current' && !completed.has(key) && !current.has(key)) current.set(key, record);
   }
   return {
-    student: { ...student, completedHours: [...completed.values()].reduce((sum, record) => sum + (record.course.creditHours ?? 0), 0) },
+    student: { ...student, completedHours: completedCreditHours(completed, (record) => record.course.creditHours) },
     completedCourses: [...completed.values()], currentCourses: [...current.values()],
     remainingCourses: curriculum.filter((course) => !completed.has(String(course._id)) && !current.has(String(course._id)))
       .map((course) => ({ ...courseDetails(course),
