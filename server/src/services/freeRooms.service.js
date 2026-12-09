@@ -1,43 +1,36 @@
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { CourseOffering } from '../models/CourseOffering.js';
-import { MINUTES_PER_DAY, WEEK_DAYS } from '../constants/academicRules.js';
+import { CAMPUS_PERIODS } from '../constants/academicRules.js';
 
-// Only rooms seen in a published timetable for these terms are known to the finder.
-export function roomWindows(offerings, weekday) {
+// Record only occupancy. Course and student details are unnecessary for room lookup.
+export function weeklyRooms(offerings) {
   const rooms = new Map();
   for (const offering of offerings) {
     for (const slot of offering.slots) {
       for (const session of slot.sessions) {
-        const room = session.room.trim().replace(/\s+/g, ' ').toUpperCase();
-        if (!rooms.has(room)) rooms.set(room, []);
-        if (session.day === weekday) rooms.get(room).push(session);
+        const name = session.room.trim().replace(/\s+/g, ' ').toUpperCase();
+        if (!rooms.has(name)) rooms.set(name, {});
+        const days = rooms.get(name);
+        const periods = days[session.day] ??= new Set();
+        CAMPUS_PERIODS.forEach(([start, end], index) => {
+          if (session.startMinute < end && session.endMinute > start) periods.add(index + 1);
+        });
       }
     }
   }
-
-  return Array.from(rooms, ([room, sessions]) => {
-    const openings = [];
-    let cursor = 0;
-    for (const { startMinute, endMinute } of sessions.sort((a, b) => a.startMinute - b.startMinute)) {
-      if (startMinute > cursor) openings.push({ startMinute: cursor, endMinute: startMinute });
-      cursor = Math.max(cursor, endMinute);
-    }
-    if (cursor < MINUTES_PER_DAY) openings.push({ startMinute: cursor, endMinute: MINUTES_PER_DAY });
-    return { room, openings };
-  }).sort((a, b) => a.room.localeCompare(b.room, 'en', { numeric: true }));
+  return Array.from(rooms, ([name, days]) => ({
+    name, busy: Object.fromEntries(Object.entries(days).map(([day, periods]) => [day, [...periods].sort((a, b) => a - b)])),
+  })).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 }
 
 export async function getFreeRooms(date) {
-  // AcademicTerm dates use UTC date labels. The caller supplies a Cairo calendar date.
   const start = new Date(date + 'T00:00:00Z');
-  const weekday = start.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
-  if (!WEEK_DAYS.includes(weekday)) return { date, status: 'non-teaching-day', rooms: [] };
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 1);
   const terms = await AcademicTerm.find({ teachingStartDate: { $lt: end }, teachingEndDate: { $gte: start } })
     .select('_id').lean();
-  if (!terms.length) return { date, status: 'outside-teaching-period', rooms: [] };
+  if (!terms.length) return { status: 'outside-teaching-period', rooms: [], periods: CAMPUS_PERIODS };
   const offerings = await CourseOffering.find({ term: { $in: terms.map(term => term._id) }, isPublished: true })
     .select('slots.sessions').lean();
-  return { date, status: 'teaching-day', rooms: roomWindows(offerings, weekday) };
+  return { status: 'teaching-period', rooms: weeklyRooms(offerings), periods: CAMPUS_PERIODS };
 }

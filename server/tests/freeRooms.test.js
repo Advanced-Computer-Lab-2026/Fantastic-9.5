@@ -5,22 +5,24 @@ import { AcademicTerm } from '../src/models/AcademicTerm.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { User } from '../src/models/User.js';
 import { signSessionToken } from '../src/services/session.service.js';
-import { roomWindows } from '../src/services/freeRooms.service.js';
-import { cairoDateTime, nextOpening } from '../../client/src/utils/roomAvailability.js';
+import { weeklyRooms } from '../src/services/freeRooms.service.js';
+import { cairoDateTime, freeInPeriods } from '../../client/src/utils/roomAvailability.js';
 
 const session = (room, startMinute, endMinute, day = 'monday') => ({ room, day, startMinute, endMinute });
 const offerings = [{ slots: [{ sessions: [session('c3.201', 600, 630), session('C3.201 ', 570, 610),
   session('C3.201', 630, 645), session('H1', 600, 750, 'tuesday')] }] }];
 
-test('all published rooms are candidates and touching or overlapping bookings form one interval', () => {
-  const [first, second] = roomWindows(offerings, 'monday');
-  assert.deepEqual(first, { room: 'C3.201', openings: [{ startMinute: 0, endMinute: 570 }, { startMinute: 645, endMinute: 1440 }] });
-  assert.deepEqual(second, { room: 'H1', openings: [{ startMinute: 0, endMinute: 1440 }] });
-  assert.deepEqual(nextOpening(first.openings, 540, 30), { from: 540, until: 570 });
-  assert.deepEqual(nextOpening(first.openings, 540, 45), { from: 645, until: 1440 });
-  assert.deepEqual(nextOpening(first.openings, 645, 30), { from: 645, until: 1440 });
-  assert.equal(nextOpening(first.openings, 1430, 30), null);
-  assert.deepEqual(roomWindows([{ slots: [{ sessions: [session('H1', 0, 1440)] }] }], 'monday')[0].openings, []);
+test('weekly lookup and inclusive period filtering agree for partial, adjacent and overlapping sessions', () => {
+  const [first, second] = weeklyRooms(offerings);
+  assert.deepEqual(first, { name: 'C3.201', busy: { monday: [1, 2] } });
+  assert.deepEqual(second, { name: 'H1', busy: { tuesday: [2, 3] } });
+  assert.equal(freeInPeriods(first, 'monday', 2, 4), false);
+  assert.equal(freeInPeriods(first, 'monday', 3, 4), true);
+  assert.equal(freeInPeriods(first, 'tuesday', 1, 8), true);
+  const [late] = weeklyRooms([{ slots: [{ sessions: [session('H1', 1035, 1215)] }] }]);
+  assert.deepEqual(late.busy.monday, [6, 7]);
+  assert.equal(freeInPeriods(late, 'monday', 5, 8), false);
+  assert.equal(freeInPeriods(late, 'monday', 8, 8), true);
 });
 
 test('current time uses the Cairo date across UTC midnight and daylight-saving offsets', () => {
@@ -56,9 +58,8 @@ test('authenticated room finder validates dates and scopes occupancy to publishe
     assert.equal(response.status, 200);
     return (await response.json()).data;
   }
-  assert.equal((await load('2026-12-11')).status, 'non-teaching-day');
   assert.equal(terms.mock.callCount(), 0);
-  assert.deepEqual((await load('2026-12-07')).rooms, roomWindows(offerings, 'monday'));
+  assert.deepEqual((await load('2026-12-07')).rooms, weeklyRooms(offerings));
   assert.deepEqual(terms.mock.calls[0].arguments[0], { teachingStartDate: { $lt: new Date('2026-12-08Z') },
     teachingEndDate: { $gte: new Date('2026-12-07Z') } });
   assert.deepEqual(published.mock.calls[0].arguments[0], { term: { $in: termIds }, isPublished: true });

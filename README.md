@@ -683,30 +683,17 @@ See [the allocation guide](docs/BACHELOR_PROJECT_ALLOCATION.md) for roles, eligi
 
 ### Campus free rooms (Sprint 3)
 
-Open **Campus → Free rooms** as a student, advisor, coordinator or administrator.
-Choose a teaching date, Cairo start time and duration. **Available rooms** lists rooms
-with a gap covering the entire stay and shows when that gap ends. Search by room
-identifier or building prefix. **All rooms** includes occupied rooms and their next
-opening long enough for the selected duration. Expand **View openings** for the day's
-complete list of gaps. **Use current time** restores the Cairo date and time and
-reloads the timetable.
+Open **Campus → Free rooms** with any signed-in role. The finder uses the current teaching
+term's published offerings. Room availability reflects scheduled classes, and building
+access, labs and ad hoc events can affect physical availability.
 
-Availability uses weekly sessions from published offerings across all teaching terms
-covering the date. Only rooms appearing in those offerings are known. Gaps describe
-scheduled classroom use. Campus opening hours, ad hoc use and reservations are outside
-this data. Fridays and dates outside teaching periods show a coverage message.
+1. Under **Find free rooms**, select a weekday, a start and end period, and optionally
+   a building. Every listed room is free for every selected period, including both ends.
+2. Select a result to see its weekly timetable. The selected weekday and periods should
+   all read **Free**. Go back to the finder and try a period marked **Busy** for that room.
+3. Under **Check room schedule**, search directly for a room (for example, C3.201 in the
+   standard seed). Inspect Saturday through Thursday, periods 1–8. Periods 6–8 are after hours.
 
-**Evaluation walkthrough with the standard Winter 2026/2027 seed**
-
-1. Open Monday, December 7, 2026 at 10:00 for 30 minutes. Open **All rooms**,
-   search for a room, and expand its daily openings.
-2. Pick the start of a gap lasting at least 30 minutes. Set that start time and open
-   **Available rooms**. Verify the room appears and its “Free until” time matches the gap.
-3. Use a time that overlaps a scheduled class in that room. It leaves **Available rooms**.
-   In **All rooms**, check the next suitable opening or the message that none fits.
-4. Select Friday, December 11. Verify that the page explains the teaching-week boundary.
-
-The authenticated endpoint is `GET /api/free-rooms?date=YYYY-MM-DD`.
-The [GUC Free Rooms project](https://github.com/Ziad-Abdou1/guc-free-rooms) informed
-the room lookup and timetable workflows. This implementation reads the application's
-own published offerings and requires no external room feed.
+The authenticated endpoint is `GET /api/free-rooms?date=YYYY-MM-DD`. The Cairo date
+identifies the teaching period. Rooms and occupancy come from this application's
+offerings. The two workflows follow the [GUC Free Rooms reference](https://guc-free-rooms.vercel.app/).

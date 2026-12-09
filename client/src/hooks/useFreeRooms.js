@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getRoomOpenings } from '../api/freeRoomsApi.js';
+import { getRoomTimetables } from '../api/freeRoomsApi.js';
 
 export function useFreeRooms(date) {
   const [revision, setRevision] = useState(0);
@@ -9,7 +9,7 @@ export function useFreeRooms(date) {
     const controller = new AbortController();
     async function load() {
       try {
-        const data = await getRoomOpenings(date, controller.signal);
+        const data = await getRoomTimetables(date, controller.signal);
         if (!controller.signal.aborted) setResponse({ date, revision, data });
       } catch (error) {
         if (!controller.signal.aborted) setResponse({ date, revision, error: error.message });
