@@ -1,3 +1,4 @@
+import { FreeRoomsPage } from "./pages/FreeRoomsPage.jsx";
 import { BachelorProjectsPage } from './pages/BachelorProjectsPage.jsx';
 import { MySlotRequestsPage } from './pages/MySlotRequestsPage.jsx';
 import { useState } from 'react';
@@ -38,7 +39,7 @@ import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
-const pages = { notifications: NotificationsPage, profile: ProfilePage };
+const pages = { freeRooms: FreeRoomsPage, notifications: NotificationsPage, profile: ProfilePage };
 
 function setPage(page) {
   window.location.hash = page === 'dashboard' ? 'home' : page;
