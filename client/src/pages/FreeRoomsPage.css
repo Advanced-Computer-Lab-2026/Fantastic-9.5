@@ -293,6 +293,14 @@
   color: var(--warning-ink);
 }
 
+.rooms-meta-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-left: auto;
+}
+
 .rooms-legend {
   display: flex;
   flex-wrap: wrap;
@@ -400,45 +408,18 @@
   border-color: var(--accent);
 }
 
-.rooms-timetable-footer {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
+.rooms-page .print-only {
+  display: none;
 }
 
-.rooms-quick-switch {
-  display: grid;
-  gap: var(--space-2);
+.rooms-print-header h1 {
+  font-size: 26px;
+  margin: 4px 0;
 }
 
-.rooms-quick-groups {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.rooms-quick-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.rooms-quick-label {
-  min-width: 44px;
-  font-size: 13px;
-  font-weight: 600;
+.rooms-print-header p {
+  font-size: 12px;
   color: var(--muted);
-}
-
-.rooms-quick-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rooms-switch-pill {
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  font-size: 13px;
 }
 
 @media (max-width: 1100px) {
@@ -484,6 +465,10 @@
   .room-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .rooms-meta-end {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 420px) {
@@ -492,26 +477,114 @@
   }
 }
 
+@page rooms-sheet {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
 @media print {
+  body:has(.rooms-page) {
+    background: var(--paper);
+  }
+
+  .rooms-page {
+    page: rooms-sheet;
+    padding: 0;
+    min-height: 0;
+  }
+
+  .rooms-page * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .rooms-page .site-nav,
-  .rooms-page .no-print,
-  .rooms-page .journey-head .back-link-icon {
+  .rooms-page .no-print {
     display: none !important;
   }
 
-  .rooms-timetable-card {
-    border-color: var(--line-strong);
+  .rooms-page .print-only {
+    display: block;
   }
 
-  .rooms-timetable {
-    font-size: 12px;
+  .rooms-page .rooms-timetable-card {
+    border: 0;
+    padding: 0;
+    gap: var(--space-3);
   }
 
-  .rooms-timetable .badge {
+  .rooms-page .data-table-wrap {
+    overflow: visible;
+    padding: 0;
+    border: 0;
+  }
+
+  /* Keep the weekly matrix as a horizontal table even when print viewport width is under 960px. */
+  .rooms-page .rooms-timetable {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 11px;
+    break-inside: avoid;
+  }
+
+  .rooms-page .rooms-timetable thead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .rooms-page .rooms-timetable tbody {
+    display: table-row-group;
+  }
+
+  .rooms-page .rooms-timetable tr {
+    display: table-row;
+    padding: 0;
+    border: 0;
+  }
+
+  .rooms-page .rooms-timetable th,
+  .rooms-page .rooms-timetable td {
+    display: table-cell;
+    padding: 7px 4px;
     border: 1px solid var(--line-strong);
+    text-align: center;
+    vertical-align: middle;
   }
 
-  .rooms-timetable .badge-mint {
+  .rooms-page .rooms-timetable td[data-label]::before {
+    content: none;
+  }
+
+  .rooms-page .rooms-timetable th:first-child,
+  .rooms-page .rooms-timetable tbody th.rooms-day-cell {
+    display: table-cell;
+    width: 96px;
+    padding: 7px 8px;
+    text-align: left;
+    font-size: 12px;
     font-weight: 700;
+  }
+
+  .rooms-page .rooms-timetable .badge {
+    min-width: 0;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+
+  .rooms-page .rooms-timetable .badge-mint {
+    border: 1px solid var(--success-fg);
+    font-weight: 700;
+  }
+
+  .rooms-page .rooms-timetable .badge-cloud {
+    background: transparent;
+    border: 1px dashed var(--line-strong);
+    color: var(--muted);
+    font-weight: 500;
   }
 }

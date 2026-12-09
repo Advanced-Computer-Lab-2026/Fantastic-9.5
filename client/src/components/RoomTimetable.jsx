@@ -8,11 +8,12 @@ export function RoomTimetable({
   room,
   periods,
   regularPeriods = 5,
+  buildingName = '',
+  termLabel = '',
   highlightDay = '',
   highlightFirst = 0,
   highlightLast = 0,
   toolbar = null,
-  footer = null,
 }) {
   const stats = roomScheduleStats(room, WEEK_DAYS, periods.length, regularPeriods, highlightDay);
   const hasHighlight = Boolean(highlightDay && highlightFirst >= 1 && highlightLast >= highlightFirst);
@@ -20,10 +21,32 @@ export function RoomTimetable({
   const rangeLabel = hasHighlight
     ? (highlightFirst === highlightLast ? `P${highlightFirst}` : `P${highlightFirst}–P${highlightLast}`)
     : '';
+  const printButton = (
+    <button type="button" className="btn-ghost btn-sm no-print" onClick={() => window.print()}>
+      Print schedule
+    </button>
+  );
 
   return (
     <section className="card rooms-timetable-card" aria-label={`Weekly schedule for ${room.name}`}>
-      {toolbar && <div className="rooms-timetable-toolbar no-print">{toolbar}</div>}
+      <header className="rooms-print-header print-only">
+        <span className="form-label">GUC Scheduling System · Room schedule</span>
+        <h1>Room {room.name}</h1>
+        <p>
+          {buildingName}
+          {termLabel ? ` · ${termLabel}` : ''}
+          {` · Printed ${new Date().toLocaleDateString()}`}
+        </p>
+      </header>
+
+      {toolbar && (
+        <div className="rooms-timetable-toolbar no-print">
+          <div className="rooms-schedule-bar">
+            {toolbar}
+            {printButton}
+          </div>
+        </div>
+      )}
 
       <div className="rooms-timetable-meta">
         <ul className="rooms-stats" aria-label="Room availability summary">
@@ -45,11 +68,14 @@ export function RoomTimetable({
           )}
         </ul>
 
-        <ul className="rooms-legend" aria-label="Schedule legend">
-          <li><span className="badge badge-mint">Free</span> Open</li>
-          <li><span className="badge badge-cloud">Busy</span> Class</li>
-          {hasHighlight && <li><span className="rooms-legend-swatch" aria-hidden="true" /> Selected</li>}
-        </ul>
+        <div className="rooms-meta-end">
+          <ul className="rooms-legend" aria-label="Schedule legend">
+            <li><span className="badge badge-mint">Free</span> Open</li>
+            <li><span className="badge badge-cloud">Busy</span> Class</li>
+            {hasHighlight && <li><span className="rooms-legend-swatch" aria-hidden="true" /> Selected</li>}
+          </ul>
+          {!toolbar && printButton}
+        </div>
       </div>
 
       <div className="data-table-wrap">
@@ -104,8 +130,6 @@ export function RoomTimetable({
           </tbody>
         </table>
       </div>
-
-      {footer && <div className="rooms-timetable-footer no-print">{footer}</div>}
     </section>
   );
 }

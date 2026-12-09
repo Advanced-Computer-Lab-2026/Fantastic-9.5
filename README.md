@@ -698,8 +698,9 @@ availability.
    with the selected weekday and periods highlighted. Use **Back to free rooms** to return
    with your finder filters intact and try a period marked **Busy** for that room.
 3. Under **Check room schedule**, the weekly timetable appears directly under the room
-   selector (`C3.201` by default) with one-click room-switch pills below. Inspect Saturday
-   through Thursday, periods 1–8. Periods 6–8 are after hours.
+   selector (`C3.201` by default); use the searchable dropdown to switch rooms or click
+   **Print schedule**. Inspect Saturday through Thursday, periods 1–8. Periods 6–8 are
+   after hours.
 
 The authenticated endpoint is `GET /api/free-rooms?date=YYYY-MM-DD`. The Cairo date
 identifies the teaching period and returns term metadata alongside room occupancy.

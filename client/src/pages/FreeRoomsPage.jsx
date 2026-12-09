@@ -65,7 +65,7 @@ function roomStatusSummary(room, day, first, last, periods, regularPeriods) {
   return { isFree: false, text: 'Busy today' };
 }
 
-function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChange, onResetToToday, onInspectSelection }) {
+function RoomFinder({ rooms, periods, regularPeriods, termText, date, loading, onDateChange, onResetToToday, onInspectSelection }) {
   const [initialNow] = useState(cairoDateTime);
   const initialWeekday = weekdayForDate(date);
   const initialPeriod = currentPeriodFor(periods, minutesFromTime(initialNow.time), regularPeriods).period;
@@ -257,60 +257,29 @@ function RoomFinder({ rooms, periods, regularPeriods, date, loading, onDateChang
           room={selected}
           periods={periods}
           regularPeriods={regularPeriods}
+          buildingName={buildingLabel(buildingOf(selected.name))}
+          termLabel={termText ?? ''}
           highlightDay={day}
           highlightFirst={first}
           highlightLast={last}
           toolbar={
-            <div className="rooms-schedule-bar">
-              <div className="form-group">
-                <label className="form-label" htmlFor="room-name">Room</label>
-                <Select
-                  id="room-name"
-                  searchable
-                  value={selected.name}
-                  onChange={setName}
-                  placeholder="Search for a room"
-                  options={rooms.map((room) => {
-                    const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
-                    return {
-                      value: room.name,
-                      label: room.name,
-                      description: `${buildingLabel(buildingOf(room.name))} · ${summary.isFree ? `Free (${summary.text})` : summary.text}`,
-                    };
-                  })}
-                />
-              </div>
-              <button type="button" className="btn-ghost btn-sm" onClick={() => window.print()}>
-                Print schedule
-              </button>
-            </div>
-          }
-          footer={
-            <div className="rooms-quick-switch">
-              <span className="form-label">Switch room</span>
-              <div className="rooms-quick-groups">
-                {buildings.map((value) => {
-                  const group = rooms.filter((room) => buildingOf(room.name) === value);
-                  return (
-                    <div className="rooms-quick-group" key={value}>
-                      <span className="rooms-quick-label">{value === 'H' ? 'Halls' : value}:</span>
-                      <div className="rooms-quick-pills">
-                        {group.map((room) => (
-                          <button
-                            type="button"
-                            key={room.name}
-                            className="journey-pill journey-pill-outline rooms-switch-pill"
-                            aria-pressed={room.name === selected.name}
-                            onClick={() => setName(room.name)}
-                          >
-                            {room.name}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
+            <div className="form-group">
+              <label className="form-label" htmlFor="room-name">Room</label>
+              <Select
+                id="room-name"
+                searchable
+                value={selected.name}
+                onChange={setName}
+                placeholder="Search for a room"
+                options={rooms.map((room) => {
+                  const summary = roomStatusSummary(room, day, first, last, periods, regularPeriods);
+                  return {
+                    value: room.name,
+                    label: room.name,
+                    description: `${buildingLabel(buildingOf(room.name))} · ${summary.isFree ? `Free (${summary.text})` : summary.text}`,
+                  };
                 })}
-              </div>
+              />
             </div>
           }
         />
@@ -336,25 +305,15 @@ export function FreeRoomsPage() {
       ? `${termsText} · Scheduled class timetable (rooms may be locked or in use)`
       : 'Scheduled class timetable. Rooms may be locked or in use.';
 
-  const headerActions = detailRoom ? (
-    <>
-      <button type="button" className="btn-ghost btn-sm" onClick={() => window.print()}>Print schedule</button>
-      <IconButton icon="refresh" label="Refresh room timetable" busy={loading} onClick={refresh} />
-    </>
-  ) : (
-    <IconButton icon="refresh" label="Refresh room timetable" busy={loading} onClick={refresh} />
-  );
-
   return <div className="page rooms-page"><Navbar /><main className="page-main">
-    <div className="journey-head">
+    <div className="journey-head no-print">
       {requestedRoom
         ? <BackLink variant="icon" label="free rooms" onClick={detail.close} />
         : <BackLink variant="icon" />}
       <PageHeader
-        className="no-print"
         title={detailRoom ? `Room ${detailRoom.name}` : 'Free rooms'}
         subtitle={subtitle}
-        actions={headerActions}
+        actions={<IconButton icon="refresh" label="Refresh room timetable" busy={loading} onClick={refresh} />}
       />
     </div>
     {loading && !activeData && <section className="card"><LoadingState label="Loading campus timetable…" rows={4} /></section>}
@@ -368,6 +327,8 @@ export function FreeRoomsPage() {
           room={detailRoom}
           periods={activeData.periods}
           regularPeriods={activeData.regularPeriods ?? 5}
+          buildingName={buildingLabel(buildingOf(detailRoom.name))}
+          termLabel={termsText ?? ''}
           highlightDay={selection?.day ?? ''}
           highlightFirst={selection?.first ?? 0}
           highlightLast={selection?.last ?? 0}
@@ -387,6 +348,7 @@ export function FreeRoomsPage() {
           rooms={activeData.rooms}
           periods={activeData.periods}
           regularPeriods={activeData.regularPeriods ?? 5}
+          termText={termsText}
           date={date}
           loading={loading}
           onDateChange={setDate}
