@@ -153,7 +153,7 @@ async function readToken(connection, field) {
 }
 
 // Google access tokens last about an hour: renew with the refresh token instead of failing the sync.
-async function freshAccessToken(connection) {
+export async function freshAccessToken(connection) {
   const stillValid = connection.tokenExpiresAt && connection.tokenExpiresAt.getTime() - Date.now() > 60 * 1000;
   if (stillValid || !connection.tokenExpiresAt) return readToken(connection, 'accessToken');
   const config = providerConfig[connection.provider];
