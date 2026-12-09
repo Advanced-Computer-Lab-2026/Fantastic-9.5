@@ -1,3 +1,4 @@
+import { BachelorProjectsPage } from './pages/BachelorProjectsPage.jsx';
 import { MySlotRequestsPage } from './pages/MySlotRequestsPage.jsx';
 import { useState } from 'react';
 import { NotificationsPage } from './pages/NotificationsPage.jsx';
@@ -64,6 +65,10 @@ function AppRoutes() {
   }
 
   if (!user) return <LoginPage />;
+  if (isRoute(page, 'bachelorProjects')) {
+    const seasonId = page.split('/')[1] ?? '';
+    return <BachelorProjectsPage key={`${user.id}:${seasonId}`} seasonId={seasonId} />;
+  }
   const Page = pages[page];
   if (Page) return <Page key={user.id} />;
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} onViewOfferings={(termId) => { setOfferingsTermId(termId); setPage('courseOfferings'); }} />;

@@ -676,3 +676,7 @@ Third-party packages keep their own licenses:
 | Source Sans 3 font | SIL Open Font License 1.1 |
 
 Use of the Stripe and Google Calendar APIs is also subject to their own terms of service.
+
+## Bachelor project selection and allocation
+
+See [the allocation guide](docs/BACHELOR_PROJECT_ALLOCATION.md) for roles, eligibility, API routes, and the isolated demo.

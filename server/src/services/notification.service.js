@@ -19,12 +19,12 @@ function toNotification(notification) {
 }
 
 // Creates an in-app notification (#5) for one recipient; callers decide when it matters.
-export async function createNotification({ recipient, title, message, related = null, dedupeKey }) {
+export async function createNotification({ recipient, title, message, related = null, dedupeKey }, { session } = {}) {
   if (!dedupeKey) return Notification.create({ recipient, title, message, related });
   return Notification.findOneAndUpdate(
     { recipient, ...(dedupeKey ? { dedupeKey } : {}) },
     { $setOnInsert: { recipient, title, message, related, ...(dedupeKey ? { dedupeKey } : {}) } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, new: true, setDefaultsOnInsert: true, ...(session && { session }) },
   );
 }
 
