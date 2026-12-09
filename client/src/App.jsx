@@ -39,7 +39,7 @@ import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
-const pages = { freeRooms: FreeRoomsPage, notifications: NotificationsPage, profile: ProfilePage };
+const pages = { notifications: NotificationsPage, profile: ProfilePage };
 
 function setPage(page) {
   window.location.hash = page === 'dashboard' ? 'home' : page;
@@ -72,6 +72,7 @@ function AppRoutes() {
   }
   const Page = pages[page];
   if (Page) return <Page key={user.id} />;
+  if (isRoute(page, 'freeRooms')) return <FreeRoomsPage key={user.id} />;
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} onViewOfferings={(termId) => { setOfferingsTermId(termId); setPage('courseOfferings'); }} />;
   if (user.role === 'admin' && isRoute(page, 'catalogue')) return <CataloguePage key={user.id} />;
   if ((user.role === 'student' && user.profile?.studentType === 'advising' && page === 'academicHistory')

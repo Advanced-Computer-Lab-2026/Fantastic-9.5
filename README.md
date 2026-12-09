@@ -683,17 +683,24 @@ See [the allocation guide](docs/BACHELOR_PROJECT_ALLOCATION.md) for roles, eligi
 
 ### Campus free rooms (Sprint 3)
 
-Open **Campus → Free rooms** with any signed-in role. The finder uses the current teaching
-term's published offerings. Room availability reflects scheduled classes, and building
-access, labs and ad hoc events can affect physical availability.
+Open **Campus → Free rooms** with any signed-in role. The finder uses the teaching
+term's published offerings for the selected Cairo date. Room availability reflects
+scheduled classes, and building access, labs and ad hoc events can affect physical
+availability.
 
-1. Under **Find free rooms**, select a weekday, a start and end period, and optionally
-   a building. Every listed room is free for every selected period, including both ends.
-2. Select a result to see its weekly timetable. The selected weekday and periods should
-   all read **Free**. Go back to the finder and try a period marked **Busy** for that room.
+1. Under **Find free rooms**, search by room name or building, choose a teaching date,
+   weekday, start and end period, and optionally a building. Every listed room is free
+   for every selected period and shows how long its free streak lasts. Use **Use current time**
+   to snap back to the current Cairo date and active/upcoming period.
+2. Select any room tile (or open `#freeRooms/<room>` directly) to view its weekly
+   availability matrix (`P1`–`P8` with exact times and after-hours markers for `P6`–`P8`)
+   with the selected weekday and periods highlighted. Use **Back to free rooms** to return
+   with your finder filters intact and try a period marked **Busy** for that room.
 3. Under **Check room schedule**, search directly for a room (for example, C3.201 in the
-   standard seed). Inspect Saturday through Thursday, periods 1–8. Periods 6–8 are after hours.
+   standard seed) or pick one from the building quick-browse list. Inspect Saturday through
+   Thursday, periods 1–8. Periods 6–8 are after hours.
 
 The authenticated endpoint is `GET /api/free-rooms?date=YYYY-MM-DD`. The Cairo date
-identifies the teaching period. Rooms and occupancy come from this application's
-offerings. The two workflows follow the [GUC Free Rooms reference](https://guc-free-rooms.vercel.app/).
+identifies the teaching period and returns term metadata alongside room occupancy.
+Rooms and occupancy come from this application's offerings. The two workflows follow the
+[GUC Free Rooms reference](https://guc-free-rooms.vercel.app/).

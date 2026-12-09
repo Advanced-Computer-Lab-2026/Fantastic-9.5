@@ -41,3 +41,24 @@ export function freeStreak(room, day, fromPeriod, totalPeriods) {
   }
   return until;
 }
+
+// Weekly and optional per-day free period counts for a room's schedule summary.
+export function roomScheduleStats(room, weekDays, totalPeriods, regularCount, selectedDay) {
+  const totalRegular = weekDays.length * regularCount;
+  let freeRegular = 0;
+  let dayFreeRegular = 0;
+  for (const day of weekDays) {
+    for (let period = 1; period <= regularCount; period += 1) {
+      if (freeInPeriods(room, day, period, period)) {
+        freeRegular += 1;
+        if (day === selectedDay) dayFreeRegular += 1;
+      }
+    }
+  }
+  return {
+    freeRegular,
+    totalRegular,
+    totalPeriods,
+    dayFreeRegular,
+  };
+}

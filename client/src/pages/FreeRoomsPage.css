@@ -156,9 +156,213 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Browse list inside "Check room schedule" before a room is chosen */
+.rooms-browse-groups {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rooms-browse-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rooms-browse-group h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.rooms-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Room detail header & weekly timetable */
+.rooms-detail {
+  display: grid;
+  gap: var(--j-gap);
+}
+
+.rooms-detail > .card {
+  margin-top: 0;
+}
+
+.rooms-detail-head {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.rooms-detail-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rooms-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms-stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-input);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rooms-stats svg {
+  flex: none;
+}
+
+.rooms-stats .is-free {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.rooms-stats .is-neutral {
+  background: var(--cream-deep);
+  color: var(--ink);
+}
+
+.rooms-stats .is-selected-free {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--accent-line);
+}
+
+.rooms-stats .is-selected-busy {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+
+.rooms-timetable-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.rooms-timetable-head h3 {
+  margin: 0;
+}
+
+.rooms-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rooms-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rooms-legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-badge);
+  background: var(--accent-soft);
+}
+
+.rooms-period-code {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.rooms-period-time {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.rooms-period-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-badge);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.rooms-timetable tbody th.rooms-day-cell {
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+.rooms-timetable tbody tr:first-child th.rooms-day-cell {
+  border-top: 0;
+}
+
+.rooms-timetable th.is-after-hours,
+.rooms-timetable td.is-after-hours {
+  background: var(--cream);
+}
+
+.rooms-timetable tr.is-selected-day th.rooms-day-cell {
+  color: var(--accent-strong);
+}
+
+.rooms-timetable td.is-selected-cell {
+  background: var(--accent-soft);
+}
+
+.rooms-timetable .badge.is-highlighted {
+  border-color: var(--accent);
+}
+
 @media (max-width: 960px) {
   .rooms-filter-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rooms-timetable tbody th.rooms-day-cell {
+    display: block;
+    padding: var(--space-1) 0 var(--space-2);
+    border-top: 0;
+    font-size: 16px;
+    font-weight: 700;
   }
 }
 
@@ -184,5 +388,29 @@
 @media (max-width: 420px) {
   .room-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .rooms-page .site-nav,
+  .rooms-page .no-print {
+    display: none !important;
+  }
+
+  .rooms-detail-head,
+  .rooms-timetable-card {
+    border-color: var(--line-strong);
+  }
+
+  .rooms-timetable {
+    font-size: 12px;
+  }
+
+  .rooms-timetable .badge {
+    border: 1px solid var(--line-strong);
+  }
+
+  .rooms-timetable .badge-mint {
+    font-weight: 700;
   }
 }

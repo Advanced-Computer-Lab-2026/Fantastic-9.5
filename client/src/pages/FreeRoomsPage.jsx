@@ -8,6 +8,8 @@ import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { IconButton } from '../components/IconButton.jsx';
+import { RoomTimetable } from '../components/RoomTimetable.jsx';
+import { useDetailRoute } from '../hooks/useDetailRoute.js';
 import { useFreeRooms } from '../hooks/useFreeRooms.js';
 import { useInstantSearch } from '../hooks/useInstantSearch.js';
 import { WEEK_DAYS, capitalize, timeLabel, minutesFromTime } from '../utils/scheduleFormat.js';
@@ -45,23 +47,7 @@ function freeUntilLabel(room, day, first, periods) {
   return until === periods.length ? `Free from P${first} (${timeLabel(periods[first - 1][0])}+)` : `Free until ${endTime} (P${until})`;
 }
 
-function RoomTimetable({ room, periods }) {
-  return <section className="card">
-    <h2>Weekly schedule for {room.name}</h2>
-    <div className="data-table-wrap"><table className="data-table">
-      <caption className="visually-hidden">Weekly room availability by teaching period</caption>
-      <thead><tr><th>Day</th>{periods.map(([start], i) => <th key={start}>P{i + 1}</th>)}</tr></thead>
-      <tbody>{days.map(({ value, label }) => <tr key={value}><th scope="row">{label}</th>
-        {periods.map(([start], i) => {
-          const free = freeInPeriods(room, value, i + 1, i + 1);
-          return <td key={start} data-label={`P${i + 1}`}>
-            <span className={`badge ${free ? 'badge-mint' : 'badge-cloud'}`}>{free ? 'Free' : 'Busy'}</span></td>;
-        })}</tr>)}</tbody>
-    </table></div>
-  </section>;
-}
-
-function RoomFinder({ rooms, periods, regularPeriods, date, onDateChange, onResetToToday }) {
+function RoomFinder({ rooms, periods, regularPeriods, date, onDateChange, onResetToToday, onInspectSelection }) {
   const [initialNow] = useState(cairoDateTime);
   const initialWeekday = weekdayForDate(date);
   const initialPeriod = currentPeriodFor(periods, minutesFromTime(initialNow.time), regularPeriods).period;
@@ -112,11 +98,6 @@ function RoomFinder({ rooms, periods, regularPeriods, date, onDateChange, onRese
   function clearSearchAndBuilding() {
     setBuilding('');
     setQuery('');
-  }
-
-  function showRoom(value) {
-    setName(value);
-    setTab('week');
   }
 
   const periodRangeLabel = first === last
@@ -199,10 +180,17 @@ function RoomFinder({ rooms, periods, regularPeriods, date, onDateChange, onRese
             <span className="badge badge-cloud">{group.length} free</span>
           </div>
           <div className="room-grid">
-            {group.map((room) => <button type="button" className="room-tile" key={room.name} onClick={() => showRoom(room.name)}>
-              <strong className="room-tile-name">{room.name}</strong>
-              <span className="room-tile-meta">{freeUntilLabel(room, day, first, periods)}</span>
-            </button>)}
+            {group.map((room) => (
+              <a
+                className="room-tile"
+                key={room.name}
+                href={`#freeRooms/${encodeURIComponent(room.name)}`}
+                onClick={() => onInspectSelection({ day, first, last })}
+              >
+                <strong className="room-tile-name">{room.name}</strong>
+                <span className="room-tile-meta">{freeUntilLabel(room, day, first, periods)}</span>
+              </a>
+            ))}
           </div>
         </section>;
       })}
@@ -214,36 +202,103 @@ function RoomFinder({ rooms, periods, regularPeriods, date, onDateChange, onRese
             options={rooms.map((room) => ({ value: room.name, label: room.name, description: buildingLabel(buildingOf(room.name)) }))} />
         </div>
       </section>
-      {selected && <RoomTimetable room={selected} periods={periods} />}
+      {selected ? (
+        <RoomTimetable
+          room={selected}
+          periods={periods}
+          regularPeriods={regularPeriods}
+          buildingName={buildingLabel(buildingOf(selected.name))}
+        />
+      ) : (
+        <section className="card">
+          <div className="rooms-building-head">
+            <h2>Browse by building</h2>
+            <span className="badge badge-cloud">{rooms.length} rooms</span>
+          </div>
+          <div className="rooms-browse-groups">
+            {buildings.map((value) => {
+              const group = rooms.filter((room) => buildingOf(room.name) === value);
+              return (
+                <div className="rooms-browse-group" key={value}>
+                  <h3>{buildingLabel(value)}</h3>
+                  <div className="rooms-chip-row">
+                    {group.map((room) => (
+                      <button type="button" className="btn-ghost btn-sm" key={room.name} onClick={() => setName(room.name)}>
+                        {room.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </>}
   </>;
 }
 
 export function FreeRoomsPage() {
+  const detail = useDetailRoute('freeRooms');
   const { date, setDate, resetToToday, data, loading, error, refresh } = useFreeRooms();
+  const [selection, setSelection] = useState(null);
   const termsText = termSummaryLabel(data?.terms);
   const subtitle = termsText
     ? `${termsText} · Scheduled class timetable (rooms may be locked or in use for unscheduled activities)`
     : 'Current teaching timetable. Rooms may be locked or in use for unscheduled activities.';
 
-  return <div className="page"><Navbar /><main className="page-main"><BackLink />
-    <PageHeader title="Free rooms" subtitle={subtitle}
-      actions={<IconButton icon="refresh" label="Refresh room timetable" busy={loading} onClick={refresh} />} />
+  const requestedRoom = detail.id;
+  const detailRoom = requestedRoom && data?.rooms
+    ? data.rooms.find((room) => room.name.toUpperCase() === requestedRoom.toUpperCase())
+    : null;
+
+  return <div className="page rooms-page"><Navbar /><main className="page-main">
+    {requestedRoom ? <BackLink label="free rooms" onClick={detail.close} /> : <BackLink />}
+    <PageHeader
+      className="no-print"
+      title={detailRoom ? `Room ${detailRoom.name}` : 'Free rooms'}
+      subtitle={subtitle}
+      actions={<IconButton icon="refresh" label="Refresh room timetable" busy={loading} onClick={refresh} />}
+    />
     {loading && <section className="card"><LoadingState label="Loading campus timetable…" rows={4} /></section>}
     {error && <section className="card rooms-state">
       <p role="alert" className="alert-error">{error}</p>
       <button type="button" className="btn-primary" onClick={refresh}>Try again</button>
     </section>}
-    {!loading && !error && data && (data.rooms.length
-      ? <RoomFinder
-        rooms={data.rooms}
-        periods={data.periods}
-        regularPeriods={data.regularPeriods ?? 5}
-        date={date}
-        onDateChange={setDate}
-        onResetToToday={resetToToday}
-      />
-      : <section className="card">
+    {!loading && !error && data && (data.rooms.length ? <>
+      {requestedRoom && (detailRoom ? (
+        <RoomTimetable
+          room={detailRoom}
+          periods={data.periods}
+          regularPeriods={data.regularPeriods ?? 5}
+          buildingName={buildingLabel(buildingOf(detailRoom.name))}
+          highlightDay={selection?.day ?? ''}
+          highlightFirst={selection?.first ?? 0}
+          highlightLast={selection?.last ?? 0}
+        />
+      ) : (
+        <section className="card">
+          <EmptyState
+            title={`Room “${requestedRoom}” not found`}
+            action={<button type="button" className="btn-ghost" onClick={detail.close}>Back to free rooms</button>}
+          >
+            This room does not appear in published offerings for {date}. Return to the finder to browse available rooms.
+          </EmptyState>
+        </section>
+      ))}
+      <div hidden={Boolean(requestedRoom)}>
+        <RoomFinder
+          rooms={data.rooms}
+          periods={data.periods}
+          regularPeriods={data.regularPeriods ?? 5}
+          date={date}
+          onDateChange={setDate}
+          onResetToToday={resetToToday}
+          onInspectSelection={setSelection}
+        />
+      </div>
+    </> : (
+      <section className="card">
         <EmptyState title="No timetable coverage" action={
           <div className="rooms-empty-controls">
             <div className="form-group">
@@ -258,6 +313,7 @@ export function FreeRoomsPage() {
             ? `There is no active teaching period on ${date}. Choose a date within a teaching term to inspect room availability.`
             : 'No rooms appear in published offerings for the selected teaching period.'}
         </EmptyState>
-      </section>)}
+      </section>
+    ))}
   </main></div>;
 }

@@ -13,6 +13,7 @@ import {
   currentPeriodFor,
   freeInPeriods,
   freeStreak,
+  roomScheduleStats,
 } from '../../client/src/utils/roomAvailability.js';
 
 const session = (room, startMinute, endMinute, day = 'monday') => ({ room, day, startMinute, endMinute });
@@ -47,6 +48,11 @@ test('currentPeriodFor selects the active or next period and buildingComparator 
   assert.deepEqual(currentPeriodFor(CAMPUS_PERIODS, 1320, CAMPUS_REGULAR_PERIOD_COUNT),
     { period: 1, isAfterHours: false, dayEnded: true });
   assert.deepEqual(['S', 'Other', 'H', 'C'].sort(buildingComparator), ['C', 'H', 'S', 'Other']);
+  const [sampleRoom] = weeklyRooms(offerings);
+  assert.deepEqual(
+    roomScheduleStats(sampleRoom, ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'], 8, 5, 'monday'),
+    { freeRegular: 28, totalRegular: 30, totalPeriods: 8, dayFreeRegular: 3 },
+  );
 });
 
 test('current time uses the Cairo date across UTC midnight and daylight-saving offsets', () => {
