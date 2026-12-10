@@ -5,8 +5,8 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { IconButton } from '../components/IconButton.jsx';
-import { AdvisorList } from '../components/AdvisorList.jsx';
-import { SlotGrid } from '../components/SlotGrid.jsx';
+import { AdvisorCombobox } from '../components/AdvisorCombobox.jsx';
+import { SlotMetroLine } from '../components/SlotMetroLine.jsx';
 import { BookingDone, BookingForm } from '../components/BookingForm.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { MyBookings } from '../components/MyBookings.jsx';
@@ -27,12 +27,9 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
   const advisors = useOfficeHoursData(listOfficeHourAdvisorsApi);
   const [pickedId, setPickedId] = useState('');
   // Until the student picks one, show the advisor with the soonest free slot (the list is sorted that way).
-  const advisorId = pickedId || advisors.data?.[0]?.userId || '';
-  // The card as it was when chosen: keeps the grid and the confirmation on screen after the student books the
-  // advisor's last free slot and the advisor drops out of the list.
-  const [chosenCard, setChosenCard] = useState(null);
+  const advisor = advisors.data?.find((item) => item.userId === pickedId) ?? advisors.data?.[0];
+  const advisorId = advisor?.userId ?? '';
   const [chosenDay, setChosenDay] = useState('');
-  const advisor = advisors.data?.find((item) => item.userId === advisorId) ?? (chosenCard?.userId === advisorId ? chosenCard : null);
   const day = advisor?.days.includes(chosenDay) ? chosenDay : advisor?.days[0] ?? '';
   const slots = useOfficeHoursData(advisorId && day ? (signal) => listSlotsApi(advisorId, day, signal) : null, `${advisorId}:${day}`);
   // The student's own bookings, for the booking limits below.
@@ -46,7 +43,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
 
   function reset() { setSelected(null); setBookError(''); setNotice(''); }
   function chooseAdvisor(id) {
-    setPickedId(id); setChosenCard(advisors.data?.find((item) => item.userId === id) ?? null);
+    setPickedId(id);
     setChosenDay(''); reset(); setBooked(null);
   }
   function chooseDay(item) { setChosenDay(item); reset(); setBooked(null); }
@@ -67,6 +64,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
         setSelected(null);
         setNotice(`${formatSlotRange(slot.startsAt, slot.endsAt)}: ${error.message}`);
         slots.reload();
+        advisors.reload();
         mine.reload();
       } else {
         setBookError(error.message);
@@ -102,19 +100,22 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
       if (next === 'book') { advisors.reload(); slots.reload(); mine.reload(); }
     }} tabs={[{ id: 'book', label: 'Book a slot' }, { id: 'mine', label: 'My bookings' }]} />
 
-    {tab === 'mine' && <MyBookings role="student" version={bookingsVersion} />}
+    {tab === 'mine' && <MyBookings role="student" version={bookingsVersion} onChanged={() => setBooked(null)} />}
     {tab === 'book' && <>
+      {notice && <p className="alert-error" role="alert">{notice}</p>}
+      {booked && <BookingDone booked={booked} onDismiss={() => setBooked(null)} onShowBookings={() => setTab('mine')} />}
       {advisors.loading && !advisors.data && <LoadingState label="Loading advisors…" />}
       {advisors.error && <div className="card"><p className="alert-error" role="alert">{advisors.error}</p>
         <button type="button" className="btn-ghost" onClick={advisors.reload}>Try again</button></div>}
-      {advisors.data?.length === 0 && !advisor && <EmptyState title="No office hours are open">No advisor has free slots right now. Check again later.</EmptyState>}
+      {advisors.data?.length === 0 && !advisor && <EmptyState title="No office hours are open">No advisor has published upcoming slots. Check again later.</EmptyState>}
 
       {(advisors.data?.length > 0 || advisor) && <div className="card office-hours-book">
-        <AdvisorList advisors={advisors.data ?? []} value={advisorId} onSelect={chooseAdvisor} />
+        <div>
+          <label htmlFor="office-hours-advisor">Advisor</label>
+          <AdvisorCombobox id="office-hours-advisor" advisors={advisors.data ?? []} value={advisorId} onSelect={chooseAdvisor} />
+        </div>
 
         <div className="office-hours-book-main">
-          {booked && <BookingDone booked={booked} onDismiss={() => setBooked(null)} onShowBookings={() => setTab('mine')} />}
-          {notice && <p className="alert-error" role="alert">{notice}</p>}
           {limit && !booked && <div className="office-hours-limit" role="status"><p>{limit}</p>
             <button type="button" className="btn-ghost btn-sm" onClick={() => setTab('mine')}>My bookings</button></div>}
           {advisor && <div className="office-hours-days" role="group" aria-label={`${advisor.fullName}'s days`}>
@@ -142,7 +143,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
                   {isLink(block.location) ? <a href={block.location} target="_blank" rel="noreferrer">Meeting link</a> : block.location}
                   {' · '}{free} of {stops.length} free</p>
               </div>
-              <SlotGrid stops={stops} selected={chosen ? [chosen.id] : []}
+              <SlotMetroLine stops={stops} selected={chosen ? [chosen.id] : []}
                 label={`${slots.data.advisor.fullName}'s office hours, ${block.startTime} to ${block.endTime}`}
                 onStopClick={(slot) => chooseSlot(slot, block)} />
               {chosen && <BookingForm key={chosen.id} slot={chosen} advisorName={slots.data.advisor.fullName}

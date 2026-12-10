@@ -49,6 +49,7 @@ export async function cancelBooking(Slot, actor, id, bookedAt) {
     if (!previous) throw new ConflictError('The booking has changed or already started.');
     await createNotification({
       recipient: actor.role === 'advisor' ? previous.booking.student : previous.advisor,
+      related: { kind: 'officeHourBooking', item: id },
       title: 'Office hours cancelled', message: 'Your office-hours meeting was cancelled: ' + previous.booking.topic,
       dedupeKey: 'office-hours-cancel:' + id + ':' + previous.booking.bookedAt.toISOString(),
     }, { session });

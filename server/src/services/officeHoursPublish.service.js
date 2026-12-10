@@ -6,6 +6,7 @@ import { OFFICE_HOUR_MAX_SLOTS_PER_BLOCK } from '../constants/officeHours.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { campusInstant, startOfCampusDay } from '../utils/campusDate.js';
 import { campusDay, generateSlots, minutesOf } from './officeHoursSlots.js';
+import { withOfficeHoursLock } from './officeHoursLock.js';
 
 // A slot as the advisor who owns it sees it: booked slots name the student and the topic.
 export function advisorSlotView(slot) {
@@ -34,12 +35,12 @@ export async function publishBlock(actor, input, now = new Date()) {
   if (times.length > OFFICE_HOUR_MAX_SLOTS_PER_BLOCK) {
     throw new BadRequestError(`One block can have at most ${OFFICE_HOUR_MAX_SLOTS_PER_BLOCK} slots. Use longer slots or split the day.`);
   }
-  const clash = await OfficeHourBlock.findOne({ advisor: actor.id, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } })
-    .select('date startTime endTime').lean();
-  if (clash) {
-    throw new ConflictError(`These times overlap your office hours on ${clash.date} from ${clash.startTime} to ${clash.endTime}.`);
-  }
-  return mongoose.connection.transaction(async (session) => {
+  return withOfficeHoursLock(actor.id, async (session) => {
+    const clash = await OfficeHourBlock.findOne({ advisor: actor.id, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } })
+      .select('date startTime endTime').session(session).lean();
+    if (clash) {
+      throw new ConflictError(`These times overlap your office hours on ${clash.date} from ${clash.startTime} to ${clash.endTime}.`);
+    }
     const [block] = await OfficeHourBlock.create([{ advisor: actor.id, ...input, startsAt, endsAt }], { session });
     const slots = await OfficeHourSlot.insertMany(
       times.map((time) => ({ block: block._id, advisor: actor.id, ...time })), { session });

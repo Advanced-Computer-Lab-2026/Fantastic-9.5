@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import {
   OFFICE_HOUR_BLOCK_REASONS, OFFICE_HOUR_LOCATION_MAX_LENGTH, OFFICE_HOUR_SLOT_LENGTHS, OFFICE_HOUR_TOPIC_MAX_LENGTH,
 } from '../constants/officeHours.js';
+import { startOfCampusDay } from '../utils/campusDate.js';
 import { minutesOf } from '../services/officeHoursSlots.js';
 import { BadRequestError } from '../utils/errors.js';
 
@@ -20,7 +21,7 @@ function plainBody(body, keys, message) {
 }
 
 const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
-  && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+  && Number.isFinite(startOfCampusDay(value).getTime());
 
 // :id of a block or a slot.
 export function validateId(req, res, next) {

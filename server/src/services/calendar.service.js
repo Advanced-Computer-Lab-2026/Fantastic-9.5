@@ -35,12 +35,16 @@ function assertStudent(actor) {
   if (actor?.role !== 'student') throw new ForbiddenError('Only students can connect a personal calendar.');
 }
 
+function assertCalendarParticipant(actor) {
+  if (!['student', 'advisor'].includes(actor?.role)) throw new ForbiddenError('A student or advisor account is required.');
+}
+
 function redirectUri() {
   return process.env.CALENDAR_OAUTH_REDIRECT_URI ?? `${process.env.SERVER_URL ?? 'http://localhost:4000'}/api/calendar/oauth/google/callback`;
 }
 
 export function startOAuth(provider, actor) {
-  assertStudent(actor);
+  assertCalendarParticipant(actor);
   const config = provider === 'google' ? providerConfig.google : null;
   if (!config?.clientId() || !config.clientSecret()) throw new BadRequestError('Calendar OAuth is not configured for this provider.');
   const payload = `${actor.id}.${Date.now()}`;
@@ -74,7 +78,7 @@ function accountFromIdToken(idToken) {
 }
 
 export async function completeOAuth({ provider, code, state }, actor) {
-  assertStudent(actor);
+  assertCalendarParticipant(actor);
   const user = userFromState(state);
   if (user !== String(actor.id)) throw new ForbiddenError('Connect Google Calendar from your own signed-in session.');
   if (typeof code !== 'string' || !code) throw new BadRequestError('Google Calendar authorization was not completed.');
@@ -122,10 +126,10 @@ function calendarConfigured(provider) {
 
 // What the student's calendar page shows: whether sign-in is available, the link and the last sync.
 export async function getCalendarStatus(actor) {
-  assertStudent(actor);
+  assertCalendarParticipant(actor);
   const connection = await CalendarConnection.findOne({ user: actor.id, provider: 'google' })
     .select('status accountEmail lastSyncedAt lastSyncError syncedEvents').lean();
-  const { term, schedule } = await processedScheduleFor(actor.id);
+  const { term, schedule } = actor.role === 'student' ? await processedScheduleFor(actor.id) : {};
   return {
     provider: 'google',
     term: calendarTermBounds(term),
@@ -306,7 +310,7 @@ export async function unsyncCalendar(actor) {
 // already lost (revoked, or a token this server cannot read) the events cannot be reached any more:
 // the connection is still removed and the response says how many were left behind.
 export async function disconnectCalendar(actor) {
-  assertStudent(actor);
+  assertCalendarParticipant(actor);
   const locked = await lockConnection(actor);
   if (!locked) return { disconnected: true, eventsRemoved: 0, eventsLeft: 0 };
   const { connection, lock } = locked;

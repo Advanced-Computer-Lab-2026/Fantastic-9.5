@@ -154,8 +154,8 @@ function AppRoutes() {
   if (user.role === 'coordinator' && isRoute(page, 'removalRequests')) {
     return <MandatoryRemovalRequestsPage key={user.id} onBack={goBack} />;
   }
-  if (user.role === 'student' && page.split('?')[0] === 'calendar') {
-    return <CalendarPage key={user.id} onBack={goBack} />;
+  if (['student', 'advisor'].includes(user.role) && page.split('?')[0] === 'calendar') {
+    return <CalendarPage role={user.role} key={user.id} onBack={goBack} />;
   }
   if (advisingStudent && page === 'waitlists') return <WaitlistsPage key={user.id} />;
   if (user.role === 'coordinator' && isRoute(page, 'seatManagement')) return <SeatManagementPage key={user.id} />;

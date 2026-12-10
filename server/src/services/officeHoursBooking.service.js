@@ -1,13 +1,13 @@
 // Student side of office hours (#98): find an advisor's slots and book one.
-import mongoose from 'mongoose';
 import { OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR, OFFICE_HOURS_MAX_UPCOMING_BOOKINGS } from '../constants/officeHours.js';
 import { OfficeHourBlock } from '../models/OfficeHourBlock.js';
-import { OfficeHourBookingLock } from '../models/OfficeHourBookingLock.js';
+import { withOfficeHoursLock } from './officeHoursLock.js';
 import { OfficeHourSlot } from '../models/OfficeHourSlot.js';
 import { User } from '../models/User.js';
 import { ConflictError, NotFoundError } from '../utils/errors.js';
 import { advisorSlotView } from './officeHoursPublish.service.js';
-import { onOfficeHoursBooked } from './officeHoursGoogle.service.js';
+import { createNotification } from './notification.service.js';
+import { addOfficeHoursEvents } from './officeHoursGoogle.service.js';
 
 // A slot as anyone but its advisor sees it: its state only, plus `mine` for the viewer's own booking.
 function publicSlotView(slot, actor) {
@@ -17,13 +17,13 @@ function publicSlotView(slot, actor) {
   };
 }
 
-// Advisors with at least one free upcoming slot, for the student's advisor cards: the days they have free
-// slots (in order, so `days[0]` is the next one), how many free slots in all, and when the soonest one starts.
-// Sorted by the soonest free slot.
+// Include full days so a second student can still see the unavailable stops.
 export async function listOfficeHourAdvisors(now = new Date()) {
   const perBlock = await OfficeHourSlot.aggregate([
-    { $match: { status: 'free', startsAt: { $gt: now } } },
-    { $group: { _id: '$block', advisor: { $first: '$advisor' }, free: { $sum: 1 }, nextAt: { $min: '$startsAt' } } },
+    { $match: { startsAt: { $gt: now } } },
+    { $group: { _id: '$block', advisor: { $first: '$advisor' },
+      free: { $sum: { $cond: [{ $eq: ['$status', 'free'] }, 1, 0] } },
+      nextAt: { $min: { $cond: [{ $eq: ['$status', 'free'] }, '$startsAt', null] } } } },
   ]);
   const blocks = await OfficeHourBlock.find({ _id: { $in: perBlock.map((item) => item._id) } }).select('date').lean();
   const dateOf = new Map(blocks.map((block) => [String(block._id), block.date]));
@@ -33,7 +33,7 @@ export async function listOfficeHourAdvisors(now = new Date()) {
     const entry = summary.get(key) ?? { days: new Set(), freeSlots: 0, nextAt: item.nextAt };
     entry.days.add(dateOf.get(String(item._id)));
     entry.freeSlots += item.free;
-    if (item.nextAt < entry.nextAt) entry.nextAt = item.nextAt;
+    if (item.nextAt && (!entry.nextAt || item.nextAt < entry.nextAt)) entry.nextAt = item.nextAt;
     summary.set(key, entry);
   }
   const advisors = await User.find({ _id: { $in: [...summary.keys()] }, role: 'advisor', isActive: true })
@@ -42,7 +42,7 @@ export async function listOfficeHourAdvisors(now = new Date()) {
     const entry = summary.get(String(advisor._id));
     return { userId: String(advisor._id), fullName: advisor.fullName, email: advisor.email,
       days: [...entry.days].filter(Boolean).sort(), freeSlots: entry.freeSlots, nextAt: entry.nextAt };
-  }).sort((a, b) => a.nextAt - b.nextAt || a.fullName.localeCompare(b.fullName));
+  }).sort((a, b) => (a.nextAt?.getTime() ?? Infinity) - (b.nextAt?.getTime() ?? Infinity) || a.fullName.localeCompare(b.fullName));
 }
 
 // One advisor's office hours on one campus day, each block with its slots in time order.
@@ -102,8 +102,7 @@ async function limitRefusal(actor, target, now, session) {
 // - The update only matches { status: 'free' }, so when two students book the same slot at once exactly one
 //   succeeds and the other gets a 409.
 export async function bookSlot(actor, id, { topic }, now = new Date()) {
-  const slot = await mongoose.connection.transaction(async (session) => {
-    await OfficeHourBookingLock.updateOne({ _id: actor.id }, { $set: { lastBookingAt: now } }, { upsert: true, session });
+  const slot = await withOfficeHoursLock(actor.id, async (session) => {
     const target = await OfficeHourSlot.findById(id).select('advisor startsAt endsAt').session(session).lean();
     if (!target) throw new NotFoundError('This slot no longer exists. Reload the office hours.');
     const refusal = await limitRefusal(actor, target, now, session);
@@ -115,12 +114,16 @@ export async function bookSlot(actor, id, { topic }, now = new Date()) {
       { returnDocument: 'after', session },
     ).populate('block', 'location date').lean();
     if (!booked) throw await bookingRefusal(id, now, session);
+    await createNotification({
+      recipient: booked.advisor, title: 'Office hours booked', message: 'A student booked office hours: ' + topic,
+      related: { kind: 'officeHourBooking', item: booked._id },
+      dedupeKey: 'office-hours:' + booked._id + ':' + booked.booking.bookedAt.getTime(),
+    }, { session });
     return booked;
   });
 
-  // Notify the advisor and add the Google Calendar events. This runs after the response and never fails the
-  // booking. `slot.advisor` and `slot.booking.student` stay plain ids (used as recipients); only `block` is populated.
-  onOfficeHoursBooked(OfficeHourSlot, slot).catch((error) => {
+  // Google runs after commit so provider latency or failure cannot roll back a reservation.
+  addOfficeHoursEvents(OfficeHourSlot, slot).catch((error) => {
     console.warn('Office-hours booking follow-up failed for slot %s: %s', slot._id, error.message);
   });
 

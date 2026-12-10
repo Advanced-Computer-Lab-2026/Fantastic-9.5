@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { listMyBookings } from '../api/officeHoursBookingsApi.js';
+import { useOfficeHoursData } from '../hooks/useOfficeHoursData.js';
+import { formatBookingWhen } from '../utils/officeHoursFormat.js';
 import { GOOGLE_CALENDAR_CONNECT_URL } from '../api/calendarApi.js';
 import { BackLink } from '../components/BackLink.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
@@ -13,7 +16,9 @@ import { replaceUrl } from '../utils/navigation.js';
 import './CalendarPage.css';
 
 // #116: connect Google Calendar and push the processed schedule as weekly events.
-export function CalendarPage({ onBack }) {
+export function CalendarPage({ role, onBack }) {
+  const student = role === 'student';
+  const bookings = useOfficeHoursData(listMyBookings);
   const { status, loading, error, syncing, message, sync, unsync, disconnect, reload } = useCalendar();
   const { confirm, dialogProps } = useConfirm();
   // Bumping this remounts the embedded calendar so it fetches the latest events.
@@ -25,7 +30,7 @@ export function CalendarPage({ onBack }) {
   }
   async function disconnectCalendar() {
     if (await confirm({ title: 'Disconnect Google Calendar?',
-      message: 'The class events this app added will be removed from your calendar, and the app loses access. You can connect again at any time.',
+      message: student ? 'The class events this app added will be removed from your calendar, and the app loses access. You can connect again at any time.' : 'New office hours will no longer be added to your Google Calendar.',
       confirmLabel: 'Disconnect', cancelLabel: 'Stay connected' })) await disconnect();
   }
   const returned = window.location.hash.includes('status=failed') ? 'The connection did not complete. Please try again.'
@@ -58,12 +63,7 @@ export function CalendarPage({ onBack }) {
             {!status.available && <p className="calendar-card-lead">Calendar connection is not configured on this server.</p>}
             {status.available && !status.connected && (
               <>
-                <p className="calendar-card-lead">Keep your classes in the calendar you already use. Syncing adds your processed schedule as weekly recurring events for the whole academic term.</p>
-                <ol className="calendar-steps">
-                  <li>Connect your Google account.</li>
-                  <li>Allow access to add events.</li>
-                  <li>Sync your schedule.</li>
-                </ol>
+                <p className="calendar-card-lead">Connect Google Calendar to add new office-hours bookings automatically.{student && ' You can also sync your processed class schedule.'}</p>
                 {status.lastSyncError && <p className="alert-error" role="alert">{status.lastSyncError}</p>}
                 <div className="calendar-card-actions">
                   <a className="btn-primary" href={GOOGLE_CALENDAR_CONNECT_URL}>
@@ -80,28 +80,36 @@ export function CalendarPage({ onBack }) {
               </dd></div>
               <div><dt>Time zone</dt><dd>{status.term.timeZone}</dd></div>
             </dl>}
-            {status.available && !status.canSync && <p className="calendar-card-note">
+            {student && status.available && !status.canSync && <p className="calendar-card-note">
               {status.term ? 'Sync is available once your schedule for this term is processed.' : 'Sync is unavailable until an academic term is configured.'}
             </p>}
             {status.connected && (
               <>
-                <p className="calendar-card-lead">{status.lastSyncedAt
-                  ? `Last synced ${new Date(status.lastSyncedAt).toLocaleString()} (${status.syncedEvents} events).` : 'Not synced yet.'}</p>
+                {student && <p className="calendar-card-lead">{status.lastSyncedAt
+                  ? `Last synced ${new Date(status.lastSyncedAt).toLocaleString()} (${status.syncedEvents} events).` : 'Not synced yet.'}</p>}
                 {status.lastSyncError && <p className="alert-error" role="alert">{status.lastSyncError}</p>}
                 <div className="calendar-card-actions">
-                  <button type="button" className="btn-primary" disabled={syncing || !status.available || !status.canSync} onClick={sync}>
+                  {student && <button type="button" className="btn-primary" disabled={syncing || !status.available || !status.canSync} onClick={sync}>
                     {syncing ? 'Working…' : 'Sync schedule'}
-                  </button>
+                  </button>}
                   {status.syncedEvents > 0 && <button type="button" className="btn-ghost" disabled={syncing} onClick={removeEvents}>Remove events</button>}
                   <a className="btn-ghost" href="https://calendar.google.com/calendar/u/0/r/week" target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a>
                   <button type="button" className="btn-ghost" disabled={syncing} onClick={disconnectCalendar}>Disconnect</button>
                 </div>
-<p className="calendar-card-note">Syncing again updates the class events added by GUC Schedule; Remove events or Disconnect deletes them.</p>
+                {student && <p className="calendar-card-note">Syncing again updates the class events added by GUC Schedule; Remove events or Disconnect deletes them.</p>}
               </>
             )}
             {message && message !== status.lastSyncError && <p role="status">{message}</p>}
           </section>
         )}
+        <section className="card" aria-label="Upcoming office hours">
+          <h2>Upcoming office hours</h2>
+          {bookings.loading && <LoadingState label="Loading bookings…" />}
+          {bookings.error && <p role="alert">{bookings.error} <button onClick={bookings.reload}>Retry</button></p>}
+          {bookings.data?.upcoming.length === 0 && <p>No upcoming bookings.</p>}
+          {bookings.data?.upcoming.map((row) => <p key={row.id}>{formatBookingWhen(row)} (Cairo) · {row.otherParty} · {row.location}</p>)}
+          <a href="#myOfficeHours">My office hours</a>
+        </section>
         {status?.connected && (
           <section className="card calendar-view" aria-label="Calendar view">
             <div className="calendar-view-heading">

@@ -46,6 +46,7 @@ test('publish validation rejects a start after the end, odd slot lengths and ext
   assert.throws(() => runValidation(validatePublish, { body: { ...body, startTime: '12:00', endTime: '10:00' } }), BadRequestError);
   assert.throws(() => runValidation(validatePublish, { body: { ...body, slotLengthMinutes: 7 } }), BadRequestError);
   assert.throws(() => runValidation(validatePublish, { body: { ...body, date: '2027-02-30' } }), BadRequestError);
+  assert.throws(() => runValidation(validatePublish, { body: { ...body, date: '2027-99-99' } }), BadRequestError);
   assert.throws(() => runValidation(validatePublish, { body: { ...body, advisor: 'someone-else' } }), BadRequestError);
 });
 
@@ -62,6 +63,8 @@ test('a blocked slot needs a reason and a booking needs a topic', () => {
 test('publishing rejects past times and overlap with the advisor\'s other office hours', async (t) => {
   const input = { date: '2027-03-02', startTime: '10:00', endTime: '12:00', slotLengthMinutes: 15, location: 'C7.204' };
   await assert.rejects(publishBlock(advisor, input, new Date('2027-03-03T00:00:00Z')), BadRequestError);
+  t.mock.method(mongoose.connection, 'transaction', (work) => work({}));
+  t.mock.method(OfficeHourBookingLock, 'updateOne', async () => ({}));
   t.mock.method(OfficeHourBlock, 'findOne', () => query({ date: '2027-03-02', startTime: '11:00', endTime: '13:00' }));
   await assert.rejects(publishBlock(advisor, input, NOW), (error) => error instanceof ConflictError && /11:00/.test(error.message));
 });
@@ -93,6 +96,7 @@ function slotsDb(t, specs) {
     try { return await work(session); } finally { session.release?.(); }
   });
   t.mock.method(OfficeHourBookingLock, 'updateOne', async (filter, update, { session }) => {
+    if (!session) return;
     const key = String(filter._id);
     const previous = locks.get(key) ?? Promise.resolve();
     let release;
@@ -112,7 +116,7 @@ function slotsDb(t, specs) {
     return { ...slot, block: { location: 'C7.204', date: '2027-03-01' } };
   }));
   t.mock.method(User, 'findById', () => query({ fullName: 'Dr. Advisor' }));
-  // Adham's follow-up after a booking: advisor notification, then calendar sync (nobody connected here).
+  // Advisor notification and calendar lookup (neither participant is connected).
   slots.notified = t.mock.method(Notification, 'findOneAndUpdate', async (filter) => ({ _id: id(90), ...filter }));
   t.mock.method(CalendarConnection, 'findOne', () => query(null));
   return slots;
@@ -135,7 +139,7 @@ test('two students booking the same slot at once: one succeeds, the other gets a
   assert.equal(slot.status, 'booked');
   assert.equal(won[0].value.location, 'C7.204');
   assert.equal(won[0].value.advisorName, 'Dr. Advisor');
-  // Adham's onOfficeHoursBooked uses these as user ids, so they must not be populated objects.
+  // Notification and calendar recipients must remain user ids.
   assert.ok(slot.advisor instanceof mongoose.Types.ObjectId);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(slots.notified.mock.callCount(), 1, 'the advisor is notified once, for the winning booking');

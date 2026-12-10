@@ -31,7 +31,7 @@ export function MyBookings({ role, version = 0, onChanged }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    if (role === 'student') getCalendarStatusApi(controller.signal).then(setCalendar).catch(() => {});
+    getCalendarStatusApi(controller.signal).then(setCalendar).catch(() => {});
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => { controller.abort(); clearInterval(timer); };
   }, [role]);
@@ -78,7 +78,9 @@ export function MyBookings({ role, version = 0, onChanged }) {
       <p>{/^https?:\/\//i.test(row.location) ? <a href={row.location}>{row.location}</a> : row.location}</p>
       <p>{row.topic}</p>
       {row.calendarAdded && <p>Added to Google Calendar</p>}
-      {!row.calendarAdded && calendar?.available && !calendar.connected && <p><a href="#calendar">Connect calendar</a></p>}
+      {!row.calendarAdded && calendar && <p>{!calendar.available ? 'Google Calendar is unavailable. Use the .ics invite.'
+        : calendar.connected ? 'Google Calendar has not confirmed this event.'
+        : <a href="#calendar">Connect calendar for future bookings</a>}</p>}
       <div className="form-actions">
         <a className="btn-ghost btn-sm" href={inviteUrl(row.id)} download>Download .ics</a>
         {tab === 'upcoming' && <button type="button" className="btn-danger btn-sm" disabled={busy} onClick={() => setSelected(row)}>Cancel booking</button>}

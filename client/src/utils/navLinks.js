@@ -38,7 +38,7 @@ export const ROLE_GROUPS = {
     ] },
   ],
   advisor: [
-    { label: 'Advising', links: [STUDENT_DIRECTORY_LINK, PLAN_REQUESTS_LINK, SLOT_REQUESTS_LINK, { page: 'publishOfficeHours', label: 'Office hours' }] },
+    { label: 'Advising', links: [STUDENT_DIRECTORY_LINK, PLAN_REQUESTS_LINK, SLOT_REQUESTS_LINK, { page: 'publishOfficeHours', label: 'Office hours' }, CALENDAR_LINK] },
   ],
 };
 export const STUDENT_GROUPS = {

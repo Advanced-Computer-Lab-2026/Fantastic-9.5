@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { CalendarConnection } from '../models/CalendarConnection.js';
 import { freshAccessToken } from './calendar.service.js';
 import { removeCalendarEvent, saveCalendarEvent } from './calendarEvents.service.js';
-import { createNotification } from './notification.service.js';
 import { UNIVERSITY_TIMEZONE } from '../constants/academicRules.js';
 
 function bookingKey(slot) {
@@ -23,10 +22,8 @@ async function withCalendars(slot, callback) {
 }
 
 // Call after the atomic booking succeeds. Pass the saved slot with its block populated.
-export async function onOfficeHoursBooked(Slot, slot) {
+export async function addOfficeHoursEvents(Slot, slot) {
   const key = bookingKey(slot);
-  await createNotification({ recipient: slot.advisor, title: 'Office hours booked',
-    message: 'A student booked office hours: ' + slot.booking.topic, dedupeKey: key });
   await withCalendars(slot, async (role, owner, token) => {
     const eventId = createHash('sha256').update(owner + ':' + key).digest('hex');
     const event = {

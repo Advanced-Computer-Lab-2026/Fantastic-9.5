@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SlotGrid } from './SlotGrid.jsx';
+import { SlotMetroLine } from './SlotMetroLine.jsx';
 import { BLOCK_REASONS, formatCampusDay, formatSlotRange, slotState } from '../utils/officeHoursFormat.js';
 
 const isLink = (location) => /^https?:\/\//i.test(location);
@@ -49,7 +49,7 @@ export function OfficeHourBlockCard({ block, now, busy, onSetStatus, onDelete })
       <button type="button" className="btn-ghost btn-sm" disabled={busy || bookings > 0} onClick={() => onDelete(block)}
         title={bookings ? 'Cancel the bookings first' : undefined}>Delete</button>
     </header>
-    <SlotGrid stops={stops} selected={range.map((stop) => stop.id)} onStopClick={onStopClick}
+    <SlotMetroLine stops={stops} selected={range.map((stop) => stop.id)} onStopClick={onStopClick}
       label={`Office hours on ${formatCampusDay(block.date)}`} />
     {booked && <div className="office-hours-toolbar" role="status">
       <strong>{formatSlotRange(booked.startsAt, booked.endsAt)}</strong>

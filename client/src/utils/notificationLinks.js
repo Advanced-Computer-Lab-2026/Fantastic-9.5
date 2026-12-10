@@ -35,6 +35,9 @@ const ROUTES = {
 const allowed = (user) => user?.role !== 'student' || user.profile?.studentType === 'advising';
 
 export function notificationLink(related, user) {
+  if (related?.kind === 'officeHourBooking' && ['student', 'advisor'].includes(user?.role)) {
+    return { href: '#myOfficeHours', label: 'Open my office hours' };
+  }
   const route = related && allowed(user) ? ROUTES[user?.role]?.[related.kind]?.(related.id) : null;
   if (!route) return null;
   return { href: `#${route}`, label: `Open ${pageName(route) ?? 'related page'}` };
