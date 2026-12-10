@@ -1,3 +1,4 @@
+import { FreeRoomsPage } from "./pages/FreeRoomsPage.jsx";
 import { BachelorProjectsPage } from './pages/BachelorProjectsPage.jsx';
 import { MySlotRequestsPage } from './pages/MySlotRequestsPage.jsx';
 import { useState } from 'react';
@@ -74,6 +75,7 @@ function AppRoutes() {
   }
   const Page = pages[page];
   if (Page) return <Page key={user.id} />;
+  if (isRoute(page, 'freeRooms')) return <FreeRoomsPage key={user.id} />;
   if (user.role === 'admin' && page === 'terms') return <TermsPage key={user.id} onViewOfferings={(termId) => { setOfferingsTermId(termId); setPage('courseOfferings'); }} />;
   if (user.role === 'admin' && isRoute(page, 'catalogue')) return <CataloguePage key={user.id} />;
   if ((user.role === 'student' && user.profile?.studentType === 'advising' && page === 'academicHistory')
