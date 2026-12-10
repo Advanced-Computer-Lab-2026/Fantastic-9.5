@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import {
-  OFFICE_HOUR_BLOCK_REASONS, OFFICE_HOUR_LOCATION_MAX_LENGTH, OFFICE_HOUR_SLOT_LENGTHS,
+  OFFICE_HOUR_BLOCK_REASONS, OFFICE_HOUR_LOCATION_MAX_LENGTH, OFFICE_HOUR_SLOT_LENGTHS, OFFICE_HOUR_TOPIC_MAX_LENGTH,
 } from '../constants/officeHours.js';
 import { minutesOf } from '../services/officeHoursSlots.js';
 import { BadRequestError } from '../utils/errors.js';
@@ -69,5 +69,25 @@ export function validateSlotBlock(req, res, next) {
 
 export function rejectQuery(req, res, next) {
   if (Object.keys(req.query).length) throw new BadRequestError('This request does not accept query parameters.');
+  next();
+}
+
+// Query: ?advisor=<id>&date=YYYY-MM-DD — one advisor's slots on one campus day.
+export function validateSlotQuery(req, res, next) {
+  const keys = Object.keys(req.query);
+  if (keys.some((key) => !['advisor', 'date'].includes(key))) throw new BadRequestError('Send only the advisor and the day.');
+  if (!isDay(req.query.date)) throw new BadRequestError('Choose a day.');
+  req.validated = { advisor: objectId(req.query.advisor, 'Choose an advisor.'), date: req.query.date };
+  next();
+}
+
+// Body: { topic } — what the student wants to discuss, shown to the advisor.
+export function validateBooking(req, res, next) {
+  const body = plainBody(req.body, ['topic'], 'Send only the topic of the meeting.');
+  const topic = typeof body.topic === 'string' ? body.topic.trim() : '';
+  if (topic.length < 3 || topic.length > OFFICE_HOUR_TOPIC_MAX_LENGTH) {
+    throw new BadRequestError(`Say what you want to discuss (3–${OFFICE_HOUR_TOPIC_MAX_LENGTH} characters).`);
+  }
+  req.validated = { topic };
   next();
 }

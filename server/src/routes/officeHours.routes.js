@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import * as officeHours from '../controllers/officeHours.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { rejectQuery, validateId, validatePublish, validateSlotBlock } from '../middleware/officeHoursValidation.js';
+import {
+  rejectQuery, validateBooking, validateId, validatePublish, validateSlotBlock, validateSlotQuery,
+} from '../middleware/officeHoursValidation.js';
 import { AppError } from '../utils/errors.js';
 
 // Office hours booking (#98), mounted at /api/office-hours.
@@ -20,9 +22,9 @@ router.delete('/blocks/:id', requireRole('advisor'), rejectQuery, validateId, of
 router.patch('/slots/:id/block', requireRole('advisor'), rejectQuery, validateId, validateSlotBlock, officeHours.setSlotBlock);
 
 // Student: find an advisor's slots and book one.
-router.get('/advisors', requireRole('student'), notYet);
-router.get('/slots', requireRole('student', 'advisor'), notYet);
-router.post('/slots/:id/book', requireRole('student'), notYet);
+router.get('/advisors', requireRole('student'), rejectQuery, officeHours.listAdvisors);
+router.get('/slots', requireRole('student', 'advisor'), validateSlotQuery, officeHours.listSlots);
+router.post('/slots/:id/book', requireRole('student'), rejectQuery, validateId, validateBooking, officeHours.bookSlot);
 
 // Both: bookings (Adham).
 router.get('/bookings/mine', requireRole('student', 'advisor'), notYet);
