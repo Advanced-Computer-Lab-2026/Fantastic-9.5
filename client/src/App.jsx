@@ -99,8 +99,8 @@ function AppRoutes() {
   }
   const paymentHistoryRoute = isRoute(page, 'extraHours/history');
   const advisingStudent = user.role === 'student' && user.profile?.studentType === 'advising';
-  if (advisingStudent && (paymentHistoryRoute || /^extraHours(?:\/[a-f\d]{24})?$/i.test(page))) {
-    return <ExtraHoursPage key={user.id} page={page} />;
+  if (advisingStudent && (page === 'extraHours/decisions' || paymentHistoryRoute || /^extraHours(?:\/[a-f\d]{24})?$/i.test(page))) {
+    return <ExtraHoursPage key={user.id} studentId={user.id} page={page} />;
   }
   if (page.startsWith('extraHours/history/') && !advisingStudent) {
     return <PaymentRecordUnavailable />;

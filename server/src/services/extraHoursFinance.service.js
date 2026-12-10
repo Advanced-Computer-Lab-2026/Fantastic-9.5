@@ -25,6 +25,10 @@ function assertFinanceAccess(actor, message = 'Only a Coordinator or Administrat
   }
 }
 
+function isCancelledApproval(request) {
+  return request?.decision === 'approved' && Boolean(request.cancelledAt);
+}
+
 // A reversal points at the record it reversed, so one map serves both record types.
 export function reversalKey(reversal) {
   return String(reversal.payment ?? reversal.deferredCharge);
@@ -143,7 +147,7 @@ export async function listFinancialRecords(filters = {}, actor) {
         reason: reversal.reason,
         date: reversal.createdAt,
       } : null,
-      canRefund: p.status === 'succeeded' && !reversal,
+      canRefund: isCancelledApproval(p.request) && p.status === 'succeeded' && !reversal,
       canCancel: false,
     });
   }
@@ -188,7 +192,7 @@ export async function listFinancialRecords(filters = {}, actor) {
         date: reversal.createdAt,
       } : null,
       canRefund: false,
-      canCancel: c.status === 'outstanding' && !reversal,
+      canCancel: isCancelledApproval(c.request) && c.status === 'outstanding' && !reversal,
     });
   }
 
@@ -341,8 +345,8 @@ export async function loadFinancialRecordDetail(recordType, recordId, { ownerId 
       reason: reversal.reason ?? null,
       date: reversal.createdAt ?? null,
     } : null,
-    canRefund: isPayment && request?.decision === 'approved' && record.status === 'succeeded' && !reversal,
-    canCancel: !isPayment && request?.decision === 'approved' && record.status === 'outstanding' && !reversal,
+    canRefund: isPayment && isCancelledApproval(request) && record.status === 'succeeded' && !reversal,
+    canCancel: !isPayment && isCancelledApproval(request) && record.status === 'outstanding' && !reversal,
   };
 
   return detail;
@@ -374,15 +378,8 @@ export async function refundOrCancelCharge(requestId, { reason, recordId }, acto
     const request = await ExtraHoursRequest.findById(requestId).session(session);
     if (!request) throw new NotFoundError('Extra-hours request not found.');
 
-    if (request.decision !== 'approved') {
-      throw new BadRequestError('Only approved requests can have payments or charges reversed.');
-    }
-
-    // Cancel the request if not already marked cancelled
-    if (!request.cancelledAt) {
-      request.cancelledAt = new Date();
-      request.cancelledBy = actor.id;
-      request.cancelReason = (reason ?? 'Cancelled prior to reversal').trim();
+    if (!isCancelledApproval(request)) {
+      throw new ConflictError('Cancel the approved extra-hours request before reversing its charge.');
     }
 
     // Check if paid

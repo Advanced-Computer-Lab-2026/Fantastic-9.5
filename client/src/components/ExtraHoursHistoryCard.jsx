@@ -91,6 +91,11 @@ export function ExtraHoursHistoryCard({
         </div>
       )}
 
+      {request.cancelledAt && <div className="eh-card-note">
+        <p className="eh-card-note-title">Request cancelled on {formatExtraHoursDate(request.cancelledAt)}</p>
+        {request.cancelReason && <p>{request.cancelReason}</p>}
+      </div>}
+
       {request.reversal && (
         <div className="eh-card-note">
           <p className="eh-card-note-title">{REVERSAL_KIND[request.reversal.kind] ?? 'Reversal'}: {egp(request.reversal.amountEgp)}</p>

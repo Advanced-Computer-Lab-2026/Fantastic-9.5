@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
+import mongoose from 'mongoose';
+import { ExtraHoursRequest } from '../src/models/ExtraHoursRequest.js';
 import { signSessionToken } from '../src/services/session.service.js';
 import { financeIds, extraHoursFinanceFixture } from './helpers/extraHoursFinanceFixture.js';
 
@@ -45,7 +47,7 @@ test('User story 101 extra-hours financial record details (isolated read-only mo
     assert.equal(d.payment.walletTransaction.amountEgp, 3200);
     assert.equal(d.deferred, null);
     assert.equal(d.reversal, null);
-    assert.equal(d.canRefund, true);
+    assert.equal(d.canRefund, false, 'the approved request is still active');
     assert.equal(d.canCancel, false);
   });
 
@@ -79,6 +81,7 @@ test('User story 101 extra-hours financial record details (isolated read-only mo
 
   await t.test('a deferred charge shows its installment and the cancellation state', async (t) => {
     const s = extraHoursFinanceFixture(t);
+    s.request.cancelledAt = new Date();
     const r = await requestFactory(s, { recordType: 'deferred', recordId: financeIds.charge })();
     assert.equal(r.status, 200);
     assert.equal(r.data.type, 'deferred');
@@ -95,6 +98,23 @@ test('User story 101 extra-hours financial record details (isolated read-only mo
     assert.equal(s.populates.includes('walletTransaction'), false,
       'a deferred charge has no wallet transaction to populate');
     assert.ok(s.populates.includes('request'), 'the request behind the record is populated');
+  });
+
+  await t.test('the reversal endpoint refuses an active approval before touching its settlement', async (t) => {
+    const s = extraHoursFinanceFixture(t);
+    const session = { startTransaction() {}, abortTransaction: t.mock.fn(), endSession() {} };
+    t.mock.method(mongoose, 'startSession', async () => session);
+    t.mock.method(ExtraHoursRequest, 'findById', () => ({ session: async () => s.request }));
+    const response = await fetch(
+      `http://127.0.0.1:${address.port}/api/extra-hours/finance/${financeIds.request}/refund-or-cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: `session=${signSessionToken(s.actor._id)}` },
+        body: JSON.stringify({ recordId: financeIds.payment, reason: 'Review' }),
+      });
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error.message, /cancel the approved/i);
+    assert.equal(s.request.cancelledAt, null);
+    assert.equal(session.abortTransaction.mock.callCount(), 1);
   });
 
   await t.test('a refunded payment shows the reversal and cannot be refunded again', async (t) => {

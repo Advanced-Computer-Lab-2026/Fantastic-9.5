@@ -25,6 +25,17 @@ test('Stories 98 and 99 list and search extra-hours financial records', async (t
     return { status: response.status, ...await response.json() };
   }
 
+  await t.test('only cancelled approved requests offer reversal actions in the list', async () => {
+    for (const cancelledAt of [null, new Date()]) {
+      state.request.cancelledAt = cancelledAt;
+      const { data } = await get();
+      assert.equal(data.find(row => row.id === financeIds.payment).canRefund, Boolean(cancelledAt));
+      assert.equal(data.find(row => row.id === financeIds.charge).canCancel, Boolean(cancelledAt));
+      assert.equal(data.find(row => row.id === financeIds.refundedPayment).canRefund, false);
+    }
+    state.request.cancelledAt = null;
+  });
+
   await t.test('both staff roles see payment and installment records in date order', async () => {
     for (const role of ['coordinator', 'admin']) {
       state.actor.role = role;

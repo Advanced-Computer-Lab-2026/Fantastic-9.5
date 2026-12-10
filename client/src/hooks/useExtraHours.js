@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import * as extraHoursApi from '../api/extraHoursApi.js';
 
-export function useExtraHours(studentId, termId = '') {
+export function useExtraHours(studentId, termId = '', { historyOnly = false } = {}) {
   const [requests, setRequests] = useState([]);
   const [eligibility, setEligibility] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -15,7 +15,7 @@ export function useExtraHours(studentId, termId = '') {
     let isMounted = true;
     Promise.all([
       extraHoursApi.getExtraHoursRequestsApi(studentId),
-      extraHoursApi.getExtraHoursOptionsApi(studentId, termId).catch(() => null),
+      historyOnly ? null : extraHoursApi.getExtraHoursOptionsApi(studentId, termId).catch(() => null),
     ])
       .then(([reqList, elig]) => {
         if (isMounted) {
@@ -33,7 +33,7 @@ export function useExtraHours(studentId, termId = '') {
       });
 
     return () => { isMounted = false; };
-  }, [studentId, termId, reloadKey]);
+  }, [studentId, termId, reloadKey, historyOnly]);
 
   const reload = useCallback(() => {
     setLoading(true);

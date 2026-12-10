@@ -10,6 +10,8 @@ import { ExtraHoursSettlementForm } from '../components/ExtraHoursSettlementForm
 import { ExtraHoursPaymentForm } from '../components/ExtraHoursPaymentForm.jsx';
 import { ExtraHoursInstallmentForm } from '../components/ExtraHoursInstallmentForm.jsx';
 import { ExtraHoursPaymentHistory } from '../components/ExtraHoursPaymentHistory.jsx';
+import { ExtraHoursHistoryCard } from '../components/ExtraHoursHistoryCard.jsx';
+import { useExtraHours } from '../hooks/useExtraHours.js';
 import { ExtraHoursDocument } from '../components/ExtraHoursDocument.jsx';
 import { ExtraHoursFinancialRecordDetails } from '../components/ExtraHoursFinancialRecordDetails.jsx';
 import { getMyFinancialRecordDetailsApi } from '../api/extraHoursApi.js';
@@ -19,13 +21,24 @@ import { useExtraHoursSettlement } from '../hooks/useExtraHoursSettlement.js';
 import './ExtraHoursPage.css';
 import { Select } from '../components/Select.jsx';
 
-const sections = [{ id: 'requests', label: 'Approved requests' }, { id: 'history', label: 'Payment history' }];
+const sections = [{ id: 'requests', label: 'Approved requests' }, { id: 'decisions', label: 'Request history' }, { id: 'history', label: 'Payment history' }];
 
 const historyRoute = 'extraHours/history';
 
-export function ExtraHoursPage({ page }) {
+function StudentRequestHistory({ studentId, requestId }) {
+  const { requests, loading, error, reload } = useExtraHours(studentId, '', { historyOnly: true });
+  if (loading) return <LoadingState label="Loading request history…" />;
+  if (error) return <section className="card"><p role="alert">{error}</p>
+    <button type="button" className="btn-ghost" onClick={reload}>Try again</button></section>;
+  const visible = requestId ? requests.filter(item => item.id === requestId) : requests;
+  if (!visible.length) return <EmptyState title={requestId ? 'Request unavailable' : 'No extra-hours requests yet'} />;
+  return <section aria-label="Extra-hours request history">{visible.map((request) =>
+    <ExtraHoursHistoryCard key={request.id} request={request} userRole="student" />)}</section>;
+}
+
+export function ExtraHoursPage({ page, studentId }) {
   const [route] = page.split('?');
-  const section = isRoute(page, historyRoute) ? 'history' : 'requests';
+  const section = route === 'extraHours/decisions' ? 'decisions' : isRoute(page, historyRoute) ? 'history' : 'requests';
   const detailOpen = route.startsWith(`${historyRoute}/`);
   const match = /^extraHours\/history\/(payment|deferred)\/([a-f\d]{24})$/i.exec(route);
   const record = match ? { type: match[1].toLowerCase(), id: match[2] } : null;
@@ -61,7 +74,7 @@ export function ExtraHoursPage({ page }) {
 
   function changeSection(next) {
     if (next === section) return;
-    replaceRoute(next === 'history' ? historyRoute : 'extraHours');
+    replaceRoute(next === 'requests' ? 'extraHours' : `extraHours/${next}`);
   }
 
   const settlement = useExtraHoursSettlement();
@@ -70,7 +83,7 @@ export function ExtraHoursPage({ page }) {
   const requestId = section === 'requests' ? route.split('/')[1] : '';
   const activeRequestId = selectedId.route === route ? selectedId.id : requestId;
   const requests = data?.requests ?? [];
-  const selected = requests.find((item) => item._id === activeRequestId) ?? requests[0];
+  const selected = requests.find((item) => item._id === activeRequestId) ?? (requestId ? null : requests[0]);
   const money = (amount) => new Intl.NumberFormat(undefined, { style: 'currency', currency: data?.currency ?? 'EGP' })
     .format(amount / (data?.minorUnitFactor ?? 100));
   const showPaymentActions = detail?.request?.settlementOption === 'payNow'
@@ -106,10 +119,12 @@ export function ExtraHoursPage({ page }) {
       title={<>Extra-hours <span className="coral-text">settlement</span></>}
       actions={section === 'requests' && <IconButton icon="refresh" label="Reload requests" busy={loading} disabled={saving} onClick={reload} />} />
     <SectionTabs tabs={sections} active={section} onChange={changeSection} label="Extra-hours sections" />
-    {section === 'history' ? <ExtraHoursPaymentHistory onOpenRecord={rememberList} recordRevision={historyRevision} />
+    {section === 'decisions' ? <StudentRequestHistory studentId={studentId} />
+      : section === 'history' ? <ExtraHoursPaymentHistory onOpenRecord={rememberList} recordRevision={historyRevision} />
       : loading ? <LoadingState label="Loading approved requests…" /> : error ? <section className="card">
       <p className="alert-error" role="alert">{error}</p><button type="button" className="btn-primary" onClick={reload}>Try again</button>
-    </section> : data && !requests.length ? <section className="card"><EmptyState title="No approved extra-hours requests"
+    </section> : data && requestId && !selected ? <StudentRequestHistory studentId={studentId} requestId={requestId} />
+      : data && !requests.length ? <section className="card"><EmptyState title="No approved extra-hours requests"
       action={<button type="button" className="btn-ghost" onClick={reload}>Check again</button>}>
       A Coordinator-approved request will appear here. Contact your Advisor if you are expecting one.
     </EmptyState></section> : selected && <>
