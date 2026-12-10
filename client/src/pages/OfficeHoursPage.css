@@ -61,3 +61,11 @@
 .booking-done-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background-color: var(--success-fg); color: var(--on-ink); font-weight: 700; }
 .booking-done-text { flex: 1 1 240px; display: flex; flex-direction: column; min-width: 0; }
 .booking-done-text span { font-size: 13px; }
+
+/* Why the student cannot book right now (a booking limit), with a way to My bookings. */
+.office-hours-limit {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md, 8px);
+  background-color: var(--surface-hover); color: var(--text);
+}
+.office-hours-limit p { margin: 0; }

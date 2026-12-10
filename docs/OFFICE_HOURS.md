@@ -37,7 +37,19 @@ A booking's id is its slot's id.
 | GET | `/bookings/:id/ics` | both | Adham |
 
 Booking is one `findOneAndUpdate` filtered on `status: 'free'`, so two students booking the same slot at once get
-one success and one 409. After a booking, `onOfficeHoursBooked` notifies the advisor and adds Google Calendar events;
+one success and one 409.
+
+A student's limits, counting bookings that have not ended yet (`OFFICE_HOURS_MAX_*` in
+`server/src/constants/officeHours.js`; the client mirrors them in `OFFICE_HOURS_LIMITS`):
+
+- no two bookings at the same time, with any advisors;
+- one upcoming booking per advisor;
+- at most 3 upcoming bookings in all.
+
+The checks and the booking run in one transaction that first writes the student's `OfficeHourBookingLock` document,
+so two bookings by the same student at once (two tabs, two advisors) conflict there and MongoDB retries the second
+after the first commits; the second then sees the first and is refused. The Book a slot tab explains a limit before
+the student picks a slot and shows slots that clash with their other bookings as "You're busy". After a booking, `onOfficeHoursBooked` notifies the advisor and adds Google Calendar events;
 it runs after the response and a failure there never fails the booking. The `/bookings` routes are
 `officeHoursBookingsRouter`, mounted inside the office-hours router.
 

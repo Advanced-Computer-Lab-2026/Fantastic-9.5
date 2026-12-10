@@ -8,6 +8,7 @@ import { OfficeHourSlot } from '../src/models/OfficeHourSlot.js';
 import { User } from '../src/models/User.js';
 import { Notification } from '../src/models/Notification.js';
 import { CalendarConnection } from '../src/models/CalendarConnection.js';
+import { OfficeHourBookingLock } from '../src/models/OfficeHourBookingLock.js';
 import { generateSlots } from '../src/services/officeHoursSlots.js';
 import { publishBlock, setSlotBlock } from '../src/services/officeHoursPublish.service.js';
 import { bookSlot } from '../src/services/officeHoursBooking.service.js';
@@ -77,30 +78,53 @@ test('blocking a range is rejected when a slot in it is booked', async (t) => {
   assert.equal(updateMany.mock.callCount(), 0);
 });
 
-// One free slot in "the database": findOneAndUpdate only matches while it is free, as MongoDB does atomically.
-function oneSlot(t, initial = {}) {
-  const slot = { _id: id(70), advisor: id(1), startsAt: new Date(NOW.getTime() + HOUR), endsAt: new Date(NOW.getTime() + HOUR + 900_000),
-    status: 'free', booking: null, ...initial };
-  t.mock.method(OfficeHourSlot, 'findById', () => query(() => ({ ...slot })));
-  t.mock.method(OfficeHourSlot, 'exists', async () => null);
+// Office-hour slots in "the database", 15 minutes each, `hours` after NOW. findOneAndUpdate only matches a free
+// slot, as MongoDB does atomically. The transaction mock serializes one student's bookings, as the lock document
+// does in MongoDB (the second is retried after the first commits); different students still run at once.
+function slotsDb(t, specs) {
+  const slots = specs.map(({ hours = 1, advisor: owner = 1, ...rest }, n) => ({
+    _id: id(70 + n), advisor: id(owner), startsAt: new Date(NOW.getTime() + hours * HOUR),
+    endsAt: new Date(NOW.getTime() + hours * HOUR + 900_000), status: 'free', booking: null, ...rest,
+  }));
+  const byId = (value) => slots.find((slot) => String(slot._id) === String(value));
+  const locks = new Map();
+  t.mock.method(mongoose.connection, 'transaction', async (work) => {
+    const session = {};
+    try { return await work(session); } finally { session.release?.(); }
+  });
+  t.mock.method(OfficeHourBookingLock, 'updateOne', async (filter, update, { session }) => {
+    const key = String(filter._id);
+    const previous = locks.get(key) ?? Promise.resolve();
+    let release;
+    const mine = new Promise((resolve) => { release = resolve; });
+    locks.set(key, previous.then(() => mine));
+    session.release = release;
+    await previous;
+  });
+  t.mock.method(OfficeHourSlot, 'findById', (value) => query(() => (byId(value) ? { ...byId(value) } : null)));
+  t.mock.method(OfficeHourSlot, 'find', (filter) => query(() => slots.filter((slot) => slot.status === filter.status
+    && String(slot.booking?.student) === String(filter['booking.student']) && slot.endsAt > filter.endsAt.$gt)
+    .map((slot) => ({ ...slot }))));
   t.mock.method(OfficeHourSlot, 'findOneAndUpdate', (filter, update) => query(() => {
-    if (slot.status !== filter.status || slot.startsAt <= filter.startsAt.$gt) return null;
+    const slot = byId(filter._id);
+    if (!slot || slot.status !== filter.status || slot.startsAt <= filter.startsAt.$gt) return null;
     Object.assign(slot, update.$set);
     return { ...slot, block: { location: 'C7.204', date: '2027-03-01' } };
   }));
   t.mock.method(User, 'findById', () => query({ fullName: 'Dr. Advisor' }));
   // Adham's follow-up after a booking: advisor notification, then calendar sync (nobody connected here).
-  slot.notified = t.mock.method(Notification, 'findOneAndUpdate', async (filter) => ({ _id: id(90), ...filter }));
+  slots.notified = t.mock.method(Notification, 'findOneAndUpdate', async (filter) => ({ _id: id(90), ...filter }));
   t.mock.method(CalendarConnection, 'findOne', () => query(null));
-  return slot;
+  return slots;
 }
 
+const book = (who, slot, topic = 'Course choice') => bookSlot(student(who), String(slot._id), { topic }, NOW);
+const bookedBy = (who) => ({ status: 'booked', booking: { student: id(10 + who), topic: 'Earlier', bookedAt: NOW } });
+
 test('two students booking the same slot at once: one succeeds, the other gets a 409', async (t) => {
-  const slot = oneSlot(t);
-  const results = await Promise.allSettled([
-    bookSlot(student(1), String(slot._id), { topic: 'Electives for next term' }, NOW),
-    bookSlot(student(2), String(slot._id), { topic: 'Graduation plan' }, NOW),
-  ]);
+  const slots = slotsDb(t, [{}]);
+  const [slot] = slots;
+  const results = await Promise.allSettled([book(1, slot, 'Electives for next term'), book(2, slot, 'Graduation plan')]);
   const won = results.filter((result) => result.status === 'fulfilled');
   const lost = results.filter((result) => result.status === 'rejected');
   assert.equal(won.length, 1);
@@ -114,22 +138,50 @@ test('two students booking the same slot at once: one succeeds, the other gets a
   // Adham's onOfficeHoursBooked uses these as user ids, so they must not be populated objects.
   assert.ok(slot.advisor instanceof mongoose.Types.ObjectId);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(slot.notified.mock.callCount(), 1, 'the advisor is notified once, for the winning booking');
-  assert.equal(String(slot.notified.mock.calls[0].arguments[0].recipient), String(slot.advisor));
+  assert.equal(slots.notified.mock.callCount(), 1, 'the advisor is notified once, for the winning booking');
+  assert.equal(String(slots.notified.mock.calls[0].arguments[0].recipient), String(slot.advisor));
 });
 
 test('a blocked slot rejects a booking', async (t) => {
-  const slot = oneSlot(t, { status: 'blocked', blockReason: 'tutorial' });
-  await assert.rejects(bookSlot(student(1), String(slot._id), { topic: 'Course choice' }, NOW),
-    (error) => error instanceof ConflictError && /not open/.test(error.message));
+  const [slot] = slotsDb(t, [{ status: 'blocked', blockReason: 'tutorial' }]);
+  await assert.rejects(book(1, slot), (error) => error instanceof ConflictError && /not open/.test(error.message));
   assert.equal(slot.status, 'blocked');
 });
 
-test('a student cannot hold two bookings at the same time', async (t) => {
-  const slot = oneSlot(t);
-  t.mock.method(OfficeHourSlot, 'exists', async () => ({ _id: id(99) }));
-  await assert.rejects(bookSlot(student(1), String(slot._id), { topic: 'Course choice' }, NOW), ConflictError);
-  assert.equal(slot.status, 'free');
+test('a student cannot hold two bookings at the same time, even with different advisors', async (t) => {
+  const [held, other] = slotsDb(t, [{ advisor: 1, ...bookedBy(1) }, { advisor: 2 }]);
+  await assert.rejects(book(1, other), (error) => error instanceof ConflictError && /at this time/.test(error.message));
+  assert.equal(other.status, 'free');
+  assert.equal(held.status, 'booked');
+});
+
+test('one student booking two advisors at the same time at once: only one booking is made', async (t) => {
+  const slots = slotsDb(t, [{ advisor: 1 }, { advisor: 2 }]);
+  const results = await Promise.allSettled([book(1, slots[0]), book(1, slots[1])]);
+  assert.deepEqual(results.map((result) => result.status).sort(), ['fulfilled', 'rejected']);
+  assert.match(results.find((result) => result.status === 'rejected').reason.message, /at this time/);
+  assert.equal(slots.filter((slot) => slot.status === 'booked').length, 1);
+});
+
+test('a student holds one upcoming booking per advisor, and can book again once it is over', async (t) => {
+  const [, later] = slotsDb(t, [{ advisor: 1, hours: 1, ...bookedBy(1) }, { advisor: 1, hours: 3 }]);
+  await assert.rejects(book(1, later), (error) => error instanceof ConflictError && /with this advisor/.test(error.message));
+  assert.equal(later.status, 'free');
+
+  t.mock.reset();
+  const [, next] = slotsDb(t, [{ advisor: 1, hours: -2, ...bookedBy(1) }, { advisor: 1, hours: 3 }]);
+  await book(1, next);
+  assert.equal(next.status, 'booked', 'a past meeting no longer counts');
+});
+
+test('a student holds at most 3 upcoming bookings in all', async (t) => {
+  const slots = slotsDb(t, [
+    { advisor: 1, hours: 1, ...bookedBy(1) }, { advisor: 2, hours: 2, ...bookedBy(1) }, { advisor: 3, hours: 3, ...bookedBy(1) },
+    { advisor: 4, hours: 4 },
+  ]);
+  await assert.rejects(book(1, slots[3]), (error) => error instanceof ConflictError && /3 upcoming bookings/.test(error.message));
+  await book(2, slots[3]);
+  assert.equal(slots[3].status, 'booked', 'another student is not limited by them');
 });
 
 test('advisor cards list each advisor\'s free days and slot count, soonest first', async (t) => {

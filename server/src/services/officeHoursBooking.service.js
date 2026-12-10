@@ -1,5 +1,8 @@
 // Student side of office hours (#98): find an advisor's slots and book one.
+import mongoose from 'mongoose';
+import { OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR, OFFICE_HOURS_MAX_UPCOMING_BOOKINGS } from '../constants/officeHours.js';
 import { OfficeHourBlock } from '../models/OfficeHourBlock.js';
+import { OfficeHourBookingLock } from '../models/OfficeHourBookingLock.js';
 import { OfficeHourSlot } from '../models/OfficeHourSlot.js';
 import { User } from '../models/User.js';
 import { ConflictError, NotFoundError } from '../utils/errors.js';
@@ -63,31 +66,57 @@ export async function listSlots(actor, { advisor, date }) {
 }
 
 // Why a slot could not be booked, read after the atomic update failed.
-async function bookingRefusal(id, now) {
-  const slot = await OfficeHourSlot.findById(id).select('status startsAt').lean();
+async function bookingRefusal(id, now, session) {
+  const slot = await OfficeHourSlot.findById(id).select('status startsAt').session(session).lean();
   if (!slot) return new NotFoundError('This slot no longer exists. Reload the office hours.');
   if (slot.startsAt <= now) return new ConflictError('This slot has already started. Choose a later one.');
   if (slot.status === 'booked') return new ConflictError('Someone just booked this slot. Choose another one.');
   return new ConflictError('This slot is not open for booking. Choose a free one.');
 }
 
-// Book a free slot. The update only matches { status: 'free' }, so when two students book the same slot at
-// once exactly one succeeds and the other gets a 409.
-export async function bookSlot(actor, id, { topic }, now = new Date()) {
-  const target = await OfficeHourSlot.findById(id).select('startsAt endsAt').lean();
-  if (!target) throw new NotFoundError('This slot no longer exists. Reload the office hours.');
-  const clash = await OfficeHourSlot.exists({
-    'booking.student': actor.id, status: 'booked', startsAt: { $lt: target.endsAt }, endsAt: { $gt: target.startsAt },
-  });
-  if (clash) throw new ConflictError('You already have office hours booked at this time.');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-  const slot = await OfficeHourSlot.findOneAndUpdate(
-    { _id: id, status: 'free', startsAt: { $gt: now } },
-    { $set: { status: 'booked', blockReason: null, cancelledAt: null, cancelledBy: null,
-      booking: { student: actor.id, topic, bookedAt: now, calendarEventIds: {} } } },
-    { returnDocument: 'after' },
-  ).populate('block', 'location date').lean();
-  if (!slot) throw await bookingRefusal(id, now);
+// The student's limits, checked against their bookings that have not ended yet: no two at the same time, at most
+// OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR with one advisor and OFFICE_HOURS_MAX_UPCOMING_BOOKINGS in all.
+async function limitRefusal(actor, target, now, session) {
+  const mine = await OfficeHourSlot.find({ 'booking.student': actor.id, status: 'booked', endsAt: { $gt: now } })
+    .select('advisor startsAt endsAt').session(session).lean();
+  if (mine.some((slot) => slot.startsAt < target.endsAt && slot.endsAt > target.startsAt)) {
+    return new ConflictError('You already have office hours booked at this time. Choose another time.');
+  }
+  if (mine.filter((slot) => String(slot.advisor) === String(target.advisor)).length >= OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR) {
+    return new ConflictError(OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR === 1
+      ? 'You already have an upcoming booking with this advisor. Cancel it in My bookings to choose another time.'
+      : `You can hold ${plural(OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR, 'upcoming booking')} with one advisor. Cancel one in My bookings first.`);
+  }
+  if (mine.length >= OFFICE_HOURS_MAX_UPCOMING_BOOKINGS) {
+    return new ConflictError(`You can hold ${plural(OFFICE_HOURS_MAX_UPCOMING_BOOKINGS, 'upcoming booking')} at a time. Cancel one in My bookings first.`);
+  }
+  return null;
+}
+
+// Book a free slot, in one transaction:
+// - It first writes the student's lock document, so two bookings by one student (two tabs, two advisors, a double
+//   click) conflict there; MongoDB retries the second after the first commits, and its checks then see the first.
+// - The limits and clash checks above.
+// - The update only matches { status: 'free' }, so when two students book the same slot at once exactly one
+//   succeeds and the other gets a 409.
+export async function bookSlot(actor, id, { topic }, now = new Date()) {
+  const slot = await mongoose.connection.transaction(async (session) => {
+    await OfficeHourBookingLock.updateOne({ _id: actor.id }, { $set: { lastBookingAt: now } }, { upsert: true, session });
+    const target = await OfficeHourSlot.findById(id).select('advisor startsAt endsAt').session(session).lean();
+    if (!target) throw new NotFoundError('This slot no longer exists. Reload the office hours.');
+    const refusal = await limitRefusal(actor, target, now, session);
+    if (refusal) throw refusal;
+    const booked = await OfficeHourSlot.findOneAndUpdate(
+      { _id: id, status: 'free', startsAt: { $gt: now } },
+      { $set: { status: 'booked', blockReason: null, cancelledAt: null, cancelledBy: null,
+        booking: { student: actor.id, topic, bookedAt: now, calendarEventIds: {} } } },
+      { returnDocument: 'after', session },
+    ).populate('block', 'location date').lean();
+    if (!booked) throw await bookingRefusal(id, now, session);
+    return booked;
+  });
 
   // Notify the advisor and add the Google Calendar events. This runs after the response and never fails the
   // booking. `slot.advisor` and `slot.booking.student` stay plain ids (used as recipients); only `block` is populated.

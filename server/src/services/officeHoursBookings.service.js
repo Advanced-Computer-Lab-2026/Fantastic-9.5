@@ -20,6 +20,7 @@ export async function listMyBookings(Slot, actor, now = new Date()) {
       id: String(slot._id), startsAt: slot.startsAt, endsAt: slot.endsAt,
       bookedAt: slot.booking.bookedAt, topic: slot.booking.topic, location: slot.block.location,
       otherParty: (actor.role === 'advisor' ? slot.booking.student : slot.advisor).fullName,
+      advisorId: String(slot.advisor?._id ?? slot.advisor),
       calendarAdded: Boolean(slot.booking.calendarEventIds?.[actor.role]),
     };
     result[slot.startsAt > now ? 'upcoming' : 'past'].push(row);

@@ -12,7 +12,8 @@ import { SectionTabs } from '../components/SectionTabs.jsx';
 import { MyBookings } from '../components/MyBookings.jsx';
 import { useOfficeHoursData } from '../hooks/useOfficeHoursData.js';
 import { bookSlotApi, listOfficeHourAdvisorsApi, listSlotsApi } from '../api/officeHoursApi.js';
-import { formatCampusDay, formatSlotRange, slotState } from '../utils/officeHoursFormat.js';
+import { listMyBookings } from '../api/officeHoursBookingsApi.js';
+import { formatBookingWhen, formatCampusDay, formatSlotRange, OFFICE_HOURS_LIMITS, slotState } from '../utils/officeHoursFormat.js';
 import './OfficeHoursPage.css';
 
 const SHORT_DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -34,6 +35,8 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
   const advisor = advisors.data?.find((item) => item.userId === advisorId) ?? (chosenCard?.userId === advisorId ? chosenCard : null);
   const day = advisor?.days.includes(chosenDay) ? chosenDay : advisor?.days[0] ?? '';
   const slots = useOfficeHoursData(advisorId && day ? (signal) => listSlotsApi(advisorId, day, signal) : null, `${advisorId}:${day}`);
+  // The student's own bookings, for the booking limits below.
+  const mine = useOfficeHoursData(listMyBookings, `mine:${bookingsVersion}`);
 
   const [selected, setSelected] = useState(null); // { slot, block }
   const [busy, setBusy] = useState(false);
@@ -64,6 +67,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
         setSelected(null);
         setNotice(`${formatSlotRange(slot.startsAt, slot.endsAt)}: ${error.message}`);
         slots.reload();
+        mine.reload();
       } else {
         setBookError(error.message);
       }
@@ -71,6 +75,19 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
       setBusy(false);
     }
   }
+
+  // The student's bookings that have not ended, for the limits: no two at once, OFFICE_HOURS_LIMITS.perAdvisor with
+  // one advisor and OFFICE_HOURS_LIMITS.upcoming in all. The server enforces them; the page explains them up front.
+  const held = mine.data ? [...mine.data.upcoming, ...mine.data.past].filter((item) => Date.parse(item.endsAt) > mine.loadedAt) : [];
+  const withAdvisor = held.filter((item) => item.advisorId === advisorId);
+  const limit = withAdvisor.length >= OFFICE_HOURS_LIMITS.perAdvisor
+    ? (OFFICE_HOURS_LIMITS.perAdvisor === 1
+      ? `You have a booking with ${advisor?.fullName ?? 'this advisor'} on ${formatBookingWhen(withAdvisor[0])}. Cancel it in My bookings to choose another time.`
+      : `You have ${withAdvisor.length} upcoming bookings with ${advisor?.fullName ?? 'this advisor'}, the most you can hold. Cancel one in My bookings to book another.`)
+    : held.length >= OFFICE_HOURS_LIMITS.upcoming
+      ? `You have ${held.length} upcoming bookings, the most you can hold. Cancel one in My bookings to book another.`
+      : '';
+  const clashes = (slot) => held.some((item) => Date.parse(item.startsAt) < Date.parse(slot.endsAt) && Date.parse(item.endsAt) > Date.parse(slot.startsAt));
 
   const blocks = slots.data?.blocks ?? [];
   return <div className="page"><Navbar /><main className="page-main office-hours-page">
@@ -82,7 +99,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
     <SectionTabs label="Office hours" active={tab} onChange={(next) => {
       setTab(next);
       // Back to booking after a cancel: show the freed slot.
-      if (next === 'book') { advisors.reload(); slots.reload(); }
+      if (next === 'book') { advisors.reload(); slots.reload(); mine.reload(); }
     }} tabs={[{ id: 'book', label: 'Book a slot' }, { id: 'mine', label: 'My bookings' }]} />
 
     {tab === 'mine' && <MyBookings role="student" version={bookingsVersion} />}
@@ -98,6 +115,8 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
         <div className="office-hours-book-main">
           {booked && <BookingDone booked={booked} onDismiss={() => setBooked(null)} onShowBookings={() => setTab('mine')} />}
           {notice && <p className="alert-error" role="alert">{notice}</p>}
+          {limit && !booked && <div className="office-hours-limit" role="status"><p>{limit}</p>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setTab('mine')}>My bookings</button></div>}
           {advisor && <div className="office-hours-days" role="group" aria-label={`${advisor.fullName}'s days`}>
             {advisor.days.map((item) => <button key={item} type="button" aria-pressed={item === day}
               className={`office-hours-day${item === day ? ' is-active' : ''}`} onClick={() => chooseDay(item)}>
@@ -109,8 +128,10 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
           {slots.data && blocks.length === 0 && <EmptyState title="No office hours this day">Choose another day.</EmptyState>}
           {slots.data && blocks.map((block) => {
             const stops = block.slots.map((slot) => {
-              const state = slotState(slot, slots.loadedAt);
-              return { ...slot, state, clickable: state === 'free' };
+              const base = slotState(slot, slots.loadedAt);
+              const state = base === 'free' && clashes(slot) ? 'clash' : base;
+              // A clash is a free slot at the time of one of the student's own bookings with another advisor.
+              return { ...slot, state, clickable: state === 'free' && !limit };
             });
             const free = stops.filter((stop) => stop.state === 'free').length;
             const chosen = selected?.block.id === block.id ? selected.slot : null;
@@ -127,7 +148,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
               {chosen && <BookingForm key={chosen.id} slot={chosen} advisorName={slots.data.advisor.fullName}
                 date={slots.data.date} location={block.location} busy={busy} error={bookError}
                 onBook={book} onCancel={() => setSelected(null)} />}
-              {!chosen && free > 0 && <p className="form-hint office-hours-tip">Choose a free time to book it.</p>}
+              {!chosen && free > 0 && !limit && <p className="form-hint office-hours-tip">Choose a free time to book it.</p>}
             </section>;
           })}
         </div>

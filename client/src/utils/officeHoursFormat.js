@@ -20,6 +20,7 @@ export const SLOT_STATES = {
   locked: { label: 'Locked', mark: '✕' },
   other: { label: 'Unavailable', mark: '–' },
   past: { label: 'Past', mark: '' },
+  clash: { label: 'You\'re busy', mark: '' },
 };
 
 export const BLOCK_REASONS = [
@@ -36,3 +37,12 @@ export function slotState(slot, now = Date.now()) {
   if (slot.status === 'blocked') return slot.blockReason ?? 'other';
   return slot.status;
 }
+
+// A student's booking limits; keep in step with OFFICE_HOURS_MAX_* in server/src/constants/officeHours.js,
+// which enforces them. Bookings that have not ended yet count.
+export const OFFICE_HOURS_LIMITS = { upcoming: 3, perAdvisor: 1 };
+
+const BOOKING_DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
+// "Fri 11 Dec, 11:15–11:30" for a booking.
+export const formatBookingWhen = (booking) =>
+  `${BOOKING_DAY.format(new Date(booking.startsAt))}, ${formatSlotRange(booking.startsAt, booking.endsAt)}`;

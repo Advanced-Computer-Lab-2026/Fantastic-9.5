@@ -25,7 +25,7 @@ button.slot-chip:focus-visible { outline: 2px solid var(--accent); outline-offse
 button.slot-chip-free:hover { background-color: var(--accent-soft); }
 
 /* Booked and past: quiet grey. */
-.slot-chip-booked, .slot-chip-past { background-color: var(--surface-hover); color: var(--muted); }
+.slot-chip-booked, .slot-chip-past, .slot-chip-clash { background-color: var(--surface-hover); color: var(--muted); }
 button.slot-chip-booked:hover { border-color: var(--line-strong); }
 
 /* Closed by the advisor: tutorial blue, locked red, other dashed grey. */
@@ -45,3 +45,5 @@ button.slot-chip-tutorial:hover, button.slot-chip-locked:hover, button.slot-chip
 .slot-chip-selected .slot-chip-state, .slot-chip-selected .slot-chip-detail { color: var(--on-ink); }
 
 @media (prefers-reduced-motion: reduce) { button.slot-chip { transition: none; } }
+/* A free slot the viewer cannot book right now (a booking limit): faded, not a button. */
+span.slot-chip-free { opacity: 0.5; }

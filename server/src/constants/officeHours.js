@@ -7,3 +7,6 @@ export const OFFICE_HOUR_TOPIC_MAX_LENGTH = 200;
 export const OFFICE_HOUR_LOCATION_MAX_LENGTH = 200;
 // One block may not run past this many slots, so a typo in the times cannot create hundreds.
 export const OFFICE_HOUR_MAX_SLOTS_PER_BLOCK = 48;
+// Booking limits for a student: upcoming bookings in all (an ongoing meeting counts), and with any one advisor.
+export const OFFICE_HOURS_MAX_UPCOMING_BOOKINGS = 3;
+export const OFFICE_HOURS_MAX_BOOKINGS_PER_ADVISOR = 1;
