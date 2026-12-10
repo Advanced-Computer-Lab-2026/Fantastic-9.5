@@ -8,7 +8,7 @@ import { AdvisorAssignment } from '../src/models/AdvisorAssignment.js';
 import { CopilotRun } from '../src/models/CopilotRun.js';
 import { Schedule } from '../src/models/Schedule.js';
 import { StudentProfile } from '../src/models/StudentProfile.js';
-import { applyRun, entriesOf, getRun, runOutcome, toRunDto } from '../src/services/copilot.service.js';
+import { applyRun, clearNoteReadings, entriesOf, getRun, readNoteOnce, runOutcome, toRunDto } from '../src/services/copilot.service.js';
 import { validateApply, validateGenerate, validateInterpretText } from '../src/middleware/copilotValidation.js';
 import { BadRequestError } from '../src/utils/errors.js';
 
@@ -136,7 +136,22 @@ test('apply requests need a listed option and the draft version', () => {
 test('the preference assistant needs a short description', () => {
   assert.equal(validated(validateInterpretText, { text: '  Thursdays off please  ' }).text, 'Thursdays off please');
   assert.throws(() => validated(validateInterpretText, { text: 'hi' }), BadRequestError);
-  assert.throws(() => validated(validateInterpretText, { text: 'x'.repeat(501) }), BadRequestError);
+  assert.throws(() => validated(validateInterpretText, { text: 'x'.repeat(1001) }), BadRequestError);
+});
+
+test('a note is read once until it changes, and a failed reading is retried', async () => {
+  clearNoteReadings();
+  let calls = 0;
+  const read = async () => { calls += 1; return { items: [], unmatched: [] }; };
+  await readNoteOnce('student:term:hash-a', read);
+  await readNoteOnce('student:term:hash-a', read);
+  assert.equal(calls, 1);
+  await readNoteOnce('student:term:hash-b', read);
+  assert.equal(calls, 2);
+  await assert.rejects(readNoteOnce('student:term:hash-c', async () => { throw new Error('AI down'); }));
+  await readNoteOnce('student:term:hash-c', read);
+  assert.equal(calls, 3);
+  clearNoteReadings();
 });
 
 test('the preference assistant is closed after the advising deadline', async (t) => {

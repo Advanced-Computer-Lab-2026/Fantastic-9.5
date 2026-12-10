@@ -3,6 +3,7 @@
 // Access, draft versions and seats reuse the advising schedule services, so Copilot follows exactly the
 // same rules as building a draft by hand: the engine proposes, collectValidationIssues checks every option,
 // and saveEntries applies one in a single transaction that claims and releases seats atomically.
+import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import { Course } from '../models/Course.js';
 import { CourseOffering } from '../models/CourseOffering.js';
@@ -125,16 +126,36 @@ export async function getCopilotContext(studentId, actor) {
 }
 
 // C2: constraints the AI reads from the student's free-text note. Nothing is saved.
+// Copilot reads the note on its own each time the panel opens, so a reading is kept until the note
+// changes: reopening the panel neither waits for the AI again nor counts against the hourly limit.
+const NOTE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const NOTE_CACHE_MAX = 500;
+const noteReadings = new Map();
+
+export function clearNoteReadings() { noteReadings.clear(); }
+
+export async function readNoteOnce(cacheKey, read) {
+  const cached = noteReadings.get(cacheKey);
+  if (cached && Date.now() - cached.at < NOTE_CACHE_TTL_MS) return cached.result;
+  const result = await read();
+  if (noteReadings.size >= NOTE_CACHE_MAX) noteReadings.delete(noteReadings.keys().next().value);
+  noteReadings.set(cacheKey, { at: Date.now(), result });
+  return result;
+}
+
 export async function readNoteConstraints(studentId, actor) {
   const { profile, term } = await getContext(studentId, actor);
   const view = await getDraft(studentId, actor);
   const note = view.preference?.note?.trim();
   if (!note) throw new BadRequestError('This student has not written a note.');
-  rateLimit(actor.id, 'interpret', COPILOT_INTERPRET_PER_HOUR);
+  const cacheKey = `${studentId}:${term._id}:${createHash('sha256').update(note).digest('hex')}`;
   const offerings = await offeringsFor(term._id, profile.major);
-  const result = await interpretPreferenceText({
-    text: note,
-    courses: offerings.map(({ course, groups }) => ({ id: String(course._id), code: course.code, name: course.name, groups })),
+  const result = await readNoteOnce(cacheKey, () => {
+    rateLimit(actor.id, 'interpret', COPILOT_INTERPRET_PER_HOUR);
+    return interpretPreferenceText({
+      text: note,
+      courses: offerings.map(({ course, groups }) => ({ id: String(course._id), code: course.code, name: course.name, groups })),
+    });
   });
   const names = new Map(offerings.map(({ course }) => [String(course._id), course.name]));
   // A wish the student already ranked is not added twice.
