@@ -57,5 +57,5 @@ export const STUDENT_GROUPS = {
 export function linkGroupsFor(user) {
   if (!user) return [];
   const groups = (user.role === 'student' ? STUDENT_GROUPS[user.profile?.studentType] : ROLE_GROUPS[user.role]) ?? [];
-  return [...groups, { label: 'Campus', links: [{ page: 'freeRooms', label: 'Free rooms' }] }, { label: 'Projects', links: [{ page: 'bachelorProjects', label: 'Bachelor projects' }] }];
+  return [...groups, { label: 'Projects', links: [{ page: 'bachelorProjects', label: 'Bachelor projects' }] }];
 }

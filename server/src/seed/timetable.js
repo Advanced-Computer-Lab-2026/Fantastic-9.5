@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
-import { CAMPUS_PERIODS, WEEK_DAYS } from '../constants/academicRules.js';
+import { WEEK_DAYS } from '../constants/academicRules.js';
 
 const newId = () => new mongoose.Types.ObjectId();
 
 // GUC periods: 8:15, 10:00, 11:45, 13:45, 15:45 (90 minutes each)
-const PERIODS = CAMPUS_PERIODS.slice(0, 5);
+const PERIODS = [[495, 585], [600, 690], [705, 795], [825, 915], [945, 1035]];
 // Period-first order spreads each group's classes across the week
 const CELLS = PERIODS.flatMap(([startMinute, endMinute]) =>
   WEEK_DAYS.map((day) => ({ day, startMinute, endMinute }))
