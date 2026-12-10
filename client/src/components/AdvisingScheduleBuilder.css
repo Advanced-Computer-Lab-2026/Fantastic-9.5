@@ -205,3 +205,11 @@
   .advising-validation-list li, .schedule-gate { grid-template-columns: 24px minmax(0, 1fr); }
   .advising-issue-fix { grid-column: 2; justify-self: start; }
 }
+
+/* Copilot entry point on the Courses step. */
+.builder-copilot-callout {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--peach-50);
+}
+.builder-copilot-callout p { margin: 0; font-size: 14px; }
