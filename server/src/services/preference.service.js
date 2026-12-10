@@ -15,7 +15,7 @@ async function requireAdvisingStudent(actor) {
   return profile;
 }
 
-async function offeringsFor(term, major) {
+export async function offeringsFor(term, major) {
   const offerings = await CourseOffering.find({ term, isPublished: true, 'eligibleGroups.major': major })
     .populate({ path: 'course', model: Course, select: 'code name' }).lean();
   return offerings.filter((offering) => offering.course).map((offering) => ({
