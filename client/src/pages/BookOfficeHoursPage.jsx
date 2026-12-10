@@ -5,8 +5,8 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { IconButton } from '../components/IconButton.jsx';
-import { AdvisorCombobox } from '../components/AdvisorCombobox.jsx';
-import { SlotMetroLine } from '../components/SlotMetroLine.jsx';
+import { AdvisorList } from '../components/AdvisorList.jsx';
+import { SlotGrid } from '../components/SlotGrid.jsx';
 import { BookingDone, BookingForm } from '../components/BookingForm.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { MyBookings } from '../components/MyBookings.jsx';
@@ -102,20 +102,17 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
 
     {tab === 'mine' && <MyBookings role="student" version={bookingsVersion} onChanged={() => setBooked(null)} />}
     {tab === 'book' && <>
-      {notice && <p className="alert-error" role="alert">{notice}</p>}
-      {booked && <BookingDone booked={booked} onDismiss={() => setBooked(null)} onShowBookings={() => setTab('mine')} />}
       {advisors.loading && !advisors.data && <LoadingState label="Loading advisors…" />}
       {advisors.error && <div className="card"><p className="alert-error" role="alert">{advisors.error}</p>
         <button type="button" className="btn-ghost" onClick={advisors.reload}>Try again</button></div>}
       {advisors.data?.length === 0 && !advisor && <EmptyState title="No office hours are open">No advisor has published upcoming slots. Check again later.</EmptyState>}
 
       {(advisors.data?.length > 0 || advisor) && <div className="card office-hours-book">
-        <div>
-          <label htmlFor="office-hours-advisor">Advisor</label>
-          <AdvisorCombobox id="office-hours-advisor" advisors={advisors.data ?? []} value={advisorId} onSelect={chooseAdvisor} />
-        </div>
+        <AdvisorList advisors={advisors.data ?? []} value={advisorId} onSelect={chooseAdvisor} />
 
         <div className="office-hours-book-main">
+          {booked && <BookingDone booked={booked} onDismiss={() => setBooked(null)} onShowBookings={() => setTab('mine')} />}
+          {notice && <p className="alert-error" role="alert">{notice}</p>}
           {limit && !booked && <div className="office-hours-limit" role="status"><p>{limit}</p>
             <button type="button" className="btn-ghost btn-sm" onClick={() => setTab('mine')}>My bookings</button></div>}
           {advisor && <div className="office-hours-days" role="group" aria-label={`${advisor.fullName}'s days`}>
@@ -143,7 +140,7 @@ export function BookOfficeHoursPage({ initialTab = 'book' }) {
                   {isLink(block.location) ? <a href={block.location} target="_blank" rel="noreferrer">Meeting link</a> : block.location}
                   {' · '}{free} of {stops.length} free</p>
               </div>
-              <SlotMetroLine stops={stops} selected={chosen ? [chosen.id] : []}
+              <SlotGrid stops={stops} selected={chosen ? [chosen.id] : []}
                 label={`${slots.data.advisor.fullName}'s office hours, ${block.startTime} to ${block.endTime}`}
                 onStopClick={(slot) => chooseSlot(slot, block)} />
               {chosen && <BookingForm key={chosen.id} slot={chosen} advisorName={slots.data.advisor.fullName}

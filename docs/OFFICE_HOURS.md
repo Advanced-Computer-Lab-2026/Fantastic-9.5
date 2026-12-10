@@ -1,6 +1,6 @@
 # Office hours booking (#98)
 
-Advisors publish office hours as a metro line of time slots; students pick an advisor and a day and book a free slot.
+Advisors publish office hours as a grid of time slots; students pick an advisor and a day and book a free slot.
 Times are Cairo time everywhere (stored as UTC instants, correct across daylight saving).
 
 Work split: Gebaly22 owns publishing, blocking and booking. Adham owns My office hours, cancelling, notifications
@@ -9,7 +9,7 @@ and calendar invites (`/bookings/*`). Both are merged on `feature/office-hours-s
 ## Decisions
 
 - **Staff role:** advisors only. There is no instructor role.
-- **Tutorial and locked slots:** the advisor marks them by hand on the line. They are not derived from course sessions.
+- **Tutorial and locked slots:** the advisor marks them by hand on the grid. They are not derived from course sessions.
 - **Slot status:** `free | booked | blocked`, with `blockReason` `tutorial | locked | other` on blocked slots.
 
 ## Data
@@ -54,8 +54,11 @@ the student picks a slot and shows slots that clash with their other bookings as
 
 ## Pages
 
-- Advisors open **Office hours → My schedule** to publish a day. Select a stop, or Shift-click a second stop for a range, then mark it Tutorial, Locked, Unavailable or Free. A booked stop shows the student and topic. The **Bookings** tab lists meetings by period.
-- Students open **Office hours → Book a slot**, search for an advisor by name or email, choose a day, then select a free stop. The booking dialog shows the Cairo time and location and asks for a topic. The confirmation includes a downloadable calendar invite. A booking conflict refreshes the line.
+Both pages show slots as a time grid (`SlotGrid`): one chip per slot, at most 8 a row, with the state written on it
+(Free, Booked, Tutorial, Locked, Unavailable, Past, Your booking, You're busy) and a colour to match.
+
+- Advisors open **Office hours → My schedule** to publish a day. Click a chip, or Shift-click a second chip for a range, then mark it Tutorial, Locked, Unavailable or Free in the toolbar under the grid. A booked chip shows the student and topic. The **Bookings** tab lists meetings by period.
+- Students open **Office hours → Book a slot**. On the left is a scrolling list of advisors (`AdvisorList`) with the next free slot and the number of free slots, soonest first; advisors whose slots are all taken come last, marked Full. The first advisor is shown until the student picks one. On the right: the day buttons, the grid, and a booking form right under it (time and place, topic, Book). The confirmation is a success bar with a downloadable calendar invite. A booking conflict refreshes the grid and says why. At a booking limit the page explains it up front, and slots that clash with the student's other bookings show as You're busy.
 - Both participants can download the same private invite from their booking row. **Upcoming** meetings can be cancelled after confirmation. Started meetings move to **Past**. The other participant receives a notification when a meeting is cancelled.
 - **Calendar** lists upcoming office hours for each role. With Google OAuth configured, either participant can connect before booking to receive an event automatically. Cancellation removes the event from each connected calendar.
 
@@ -71,7 +74,7 @@ The seed adds `officehours.advisor@guc.edu.eg` with office hours tomorrow, 10:00
 11:15–11:45 locked), and two students `officehours.studenta@student.guc.edu.eg` and `officehours.studentb@…`.
 It only touches these accounts and their office hours, so it is safe to run again.
 
-1. Sign in as the advisor, open **Office hours**, and see tomorrow's metro line. Publish another day.
+1. Sign in as the advisor, open **Office hours**, and see tomorrow's grid. Publish another day.
 2. Sign in as student A, open **Office hours**, choose the advisor and book a free slot with a topic.
 3. Sign in as student B: the same slot is now greyed out as booked. Booking it from a stale page gives the
    "just booked" message.
