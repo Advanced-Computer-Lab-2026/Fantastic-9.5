@@ -45,10 +45,10 @@ export const ROLE_GROUPS = {
 };
 export const STUDENT_GROUPS = {
   normal: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK, MY_OFFICE_HOURS_LINK] },
+    { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK] },
   ],
   advising: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, { page: 'waitlists', label: 'Waitlists' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK, MY_OFFICE_HOURS_LINK, { page: 'preferences', label: 'Preferences' }] },
+    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, { page: 'waitlists', label: 'Waitlists' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK, { page: 'preferences', label: 'Preferences' }] },
     { label: 'Academics', links: [
       { page: 'academicHistory', label: 'Academic history' },
       { page: 'myGraduationPlan', label: 'Graduation plan' },

@@ -159,7 +159,9 @@ function AppRoutes() {
   if (advisingStudent && page === 'waitlists') return <WaitlistsPage key={user.id} />;
   if (user.role === 'coordinator' && isRoute(page, 'seatManagement')) return <SeatManagementPage key={user.id} />;
   // Office hours (#98): advisors publish slots, students book them; both see their bookings on My office hours.
-  if (['student', 'advisor'].includes(user.role) && page === 'myOfficeHours') return <MyOfficeHoursPage key={user.id} role={user.role} />;
+  if (user.role === 'advisor' && page === 'myOfficeHours') return <MyOfficeHoursPage key={user.id} role={user.role} />;
+  // Students' bookings are a tab of their Office hours page; the old #myOfficeHours address opens that tab.
+  if (user.role === 'student' && page === 'myOfficeHours') return <BookOfficeHoursPage key={`${user.id}:mine`} initialTab="mine" />;
   if (user.role === 'advisor' && page === 'publishOfficeHours') return <PublishOfficeHoursPage key={user.id} />;
   if (user.role === 'student' && page === 'bookOfficeHours') return <BookOfficeHoursPage key={user.id} />;
   if (user.role === 'coordinator' && page === 'pendingWork') {

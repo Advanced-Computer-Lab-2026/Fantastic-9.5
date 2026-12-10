@@ -37,7 +37,7 @@ export function BookingForm({ slot, advisorName, date, location, busy, error, on
 }
 
 // The confirmation after booking: a slim success bar with the calendar invite.
-export function BookingDone({ booked, onDismiss }) {
+export function BookingDone({ booked, onDismiss, onShowBookings }) {
   return <div className="booking-done" role="status">
     <span className="booking-done-mark" aria-hidden="true">✓</span>
     <span className="booking-done-text">
@@ -45,7 +45,7 @@ export function BookingDone({ booked, onDismiss }) {
       <span>with {booked.advisorName} · <Where location={booked.location} /> · “{booked.topic}”</span>
     </span>
     <a className="btn-ghost btn-sm" href={bookingInviteUrl(booked.id)} download>Download .ics</a>
-    <a className="btn-ghost btn-sm" href="#myOfficeHours">My office hours</a>
+    <button type="button" className="btn-ghost btn-sm" onClick={onShowBookings}>My bookings</button>
     <button type="button" className="link-button" onClick={onDismiss}>Dismiss</button>
   </div>;
 }

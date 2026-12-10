@@ -49,10 +49,12 @@ grey for booked or past, blue for tutorial, red for locked, dashed for other.
 - **Publish office hours** (advisor, `#publishOfficeHours`): the form, then a card per day with its grid. Click a chip
   to select it, shift-click another to select a range, then mark it Tutorial, Locked, Unavailable or Free in the
   toolbar under the grid. Booked chips show the student and the topic.
-- **Office hours** (student, `#bookOfficeHours`): a scrolling list of advisors with free slots on the left (next free slot and free count, soonest first; the first is shown until the student picks one), and on the right the day buttons, the grid and a booking form right under it
+- **Office hours** (student, `#bookOfficeHours`): one page with two tabs. **Book a slot**: a scrolling list of advisors with free slots on the left (next free slot and free count, soonest first; the first is shown until the student picks one), and on the right the day buttons, the grid and a booking form right under it
   (time, topic, Book). After booking a success bar shows the booking and the .ics download. Booked, blocked and past
   chips cannot be chosen. If someone books the slot first, the grid refreshes
-  and says so.
+  and says so. **My bookings**: upcoming and past bookings with the .ics download and cancel (`#myOfficeHours`
+  opens this tab for students).
+- **My office hours** (advisor, `#myOfficeHours`): the students who booked, with the same list.
 
 ## Demo
 
