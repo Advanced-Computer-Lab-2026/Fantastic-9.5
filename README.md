@@ -430,7 +430,7 @@ npm run seed
 
 This **wipes** the database in `MONGO_URI` and asks you to type its name to confirm (`npm run seed -- --force` skips the prompt). It creates every account, the curriculum, terms, offerings, schedules and about 50 ready-made `test.*` accounts, each left in one specific state for a demo. Every password is `Password123!`. [CREDENTIALS.md](CREDENTIALS.md) lists every login. Run it again to reset after a demo.
 
-**Schedule Copilot demo data (optional, add-only).** `npm run seed:copilot-demo` shows what it would create; `npm run seed:copilot-demo -- --yes` creates two advising students assigned to Amr Talaat: **Layla Mansour** (`copilotdemo.layla@student.guc.edu.eg`, ranked preferences and a note; Copilot builds three options) and **Nour Adel** (`copilotdemo.nour@student.guc.edu.eg`, on probation; Copilot explains why no schedule fits). `-- --remove` deletes them and gives back their seats. Nothing else is touched.
+**Schedule Copilot demo data (optional, add-only).** `npm run seed:copilot-demo` shows what it would create; `npm run seed:copilot-demo -- --yes` creates three advising students assigned to Amr Talaat: **Layla Mansour** (`copilotdemo.layla@student.guc.edu.eg`, ranked preferences and a note; Copilot builds three options), **Nour Adel** (`copilotdemo.nour@student.guc.edu.eg`, on probation; Copilot explains why no schedule fits) and **Karim Fawzy** (`copilotdemo.karim@student.guc.edu.eg`, no preferences yet, to try the student's "Describe in words" assistant from scratch). `-- --remove` deletes them and gives back their seats. Nothing else is touched.
 
 ### 4. Start the server
 
