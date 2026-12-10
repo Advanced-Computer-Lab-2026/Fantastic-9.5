@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import * as officeHours from '../controllers/officeHours.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { rejectQuery, validateId, validatePublish, validateSlotBlock } from '../middleware/officeHoursValidation.js';
 import { AppError } from '../utils/errors.js';
 
 // Office hours booking (#98), mounted at /api/office-hours.
@@ -12,10 +14,10 @@ const notYet = (req, res) => { throw new AppError('Office hours are not availabl
 router.use(requireAuth);
 
 // Advisor: publish and manage office hours.
-router.post('/blocks', requireRole('advisor'), notYet);
-router.get('/blocks/mine', requireRole('advisor'), notYet);
-router.delete('/blocks/:id', requireRole('advisor'), notYet);
-router.patch('/slots/:id/block', requireRole('advisor'), notYet);
+router.post('/blocks', requireRole('advisor'), rejectQuery, validatePublish, officeHours.publishBlock);
+router.get('/blocks/mine', requireRole('advisor'), rejectQuery, officeHours.listMyBlocks);
+router.delete('/blocks/:id', requireRole('advisor'), rejectQuery, validateId, officeHours.deleteBlock);
+router.patch('/slots/:id/block', requireRole('advisor'), rejectQuery, validateId, validateSlotBlock, officeHours.setSlotBlock);
 
 // Student: find an advisor's slots and book one.
 router.get('/advisors', requireRole('student'), notYet);

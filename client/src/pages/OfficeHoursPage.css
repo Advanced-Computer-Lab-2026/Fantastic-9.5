@@ -1,0 +1,22 @@
+/* Office hours pages (#98): publish (advisor) and book (student). Tokens only; see index.css. */
+.office-hours-page { display: flex; flex-direction: column; gap: var(--space-4); }
+.office-hours-page .card h2 { margin: 0 0 var(--space-2); font-size: 18px; }
+
+.office-hours-form .form-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.office-hours-location { grid-column: 1 / -1; }
+.office-hours-form .form-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+
+.office-hours-block-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.office-hours-block-header p { margin: 0; }
+
+.office-hours-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  margin-top: var(--space-2); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-input); background-color: var(--accent-soft);
+}
+
+.office-hours-picker { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr); gap: var(--space-3); }
+@media (max-width: 640px) { .office-hours-picker { grid-template-columns: 1fr; } }
+.office-hours-days { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.office-hours-legend { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.office-hours-booking-form textarea { min-height: 96px; resize: vertical; }
