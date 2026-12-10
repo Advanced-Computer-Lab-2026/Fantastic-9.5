@@ -8,7 +8,7 @@ const cairoTime = new Intl.DateTimeFormat('en-GB', {
 });
 
 // A user's office-hours bookings (#98), split into Upcoming and Past, with the .ics download and cancel.
-// Used on the student's Office hours page (My bookings tab) and the advisor's My office hours page.
+// Used in the My bookings tab (students) and the Bookings tab (advisors) of the Office hours pages.
 // A change of `version` reloads the list (e.g. after the student books a slot); `onChanged` runs after a cancel.
 export function MyBookings({ role, version = 0, onChanged }) {
   const [tab, setTab] = useState('upcoming');

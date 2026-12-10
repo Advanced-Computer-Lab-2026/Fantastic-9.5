@@ -46,15 +46,15 @@ it runs after the response and a failure there never fails the booking. The `/bo
 Both pages show slots as a time grid (`SlotGrid`): one chip per slot, coloured by state — outlined for free,
 grey for booked or past, blue for tutorial, red for locked, dashed for other.
 
-- **Publish office hours** (advisor, `#publishOfficeHours`): the form, then a card per day with its grid. Click a chip
+- **Office hours** (advisor, `#publishOfficeHours`, under Advising): one page with two tabs. **My schedule**: the form, then a card per day with its grid. Click a chip
   to select it, shift-click another to select a range, then mark it Tutorial, Locked, Unavailable or Free in the
-  toolbar under the grid. Booked chips show the student and the topic.
+  toolbar under the grid. Booked chips show the student and the topic. **Bookings**: the students who booked, with the same
+  list as the students' My bookings tab (`#myOfficeHours` opens this tab for advisors).
 - **Office hours** (student, `#bookOfficeHours`): one page with two tabs. **Book a slot**: a scrolling list of advisors with free slots on the left (next free slot and free count, soonest first; the first is shown until the student picks one), and on the right the day buttons, the grid and a booking form right under it
   (time, topic, Book). After booking a success bar shows the booking and the .ics download. Booked, blocked and past
   chips cannot be chosen. If someone books the slot first, the grid refreshes
   and says so. **My bookings**: upcoming and past bookings with the .ics download and cancel (`#myOfficeHours`
   opens this tab for students).
-- **My office hours** (advisor, `#myOfficeHours`): the students who booked, with the same list.
 
 ## Demo
 
@@ -68,7 +68,7 @@ The seed adds `officehours.advisor@guc.edu.eg` with office hours tomorrow, 10:00
 11:15–11:45 locked), and two students `officehours.studenta@student.guc.edu.eg` and `officehours.studentb@…`.
 It only touches these accounts and their office hours, so it is safe to run again.
 
-1. Sign in as the advisor, open **Publish office hours**, and see tomorrow's grid. Publish another day.
+1. Sign in as the advisor, open **Office hours**, and see tomorrow's grid. Publish another day.
 2. Sign in as student A, open **Office hours**, choose the advisor and book a free slot with a topic.
 3. Sign in as student B: the same slot is now greyed out as booked. Booking it from a stale page gives the
    "just booked" message.

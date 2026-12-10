@@ -42,7 +42,7 @@ const PAGE_NAMES = {
   pendingWork: 'pending work',
   waitlists: 'waitlists',
   seatManagement: 'seat management',
-  publishOfficeHours: 'publish office hours',
+  publishOfficeHours: 'office hours',
   bookOfficeHours: 'office hours',
   myOfficeHours: 'my office hours',
 };
