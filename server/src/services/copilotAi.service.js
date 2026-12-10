@@ -30,8 +30,8 @@ export function describeConstraint(item) {
     case 'preferredDay': return `Preferred day: ${day}`;
     case 'avoidedDay': return `Avoided day: ${day}`;
     case 'dayOff': return `Desired day off: ${day}`;
-    case 'preferredTimeRange': return `Preferred time: ${day ? `${day} ` : ''}${range}`;
-    case 'avoidedTimeRange': return `Avoided time: ${day ? `${day} ` : ''}${range}`;
+    case 'preferredTimeRange': return `Preferred time: ${day || 'Every day'} ${range}`;
+    case 'avoidedTimeRange': return `Avoided time: ${day || 'Every day'} ${range}`;
     case 'preferredGroup': return `Preferred group: ${item.courseCode ?? item.course?.code ?? 'Course'}, group ${item.groupNumber}`;
     default: return item.kind;
   }
@@ -60,6 +60,8 @@ Allowed kinds: preferredDay, avoidedDay, dayOff, preferredTimeRange, avoidedTime
 Days: saturday, sunday, monday, tuesday, wednesday, thursday (the teaching week; there are no Friday classes).
 Use day for every kind except preferredGroup. Time kinds need start and end in 24-hour HH:MM; day is optional for them (omit it for "every day").
 "Mornings" means 08:00-12:00, "afternoons" 12:00-17:00, "finish by X" means avoid X-21:00, "start after X" means avoid 08:00-X.
+One item per wish: when a time wish applies to every day or "most days", give one item without day; never repeat it for each day.
+Keep the student's scope: "Tuesday mornings" is a time range on Tuesday, not the whole day; only use dayOff or avoidedDay when they mean the whole day.
 preferredGroup needs courseCode and groupNumber from the provided course list only.
 quote must be the exact words from the student's text that the item came from.
 Put any wish you cannot express with these kinds in unmatched, in a few words. Never invent courses, groups or days. At most 10 items, highest priority first.`;
@@ -104,6 +106,26 @@ function checkItem(raw, coursesByCode, originalText) {
   return { item };
 }
 
+// A time wish the model repeated for three or more days with the same quote becomes one every-day item.
+export function mergeDaySplits(items) {
+  const groups = new Map();
+  for (const item of items) {
+    if (!TIME_KINDS.includes(item.kind) || !item.day || !item.quote) continue;
+    const key = JSON.stringify([item.kind, item.startMinute, item.endMinute, item.quote]);
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const merged = new Set([...groups.values()].filter((group) => group.length >= 3).flat());
+  const result = [];
+  for (const item of items) {
+    if (!merged.has(item)) { result.push(item); continue; }
+    const key = JSON.stringify([item.kind, item.startMinute, item.endMinute, item.quote]);
+    if (groups.get(key)[0] !== item) continue;
+    const { day: _day, ...everyDay } = item;
+    result.push(everyDay);
+  }
+  return result;
+}
+
 const itemKey = ({ kind, day, startMinute, endMinute, course, groupNumber }) =>
   JSON.stringify([kind, day ?? null, startMinute ?? null, endMinute ?? null, course ?? null, groupNumber ?? null]);
 
@@ -116,7 +138,7 @@ export async function interpretPreferenceText({ text, courses }) {
   const cacheKey = createHash('sha256').update(JSON.stringify([safeText, allowed])).digest('hex');
   if (interpretCache.has(cacheKey)) return interpretCache.get(cacheKey);
 
-  const reply = await completeJson({ system: INTERPRET_SYSTEM, user: JSON.stringify({ text: safeText, courses: allowed }) });
+  const reply = await completeJson({ system: INTERPRET_SYSTEM, user: JSON.stringify({ text: safeText, courses: allowed }), temperature: 0 });
   const coursesByCode = new Map(courses.map((course) => [normalCode(course.code), course]));
   const items = [];
   const seen = new Set();
@@ -130,7 +152,7 @@ export async function interpretPreferenceText({ text, courses }) {
     seen.add(key);
     items.push(item);
   }
-  const result = { items, unmatched, provider: reply.provider, model: reply.model };
+  const result = { items: mergeDaySplits(items), unmatched, provider: reply.provider, model: reply.model };
   if (interpretCache.size >= CACHE_LIMIT) interpretCache.delete(interpretCache.keys().next().value);
   interpretCache.set(cacheKey, result);
   return result;
@@ -140,21 +162,50 @@ export function clearInterpretCache() {
   interpretCache.clear();
 }
 
-const EXPLAIN_SYSTEM = `You help a university academic advisor choose between schedule options that are all already valid.
-Explain the trade-offs in plain, neutral English for the advisor. Use only facts from the input. Do not recommend breaking rules.
-Return only JSON: {"overview":"max 2 sentences","options":[{"optionId":"A","summary":"max 2 sentences","tradeOffs":["max 3 short points"]}]}`;
+const EXPLAIN_SYSTEM = `You help a university academic advisor choose between schedule options for one student. Every option is already valid.
+Explain what actually differs between the options, in plain, neutral English. Use only facts from the input; never guess.
+"preferences" are the student's wishes, most important first (rank 1 matters most). Each option lists exactly which it meets and misses.
+"freeDays" lists the only days without classes in that option; never call any other day free or off.
+"differsFromOtherOptions" lists what only that option has; use it to tell similar options apart.
+Do not repeat facts that are the same for every option except in the overview. Do not recommend breaking rules.
+Return only JSON: {"overview":"max 2 sentences: what all options share and the main choice between them","options":[{"optionId":"A","summary":"max 2 sentences on what makes this option different","tradeOffs":["max 3 short points"]}]}`;
 
 function groupsLabel(groups) {
   const short = { lecture: 'L', tutorial: 'T', lab: 'Lab' };
   return groups.map((group) => `${short[group.type]}${group.groupNumber}`).join(' ');
 }
 
+const GROUP_NAMES = { lecture: 'lecture', tutorial: 'tutorial', lab: 'lab' };
+
+// What only this option has, computed in code so the explanation can tell similar options apart:
+// courses no other option takes, and groups that differ from every other option's group of the same course.
+export function differences(option, options) {
+  const others = options.filter((other) => other.optionId !== option.optionId);
+  const points = [];
+  for (const course of option.courses) {
+    const otherCourses = others.map((other) => other.courses.find((item) => item.code === course.code)).filter(Boolean);
+    if (!otherCourses.length) { points.push(`Only option with ${course.code}`); continue; }
+    for (const group of course.groups) {
+      const otherNumbers = otherCourses.map((item) => item.groups.find((candidate) => candidate.type === group.type)?.groupNumber);
+      if (otherNumbers.every((number) => number !== group.groupNumber)) {
+        const sessions = group.sessions.map((session) => `${DAY_LABELS[session.day]} ${minuteLabel(session.startMinute)}`).join(', ');
+        points.push(`${course.code} ${GROUP_NAMES[group.type]} group ${group.groupNumber}${sessions ? ` (${sessions})` : ''}`
+          + ` instead of group ${[...new Set(otherNumbers)].join(' or ')}`);
+      }
+    }
+  }
+  return points.length ? points : ['Same courses and groups as another option except for small group changes'];
+}
+
 // options: engine options ({ optionId, tags, courses, summary }); constraints: the run's enabled constraints.
 // Returns { overview, perOption: [{ optionId, summary, tradeOffs }], provider, model } or throws a 503 AppError.
 export async function explainOptions({ options, constraints }) {
-  const describe = new Map(constraints.map((constraint) => [constraint.key, describeConstraint(constraint)]));
+  const ranked = [...constraints].sort((a, b) => (a.source === b.source ? (a.priority ?? 0) - (b.priority ?? 0)
+    : a.source === 'preference' ? -1 : 1));
+  const describe = new Map(constraints.map((constraint) => [constraint.key, describeConstraint(constraint)
+    + (constraint.source === 'note' ? ' (from the student\'s note)' : '')]));
   const payload = {
-    preferences: constraints.map((constraint) => describe.get(constraint.key)),
+    preferences: ranked.map((constraint, index) => `${index + 1}. ${describe.get(constraint.key)}`),
     options: options.map((option) => ({
       optionId: option.optionId,
       tags: option.tags.map((tag) => TAG_LABELS[tag]),
@@ -165,14 +216,20 @@ export async function explainOptions({ options, constraints }) {
       latestEnd: option.summary.latestEnd === null ? null : minuteLabel(option.summary.latestEnd),
       idleHours: Math.round((option.summary.gapMinutes / 60) * 10) / 10,
       courses: option.courses.map((course) => ({ code: course.code, creditHours: course.creditHours, groups: groupsLabel(course.groups) })),
+      differsFromOtherOptions: differences(option, options),
       preferencesMet: option.summary.met.map((key) => describe.get(key)).filter(Boolean),
       preferencesMissed: option.summary.missed.map((key) => describe.get(key)).filter(Boolean),
     })),
   };
-  const reply = await completeJson({ system: EXPLAIN_SYSTEM, user: JSON.stringify(payload), maxTokens: 1200 });
-  const explanation = checkExplanation(reply.data, options);
-  return { ...explanation, provider: reply.provider, model: reply.model };
+  // A reply that fails checkExplanation is treated like a failed provider, so the next one is tried.
+  const reply = await completeJson({ system: EXPLAIN_SYSTEM, user: JSON.stringify(payload), maxTokens: 1200,
+    validate: (data) => checkExplanation(data, options) });
+  return { ...reply.data, provider: reply.provider, model: reply.model };
 }
+
+// "Wednesday is free", "Wednesday as a free day", "free on Wednesday", "Wednesday stays free" (not negated).
+const freeDayClaim = (label) => new RegExp(
+  `(?<!\\bno(?:t)?\\b[^.]{0,20})(\\b${label}\\b(?:\\s+(?:is|stays|remains|kept|as|left))?(?:\\s+(?:a|an|completely|entirely))?\\s+free\\b|\\bfree\\s+(?:day\\s+)?on\\s+${label}\\b|\\bkeeps?\\s+${label}\\s+(?:as\\s+a\\s+)?free)`, 'i');
 
 const cleanText = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
@@ -196,5 +253,13 @@ export function checkExplanation(data, options) {
   const knownCodes = new Set(options.flatMap((option) => option.courses.map((course) => normalCode(course.code))));
   const allText = [overview, ...perOption.flatMap((item) => [item.summary, ...item.tradeOffs])].join(' ');
   if ((allText.match(COURSE_CODE_PATTERN) ?? []).some((code) => !knownCodes.has(normalCode(code)))) fail();
+  // An option's text may only call a day free when it is one of that option's free days.
+  for (const item of perOption) {
+    const option = options.find((candidate) => candidate.optionId === item.optionId);
+    if (!option.summary?.freeDays) continue;
+    const free = new Set(option.summary.freeDays);
+    const text = [item.summary, ...item.tradeOffs].join(' ');
+    if (WEEK_DAYS.some((day) => !free.has(day) && freeDayClaim(DAY_LABELS[day]).test(text))) fail();
+  }
   return { overview, perOption };
 }

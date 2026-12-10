@@ -15,8 +15,8 @@ export function describePreference(item) {
     case 'preferredDay': return `Preferred day: ${day}`;
     case 'avoidedDay': return `Avoided day: ${day}`;
     case 'dayOff': return `Desired day off: ${day}`;
-    case 'preferredTimeRange': return `Preferred time: ${day ? `${day} ` : ''}${range}`;
-    case 'avoidedTimeRange': return `Avoided time: ${day ? `${day} ` : ''}${range}`;
+    case 'preferredTimeRange': return `Preferred time: ${day || 'Every day'} ${range}`;
+    case 'avoidedTimeRange': return `Avoided time: ${day || 'Every day'} ${range}`;
     case 'preferredGroup': {
       const course = item.course?.code ? `${item.course.code} — ${item.course.name}` : 'Course';
       return `Preferred group: ${course}, group ${item.groupNumber}`;

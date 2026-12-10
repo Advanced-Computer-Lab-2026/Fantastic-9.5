@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { completeJson, configuredProviders, parseJsonReply, rateLimit, resetRateLimits } from '../src/services/llm.service.js';
 import {
-  checkExplanation, clearInterpretCache, describeConstraint, interpretPreferenceText, redactText,
+  checkExplanation, clearInterpretCache, describeConstraint, interpretPreferenceText, mergeDaySplits, redactText,
 } from '../src/services/copilotAi.service.js';
 
 const KEYS = ['LLM_PROVIDER_ORDER', 'GROQ_API_KEY', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'GROQ_MODEL'];
@@ -161,6 +161,43 @@ test('an explanation missing or repeating an option is rejected', () => {
 
 test('constraints are described with the same wording as the client', () => {
   assert.equal(describeConstraint({ kind: 'dayOff', day: 'thursday' }), 'Desired day off: Thursday');
-  assert.equal(describeConstraint({ kind: 'avoidedTimeRange', startMinute: 960, endMinute: 1260 }), 'Avoided time: 16:00 – 21:00');
+  assert.equal(describeConstraint({ kind: 'avoidedTimeRange', startMinute: 960, endMinute: 1260 }), 'Avoided time: Every day 16:00 – 21:00');
   assert.equal(describeConstraint({ kind: 'preferredGroup', courseCode: 'CSEN 401', groupNumber: 2 }), 'Preferred group: CSEN 401, group 2');
+});
+
+test('a reply that fails the server checks hands over to the next provider', async (t) => {
+  withEnv(t, { GROQ_API_KEY: 'g', GEMINI_API_KEY: 'm' });
+  silenceWarnings(t);
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => { calls += 1; return reply(calls === 1 ? '{"bad":true}' : '{"good":true}'); });
+  const result = await completeJson({ system: 's', user: 'u', validate: (data) => { if (!data.good) throw new Error('no'); return data; } });
+  assert.equal(result.provider, 'gemini');
+  assert.equal(calls, 2);
+});
+
+test('an explanation that calls a busy day free is rejected', () => {
+  const withDays = [{ optionId: 'A', courses: [], summary: { freeDays: ['tuesday'] } }];
+  const explain = (summary) => checkExplanation({ overview: '', options: [{ optionId: 'A', summary, tradeOffs: [] }] }, withDays);
+  assert.throws(() => explain('It keeps Wednesday as a free day.'));
+  assert.throws(() => explain('You are free on Thursday.'));
+  assert.equal(explain('Tuesday stays free, but it misses the desired day off on Wednesday.').perOption[0].tradeOffs.length, 0);
+});
+
+test('a time wish repeated for most days becomes one every-day item', () => {
+  const quote = 'finish by 4pm on most days';
+  const split = ['monday', 'sunday', 'saturday'].map((day) => ({ kind: 'avoidedTimeRange', day, startMinute: 960, endMinute: 1260, quote }));
+  const tuesday = { kind: 'avoidedTimeRange', day: 'tuesday', startMinute: 480, endMinute: 720, quote: 'Tuesday mornings' };
+  assert.deepEqual(mergeDaySplits([tuesday, ...split]), [tuesday, { kind: 'avoidedTimeRange', startMinute: 960, endMinute: 1260, quote }]);
+  assert.deepEqual(mergeDaySplits(split.slice(0, 2)), split.slice(0, 2));
+});
+
+test('option differences name the groups only that option uses', async () => {
+  const { differences } = await import('../src/services/copilotAi.service.js');
+  const course = (code, tutorial) => ({ code, groups: [{ type: 'lecture', groupNumber: 1, sessions: [] },
+    { type: 'tutorial', groupNumber: tutorial, sessions: [{ day: 'sunday', startMinute: 600 }] }] });
+  const options = [
+    { optionId: 'A', courses: [course('CSEN 301', 1), course('MATH 501', 1)] },
+    { optionId: 'B', courses: [course('CSEN 301', 2)] },
+  ];
+  assert.deepEqual(differences(options[0], options), ['CSEN 301 tutorial group 1 (Sunday 10:00) instead of group 2', 'Only option with MATH 501']);
 });
