@@ -5,6 +5,11 @@ function timeLabel(minute) {
   return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
+function toMinute(value) {
+  const [hour, minute] = String(value).split(':').map(Number);
+  return hour * 60 + minute;
+}
+
 function toRow(item) {
   return { ...item, key: crypto.randomUUID(), day: item.day ?? '', course: item.course ?? '',
     groupNumber: item.groupNumber ?? '', startTime: timeLabel(item.startMinute ?? 540), endTime: timeLabel(item.endMinute ?? 720) };
@@ -80,6 +85,18 @@ export function useSchedulingPreferences() {
   }
   return { data, items, note, loading, error, saveError, saving, notice, canEdit, reload, changeItem, move, save,
     add: () => { setItems((current) => [...current, toRow({ kind: data.kinds[0], day: data.weekDays[0] })]); setNotice(''); },
+    // Schedule Copilot C1: appends assistant suggestions, skipping exact duplicates of rows already listed.
+    addItems: (suggested) => {
+      const signature = (item) => JSON.stringify([item.kind, item.day || null, item.startMinute ?? null, item.endMinute ?? null,
+        item.course ? String(item.course) : null, item.groupNumber ? Number(item.groupNumber) : null]);
+      const seen = new Set(items.map((row) => signature(row.kind.endsWith('TimeRange')
+        ? { ...row, startMinute: toMinute(row.startTime), endMinute: toMinute(row.endTime) } : row)));
+      const fresh = suggested.filter((item) => !seen.has(signature(item)));
+      setItems([...items, ...fresh.map(({ kind, day, startMinute, endMinute, course, groupNumber }) =>
+        toRow({ kind, day, startMinute, endMinute, course, groupNumber }))]);
+      setSaveError('');
+      return fresh.length;
+    },
     remove: (key) => { setItems((current) => current.filter((item) => item.key !== key)); setNotice(''); },
     changeNote: (value) => { setNote(value); setNotice(''); } };
 }

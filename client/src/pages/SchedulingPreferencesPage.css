@@ -30,3 +30,28 @@
   .preferences-section-heading { align-items: flex-start; }
   .preference-item { padding: 12px; }
 }
+
+/* Schedule Copilot C1: preference assistant. */
+.preference-assistant h2 { margin: 0 0 var(--space-4); }
+.preference-assistant textarea { resize: vertical; }
+.preference-assistant-meta { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-2); }
+.preference-assistant-meta p { margin: 0; }
+.preference-assistant-count { flex: none; font-variant-numeric: tabular-nums; }
+.preference-assistant-actions { margin-top: var(--space-4); }
+.preference-assistant .alert-error { margin-top: var(--space-4); }
+.preference-assistant-results { display: grid; gap: var(--space-3); justify-items: start; margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.preference-assistant-results h3 { margin: 0; font-size: 17px; }
+.preference-assistant-results > p { margin: 0; }
+.preference-assistant-list { display: grid; gap: 0; width: 100%; margin: 0; padding: 0; list-style: none; }
+.preference-assistant-list li { padding: 10px 0; border-top: 1px solid var(--line); }
+.preference-assistant-list li:first-child { border-top: 0; }
+.preference-assistant-list label { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; font-size: 15px; }
+.preference-assistant-list .preference-muted { margin: 4px 0 0 28px; font-size: 13px; }
+.preference-assistant-unmatched { font-size: 14px; color: var(--muted); }
+.preference-assistant-unmatched p { margin: 0; }
+.preference-assistant-unmatched ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 600px) {
+  .preference-assistant-meta { flex-direction: column; gap: var(--space-1); }
+  .preference-assistant-results .btn-primary, .preference-assistant-actions .btn-primary { width: 100%; }
+  .preference-assistant-results { justify-items: stretch; }
+}

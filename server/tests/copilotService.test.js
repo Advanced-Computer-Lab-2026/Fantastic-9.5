@@ -138,3 +138,11 @@ test('the preference assistant needs a short description', () => {
   assert.throws(() => validated(validateInterpretText, { text: 'hi' }), BadRequestError);
   assert.throws(() => validated(validateInterpretText, { text: 'x'.repeat(501) }), BadRequestError);
 });
+
+test('the preference assistant is closed after the advising deadline', async (t) => {
+  const { interpretMyPreferences } = await import('../src/services/preference.service.js');
+  t.mock.method(StudentProfile, 'findOne', () => query({ user: studentId, studentType: 'advising', major: 'CS' }));
+  t.mock.method(AcademicTerm, 'findOne', () => query({ ...term, advisingDeadline: new Date(Date.now() - 60000) }));
+  await assert.rejects(interpretMyPreferences('Thursdays off please', { id: String(studentId), role: 'student' }),
+    (error) => error.statusCode === 409 && /deadline has passed/.test(error.message));
+});

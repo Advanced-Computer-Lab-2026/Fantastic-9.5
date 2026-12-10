@@ -14,3 +14,8 @@ export function getMyPreferencesApi(signal) {
 export function saveMyPreferencesApi(body) {
   return request('/api/preferences/me', { method: 'PUT', body: JSON.stringify(body) });
 }
+
+// Schedule Copilot C1: suggested preferences from the student's own words. Nothing is saved.
+export function interpretPreferencesApi(text) {
+  return request('/api/preferences/me/interpret', { method: 'POST', body: JSON.stringify({ text }) });
+}
