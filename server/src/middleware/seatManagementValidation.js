@@ -23,6 +23,8 @@ export function rejectQuery(req, res, next) {
 export function validateIds(req, res, next) {
   const messages = {
     entryId: 'Choose one of your waitlist places.',
+    requestId: 'Choose one of your course requests.',
+    userId: 'Choose a student.',
     offeringId: 'Choose a course from the list.',
     slotId: 'Choose a group of this course.',
   };
@@ -62,5 +64,31 @@ export function validateSeatMove(req, res, next) {
     beneficiaryEntry: objectId(body.beneficiaryEntry, 'The student receiving the seat is missing. Reload the group and try again.'),
     reason,
   };
+  next();
+}
+
+// Body: { offering, slot, note? } — the group of an unscheduled course to request from the Advisor.
+export function validateCourseRequest(req, res, next) {
+  const body = plainBody(req.body, ['offering', 'slot', 'note'], 'Send only the course, the group and an optional note.');
+  if (body.note != null && (typeof body.note !== 'string' || body.note.trim().length > 500)) {
+    throw new BadRequestError('The note must be text of up to 500 characters.');
+  }
+  req.validated = {
+    offering: objectId(body.offering, 'Choose a course from the list.'),
+    slot: objectId(body.slot, 'Choose a group of this course.'),
+    note: body.note?.trim() || null,
+  };
+  next();
+}
+
+// Body: { status: 'approved' | 'rejected', responseNote? }.
+export function validateCourseRequestDecision(req, res, next) {
+  const body = plainBody(req.body, ['status', 'responseNote'], 'Send only the decision and an optional response.');
+  if (!['approved', 'rejected'].includes(body.status)) throw new BadRequestError('Choose to approve or reject the request.');
+  if (body.responseNote != null && (typeof body.responseNote !== 'string' || body.responseNote.trim().length > 500)) {
+    throw new BadRequestError('The response must be text of up to 500 characters.');
+  }
+  req.params.requestId = objectId(req.params.requestId, 'Choose a course request.');
+  req.validated = { status: body.status, responseNote: body.responseNote?.trim() || null };
   next();
 }

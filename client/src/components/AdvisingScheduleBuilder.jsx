@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { IconButton } from './IconButton.jsx';
 import { LoadingState } from './LoadingState.jsx';
 import { InstantSearch } from './InstantSearch.jsx';
@@ -11,6 +11,7 @@ import { ExtraHoursDecisionModal } from './ExtraHoursDecisionModal.jsx';
 import { ExtraHoursHistoryCard } from './ExtraHoursHistoryCard.jsx';
 import { ScheduleChecks, ScheduleStatusBar } from './AdvisingScheduleWorkflow.jsx';
 import { StudentPreferencesSection } from './StudentPreferencesSection.jsx';
+import { CopilotPanel } from './CopilotPanel.jsx';
 import { useAdvisingScheduleDraft } from '../hooks/useAdvisingScheduleDraft.js';
 import { useDraftValidation } from '../hooks/useDraftValidation.js';
 import { useInstantSearch } from '../hooks/useInstantSearch.js';
@@ -77,6 +78,8 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
   const [pickerCourseId, setPickerCourseId] = useState(null);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [decisionModalRequest, setDecisionModalRequest] = useState(null);
+  const [copilotNotice, setCopilotNotice] = useState('');
+  const builderRef = useRef(null);
   const data = draft.data;
   const extraHours = useExtraHours(studentId, data?.term?.id ?? data?.term?._id);
   const validation = useDraftValidation(studentId, data?.schedule?.version);
@@ -101,6 +104,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
   const step = chosenStep ?? (editable ? 'courses' : 'process');
   const done = { courses: entries.length > 0, groups: allAssigned, timetable: allAssigned, process: Boolean(data?.schedule?.processedAt) };
   const panels = [
+    { id: 'copilot', label: 'Copilot' },
     { id: 'extraHours', label: `Extra hours${extraHours.requests.length ? ` (${extraHours.requests.length})` : ''}` },
     { id: 'preferences', label: 'Preferences' },
   ];
@@ -142,7 +146,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
   }
 
   if (draft.loading) return <section className="card"><LoadingState label="Loading schedule draft…" /></section>;
-  return <section className="card student-detail-section advising-schedule-builder">
+  return <section ref={builderRef} className="card student-detail-section advising-schedule-builder">
     <header className="builder-header">
       <div>
         <h3>Schedule builder</h3>
@@ -154,7 +158,7 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
       {draft.errorDetails?.length > 0 && <ul>{draft.errorDetails.map((message, index) => <li key={index}>{message}</li>)}</ul>}
       <IconButton icon="refresh" label="Reload draft" size="sm" onClick={draft.reload} />
     </div>}
-    {draft.notice && <p className="alert-success" role="status">{draft.notice}</p>}
+    {(copilotNotice || draft.notice) && <p className="alert-success" role="status">{copilotNotice || draft.notice}</p>}
     {!data?.term ? <p className="student-muted">No academic term is configured. Ask an Administrator to set up a term.</p>
       : !data.schedule ? <>
         <div className="builder-start">
@@ -174,10 +178,14 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
           <div><dt>Extra approved</dt><dd>{data.creditHours.extra} h</dd></div>
           <div><dt>Remaining</dt><dd>{data.creditHours.remaining ?? '—'}{data.creditHours.remaining !== null ? ' h' : ''}</dd></div>
         </dl>
-        <BuilderNav step={step} done={done} panels={panels} onStep={setStep} />
+        <BuilderNav step={step} done={done} panels={panels} onStep={(next) => { setCopilotNotice(''); setStep(next); }} />
 
         {step === 'courses' && <section className="builder-step" aria-labelledby="builder-courses">
           <h4 id="builder-courses" className="builder-step-title">Courses</h4>
+          {editable && <div className="builder-copilot-callout">
+            <p>Copilot can build complete, valid options from the student’s preferences.</p>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => setStep('copilot')}>Open Copilot</button>
+          </div>}
           <section className="builder-subsection">
             <h5>In this schedule ({entries.length})</h5>
             {courseRows(editable)}
@@ -281,6 +289,13 @@ export function AdvisingScheduleBuilder({ studentId, onChanged }) {
         </section>}
 
         {step === 'preferences' && <StudentPreferencesSection studentId={studentId} embedded />}
+
+        {step === 'copilot' && <CopilotPanel studentId={studentId} draftVersion={data.schedule.version} editable={Boolean(editable)}
+          confirm={confirm} onOpenExtraHours={() => setStep('extraHours')}
+          onApplied={(message) => {
+            draft.reload(); validation.refresh(); setStep('timetable'); setCopilotNotice(message);
+            builderRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          }} />}
       </>}
     <ExtraHoursRequestModal
       isOpen={requestModalOpen}

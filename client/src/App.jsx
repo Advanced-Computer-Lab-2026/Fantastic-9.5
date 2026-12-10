@@ -37,6 +37,7 @@ import { WaitlistsPage } from './pages/WaitlistsPage.jsx';
 import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
 import { PublishOfficeHoursPage } from './pages/PublishOfficeHoursPage.jsx';
 import { BookOfficeHoursPage } from './pages/BookOfficeHoursPage.jsx';
+import { CopilotActivityPage } from './pages/CopilotActivityPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -130,6 +131,9 @@ function AppRoutes() {
   }
   if (['coordinator', 'admin'].includes(user.role) && page === 'scheduleActivity') {
     return <ScheduleActivityPage key={user.id} onBack={goBack} />;
+  }
+  if (user.role === 'coordinator' && isRoute(page, 'copilotActivity')) {
+    return <CopilotActivityPage key={user.id} onBack={goBack} />;
   }
   if (['coordinator', 'admin'].includes(user.role) && isRoute(page, 'extraHoursFinance')) {
     return <ExtraHoursFinancePage key={user.id} />;

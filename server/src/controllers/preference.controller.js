@@ -17,3 +17,8 @@ export async function getStudentPreferences(req, res) {
   }
   sendSuccess(res, await preferenceService.getStudentPreferences(req.params.studentId));
 }
+
+// Schedule Copilot C1: suggestions from the student's own words (validated by validateInterpretText).
+export async function interpretMine(req, res) {
+  sendSuccess(res, await preferenceService.interpretMyPreferences(req.validated.text, req.user));
+}

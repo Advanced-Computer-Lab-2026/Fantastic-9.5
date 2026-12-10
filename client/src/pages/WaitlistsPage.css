@@ -2,7 +2,7 @@
 /* Request a group */
 .group-request { display: grid; gap: var(--space-4); }
 .group-request > .form-group { margin: 0; }
-.group-request-credits { display: flex; justify-content: flex-end; margin-bottom: calc(-1 * var(--space-2)); }
+.group-request-credits { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
 
 .segmented { display: inline-flex; width: fit-content; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-input); overflow: hidden; }
 .segment { display: grid; place-items: center; min-width: 120px; min-height: var(--j-control-sm); padding: 0 var(--space-4);
@@ -50,6 +50,7 @@
 .group-request-action { display: grid; justify-items: center; gap: var(--space-1); min-width: min(100%, 280px); }
 .group-request-action > .btn-primary, .group-request-action > .btn-ghost { width: 100%; }
 .group-request-action > a.btn-primary { text-decoration: none; }
+.group-request-action > .form-input { width: 100%; min-width: min(100%, 320px); }
 
 /* My waitlists and past outcomes */
 .waitlist-sub { display: block; margin-top: 2px; }

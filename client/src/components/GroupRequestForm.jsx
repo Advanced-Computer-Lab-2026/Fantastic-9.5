@@ -41,15 +41,38 @@ function GroupOption({ group, checked, suggested, disabled, onSelect }) {
   </label>;
 }
 
-// The final action follows the selected group: a full group offers its waitlist, an available group
-// the existing request route (a slot change on My schedule, or the Advisor for a course not yet scheduled).
-function RequestAction({ course, group, open, pending, onJoin, onShowWaitlists }) {
+// The final action follows the selected group. A course not yet in the schedule is requested from the
+// Advisor (approval enrolls the student, or puts them on the waitlist when the group is full). For a
+// scheduled course, a full group offers its waitlist and a group with seats a slot change on My schedule.
+function RequestAction({ course, group, open, pending, onJoin, onRequest, onWithdraw, onShowWaitlists }) {
+  const [note, setNote] = useState('');
   if (!group) return <button type="button" className="btn-primary" disabled>Choose a group</button>;
   const name = groupLabel(group.type, group.groupNumber);
   if (group.waitlist) {
     return <div className="group-request-action">
       <button type="button" className="btn-ghost" onClick={onShowWaitlists}>View my waitlists</button>
       <span className="form-hint">You are {group.waitlist.position ? ordinal(group.waitlist.position) : 'waiting'} in line for {name}.</span>
+    </div>;
+  }
+  if (!course.scheduled) {
+    if (course.request) {
+      const requested = course.groups.find((item) => item.slotId === course.request.slotId);
+      const requestedName = requested ? groupLabel(requested.type, requested.groupNumber) : 'a group';
+      return <div className="group-request-action">
+        <button type="button" className="btn-ghost" disabled={Boolean(pending)} onClick={() => onWithdraw(course)}>
+          {pending === course.request.id ? 'Withdrawing…' : 'Withdraw request'}</button>
+        <span className="form-hint">{course.request.slotId === group.slotId
+          ? 'Waiting for your Advisor’s decision.'
+          : `You already requested ${requestedName} of ${course.code}. Withdraw it to ask for another group.`}</span>
+      </div>;
+    }
+    return <div className="group-request-action">
+      <input className="form-input" value={note} maxLength={500} placeholder="Note to your Advisor (optional)"
+        aria-label="Note to your Advisor" disabled={!open} onChange={(event) => setNote(event.target.value)} />
+      <button type="button" className="btn-primary" disabled={!open || Boolean(pending)} onClick={() => onRequest(course, group, note.trim())}>
+        {pending === group.slotId ? 'Sending…' : 'Request from Advisor'}</button>
+      <span className="form-hint">{!open ? 'Requests are closed for this term'
+        : hasSeat(group) ? `If approved, ${name} is added to your schedule.` : `${name} is full: if approved, you join its waitlist.`}</span>
     </div>;
   }
   if (!hasSeat(group)) {
@@ -59,16 +82,13 @@ function RequestAction({ course, group, open, pending, onJoin, onShowWaitlists }
       <span className="form-hint">{open ? 'Position shown after joining' : 'Waitlists are closed for this term'}</span>
     </div>;
   }
-  if (course.scheduled) {
-    return <div className="group-request-action">
-      <a className="btn-primary" href="#schedule">Request slot change</a>
-      <span className="form-hint">Opens My schedule</span>
-    </div>;
-  }
-  return <div className="group-request-action"><span className="form-hint">{name} has free seats. Ask your Advisor to assign it.</span></div>;
+  return <div className="group-request-action">
+    <a className="btn-primary" href="#schedule">Request slot change</a>
+    <span className="form-hint">Opens My schedule</span>
+  </div>;
 }
 
-export function GroupRequestForm({ options, pending, onJoin, onShowWaitlists }) {
+export function GroupRequestForm({ options, pending, onJoin, onRequest, onWithdraw, onShowWaitlists }) {
   const [offeringId, setOfferingId] = useState('');
   const [type, setType] = useState('');
   const [slotId, setSlotId] = useState('');
@@ -94,16 +114,17 @@ export function GroupRequestForm({ options, pending, onJoin, onShowWaitlists }) 
     requestAnimationFrame(() => document.querySelector(`input[name="request-group"][value="${id}"]`)?.focus());
   }
 
-  return <section className="card group-request" aria-label="Request a group">
-    {credits && <div className="group-request-credits">
-      <span className={`badge badge-with-icon ${credits.scheduled <= credits.limit ? 'badge-mint' : 'badge-coral'}`}>
-        <Icon name="check" size={14} />{credits.scheduled} / {credits.limit} credit hours</span>
-    </div>}
-    <label className="form-group"><span className="form-label">Course</span>
-      <Select value={offeringId} onChange={chooseCourse} placeholder="Choose a course"
+  return <>
+  {credits && <div className="group-request-credits">
+    <span className={`badge badge-with-icon ${credits.scheduled <= credits.limit ? 'badge-mint' : 'badge-coral'}`}>
+      <Icon name="check" size={14} />{credits.scheduled} / {credits.limit} credit hours</span>
+  </div>}
+  <section className="card group-request" aria-label="Request a group">
+    <div className="form-group">
+      <Select value={offeringId} onChange={chooseCourse} placeholder="Choose a course" aria-label="Course"
         options={courses.map((item) => ({ value: item.offeringId, label: `${item.code} · ${item.name}`,
-          description: `${item.creditHours} credit hours${item.scheduled ? ' · in your schedule' : ''}` }))} />
-    </label>
+          description: `${item.creditHours} credit hours${item.scheduled ? ' · in your schedule' : item.request ? ' · requested' : ''}` }))} />
+    </div>
 
     {course && <>
       <div className="segmented" role="radiogroup" aria-label="Group type">
@@ -138,7 +159,9 @@ export function GroupRequestForm({ options, pending, onJoin, onShowWaitlists }) 
     {!term.open && <p className="alert-error" role="alert">The advising deadline has passed, so waitlists are closed.</p>}
     {course && <div className="group-request-footer">
       <button type="button" className="link-button" disabled={!slotId} onClick={() => setSlotId('')}>Cancel</button>
-      <RequestAction course={course} group={selected} open={term.open} pending={pending} onJoin={onJoin} onShowWaitlists={onShowWaitlists} />
+      <RequestAction key={`${course.offeringId}:${selected?.slotId ?? ''}`} course={course} group={selected} open={term.open} pending={pending}
+        onJoin={onJoin} onRequest={onRequest} onWithdraw={onWithdraw} onShowWaitlists={onShowWaitlists} />
     </div>}
-  </section>;
+  </section>
+  </>;
 }

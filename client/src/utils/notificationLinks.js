@@ -10,9 +10,11 @@ const ROUTES = {
     exitExamRequest: () => 'myGraduationPlan',
     slotChangeRequest: () => 'slotRequests',
     waitlistEntry: () => 'waitlists',
+    courseRequest: () => 'waitlists',
   },
   advisor: {
     advisorAssignment: () => 'students',
+    courseRequest: () => 'students',
     slotChangeRequest: () => 'slotRequests',
     graduationPlan: () => 'submittedPlans',
     exitExamRequest: () => 'submittedPlans',

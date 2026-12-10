@@ -12,8 +12,10 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { findCurrentTerm } from './scheduleWorkflow.service.js';
 import { clashesInSchedule, courseIneligibility, creditLimit, isEligibleOffering, loadEntryOfferings, slotLabel } from './seatPlacement.service.js';
 import { loadOfferingWithCourse, queuePlace } from './waitlistFill.service.js';
+import { CourseRequest } from '../models/CourseRequest.js';
+import { CourseRecord } from '../models/CourseRecord.js';
 
-async function requireAdvisingStudent(actor) {
+export async function requireAdvisingStudent(actor) {
   if (actor?.role !== 'student') throw new ForbiddenError('Only advising students can use group waitlists.');
   const [profile, user] = await Promise.all([
     StudentProfile.findOne({ user: actor.id }).lean(),
@@ -26,13 +28,13 @@ async function requireAdvisingStudent(actor) {
   return profile;
 }
 
-async function currentTerm() {
+export async function currentTerm() {
   const term = await findCurrentTerm();
   if (!term) throw new ConflictError('No academic term is set up yet, so there are no groups to wait for.');
   return term;
 }
 
-const isOpen = (term) => term.advisingDeadline > new Date();
+export const isOpen = (term) => term.advisingDeadline > new Date();
 const termSummary = (term) => ({ id: String(term._id), academicYear: term.academicYear, season: term.season,
   advisingDeadline: term.advisingDeadline, open: isOpen(term) });
 const sessionsOf = (slot) => slot.sessions.map(({ day, startMinute, endMinute, room }) => ({ day, startMinute, endMinute, room }));
@@ -41,13 +43,19 @@ const sessionsOf = (slot) => slot.sessions.map(({ day, startMinute, endMinute, r
 export async function getWaitlistOptions(actor) {
   const profile = await requireAdvisingStudent(actor);
   const term = await currentTerm();
-  const [offerings, entries, counts, schedule] = await Promise.all([
+  const [offerings, entries, counts, schedule, requests, passedRecords] = await Promise.all([
     CourseOffering.find({ term: term._id, isPublished: true, 'eligibleGroups.major': profile.major })
       .populate('course', 'code name creditHours offeringSeasons').lean(),
     WaitlistEntry.find({ student: actor.id, term: term._id, status: 'waiting' }).lean(),
     WaitlistEntry.aggregate([{ $match: { term: term._id, status: 'waiting' } }, { $group: { _id: '$slot', waiting: { $sum: 1 } } }]),
     Schedule.findOne({ student: actor.id, term: term._id }).select('entries').lean(),
+    CourseRequest.find({ student: actor.id, term: term._id, status: 'pending' }).lean(),
+    CourseRecord.find({ student: actor.id, status: 'passed' }).select('course').lean(),
   ]);
+  // Courses the student has already passed are not offered here at all.
+  const passed = new Set(passedRecords.map((record) => String(record.course)));
+  const requestOf = new Map(requests.map((request) => [String(request.offering), { id: String(request._id),
+    slotId: String(request.slot), slotType: request.slotType, submittedAt: request.createdAt }]));
   // The student's timetable, so each group can say what it would overlap (the same check a seat placement makes).
   const scheduled = schedule?.entries ?? [];
   const [scheduledOfferings, limit] = await Promise.all([loadEntryOfferings(scheduled), creditLimit(profile, term)]);
@@ -56,11 +64,12 @@ export async function getWaitlistOptions(actor) {
   const waitingBySlot = new Map(counts.map((row) => [String(row._id), row.waiting]));
   const waiting = new Map(entries.map((entry) => [String(entry.slot), entry]));
   const places = new Map(await Promise.all(entries.map(async (entry) => [String(entry.slot), await queuePlace(entry)])));
-  const courses = offerings.filter((offering) => isEligibleOffering(offering, profile, term))
+  const courses = offerings.filter((offering) => isEligibleOffering(offering, profile, term) && !passed.has(String(offering.course._id)))
     .sort((a, b) => a.course.code.localeCompare(b.course.code))
     .map((offering) => ({
       offeringId: String(offering._id), courseId: String(offering.course._id), code: offering.course.code,
       name: offering.course.name, creditHours: offering.course.creditHours, scheduled: entryOf.has(String(offering._id)),
+      request: requestOf.get(String(offering._id)) ?? null,
       groups: [...offering.slots].sort((a, b) => SLOT_TYPES.indexOf(a.type) - SLOT_TYPES.indexOf(b.type) || a.groupNumber - b.groupNumber)
         .map((slot) => {
           const entry = waiting.get(String(slot._id));
@@ -95,6 +104,11 @@ export async function joinWaitlist(actor, { offering: offeringId, slot: slotId }
   }
   if (slot.assignedCount < slot.capacity) {
     throw new ConflictError(`${label} still has ${slot.capacity - slot.assignedCount} free seat(s), so it has no waitlist. Ask your Advisor to assign it.`);
+  }
+  // A course that is not in the schedule yet goes through the Advisor first (courseRequest.service.js),
+  // whose approval places the student on this waitlist.
+  if (!current) {
+    throw new ConflictError(`${offering.course.code} is not in your schedule yet. Request it from your Advisor; if they approve, you join this waitlist.`);
   }
   let entry;
   try {
