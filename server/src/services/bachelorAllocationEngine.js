@@ -25,8 +25,9 @@ export function allocateBachelorProjects(projects, students, priority = 'hours-f
         outcomes.get(student.id).push(`Choice ${index + 1} was unavailable or you no longer qualified.`);
         continue;
       }
-      if (!requests.has(project)) requests.set(project, []);
-      requests.get(project).push(student);
+      const applicants = requests.get(project);
+      if (applicants) applicants.push(student);
+      else requests.set(project, [student]);
     }
     for (const [project, applicants] of requests) {
       let remaining = seats.get(project);
