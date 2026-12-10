@@ -13,7 +13,8 @@
     "seed": "node src/seed/index.js",
     "seed:extra-hours": "node scripts/seedExtraHoursTest.js",
     "seed:process-schedule": "node scripts/processScheduleTest.js",
-    "seed:seat-demo": "node scripts/seedSeatManagementDemo.js"
+    "seed:seat-demo": "node scripts/seedSeatManagementDemo.js",
+    "seed:office-hours": "node scripts/seedOfficeHoursDemo.js"
   },
   "keywords": [],
   "author": "",

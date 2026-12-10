@@ -1,0 +1,68 @@
+# Office hours booking (#98)
+
+Advisors publish office hours as a line of time slots; students pick an advisor and a day and book a free stop.
+Times are Cairo time everywhere (stored as UTC instants, correct across daylight saving).
+
+Work split: Gebaly22 owns publishing, blocking and booking (this page). Adham owns My office hours, cancelling,
+notifications and calendar invites (`/bookings/*`, see his branch `feature/office-hours-bookings-calendar`).
+
+## Decisions
+
+- **Staff role:** advisors only. There is no instructor role.
+- **Tutorial and locked slots:** the advisor marks them by hand on the line. They are not derived from course sessions.
+- **Slot status:** `free | booked | blocked`, with `blockReason` `tutorial | locked | other` on blocked slots.
+
+## Data
+
+| Model | Fields |
+| --- | --- |
+| OfficeHourBlock | advisor, date (`YYYY-MM-DD`), startTime, endTime (`HH:MM`), slotLengthMinutes (10–60), location (room or link), startsAt, endsAt |
+| OfficeHourSlot | block, advisor, startsAt, endsAt, status, blockReason, booking `{ student, topic, bookedAt, calendarEventIds }` or null, cancelledAt, cancelledBy |
+
+A booking's id is its slot's id.
+
+## API (`/api/office-hours`)
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| POST | `/blocks` | advisor | Start before end, not in the past, no overlap with the advisor's blocks, at most 48 slots |
+| GET | `/blocks/mine` | advisor | Today on, with slots; booked slots include the student's name and topic |
+| DELETE | `/blocks/:id` | advisor | 409 while the block has bookings |
+| PATCH | `/slots/:id/block` | advisor | `{ status: 'blocked', reason, toSlot? }` or `{ status: 'free', toSlot? }`; 409 on a booked slot in the range |
+| GET | `/advisors` | student | Advisors with free upcoming slots and their days |
+| GET | `/slots?advisor=&date=` | student, advisor | One advisor's day; other students' bookings show only as booked |
+| POST | `/slots/:id/book` | student | `{ topic }` (3–200 characters); 409 if the slot is not free |
+| GET | `/bookings/mine` | both | Adham |
+| POST | `/bookings/:id/cancel` | both | Adham |
+| GET | `/bookings/:id/ics` | both | Adham |
+
+Booking is one `findOneAndUpdate` filtered on `status: 'free'`, so two students booking the same slot at once get
+one success and one 409. `bookSlot` in `officeHoursBooking.service.js` marks where Adham's `onOfficeHoursBooked`
+(advisor notification and Google Calendar events) is called.
+
+## Pages
+
+- **Publish office hours** (advisor, `#publishOfficeHours`): the form, then each day's slot line. Click a stop to
+  select it, shift-click another to select a range, then mark it Tutorial, Locked, Unavailable or Free. Booked stops
+  show the student and the topic.
+- **Office hours** (student, `#bookOfficeHours`): advisor combobox, day buttons, then the line. Free stops open the
+  booking modal; booked, blocked and past stops are dimmed and cannot be selected. If someone books the slot first,
+  the line refreshes and says so.
+
+## Demo
+
+```bash
+cd server
+OFFICE_HOURS_DEMO_PASSWORD=<12+ characters> npm run seed:office-hours
+npm test -- tests/officeHours.test.js
+```
+
+The seed adds `officehours.advisor@guc.edu.eg` with office hours tomorrow, 10:00–12:00 at C7.204 (10:30 tutorial,
+11:15–11:45 locked), and two students `officehours.studenta@student.guc.edu.eg` and `officehours.studentb@…`.
+It only touches these accounts and their office hours, so it is safe to run again.
+
+1. Sign in as the advisor, open **Publish office hours**, and see tomorrow's line. Publish another day.
+2. Sign in as student A, open **Office hours**, choose the advisor and book a free stop with a topic.
+3. Sign in as student B: the same stop is now dimmed as booked. Booking it from a stale page gives the
+   "just booked" message.
+4. Back as the advisor: the stop shows student A and the topic.
