@@ -414,6 +414,9 @@ GEMINI_MODEL=gemini-2.5-flash
 OPENROUTER_API_KEY=your_free_openrouter_key
 OPENROUTER_MODEL=openrouter/free
 LLM_TIMEOUT_MS=15000
+
+# Office hours demo accounts (#98), only for npm run seed:office-hours; 12+ characters
+OFFICE_HOURS_DEMO_PASSWORD=choose_a_demo_password
 ```
 
 Notes:

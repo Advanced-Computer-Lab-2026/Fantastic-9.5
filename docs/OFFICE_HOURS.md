@@ -72,7 +72,7 @@ grey for booked or past, blue for tutorial, red for locked, dashed for other.
 
 ```bash
 cd server
-OFFICE_HOURS_DEMO_PASSWORD=<12+ characters> npm run seed:office-hours
+npm run seed:office-hours   # OFFICE_HOURS_DEMO_PASSWORD (12+ characters) in server/.env or the shell
 npm test -- tests/officeHours.test.js
 ```
 
@@ -84,4 +84,8 @@ It only touches these accounts and their office hours, so it is safe to run agai
 2. Sign in as student A, open **Office hours**, choose the advisor and book a free slot with a topic.
 3. Sign in as student B: the same slot is now greyed out as booked. Booking it from a stale page gives the
    "just booked" message.
-4. Back as the advisor: the slot shows student A and the topic.
+4. Back as the advisor: the slot shows student A and the topic, the **Bookings** tab lists it and the bell shows
+   an "Office hours booked" notification.
+5. As student A, try a second slot with the same advisor: refused (one upcoming booking per advisor).
+6. As student A, open **My bookings**: download the .ics, then cancel. The slot is free again on both sides and the
+   advisor is notified.
