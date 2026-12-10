@@ -41,7 +41,8 @@ export function describeConstraint(item) {
 export function redactText(text) {
   return String(text ?? '')
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[removed]')
-    .replace(/\b\d{1,2}-\d{1,5}\b/g, '[removed]')
+    // Student IDs look like 61-305 or 49-1234; short ranges such as "3-5" or "10-12" are times and stay.
+    .replace(/\b\d{2}-\d{3,5}\b/g, '[removed]')
     .replace(/\+?\d[\d\s-]{6,}\d/g, '[removed]');
 }
 

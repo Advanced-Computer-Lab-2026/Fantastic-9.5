@@ -93,6 +93,14 @@ test('personal details are removed before text is sent', () => {
   assert.match(text, /Tuesdays off/);
 });
 
+test('time ranges in a note are kept while student IDs are removed', () => {
+  const text = redactText('No classes 3-5 on Sundays, lab 1-2 please, free 10-12 Mondays. ID 49-1234');
+  assert.match(text, /3-5 on Sundays/);
+  assert.match(text, /lab 1-2 please/);
+  assert.match(text, /10-12 Mondays/);
+  assert.doesNotMatch(text, /49-1234/);
+});
+
 test('interpreted preferences are validated and invalid ones reported', async (t) => {
   withEnv(t, { GROQ_API_KEY: 'g' });
   clearInterpretCache();
