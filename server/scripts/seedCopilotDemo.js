@@ -6,12 +6,14 @@
 //   Remove the demo data only:          cd server && npm run seed:copilot-demo -- --remove
 // Uses MONGO_URI from server/.env. Development databases only.
 //
-// It creates two advising students in the current term, both assigned to the first active Advisor
+// It creates up to three advising students in the current term, all assigned to the first active Advisor
 // (amr.talaat@guc.edu.eg when present):
 //   - Layla (CS, semester 5, good standing): failed two published semester-3 courses that have several
 //     groups with free seats, with ranked preferences and a free-text note. Copilot builds three options.
 //   - Nour (CS, semester 4, probation): failed published courses whose hours exceed the reduced allowance,
 //     so Copilot explains that no valid schedule exists.
+//   - Karim (CS, semester 5, good standing): failed three courses and has NO preferences yet, to try the
+//     "Describe in words" helper from an empty list and then build his schedule with Copilot.
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
@@ -32,7 +34,7 @@ import { findCurrentTerm } from '../src/services/scheduleWorkflow.service.js';
 
 const PASSWORD = 'Password123!'; // same as every seeded account
 const EMAIL_PREFIX = 'copilotdemo.';
-const ID_PREFIX = '96'; // student IDs 96-901, 96-902
+const ID_PREFIX = '96'; // student IDs 96-901 to 96-903
 const apply = process.argv.includes('--yes');
 const removeOnly = process.argv.includes('--remove');
 const GOOD_GRADES = ['A', 'A-', 'B+', 'B', 'A+'];
@@ -134,6 +136,17 @@ async function main() {
     nourFailed.push(offering);
   }
   const nourHours = nourFailed.reduce((total, item) => total + item.course.creditHours, 0);
+  // Karim: three failed semester-3/4 courses with free groups, none a prerequisite of another.
+  const hasFreeGroups = (offering) => SLOT_TYPES.filter((type) => offering.slots.some((slot) => slot.type === type))
+    .every((type) => type === 'lecture' ? freeGroups(offering, type) >= 1 : freeGroups(offering, type) >= 2);
+  const karimFailed = [];
+  for (const offering of offeredFor('CS', 4).filter((item) => [3, 4].includes(semesterOf(item.course, 'CS')) && hasFreeGroups(item))
+    .sort((a, b) => b.slots.length - a.slots.length || a.course.code.localeCompare(b.course.code))) {
+    const related = karimFailed.some((item) => (item.course.prerequisites ?? []).map(String).includes(String(offering.course._id))
+      || (offering.course.prerequisites ?? []).map(String).includes(String(item.course._id)));
+    if (!related) karimFailed.push(offering);
+    if (karimFailed.length === 3) break;
+  }
   const plans = [{
     slug: 'layla', fullName: 'Layla Mansour', semester: 5, standing: 'good', gpa: 2.1, failed: laylaFailed,
   }];
@@ -141,6 +154,11 @@ async function main() {
     plans.push({ slug: 'nour', fullName: 'Nour Adel', semester: 4, standing: 'probation', gpa: 3.9, failed: nourFailed });
   } else {
     console.log(`Skipping Nour: the published courses only add up to ${nourHours} h, not more than the ${nourAllowance} h allowance.`);
+  }
+  if (karimFailed.length === 3) {
+    plans.push({ slug: 'karim', fullName: 'Karim Fawzy', semester: 5, standing: 'good', gpa: 2.6, failed: karimFailed });
+  } else {
+    console.log('Skipping Karim: fewer than three suitable published courses.');
   }
 
   for (const plan of plans) {

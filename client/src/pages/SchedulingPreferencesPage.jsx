@@ -1,17 +1,14 @@
+import { useState } from 'react';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { capitalize } from '../utils/scheduleFormat.js';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { BackLink } from '../components/BackLink.jsx';
-import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { PreferenceItemEditor } from '../components/PreferenceItemEditor.jsx';
 import { PreferenceAssistant } from '../components/PreferenceAssistant.jsx';
-import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useSchedulingPreferences } from '../hooks/useSchedulingPreferences.js';
 import './SchedulingPreferencesPage.css';
-
-const TABS = [{ id: 'preferences', label: 'My preferences' }, { id: 'assistant', label: 'Describe in words' }, { id: 'note', label: 'Optional note' }];
 
 function dateLabel(value) {
   return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Not configured';
@@ -19,9 +16,16 @@ function dateLabel(value) {
 
 export function SchedulingPreferencesPage({ onBack }) {
   const preferences = useSchedulingPreferences();
-  const [tab, setTab] = useState('preferences');
-  const [assistantNotice, setAssistantNotice] = useState('');
+  const [describing, setDescribing] = useState(false);
+  const [added, setAdded] = useState('');
   const { data, items, note, loading, error, saving, saveError, notice, canEdit } = preferences;
+
+  function addSuggested(suggested) {
+    const count = preferences.addItems(suggested);
+    setAdded(count ? `Added ${count === 1 ? '1 item' : `${count} items`} to the end of your list. Check the order, then save.`
+      : 'Those items are already in your list.');
+    return count;
+  }
   const locked = saving || !canEdit;
   return <div className="page preferences-page"><Navbar /><main className="page-main preferences-main">
     <BackLink disabled={saving} onClick={onBack} />
@@ -50,32 +54,43 @@ export function SchedulingPreferencesPage({ onBack }) {
           {!canEdit && <p className="preferences-closed" role="status">{data.term.advisingDeadline ? 'The advising deadline has passed. You can view your saved preferences, but changes are closed.'
             : 'An advising deadline needs to be configured before you can edit preferences.'}</p>}
         </section>
-        {(assistantNotice || notice) && <p className="alert-success" role="status">{assistantNotice || notice}</p>}
-        <SectionTabs label="Preference sections" tabs={TABS} active={tab} onChange={(next) => { setAssistantNotice(''); setTab(next); }} />
-        <form onSubmit={(event) => { event.preventDefault(); setAssistantNotice(''); if (!saving) preferences.save(); }}>
+        <form onSubmit={(event) => { event.preventDefault(); if (!saving) preferences.save(); }}>
           <fieldset className="preferences-fieldset" disabled={locked}>
-            {tab === 'preferences' && <section className="card preferences-editor"><div className="preferences-section-heading"><h2>My preferences</h2>
-              <button type="button" className="btn-ghost" onClick={preferences.add}>Add preference</button></div>
-              {items.length ? <ol className="preferences-list">{items.map((item, index) => <PreferenceItemEditor key={item.key}
-                item={item} index={index} count={items.length} options={data} onChange={(changes) => preferences.changeItem(item.key, changes)}
-                onMove={(direction) => preferences.move(index, direction)} onRemove={() => preferences.remove(item.key)} />)}</ol>
-                : <p className="preference-empty">No ranked preferences. Add a day, time or course group request, or submit an optional note.</p>}
-            </section>}
-            {tab === 'assistant' && <PreferenceAssistant offerings={data.offerings} canEdit={canEdit}
-              onAdd={(suggested) => {
-                const added = preferences.addItems(suggested);
-                setTab('preferences');
-                setAssistantNotice(added
-                  ? `Added ${added === 1 ? '1 preference' : `${added} preferences`} at the end of your list. Check the order, then save.`
-                  : 'Those preferences are already in your list.');
-              }} />}
-            {tab === 'note' && <section className="card preferences-note"><label className="form-group"><span className="form-label">Optional note</span>
-              <textarea className="form-input" rows="4" maxLength={data.maxNoteLength} value={note} onChange={(event) => preferences.changeNote(event.target.value)}
-                placeholder="Anything else you would like your Advisor to consider?" /></label>
-              <p className="preference-muted">{note.length}/{data.maxNoteLength} characters</p>
-            </section>}
+            <div className="preferences-layout">
+              <section className="card preferences-editor" aria-labelledby="preferences-list-title">
+                <div className="preferences-section-heading">
+                  <div>
+                    <h2 id="preferences-list-title">My preferences</h2>
+                    <p className="preference-muted">Your advisor uses this list when building your schedule, top item first.</p>
+                  </div>
+                  <div className="preferences-heading-actions">
+                    <button type="button" className="btn-ghost" aria-expanded={describing}
+                      onClick={() => { setAdded(''); setDescribing((open) => !open); }}>Describe in words</button>
+                    <button type="button" className="btn-ghost" onClick={() => { setAdded(''); preferences.add(); }}>Add preference</button>
+                  </div>
+                </div>
+                {describing && <PreferenceAssistant offerings={data.offerings} canEdit={canEdit} onAdd={addSuggested}
+                  onClose={() => setDescribing(false)} />}
+                {added && <p className="preferences-added" role="status">{added}</p>}
+                {items.length ? <ol className="preferences-list">{items.map((item, index) => <PreferenceItemEditor key={item.key}
+                  item={item} index={index} count={items.length} options={data} onChange={(changes) => preferences.changeItem(item.key, changes)}
+                  onMove={(direction) => preferences.move(index, direction)} onRemove={() => preferences.remove(item.key)} />)}</ol>
+                  : <p className="preference-empty">No preferences yet. Add one, or use Describe in words to get suggestions.</p>}
+              </section>
+              <section className="card preferences-note" aria-labelledby="preferences-note-title">
+                <h2 id="preferences-note-title">Anything else for your advisor? <span className="preferences-optional">Optional</span></h2>
+                <p className="preference-muted">For things the list can’t say, like work hours or a long commute. Saved with your preferences and read by your advisor.</p>
+                <label className="form-group">
+                  <span className="visually-hidden">Note for your advisor</span>
+                  <textarea className="form-input" rows="4" maxLength={data.maxNoteLength} value={note}
+                    onChange={(event) => preferences.changeNote(event.target.value)} aria-describedby="preferences-note-count" />
+                </label>
+                <p id="preferences-note-count" className="preference-muted preferences-note-count">{note.length}/{data.maxNoteLength}</p>
+              </section>
+            </div>
           </fieldset>
           {saveError && <p className="alert-error" role="alert">{saveError}</p>}
+          {notice && <p className="alert-success" role="status">{notice}</p>}
           <div className="preferences-actions">
             <button type="button" className="btn-ghost" disabled={saving} onClick={preferences.reload}>Reload saved preferences (discard edits)</button>
             <button type="submit" className="btn-primary" disabled={locked || saving}>{saving ? 'Saving…' : 'Save preferences'}</button>

@@ -18,8 +18,6 @@
 .preference-item .preference-muted { margin-top: 12px; }
 .preference-empty { padding: 24px 0; color: var(--muted); }
 .preferences-page section.preference-empty { padding: 24px; }
-.preferences-note textarea { resize: vertical; }
-.preferences-note p { text-align: right; margin-top: 8px; }
 .preferences-actions { margin-top: 24px; }
 .preferences-page button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 3px; }
 .preferences-page button:disabled { cursor: not-allowed; opacity: 0.6; }
@@ -31,17 +29,39 @@
   .preference-item { padding: 12px; }
 }
 
-/* Schedule Copilot C1: preference assistant. */
-.preference-assistant h2 { margin: 0 0 var(--space-4); }
-.preference-assistant textarea { resize: vertical; }
-.preference-assistant-meta { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-2); }
-.preference-assistant-meta p { margin: 0; }
-.preference-assistant-count { flex: none; font-variant-numeric: tabular-nums; }
-.preference-assistant-actions { margin-top: var(--space-4); }
-.preference-assistant .alert-error { margin-top: var(--space-4); }
-.preference-assistant-results { display: grid; gap: var(--space-3); justify-items: start; margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
-.preference-assistant-results h3 { margin: 0; font-size: 17px; }
-.preference-assistant-results > p { margin: 0; }
+/* One view: the ranked list (with Schedule Copilot C1's "Describe in words" helper inside it) and, beside it on
+   wide screens or below it on phones, the optional note for the advisor. */
+.preferences-layout { display: grid; gap: 20px; align-items: start; }
+.preferences-layout > .card { margin-bottom: 0; }
+@media (min-width: 1024px) {
+  .preferences-layout { grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr); }
+  .preferences-layout > .preferences-note { position: sticky; top: 24px; }
+  .preferences-layout .preference-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1280px) {
+  .preferences-layout .preference-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.preferences-page .alert-success, .preferences-page form > .alert-error { margin-top: 20px; }
+.preferences-section-heading { align-items: flex-start; flex-wrap: wrap; }
+.preferences-section-heading .preference-muted { margin: 4px 0 0; }
+.preferences-heading-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.preferences-heading-actions [aria-expanded="true"] { border-color: var(--brand-500); color: var(--brand-600); }
+.preferences-added { margin: var(--space-4) 0 0; font-size: 14px; color: var(--ink); }
+
+.preferences-note h2 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.preferences-optional { color: var(--muted); font-size: 13px; font-weight: 500; }
+.preferences-note > .preference-muted { margin: 6px 0 var(--space-4); }
+.preferences-note textarea { resize: vertical; }
+.preferences-note-count { margin: var(--space-1) 0 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.preference-assistant { margin-top: var(--space-5); padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--bg); }
+.preference-assistant h3 { margin: 0; font-size: 16px; }
+.preference-assistant > .preference-muted { margin: 4px 0 var(--space-3); }
+.preference-assistant textarea { resize: vertical; background: var(--surface); }
+.preference-assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.preference-assistant .alert-error { margin-top: var(--space-3); }
+.preference-assistant-results { display: grid; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.preference-assistant-results h4 { margin: 0; font-size: 15px; }
 .preference-assistant-list { display: grid; gap: 0; width: 100%; margin: 0; padding: 0; list-style: none; }
 .preference-assistant-list li { padding: 10px 0; border-top: 1px solid var(--line); }
 .preference-assistant-list li:first-child { border-top: 0; }
@@ -51,7 +71,7 @@
 .preference-assistant-unmatched p { margin: 0; }
 .preference-assistant-unmatched ul { margin: 4px 0 0; padding-left: 18px; }
 @media (max-width: 600px) {
-  .preference-assistant-meta { flex-direction: column; gap: var(--space-1); }
-  .preference-assistant-results .btn-primary, .preference-assistant-actions .btn-primary { width: 100%; }
-  .preference-assistant-results { justify-items: stretch; }
+  .preferences-heading-actions, .preference-assistant-actions { width: 100%; }
+  .preferences-heading-actions button, .preference-assistant-actions button { flex: 1 1 auto; }
+  .preference-assistant { padding: var(--space-3); }
 }

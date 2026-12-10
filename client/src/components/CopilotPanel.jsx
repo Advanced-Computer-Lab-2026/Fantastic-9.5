@@ -9,7 +9,7 @@ import { WEEK_DAYS, toMeetings } from '../utils/scheduleFormat.js';
 import './CopilotPanel.css';
 
 function noteResult({ added, alreadyRanked }) {
-  const parts = [added ? `Added ${added} constraint${added === 1 ? '' : 's'} from the note.` : 'No new constraints were found in the note.'];
+  const parts = [added ? `Added ${added} constraint${added === 1 ? '' : 's'} from this note.` : 'No new constraints in this note.'];
   if (alreadyRanked) parts.push(`${alreadyRanked} ${alreadyRanked === 1 ? 'was' : 'were'} already among the ranked preferences.`);
   return parts.join(' ');
 }
@@ -21,13 +21,12 @@ function timeLabel(value) {
 // Schedule Copilot inside the advising schedule builder: review constraints, generate up to three valid
 // options, compare them and apply one to the draft. `draftVersion` is the builder's current draft version.
 export function CopilotPanel({ studentId, draftVersion, editable, confirm, onApplied, onOpenExtraHours }) {
-  const copilot = useCopilot(studentId);
+  const copilot = useCopilot(studentId, { canEdit: editable });
   const { context, run } = copilot;
   const selected = run?.options.find((option) => option.optionId === copilot.selectedOptionId) ?? null;
   const { expired } = copilot;
   const stale = run && run.outcome !== 'applied' && (run.draftVersion !== draftVersion || expired);
   const canApply = editable && run && run.outcome === 'notApplied' && !stale;
-  const noteConstraints = copilot.constraints.filter((item) => item.source === 'note');
 
   async function apply(option) {
     const ok = await confirm({
@@ -63,10 +62,13 @@ export function CopilotPanel({ studentId, draftVersion, editable, confirm, onApp
         {context.note && <div className="copilot-note">
           <p className="copilot-note-label">Student’s note</p>
           <blockquote>{context.note.text}</blockquote>
-          {context.aiAvailable ? <button type="button" className="btn-ghost btn-sm" disabled={copilot.busy || !editable} onClick={copilot.readNote}>
-            {copilot.readingNote ? 'Reading the note…' : noteConstraints.length ? 'Read the note again' : 'Read the note with AI'}
-          </button> : <p className="form-hint">AI is not configured on this server, so the note can’t be read automatically.</p>}
-          {copilot.noteRead && <p className="copilot-note-result" role="status">{noteResult(copilot.noteRead)}</p>}
+          {copilot.readingNote && <p className="copilot-note-status" role="status"><span className="copilot-spinner" aria-hidden="true" />Reading the note for extra constraints…</p>}
+          {!copilot.readingNote && copilot.noteRead && <p className="copilot-note-result" role="status">{noteResult(copilot.noteRead)}</p>}
+          {!copilot.readingNote && copilot.noteError && <div className="copilot-note-failed" role="alert">
+            <p>The note couldn’t be read right now. You can still generate options; its wishes just won’t be used to rank them.</p>
+            <button type="button" className="btn-ghost btn-sm" disabled={copilot.busy} onClick={copilot.readNote}>Try again</button>
+          </div>}
+          {!context.aiAvailable && <p className="form-hint">AI isn’t configured on this server, so the note isn’t turned into constraints. Keep it in mind when choosing an option.</p>}
           {copilot.noteUnmatched.length > 0 && <div className="copilot-unmatched">
             <p>Copilot could not turn these into constraints:</p>
             <ul>{copilot.noteUnmatched.map((item) => <li key={item}>{item}</li>)}</ul>
@@ -107,6 +109,9 @@ export function CopilotPanel({ studentId, draftVersion, editable, confirm, onApp
       {stale && <div className="alert-error" role="alert">
         <p>{expired ? 'These options are more than 30 minutes old.' : 'The draft changed since these options were generated.'} Generate again before applying.</p>
       </div>}
+      {!stale && run.outcome !== 'applied' && copilot.preferencesChanged && <p className="copilot-changed" role="status">
+        The student changed their preferences after these options were generated. Generate again to use the current ones.
+      </p>}
       {run.warnings.length > 0 && <ul className="copilot-warnings">{run.warnings.map((item) => <li key={item}>{item}</li>)}</ul>}
 
       {run.options.length === 0 ? <CopilotNoOptions reasons={run.noOptionReasons} onOpenExtraHours={onOpenExtraHours} /> : <>

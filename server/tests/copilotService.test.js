@@ -8,7 +8,7 @@ import { AdvisorAssignment } from '../src/models/AdvisorAssignment.js';
 import { CopilotRun } from '../src/models/CopilotRun.js';
 import { Schedule } from '../src/models/Schedule.js';
 import { StudentProfile } from '../src/models/StudentProfile.js';
-import { applyRun, entriesOf, getRun, runOutcome, toRunDto } from '../src/services/copilot.service.js';
+import { applyRun, clearNoteReadings, currentConstraints, entriesOf, getRun, readNoteOnce, runOutcome, toRunDto } from '../src/services/copilot.service.js';
 import { validateApply, validateGenerate, validateInterpretText } from '../src/middleware/copilotValidation.js';
 import { BadRequestError } from '../src/utils/errors.js';
 
@@ -136,7 +136,44 @@ test('apply requests need a listed option and the draft version', () => {
 test('the preference assistant needs a short description', () => {
   assert.equal(validated(validateInterpretText, { text: '  Thursdays off please  ' }).text, 'Thursdays off please');
   assert.throws(() => validated(validateInterpretText, { text: 'hi' }), BadRequestError);
-  assert.throws(() => validated(validateInterpretText, { text: 'x'.repeat(501) }), BadRequestError);
+  assert.throws(() => validated(validateInterpretText, { text: 'x'.repeat(1001) }), BadRequestError);
+});
+
+test('runs use the preferences the student saved now, keeping only the Advisor\'s switches', () => {
+  const course = String(id(20));
+  const saved = { note: 'Tuesday mornings are for work', items: [
+    { kind: 'dayOff', day: 'thursday' },
+    { kind: 'preferredGroup', course: { _id: id(20), code: 'CSEN 301' }, groupNumber: 2 },
+  ] };
+  const requested = [
+    { key: 'pref-0', source: 'preference', priority: 0, kind: 'preferredDay', day: 'saturday', enabled: true },
+    { key: 'pref-1', source: 'preference', priority: 1, kind: 'dayOff', day: 'thursday', enabled: true },
+    { key: 'pref-2', source: 'preference', priority: 2, kind: 'preferredGroup', course, groupNumber: 2, enabled: false },
+    { key: 'note-0', source: 'note', priority: null, kind: 'avoidedTimeRange', day: 'tuesday', startMinute: 480, endMinute: 720, enabled: true },
+  ];
+  const result = currentConstraints(saved, requested);
+  assert.deepEqual(result.map((item) => [item.key, item.kind, item.priority, item.enabled]), [
+    ['pref-0', 'dayOff', 0, true],
+    ['pref-1', 'preferredGroup', 1, false],
+    ['note-0', 'avoidedTimeRange', null, true],
+  ]);
+  assert.equal(String(result[1].course), course);
+  assert.equal(currentConstraints({ ...saved, note: '' }, requested).some((item) => item.source === 'note'), false);
+});
+
+test('a note is read once until it changes, and a failed reading is retried', async () => {
+  clearNoteReadings();
+  let calls = 0;
+  const read = async () => { calls += 1; return { items: [], unmatched: [] }; };
+  await readNoteOnce('student:term:hash-a', read);
+  await readNoteOnce('student:term:hash-a', read);
+  assert.equal(calls, 1);
+  await readNoteOnce('student:term:hash-b', read);
+  assert.equal(calls, 2);
+  await assert.rejects(readNoteOnce('student:term:hash-c', async () => { throw new Error('AI down'); }));
+  await readNoteOnce('student:term:hash-c', read);
+  assert.equal(calls, 3);
+  clearNoteReadings();
 });
 
 test('the preference assistant is closed after the advising deadline', async (t) => {

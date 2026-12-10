@@ -3,6 +3,7 @@
 // Access, draft versions and seats reuse the advising schedule services, so Copilot follows exactly the
 // same rules as building a draft by hand: the engine proposes, collectValidationIssues checks every option,
 // and saveEntries applies one in a single transaction that claims and releases seats atomically.
+import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
 import { Course } from '../models/Course.js';
 import { CourseOffering } from '../models/CourseOffering.js';
@@ -89,6 +90,21 @@ function preferenceConstraints(preference) {
 const constraintKey = ({ kind, day, startMinute, endMinute, course, groupNumber }) => JSON.stringify([kind, day ?? null,
   startMinute ?? null, endMinute ?? null, course ? String(course._id ?? course) : null, groupNumber ?? null]);
 
+// The constraints a run really uses. Ranked preferences always come from what the student saved now, in its
+// order, so a list the student changed after the panel loaded (or after an earlier run) is never used stale;
+// from the request only the Advisor's choices are taken: which constraints are switched off (matched by
+// content, not position) and the note constraints, kept only while the student still has a note.
+export function currentConstraints(preference, requested) {
+  const switchedOff = new Set(requested.filter((item) => !item.enabled).map(constraintKey));
+  const ranked = preferenceConstraints(preference).map((item) => ({
+    ...item, course: item.course ? item.course._id : null, enabled: !switchedOff.has(constraintKey(item)),
+  }));
+  const rankedKeys = new Set(ranked.map(constraintKey));
+  const fromNote = preference?.note?.trim()
+    ? requested.filter((item) => item.source === 'note' && !rankedKeys.has(constraintKey(item))) : [];
+  return [...ranked, ...fromNote];
+}
+
 function assertEditableDraft(schedule, expectedVersion) {
   if (!schedule) throw new ConflictError('Create a draft schedule before using Copilot.');
   if (schedule.readyForReviewAt || schedule.processedAt) {
@@ -125,16 +141,36 @@ export async function getCopilotContext(studentId, actor) {
 }
 
 // C2: constraints the AI reads from the student's free-text note. Nothing is saved.
+// Copilot reads the note on its own each time the panel opens, so a reading is kept until the note
+// changes: reopening the panel neither waits for the AI again nor counts against the hourly limit.
+const NOTE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const NOTE_CACHE_MAX = 500;
+const noteReadings = new Map();
+
+export function clearNoteReadings() { noteReadings.clear(); }
+
+export async function readNoteOnce(cacheKey, read) {
+  const cached = noteReadings.get(cacheKey);
+  if (cached && Date.now() - cached.at < NOTE_CACHE_TTL_MS) return cached.result;
+  const result = await read();
+  if (noteReadings.size >= NOTE_CACHE_MAX) noteReadings.delete(noteReadings.keys().next().value);
+  noteReadings.set(cacheKey, { at: Date.now(), result });
+  return result;
+}
+
 export async function readNoteConstraints(studentId, actor) {
   const { profile, term } = await getContext(studentId, actor);
   const view = await getDraft(studentId, actor);
   const note = view.preference?.note?.trim();
   if (!note) throw new BadRequestError('This student has not written a note.');
-  rateLimit(actor.id, 'interpret', COPILOT_INTERPRET_PER_HOUR);
+  const cacheKey = `${studentId}:${term._id}:${createHash('sha256').update(note).digest('hex')}`;
   const offerings = await offeringsFor(term._id, profile.major);
-  const result = await interpretPreferenceText({
-    text: note,
-    courses: offerings.map(({ course, groups }) => ({ id: String(course._id), code: course.code, name: course.name, groups })),
+  const result = await readNoteOnce(cacheKey, () => {
+    rateLimit(actor.id, 'interpret', COPILOT_INTERPRET_PER_HOUR);
+    return interpretPreferenceText({
+      text: note,
+      courses: offerings.map(({ course, groups }) => ({ id: String(course._id), code: course.code, name: course.name, groups })),
+    });
   });
   const names = new Map(offerings.map(({ course }) => [String(course._id), course.name]));
   // A wish the student already ranked is not added twice.
@@ -233,7 +269,7 @@ export async function generateRun(studentId, input, actor) {
   assertEditableDraft(schedule, input.expectedVersion);
   rateLimit(actor.id, 'generate', COPILOT_GENERATE_PER_HOUR);
   const view = await getDraft(studentId, actor);
-  const constraints = await storedConstraints(input.constraints);
+  const constraints = await storedConstraints(currentConstraints(view.preference, input.constraints));
   const enabled = constraints.filter((item) => item.enabled);
   const { courses, reasons: inputReasons, warnings: inputWarnings } = await engineInput(view, schedule, profile, term);
   const allowance = { ...allowanceFor(profile), extraHours: view.creditHours.extra,
