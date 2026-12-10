@@ -16,7 +16,8 @@ test('office hours through HTTP, MongoDB transactions and calendar callbacks', {
   process.env.JWT_SECRET = randomUUID();
   process.env.GOOGLE_CALENDAR_CLIENT_ID = 'test-calendar';
   process.env.GOOGLE_CALENDAR_CLIENT_SECRET = 'test-secret';
-  const dbName = 'office_hours_test_' + randomUUID().replaceAll('-', '');
+  // Atlas allows database names up to 38 bytes.
+  const dbName = 'oh_test_' + randomUUID().replaceAll('-', '').slice(0, 20);
   await mongoose.connect(uri, { dbName });
   t.after(async () => {
     await mongoose.connection.dropDatabase();
