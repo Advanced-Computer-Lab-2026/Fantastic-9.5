@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { capitalize } from '../utils/scheduleFormat.js';
 import { LoadingState } from '../components/LoadingState.jsx';
@@ -15,7 +16,16 @@ function dateLabel(value) {
 
 export function SchedulingPreferencesPage({ onBack }) {
   const preferences = useSchedulingPreferences();
+  const [describing, setDescribing] = useState(false);
+  const [added, setAdded] = useState('');
   const { data, items, note, loading, error, saving, saveError, notice, canEdit } = preferences;
+
+  function addSuggested(suggested) {
+    const count = preferences.addItems(suggested);
+    setAdded(count ? `Added ${count === 1 ? '1 item' : `${count} items`} to the end of your list. Check the order, then save.`
+      : 'Those items are already in your list.');
+    return count;
+  }
   const locked = saving || !canEdit;
   return <div className="page preferences-page"><Navbar /><main className="page-main preferences-main">
     <BackLink disabled={saving} onClick={onBack} />
@@ -48,15 +58,35 @@ export function SchedulingPreferencesPage({ onBack }) {
           <fieldset className="preferences-fieldset" disabled={locked}>
             <div className="preferences-layout">
               <section className="card preferences-editor" aria-labelledby="preferences-list-title">
-                <div className="preferences-section-heading"><h2 id="preferences-list-title">My preferences</h2>
-                  <button type="button" className="btn-ghost" onClick={preferences.add}>Add preference</button></div>
+                <div className="preferences-section-heading">
+                  <div>
+                    <h2 id="preferences-list-title">My preferences</h2>
+                    <p className="preference-muted">Your advisor uses this list when building your schedule, top item first.</p>
+                  </div>
+                  <div className="preferences-heading-actions">
+                    <button type="button" className="btn-ghost" aria-expanded={describing}
+                      onClick={() => { setAdded(''); setDescribing((open) => !open); }}>Describe in words</button>
+                    <button type="button" className="btn-ghost" onClick={() => { setAdded(''); preferences.add(); }}>Add preference</button>
+                  </div>
+                </div>
+                {describing && <PreferenceAssistant offerings={data.offerings} canEdit={canEdit} onAdd={addSuggested}
+                  onClose={() => setDescribing(false)} />}
+                {added && <p className="preferences-added" role="status">{added}</p>}
                 {items.length ? <ol className="preferences-list">{items.map((item, index) => <PreferenceItemEditor key={item.key}
                   item={item} index={index} count={items.length} options={data} onChange={(changes) => preferences.changeItem(item.key, changes)}
                   onMove={(direction) => preferences.move(index, direction)} onRemove={() => preferences.remove(item.key)} />)}</ol>
-                  : <p className="preference-empty">No ranked preferences yet. Add a day, time or course group, or write a note and use Suggest preferences.</p>}
+                  : <p className="preference-empty">No preferences yet. Add one, or use Describe in words to get suggestions.</p>}
               </section>
-              <PreferenceAssistant note={note} onNoteChange={preferences.changeNote} maxLength={data.maxNoteLength}
-                offerings={data.offerings} canEdit={canEdit} onAdd={preferences.addItems} />
+              <section className="card preferences-note" aria-labelledby="preferences-note-title">
+                <h2 id="preferences-note-title">Anything else for your advisor? <span className="preferences-optional">Optional</span></h2>
+                <p className="preference-muted">For things the list can’t say, like work hours or a long commute. Saved with your preferences and read by your advisor.</p>
+                <label className="form-group">
+                  <span className="visually-hidden">Note for your advisor</span>
+                  <textarea className="form-input" rows="4" maxLength={data.maxNoteLength} value={note}
+                    onChange={(event) => preferences.changeNote(event.target.value)} aria-describedby="preferences-note-count" />
+                </label>
+                <p id="preferences-note-count" className="preference-muted preferences-note-count">{note.length}/{data.maxNoteLength}</p>
+              </section>
             </div>
           </fieldset>
           {saveError && <p className="alert-error" role="alert">{saveError}</p>}
