@@ -13,21 +13,32 @@ function publicSlotView(slot, actor) {
   };
 }
 
-// Advisors with at least one free upcoming slot, and the days they have them: the student's pickers.
+// Advisors with at least one free upcoming slot, for the student's advisor cards: the days they have free
+// slots (in order, so `days[0]` is the next one), how many free slots in all, and when the soonest one starts.
+// Sorted by the soonest free slot.
 export async function listOfficeHourAdvisors(now = new Date()) {
-  const blockIds = await OfficeHourSlot.distinct('block', { status: 'free', startsAt: { $gt: now } });
-  const blocks = await OfficeHourBlock.find({ _id: { $in: blockIds } }).select('advisor date').lean();
-  const days = new Map();
-  for (const block of blocks) {
-    const key = String(block.advisor);
-    days.set(key, new Set([...(days.get(key) ?? []), block.date]));
+  const perBlock = await OfficeHourSlot.aggregate([
+    { $match: { status: 'free', startsAt: { $gt: now } } },
+    { $group: { _id: '$block', advisor: { $first: '$advisor' }, free: { $sum: 1 }, nextAt: { $min: '$startsAt' } } },
+  ]);
+  const blocks = await OfficeHourBlock.find({ _id: { $in: perBlock.map((item) => item._id) } }).select('date').lean();
+  const dateOf = new Map(blocks.map((block) => [String(block._id), block.date]));
+  const summary = new Map();
+  for (const item of perBlock) {
+    const key = String(item.advisor);
+    const entry = summary.get(key) ?? { days: new Set(), freeSlots: 0, nextAt: item.nextAt };
+    entry.days.add(dateOf.get(String(item._id)));
+    entry.freeSlots += item.free;
+    if (item.nextAt < entry.nextAt) entry.nextAt = item.nextAt;
+    summary.set(key, entry);
   }
-  const advisors = await User.find({ _id: { $in: [...days.keys()] }, role: 'advisor', isActive: true })
-    .select('fullName email').sort({ fullName: 1 }).lean();
-  return advisors.map((advisor) => ({
-    userId: String(advisor._id), fullName: advisor.fullName, email: advisor.email,
-    days: [...days.get(String(advisor._id))].sort(),
-  }));
+  const advisors = await User.find({ _id: { $in: [...summary.keys()] }, role: 'advisor', isActive: true })
+    .select('fullName email').lean();
+  return advisors.map((advisor) => {
+    const entry = summary.get(String(advisor._id));
+    return { userId: String(advisor._id), fullName: advisor.fullName, email: advisor.email,
+      days: [...entry.days].filter(Boolean).sort(), freeSlots: entry.freeSlots, nextAt: entry.nextAt };
+  }).sort((a, b) => a.nextAt - b.nextAt || a.fullName.localeCompare(b.fullName));
 }
 
 // One advisor's office hours on one campus day, each block with its slots in time order.

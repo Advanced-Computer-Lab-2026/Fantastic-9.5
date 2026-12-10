@@ -118,3 +118,25 @@ test('a student cannot hold two bookings at the same time', async (t) => {
   await assert.rejects(bookSlot(student(1), String(slot._id), { topic: 'Course choice' }, NOW), ConflictError);
   assert.equal(slot.status, 'free');
 });
+
+test('advisor cards list each advisor\'s free days and slot count, soonest first', async (t) => {
+  const { listOfficeHourAdvisors } = await import('../src/services/officeHoursBooking.service.js');
+  const { User } = await import('../src/models/User.js');
+  const [rana, karim] = [id(2), id(3)];
+  t.mock.method(OfficeHourSlot, 'aggregate', async () => [
+    { _id: id(41), advisor: rana, free: 3, nextAt: new Date('2027-03-03T08:00:00Z') },
+    { _id: id(42), advisor: rana, free: 2, nextAt: new Date('2027-03-05T08:00:00Z') },
+    { _id: id(43), advisor: karim, free: 4, nextAt: new Date('2027-03-02T08:00:00Z') },
+  ]);
+  t.mock.method(OfficeHourBlock, 'find', () => query([
+    { _id: id(41), date: '2027-03-03' }, { _id: id(42), date: '2027-03-05' }, { _id: id(43), date: '2027-03-02' },
+  ]));
+  t.mock.method(User, 'find', () => query([
+    { _id: rana, fullName: 'Rana Mansour', email: 'rana@guc.edu.eg' }, { _id: karim, fullName: 'Karim Saleh', email: 'karim@guc.edu.eg' },
+  ]));
+  const cards = await listOfficeHourAdvisors(NOW);
+  assert.deepEqual(cards.map((card) => [card.fullName, card.days, card.freeSlots]), [
+    ['Karim Saleh', ['2027-03-02'], 4],
+    ['Rana Mansour', ['2027-03-03', '2027-03-05'], 5],
+  ]);
+});

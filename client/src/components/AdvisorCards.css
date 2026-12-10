@@ -1,0 +1,25 @@
+/* Advisor cards on the student's office-hours page (#98). Tokens only; see index.css. */
+.advisor-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
+
+.advisor-card {
+  display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; padding: var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-input); background-color: var(--paper);
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.advisor-card:hover { border-color: var(--accent); background-color: var(--accent-soft); }
+.advisor-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.advisor-card.is-chosen { border: 2px solid var(--accent-strong); background-color: var(--accent-soft); }
+
+.advisor-card-avatar {
+  flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background-color: var(--peach-100); color: var(--accent-strong); font-weight: 700; font-size: 14px;
+}
+.advisor-card.is-chosen .advisor-card-avatar { background-color: var(--accent-strong); color: var(--on-ink); }
+
+.advisor-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.advisor-card-text strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.advisor-card-text span { font-size: 13px; color: var(--muted); }
+.advisor-card-text .advisor-card-free { color: var(--success-fg); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) { .advisor-card { transition: none; } }

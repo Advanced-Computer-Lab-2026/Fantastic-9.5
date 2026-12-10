@@ -5,7 +5,7 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { IconButton } from '../components/IconButton.jsx';
-import { AdvisorCombobox } from '../components/AdvisorCombobox.jsx';
+import { AdvisorCards } from '../components/AdvisorCards.jsx';
 import { SlotGrid } from '../components/SlotGrid.jsx';
 import { BookingPanel } from '../components/BookingPanel.jsx';
 import { useOfficeHoursData } from '../hooks/useOfficeHoursData.js';
@@ -61,7 +61,7 @@ export function BookOfficeHoursPage() {
   const blocks = slots.data?.blocks ?? [];
   return <div className="page"><Navbar /><main className="page-main office-hours-page">
     <BackLink />
-    <PageHeader title="Book office hours" subtitle="Pick an advisor and a day, then a free slot. Times are Cairo time."
+    <PageHeader title="Book office hours" subtitle="Choose an advisor, a day and a free slot. Times are Cairo time."
       actions={<IconButton icon="refresh" label="Refresh office hours" busy={advisors.loading || slots.loading}
         onClick={() => { advisors.reload(); slots.reload(); }} />} />
 
@@ -71,19 +71,14 @@ export function BookOfficeHoursPage() {
     {advisors.data?.length === 0 && <EmptyState title="No office hours are open">No advisor has free slots right now. Check again later.</EmptyState>}
 
     {advisors.data?.length > 0 && <div className="card office-hours-book">
-      <div className="office-hours-picker">
-        <div className="form-group office-hours-advisor">
-          <label className="form-label" htmlFor="office-hours-advisor">Advisor</label>
-          <AdvisorCombobox id="office-hours-advisor" advisors={advisors.data} value={advisorId} onSelect={chooseAdvisor} />
-        </div>
-        {advisor && <div className="office-hours-days" role="group" aria-label="Day">
-          {advisor.days.map((item) => <button key={item} type="button" aria-pressed={item === day}
-            className={`office-hours-day${item === day ? ' is-active' : ''}`} onClick={() => chooseDay(item)}>
-            {SHORT_DAY.format(new Date(`${item}T12:00:00Z`))}</button>)}
-        </div>}
-      </div>
+      <AdvisorCards advisors={advisors.data} value={advisorId} onSelect={chooseAdvisor} />
+      {advisor && <div className="office-hours-days" role="group" aria-label={`${advisor.fullName}'s days`}>
+        {advisor.days.map((item) => <button key={item} type="button" aria-pressed={item === day}
+          className={`office-hours-day${item === day ? ' is-active' : ''}`} onClick={() => chooseDay(item)}>
+          {SHORT_DAY.format(new Date(`${item}T12:00:00Z`))}</button>)}
+      </div>}
 
-      {!advisor && <p className="text-muted office-hours-hint">Choose an advisor to see their office hours.</p>}
+      {!advisor && <p className="text-muted office-hours-hint">Choose an advisor to see their free slots.</p>}
       {advisor && slots.loading && !slots.data && <LoadingState label="Loading slots…" />}
       {slots.error && <><p className="alert-error" role="alert">{slots.error}</p>
         <button type="button" className="btn-ghost" onClick={slots.reload}>Try again</button></>}

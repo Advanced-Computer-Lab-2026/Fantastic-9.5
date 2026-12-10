@@ -29,7 +29,7 @@ A booking's id is its slot's id.
 | GET | `/blocks/mine` | advisor | Today on, with slots; booked slots include the student's name and topic |
 | DELETE | `/blocks/:id` | advisor | 409 while the block has bookings |
 | PATCH | `/slots/:id/block` | advisor | `{ status: 'blocked', reason, toSlot? }` or `{ status: 'free', toSlot? }`; 409 on a booked slot in the range |
-| GET | `/advisors` | student | Advisors with free upcoming slots and their days |
+| GET | `/advisors` | student | Advisors with free upcoming slots: their days, free-slot count and next free slot, soonest first |
 | GET | `/slots?advisor=&date=` | student, advisor | One advisor's day; other students' bookings show only as booked |
 | POST | `/slots/:id/book` | student | `{ topic }` (3–200 characters); 409 if the slot is not free |
 | GET | `/bookings/mine` | both | Adham |
@@ -48,7 +48,7 @@ grey for booked or past, blue for tutorial, red for locked, dashed for other.
 - **Publish office hours** (advisor, `#publishOfficeHours`): the form, then a card per day with its grid. Click a chip
   to select it, shift-click another to select a range, then mark it Tutorial, Locked, Unavailable or Free in the
   toolbar under the grid. Booked chips show the student and the topic.
-- **Office hours** (student, `#bookOfficeHours`): advisor combobox and day buttons, then the grid with a booking panel
+- **Office hours** (student, `#bookOfficeHours`): a card per advisor with free slots (next free slot, free count, soonest first) and day buttons, then the grid with a booking panel
   beside it. Choosing a free chip opens the form in the panel; after booking the panel shows the confirmation and the
   .ics download. Booked, blocked and past chips cannot be chosen. If someone books the slot first, the grid refreshes
   and says so.
