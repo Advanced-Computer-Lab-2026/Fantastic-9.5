@@ -13,7 +13,9 @@
     "seed": "node src/seed/index.js",
     "seed:extra-hours": "node scripts/seedExtraHoursTest.js",
     "seed:process-schedule": "node scripts/processScheduleTest.js",
-    "seed:seat-demo": "node scripts/seedSeatManagementDemo.js"
+    "seed:seat-demo": "node scripts/seedSeatManagementDemo.js",
+    "check:llm": "node scripts/checkLlm.js",
+    "seed:copilot-demo": "node scripts/seedCopilotDemo.js"
   },
   "keywords": [],
   "author": "",
