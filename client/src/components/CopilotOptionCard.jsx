@@ -7,8 +7,9 @@ const STATUS = {
 };
 
 // One generated schedule option: key facts, how each constraint fares, courses and groups, and the AI summary.
-// `actions` is rendered at the foot (omitted in read-only views such as Copilot activity).
-export function CopilotOptionCard({ option, constraints, explanation, selected = false, applied = false, actions = null }) {
+// `actions` is rendered at the foot (omitted in read-only views such as Copilot activity). `compact` leaves out
+// the course list, for comparing options side by side.
+export function CopilotOptionCard({ option, constraints, explanation, selected = false, applied = false, compact = false, actions = null }) {
   const byKey = new Map(constraints.map((constraint) => [constraint.key, constraint]));
   const lines = ['met', 'missed', 'notApplicable'].flatMap((status) => option.summary[status]
     .filter((key) => byKey.has(key)).map((key) => ({ key, status, text: describeConstraint(byKey.get(key)) })));
@@ -42,7 +43,7 @@ export function CopilotOptionCard({ option, constraints, explanation, selected =
         </li>)}
       </ul>
     </section>}
-    <section>
+    {compact ? <p className="copilot-course-count">{option.courses.length} course{option.courses.length === 1 ? '' : 's'}: {option.courses.map((course) => course.code).join(', ')}</p> : <section>
       <h6 className="copilot-subtitle">Courses</h6>
       <ul className="copilot-courses">
         {option.courses.map((course) => <li key={course.courseId}>
@@ -52,7 +53,7 @@ export function CopilotOptionCard({ option, constraints, explanation, selected =
           {course.role !== 'optional' && <span className="copilot-course-role">{COURSE_ROLE_LABELS[course.role]}</span>}
         </li>)}
       </ul>
-    </section>
+    </section>}
     {option.warnings.length > 0 && <ul className="copilot-warnings">
       {option.warnings.map((warning) => <li key={warning}>{warning}</li>)}
     </ul>}
