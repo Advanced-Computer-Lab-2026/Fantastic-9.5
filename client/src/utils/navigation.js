@@ -44,6 +44,7 @@ const PAGE_NAMES = {
   seatManagement: 'seat management',
   publishOfficeHours: 'publish office hours',
   bookOfficeHours: 'office hours',
+  myOfficeHours: 'my office hours',
 };
 
 const currentHash = () => window.location.hash.slice(1) || 'home';

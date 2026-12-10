@@ -6,6 +6,8 @@ import mongoose from 'mongoose';
 import { OfficeHourBlock } from '../src/models/OfficeHourBlock.js';
 import { OfficeHourSlot } from '../src/models/OfficeHourSlot.js';
 import { User } from '../src/models/User.js';
+import { Notification } from '../src/models/Notification.js';
+import { CalendarConnection } from '../src/models/CalendarConnection.js';
 import { generateSlots } from '../src/services/officeHoursSlots.js';
 import { publishBlock, setSlotBlock } from '../src/services/officeHoursPublish.service.js';
 import { bookSlot } from '../src/services/officeHoursBooking.service.js';
@@ -87,6 +89,9 @@ function oneSlot(t, initial = {}) {
     return { ...slot, block: { location: 'C7.204', date: '2027-03-01' } };
   }));
   t.mock.method(User, 'findById', () => query({ fullName: 'Dr. Advisor' }));
+  // Adham's follow-up after a booking: advisor notification, then calendar sync (nobody connected here).
+  slot.notified = t.mock.method(Notification, 'findOneAndUpdate', async (filter) => ({ _id: id(90), ...filter }));
+  t.mock.method(CalendarConnection, 'findOne', () => query(null));
   return slot;
 }
 
@@ -108,6 +113,9 @@ test('two students booking the same slot at once: one succeeds, the other gets a
   assert.equal(won[0].value.advisorName, 'Dr. Advisor');
   // Adham's onOfficeHoursBooked uses these as user ids, so they must not be populated objects.
   assert.ok(slot.advisor instanceof mongoose.Types.ObjectId);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(slot.notified.mock.callCount(), 1, 'the advisor is notified once, for the winning booking');
+  assert.equal(String(slot.notified.mock.calls[0].arguments[0].recipient), String(slot.advisor));
 });
 
 test('a blocked slot rejects a booking', async (t) => {

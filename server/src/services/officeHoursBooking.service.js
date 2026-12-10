@@ -4,6 +4,7 @@ import { OfficeHourSlot } from '../models/OfficeHourSlot.js';
 import { User } from '../models/User.js';
 import { ConflictError, NotFoundError } from '../utils/errors.js';
 import { advisorSlotView } from './officeHoursPublish.service.js';
+import { onOfficeHoursBooked } from './officeHoursGoogle.service.js';
 
 // A slot as anyone but its advisor sees it: its state only, plus `mine` for the viewer's own booking.
 function publicSlotView(slot, actor) {
@@ -88,9 +89,11 @@ export async function bookSlot(actor, id, { topic }, now = new Date()) {
   ).populate('block', 'location date').lean();
   if (!slot) throw await bookingRefusal(id, now);
 
-  // Adham (merge point): notify the advisor and add the Google Calendar events here —
-  // await onOfficeHoursBooked(OfficeHourSlot, slot). It must never fail the booking. `slot.advisor` and
-  // `slot.booking.student` stay plain ids (his code uses them as notification recipients); only `block` is populated.
+  // Notify the advisor and add the Google Calendar events. This runs after the response and never fails the
+  // booking. `slot.advisor` and `slot.booking.student` stay plain ids (used as recipients); only `block` is populated.
+  onOfficeHoursBooked(OfficeHourSlot, slot).catch((error) => {
+    console.warn('Office-hours booking follow-up failed for slot %s: %s', slot._id, error.message);
+  });
 
   const advisor = await User.findById(slot.advisor).select('fullName').lean();
   return {

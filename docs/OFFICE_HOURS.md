@@ -3,8 +3,8 @@
 Advisors publish office hours as a grid of time slots; students pick an advisor and a day and book a free slot.
 Times are Cairo time everywhere (stored as UTC instants, correct across daylight saving).
 
-Work split: Gebaly22 owns publishing, blocking and booking (this page). Adham owns My office hours, cancelling,
-notifications and calendar invites (`/bookings/*`, see his branch `feature/office-hours-bookings-calendar`).
+Work split: Gebaly22 owns publishing, blocking and booking. Adham owns My office hours, cancelling, notifications
+and calendar invites (`/bookings/*`). Both are merged on `feature/office-hours-slots`.
 
 ## Decisions
 
@@ -37,8 +37,9 @@ A booking's id is its slot's id.
 | GET | `/bookings/:id/ics` | both | Adham |
 
 Booking is one `findOneAndUpdate` filtered on `status: 'free'`, so two students booking the same slot at once get
-one success and one 409. `bookSlot` in `officeHoursBooking.service.js` marks where Adham's `onOfficeHoursBooked`
-(advisor notification and Google Calendar events) is called.
+one success and one 409. After a booking, `onOfficeHoursBooked` notifies the advisor and adds Google Calendar events;
+it runs after the response and a failure there never fails the booking. The `/bookings` routes are
+`officeHoursBookingsRouter`, mounted inside the office-hours router.
 
 ## Pages
 

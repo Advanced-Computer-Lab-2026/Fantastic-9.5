@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Navbar } from '../components/Navbar.jsx';
+import { BackLink } from '../components/BackLink.jsx';
+import { PageHeader } from '../components/PageHeader.jsx';
+import { SectionTabs } from '../components/SectionTabs.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { cancelMyBooking, inviteUrl, listMyBookings } from '../api/officeHoursBookingsApi.js';
 import { getCalendarStatusApi } from '../api/calendarApi.js';
@@ -55,14 +59,10 @@ export function MyOfficeHoursPage({ role }) {
     .filter((row) => (Date.parse(row.startsAt) > now) === (tab === 'upcoming'))
     .sort((a, b) => (Date.parse(a.startsAt) - Date.parse(b.startsAt)) * (tab === 'upcoming' ? 1 : -1));
 
-  return <main className="page">
-    <h1>My office hours</h1>
-    <div className="actions" aria-label="Booking period">
-      {['upcoming', 'past'].map((period) => <button key={period} type="button"
-        aria-pressed={period === tab} onClick={() => setTab(period)}>
-        {period === 'upcoming' ? 'Upcoming' : 'Past'}
-      </button>)}
-    </div>
+  return <div className="page"><Navbar /><main className="page-main">
+    <BackLink />
+    <PageHeader title="My office hours" subtitle={role === 'advisor' ? 'Students who booked your office hours.' : 'Your booked office hours. Times are Cairo time.'} />
+    <SectionTabs tabs={[{ id: 'upcoming', label: 'Upcoming' }, { id: 'past', label: 'Past' }]} active={tab} onChange={setTab} label="Booking period" />
     {error && <p role="alert">{error} <button onClick={() => { setError(''); setRevision((n) => n + 1); }}>Retry</button></p>}
     {notice && <p role="status">{notice}</p>}
     {!rows && !error && <p role="status">Loading bookings…</p>}
@@ -72,12 +72,14 @@ export function MyOfficeHoursPage({ role }) {
       <p>{cairoTime.formatRange(new Date(row.startsAt), new Date(row.endsAt))} (Cairo)</p>
       <p>{/^https?:\/\//i.test(row.location) ? <a href={row.location}>{row.location}</a> : row.location}</p>
       <p>{row.topic}</p>
-      <a href={inviteUrl(row.id)} download>Download .ics</a>
       {row.calendarAdded && <p>Added to Google Calendar</p>}
       {!row.calendarAdded && calendar?.available && !calendar.connected && <p><a href="#calendar">Connect calendar</a></p>}
-      {tab === 'upcoming' && <button type="button" disabled={busy} onClick={() => setSelected(row)}>Cancel booking</button>}
+      <div className="form-actions">
+        <a className="btn-ghost btn-sm" href={inviteUrl(row.id)} download>Download .ics</a>
+      {tab === 'upcoming' && <button type="button" className="btn-danger btn-sm" disabled={busy} onClick={() => setSelected(row)}>Cancel booking</button>}
+      </div>
     </article>)}
     <ConfirmDialog options={selected && { title: 'Cancel this booking?', message: selected.topic,
       confirmLabel: 'Cancel booking', cancelLabel: 'Keep booking', destructive: true }} onResult={confirm} />
-  </main>;
+  </main></div>;
 }

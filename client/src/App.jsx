@@ -37,6 +37,7 @@ import { WaitlistsPage } from './pages/WaitlistsPage.jsx';
 import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
 import { PublishOfficeHoursPage } from './pages/PublishOfficeHoursPage.jsx';
 import { BookOfficeHoursPage } from './pages/BookOfficeHoursPage.jsx';
+import { MyOfficeHoursPage } from './pages/MyOfficeHoursPage.jsx';
 import { CopilotActivityPage } from './pages/CopilotActivityPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
@@ -157,7 +158,8 @@ function AppRoutes() {
   }
   if (advisingStudent && page === 'waitlists') return <WaitlistsPage key={user.id} />;
   if (user.role === 'coordinator' && isRoute(page, 'seatManagement')) return <SeatManagementPage key={user.id} />;
-  // Office hours (#98): advisors publish slots, students book them. My office hours (both roles) is Adham's page.
+  // Office hours (#98): advisors publish slots, students book them; both see their bookings on My office hours.
+  if (['student', 'advisor'].includes(user.role) && page === 'myOfficeHours') return <MyOfficeHoursPage key={user.id} role={user.role} />;
   if (user.role === 'advisor' && page === 'publishOfficeHours') return <PublishOfficeHoursPage key={user.id} />;
   if (user.role === 'student' && page === 'bookOfficeHours') return <BookOfficeHoursPage key={user.id} />;
   if (user.role === 'coordinator' && page === 'pendingWork') {

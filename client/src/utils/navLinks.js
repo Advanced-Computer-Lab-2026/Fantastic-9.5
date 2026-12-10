@@ -7,6 +7,7 @@ const FINANCE_LINK = { page: 'extraHoursFinance', label: 'Extra hours finance' }
 const PLAN_REQUESTS_LINK = { page: 'submittedPlans', label: 'Graduation plans' };
 const SLOT_REQUESTS_LINK = { page: 'slotRequests', label: 'Slot changes' };
 const BOOK_OFFICE_HOURS_LINK = { page: 'bookOfficeHours', label: 'Office hours' };
+const MY_OFFICE_HOURS_LINK = { page: 'myOfficeHours', label: 'My office hours' };
 
 export const ROLE_GROUPS = {
   admin: [
@@ -39,15 +40,15 @@ export const ROLE_GROUPS = {
   ],
   advisor: [
     { label: 'Advising', links: [STUDENT_DIRECTORY_LINK, PLAN_REQUESTS_LINK, SLOT_REQUESTS_LINK] },
-    { label: 'Office hours', links: [{ page: 'publishOfficeHours', label: 'Publish office hours' }] },
+    { label: 'Office hours', links: [{ page: 'publishOfficeHours', label: 'Publish office hours' }, MY_OFFICE_HOURS_LINK] },
   ],
 };
 export const STUDENT_GROUPS = {
   normal: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK] },
+    { label: 'Scheduling', links: [SCHEDULE_LINK, { page: 'swapGroups', label: 'Swap groups' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK, MY_OFFICE_HOURS_LINK] },
   ],
   advising: [
-    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, { page: 'waitlists', label: 'Waitlists' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK, { page: 'preferences', label: 'Preferences' }] },
+    { label: 'Scheduling', links: [SCHEDULE_LINK, SLOT_REQUESTS_LINK, { page: 'waitlists', label: 'Waitlists' }, CALENDAR_LINK, BOOK_OFFICE_HOURS_LINK, MY_OFFICE_HOURS_LINK, { page: 'preferences', label: 'Preferences' }] },
     { label: 'Academics', links: [
       { page: 'academicHistory', label: 'Academic history' },
       { page: 'myGraduationPlan', label: 'Graduation plan' },

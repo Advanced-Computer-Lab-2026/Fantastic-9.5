@@ -45,6 +45,7 @@ export function BookingDone({ booked, onDismiss }) {
       <span>with {booked.advisorName} · <Where location={booked.location} /> · “{booked.topic}”</span>
     </span>
     <a className="btn-ghost btn-sm" href={bookingInviteUrl(booked.id)} download>Download .ics</a>
+    <a className="btn-ghost btn-sm" href="#myOfficeHours">My office hours</a>
     <button type="button" className="link-button" onClick={onDismiss}>Dismiss</button>
   </div>;
 }
