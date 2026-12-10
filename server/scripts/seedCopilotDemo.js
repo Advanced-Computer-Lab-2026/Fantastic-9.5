@@ -13,7 +13,7 @@
 //   - Nour (CS, semester 4, probation): failed published courses whose hours exceed the reduced allowance,
 //     so Copilot explains that no valid schedule exists.
 //   - Karim (CS, semester 5, good standing): failed three courses and has NO preferences yet, to try the
-//     student's "Describe in words" assistant from scratch and then build his schedule with Copilot.
+//     note's "Suggest preferences" action from scratch and then build his schedule with Copilot.
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
