@@ -3,7 +3,9 @@ import { Router } from 'express';
 import * as studentController from '../controllers/student.controller.js';
 import * as advisingScheduleController from '../controllers/advisingSchedule.controller.js';
 import * as mandatoryRemovalController from '../controllers/mandatoryRemoval.controller.js';
+import * as courseRequestController from '../controllers/courseRequest.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { validateCourseRequestDecision, validateIds } from '../middleware/seatManagementValidation.js';
 
 // TODO: student routes (paths + auth/role/validation middleware only)
 // Requirements: #6-#9 list/search/filter/open students (coordinator, admin), #50-#53 list/search/filter/open advising students (advisor), #14 assign or reassign an advisor, #15 view my advisor, #54 academic history, #55-#56 transcript by academic year and PDF, #61 mandatory-course candidates.
@@ -15,6 +17,9 @@ router.get('/me/slot-preview/:offering/:type/:slot', requireAuth, requireRole('s
 router.post('/me/slot-requests', requireAuth, requireRole('student'), work.submit);
 router.get('/slot-requests/:id/alternatives', requireAuth, requireRole('advisor', 'coordinator'), work.compare);
 router.patch('/slot-requests/:id/decision', requireAuth, requireRole('advisor', 'coordinator'), work.decide);
+// Course requests from advising students: the Advisor (or a Coordinator) approves or rejects them.
+router.get('/:userId/course-requests', requireAuth, requireRole('advisor', 'coordinator'), validateIds, courseRequestController.listPending);
+router.patch('/course-requests/:requestId/decision', requireAuth, requireRole('advisor', 'coordinator'), validateCourseRequestDecision, courseRequestController.decide);
 
 router.get('/advising', requireAuth, requireRole('advisor', 'coordinator'), studentController.listAdvisingStudents);
 router.get('/advising/:userId', requireAuth, requireRole('advisor', 'coordinator'), studentController.getAdvisingStudentDetails);

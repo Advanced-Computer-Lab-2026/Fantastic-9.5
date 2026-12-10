@@ -89,6 +89,11 @@ export const REQUEST_DECISIONS = ['approved', 'rejected'];
 // Advising-student slot-change requests (#40–#48).
 export const SLOT_CHANGE_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
 
+// Advising-student requests to add a course group that is not in their schedule yet. An approved
+// request either enrolls the student (the group had a free seat) or puts them on the group's waitlist.
+export const COURSE_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
+export const COURSE_REQUEST_OUTCOMES = ['enrolled', 'waitlisted'];
+
 // Mandatory-course removal (#64): an incorrect mandatory designation (first/second makeup
 // eligibility) or deferral (more than 157 completed hours, restricted CS/Math/Physics pairs).
 export const MANDATORY_REMOVAL_REASON_CATEGORIES = ['incorrectDesignation', 'deferral'];

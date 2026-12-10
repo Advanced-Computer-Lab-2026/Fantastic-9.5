@@ -24,3 +24,12 @@ export function joinWaitlistApi({ offering, slot }, signal) {
 export function leaveWaitlistApi(entryId, signal) {
   return request(`/api/waitlists/${encodeURIComponent(entryId)}`, { method: 'DELETE', signal });
 }
+
+// Ask the Advisor for a group of a course that is not in the schedule yet.
+export function requestCourseApi({ offering, slot, note }, signal) {
+  return request('/api/waitlists/course-requests', { method: 'POST', signal, ...jsonBody({ offering, slot, note }) });
+}
+
+export function withdrawCourseRequestApi(requestId, signal) {
+  return request(`/api/waitlists/course-requests/${encodeURIComponent(requestId)}`, { method: 'DELETE', signal });
+}

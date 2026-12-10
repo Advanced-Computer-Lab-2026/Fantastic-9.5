@@ -16,7 +16,7 @@ import './WaitlistsPage.css';
 const count = (label, n) => <>{label} <span className="tab-count">{n}</span></>;
 
 export function WaitlistsPage() {
-  const { options, mine, error, loading, pending, notice, actionError, reload, join, leave } = useWaitlists();
+  const { options, mine, error, loading, pending, notice, actionError, reload, join, leave, requestCourse, withdrawRequest } = useWaitlists();
   const { confirm, dialogProps } = useConfirm();
   const [chosenTab, setTab] = useState(null);
   const waiting = mine?.items.filter((entry) => entry.status === 'waiting') ?? [];
@@ -30,6 +30,11 @@ export function WaitlistsPage() {
       message: `${course.code} · ${meetingLine(group)}. ${group.waiting} waiting. You are enrolled automatically when a seat opens and fits your timetable`
         + `${course.scheduled ? `; it replaces your current ${group.type}` : ''}.`,
       confirmLabel: 'Join waitlist', cancelLabel: 'Cancel' })) await join(course, group);
+  }
+  async function confirmWithdraw(course) {
+    if (await confirm({ title: `Withdraw your ${course.code} request?`,
+      message: 'Your Advisor will no longer see it. You can request a group of this course again later.',
+      confirmLabel: 'Withdraw request', cancelLabel: 'Keep request', destructive: true })) await withdrawRequest(course);
   }
   async function confirmLeave(entry) {
     if (await confirm({ title: `Leave ${entryTitle(entry)} waitlist?`,
@@ -55,7 +60,8 @@ export function WaitlistsPage() {
       <SectionTabs tabs={tabs} active={tab} onChange={setTab} label="Waitlists" />
       {/* The form stays mounted so the chosen course and group survive a reload after joining. */}
       <div hidden={tab !== 'request'}>
-        <GroupRequestForm options={options} pending={pending} onJoin={confirmJoin} onShowWaitlists={() => setTab('mine')} />
+        <GroupRequestForm options={options} pending={pending} onJoin={confirmJoin} onRequest={requestCourse} onWithdraw={confirmWithdraw}
+          onShowWaitlists={() => setTab('mine')} />
       </div>
       {tab === 'mine' && <WaitingTable items={waiting} pending={pending} onLeave={confirmLeave} onRequest={() => setTab('request')} />}
       {tab === 'past' && <PastTable items={past} />}

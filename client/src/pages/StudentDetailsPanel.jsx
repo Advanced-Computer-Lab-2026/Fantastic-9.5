@@ -1,5 +1,6 @@
 import { AdvisingInformation } from '../components/AdvisingInformation.jsx';
 import { SlotRequestReview } from '../components/SlotRequestReview.jsx';
+import { CourseRequestReview } from '../components/CourseRequestReview.jsx';
 import { useState } from 'react';
 import { LoadingState } from '../components/LoadingState.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
@@ -68,6 +69,7 @@ export function StudentDetailsPanel({
   // In-page section; resets to Overview when a different student is opened (the panel remounts).
   const [tab, setTab] = useState('overview');
   const [removalRevision, setRemovalRevision] = useState(0);
+  const [builderRevision, setBuilderRevision] = useState(0);
   if (loading) return <LoadingState label="Loading student details…" rows={4} />;
   if (error) {
     return <EmptyState title="Couldn't load this student"
@@ -179,7 +181,7 @@ export function StudentDetailsPanel({
           <ScheduleActivityTable key={`activity-${student.userId}`} studentId={student.userId} />
         </section>}
         {tab === 'graduation' && canPlanGraduation && <GraduationPlanWorkspace key={`graduation-${student.userId}`} studentId={student.userId} />}
-        {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={`builder-${student.userId}`} studentId={student.userId} onChanged={onScheduleChanged} />}
+        {tab === 'builder' && canOpenAcademicHistory && !isAdmin && <AdvisingScheduleBuilder key={`builder-${student.userId}-${builderRevision}`} studentId={student.userId} onChanged={onScheduleChanged} />}
         {inBuilder && canOpenAcademicHistory && <MandatoryCoursesSection key={`mandatory-${removalRevision}`} studentId={student.userId} />}
         {inBuilder && canOpenAcademicHistory && <MandatoryCourseRemovalSection key={`mandatory-removal-${student.userId}`} studentId={student.userId}
           onChanged={() => { setRemovalRevision((value) => value + 1); onScheduleChanged?.(); }} />}
@@ -237,6 +239,8 @@ export function StudentDetailsPanel({
         </section>}
       </div>
 
+      {inBuilder && canManage && <CourseRequestReview key={`course-requests-${student.userId}`} student={student.userId}
+        onDecided={() => { setBuilderRevision((value) => value + 1); onScheduleChanged?.(); }} />}
       {inBuilder && canManage && <SlotRequestReview key={`slot-requests-${student.userId}`} student={student.userId} />}
     </section>
   );
