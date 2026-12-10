@@ -1,0 +1,36 @@
+/* Office-hours slot line (#98), on top of MetroLine.css. Tokens only; see index.css. */
+.slot-metro .metro-stop { width: 96px; }
+.slot-metro .metro-stop::before { background-color: var(--accent-line); }
+.slot-metro .slot-stop-last::before { display: none; }
+
+.slot-stop-time { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.slot-stop-state { font-size: 12.5px; color: var(--muted); }
+.slot-metro .metro-reason { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot-stop-static .metro-stop-button { cursor: default; }
+
+/* Free: an open accent ring, the stop you can take. */
+.slot-stop-free .metro-dot { border-color: var(--accent); }
+.slot-stop-free .slot-stop-state { color: var(--success-fg); font-weight: 600; }
+
+/* Selected: filled and enlarged, as the active stop on the graduation line. */
+.slot-stop-selected .metro-dot { transform: scale(1.25); background-color: var(--accent); border-color: var(--accent-strong); color: var(--on-ink); }
+.slot-stop-selected .slot-stop-time { color: var(--accent-strong); }
+.slot-stop-selected .metro-stop-button { background-color: var(--accent-soft); }
+
+/* Taken or closed stops are dimmed; the label says why. */
+.slot-stop-booked .metro-dot { border-color: var(--line-strong); background-color: var(--surface-hover); color: var(--muted); }
+.slot-stop-tutorial .metro-dot, .slot-stop-locked .metro-dot, .slot-stop-other .metro-dot {
+  border-style: dashed; border-color: var(--line-strong); background-color: var(--surface-hover); color: var(--muted);
+}
+.slot-stop-booked .metro-stop-button, .slot-stop-tutorial .metro-stop-button,
+.slot-stop-locked .metro-stop-button, .slot-stop-other .metro-stop-button, .slot-stop-past .metro-stop-button { opacity: 0.6; }
+/* Advisors can still click their blocked and booked stops, so keep those readable on hover. */
+.slot-metro button.metro-stop-button:hover { opacity: 1; }
+.slot-stop-tutorial .slot-stop-state { color: var(--info-fg); }
+.slot-stop-locked .slot-stop-state { color: var(--danger-fg); }
+
+/* The viewer's own booking stands out. */
+.slot-stop-mine .metro-dot { border-color: var(--success-fg); background-color: var(--success-bg); color: var(--success-fg); }
+.slot-stop-mine .slot-stop-state { color: var(--success-fg); font-weight: 700; }
+
+.slot-stop-past .metro-dot { border-color: var(--line); }

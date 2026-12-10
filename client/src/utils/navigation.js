@@ -42,6 +42,8 @@ const PAGE_NAMES = {
   pendingWork: 'pending work',
   waitlists: 'waitlists',
   seatManagement: 'seat management',
+  publishOfficeHours: 'publish office hours',
+  bookOfficeHours: 'office hours',
 };
 
 const currentHash = () => window.location.hash.slice(1) || 'home';

@@ -9,6 +9,16 @@ function offsetMinutes(instant) {
   return match ? (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
 }
 
+// The instant of a Cairo wall-clock time: `minute` minutes after midnight on campus day 'YYYY-MM-DD'
+// (e.g. 600 for 10:00). Correct on daylight-saving days too. Invalid input gives an invalid Date.
+export function campusInstant(day, minute) {
+  if (!Number.isInteger(minute) || minute < 0 || minute > 24 * 60) return new Date(NaN);
+  if (Number.isNaN(startOfCampusDay(day).getTime())) return new Date(NaN);
+  const wall = new Date(`${day}T00:00:00.000Z`).getTime() + minute * 60000;
+  const guess = wall - offsetMinutes(new Date(wall)) * 60000;
+  return new Date(wall - offsetMinutes(new Date(guess)) * 60000);
+}
+
 // The instant a campus calendar day ('YYYY-MM-DD', optionally shifted by whole days) begins. Invalid input gives an
 // invalid Date, which callers reject.
 export function startOfCampusDay(day, addDays = 0) {

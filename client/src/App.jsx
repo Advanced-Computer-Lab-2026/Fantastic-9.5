@@ -35,6 +35,8 @@ import { MandatoryRemovalRequestsPage } from './pages/MandatoryRemovalRequestsPa
 import { CalendarPage } from './pages/CalendarPage.jsx';
 import { WaitlistsPage } from './pages/WaitlistsPage.jsx';
 import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
+import { PublishOfficeHoursPage } from './pages/PublishOfficeHoursPage.jsx';
+import { BookOfficeHoursPage } from './pages/BookOfficeHoursPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
 // Hash routes for authenticated views; anything unknown falls back to the dashboard.
@@ -151,6 +153,9 @@ function AppRoutes() {
   }
   if (advisingStudent && page === 'waitlists') return <WaitlistsPage key={user.id} />;
   if (user.role === 'coordinator' && isRoute(page, 'seatManagement')) return <SeatManagementPage key={user.id} />;
+  // Office hours (#98): advisors publish slots, students book them. My office hours (both roles) is Adham's page.
+  if (user.role === 'advisor' && page === 'publishOfficeHours') return <PublishOfficeHoursPage key={user.id} />;
+  if (user.role === 'student' && page === 'bookOfficeHours') return <BookOfficeHoursPage key={user.id} />;
   if (user.role === 'coordinator' && page === 'pendingWork') {
     return <PendingWorkPage key={user.id} onBack={goBack} />;
   }

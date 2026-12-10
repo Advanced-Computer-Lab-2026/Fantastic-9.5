@@ -24,6 +24,7 @@ import slotChangeListRoutes from "./routes/slotChangeList.routes.js";
 import mandatoryRemovalListRoutes from "./routes/mandatoryRemovalList.routes.js";
 import waitlistRoutes from "./routes/waitlist.routes.js";
 import seatManagementRoutes from "./routes/seatManagement.routes.js";
+import officeHoursRoutes from "./routes/officeHours.routes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -57,6 +58,7 @@ app.use("/api/mandatory-course-removals", mandatoryRemovalListRoutes);
 app.use("/api/waitlists", waitlistRoutes);
 app.use("/api/seat-management", seatManagementRoutes);
 app.use("/api/bachelor-projects", bachelorAllocationRoutes);
+app.use("/api/office-hours", officeHoursRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
