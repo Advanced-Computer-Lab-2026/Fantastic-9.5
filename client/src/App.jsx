@@ -35,6 +35,8 @@ import { MandatoryRemovalRequestsPage } from './pages/MandatoryRemovalRequestsPa
 import { CalendarPage } from './pages/CalendarPage.jsx';
 import { WaitlistsPage } from './pages/WaitlistsPage.jsx';
 import { SeatManagementPage } from './pages/SeatManagementPage.jsx';
+import { PublishOfficeHoursPage } from './pages/PublishOfficeHoursPage.jsx';
+import { BookOfficeHoursPage } from './pages/BookOfficeHoursPage.jsx';
 import { CopilotActivityPage } from './pages/CopilotActivityPage.jsx';
 import { goBack, isRoute } from './utils/navigation.js';
 
@@ -155,6 +157,12 @@ function AppRoutes() {
   }
   if (advisingStudent && page === 'waitlists') return <WaitlistsPage key={user.id} />;
   if (user.role === 'coordinator' && isRoute(page, 'seatManagement')) return <SeatManagementPage key={user.id} />;
+  // Office hours (#98): advisors publish slots, students book them; each sees their bookings in a tab.
+  // Bookings are a tab of each role's Office hours page; the old #myOfficeHours address opens that tab.
+  if (user.role === 'advisor' && page === 'myOfficeHours') return <PublishOfficeHoursPage key={`${user.id}:bookings`} initialTab="bookings" />;
+  if (user.role === 'student' && page === 'myOfficeHours') return <BookOfficeHoursPage key={`${user.id}:mine`} initialTab="mine" />;
+  if (user.role === 'advisor' && page === 'publishOfficeHours') return <PublishOfficeHoursPage key={user.id} />;
+  if (user.role === 'student' && page === 'bookOfficeHours') return <BookOfficeHoursPage key={user.id} />;
   if (user.role === 'coordinator' && page === 'pendingWork') {
     return <PendingWorkPage key={user.id} onBack={goBack} />;
   }

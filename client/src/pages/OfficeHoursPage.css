@@ -1,0 +1,71 @@
+/* Office hours pages (#98): publish (advisor) and book (student). Tokens only; see index.css. */
+.office-hours-page { display: flex; flex-direction: column; gap: var(--space-4); }
+.office-hours-page h2 { margin: 0; font-size: 18px; }
+.office-hours-meta { margin: 2px 0 var(--space-3); font-size: 14px; color: var(--muted); }
+
+/* Advisor: the publish form. */
+.office-hours-form h2 { margin-bottom: var(--space-3); }
+.office-hours-form .form-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.office-hours-location { grid-column: 1 / -1; }
+.office-hours-form .form-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+
+/* Advisor: one day's card. */
+.office-hours-block-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.office-hours-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  margin-top: var(--space-3); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-input); background-color: var(--accent-soft);
+}
+.office-hours-toolbar .link-button { margin-left: auto; }
+.office-hours-tip { margin: var(--space-3) 0 0; }
+
+/* Student: advisor list on the left, the chosen advisor's days, grid and booking form on the right. */
+.office-hours-book { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 860px) {
+  .office-hours-book { grid-template-columns: 1fr; }
+  .office-hours-book .advisor-list { max-height: 240px; }
+}
+.office-hours-book-main { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.office-hours-day-block { display: flex; flex-direction: column; gap: var(--space-2); }
+.office-hours-day-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.office-hours-day-head .office-hours-meta { margin: 0; }
+.office-hours-book .office-hours-tip { margin: 0; }
+
+.office-hours-days { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.office-hours-day {
+  padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background-color: var(--paper);
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+.office-hours-day:hover { background-color: var(--accent-soft); }
+.office-hours-day.is-active { background-color: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-ink); }
+.office-hours-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The booking form under the grid: when | topic | button, stacking on narrow screens. */
+.booking-inline {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); align-items: start;
+  padding: var(--space-3); border: 1px solid var(--accent-line); border-radius: var(--radius-input); background-color: var(--accent-soft);
+}
+.booking-inline-when { display: flex; flex-direction: column; min-width: 150px; }
+.booking-inline-when strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.booking-inline-when span { font-size: 13px; color: var(--muted); }
+.booking-inline-topic { display: flex; flex-direction: column; gap: 2px; }
+.booking-inline-topic textarea { resize: vertical; min-height: 56px; }
+.booking-inline-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); }
+@media (max-width: 640px) { .booking-inline { grid-template-columns: 1fr; } }
+
+/* After booking: a slim success bar above the days. */
+.booking-done {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--success-fg); border-radius: var(--radius-input); background-color: var(--success-bg); color: var(--success-fg);
+}
+.booking-done-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background-color: var(--success-fg); color: var(--on-ink); font-weight: 700; }
+.booking-done-text { flex: 1 1 240px; display: flex; flex-direction: column; min-width: 0; }
+.booking-done-text span { font-size: 13px; }
+
+/* Why the student cannot book right now (a booking limit), with a way to My bookings. */
+.office-hours-limit {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md, 8px);
+  background-color: var(--surface-hover); color: var(--text);
+}
+.office-hours-limit p { margin: 0; }

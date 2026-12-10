@@ -414,6 +414,9 @@ GEMINI_MODEL=gemini-2.5-flash
 OPENROUTER_API_KEY=your_free_openrouter_key
 OPENROUTER_MODEL=openrouter/free
 LLM_TIMEOUT_MS=15000
+
+# Office hours demo accounts (#98), only for npm run seed:office-hours; 12+ characters
+OFFICE_HOURS_DEMO_PASSWORD=choose_a_demo_password
 ```
 
 Notes:
@@ -713,3 +716,7 @@ Use of the Stripe and Google Calendar APIs is also subject to their own terms of
 ## Bachelor project selection and allocation
 
 See [the allocation guide](docs/BACHELOR_PROJECT_ALLOCATION.md) for roles, eligibility, API routes, and the isolated demo.
+
+## Office hours booking
+
+See [the office hours guide](docs/OFFICE_HOURS.md) for publishing, blocking and booking office hours and its demo.

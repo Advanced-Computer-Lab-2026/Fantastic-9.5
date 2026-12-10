@@ -1,0 +1,30 @@
+/* Advisor list on the student's office-hours page (#98). Tokens only; see index.css. */
+.advisor-list {
+  display: flex; flex-direction: column; max-height: 460px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-input); background-color: var(--paper);
+}
+
+.advisor-row {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 10px var(--space-3);
+  border: 0; border-bottom: 1px solid var(--line); background-color: transparent;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.advisor-row:last-child { border-bottom: 0; }
+.advisor-row:hover { background-color: var(--accent-soft); }
+.advisor-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.advisor-row.is-chosen { background-color: var(--peach-100); }
+
+.advisor-row-avatar {
+  flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background-color: var(--peach-100); color: var(--accent-strong); font-weight: 700; font-size: 13px;
+}
+.advisor-row.is-chosen .advisor-row-avatar { background-color: var(--accent-strong); color: var(--on-ink); }
+
+.advisor-row-text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.advisor-row-text strong { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.advisor-row-text span { font-size: 12.5px; color: var(--muted); }
+
+.advisor-row-count {
+  flex: 0 0 auto; min-width: 28px; padding: 2px 8px; border-radius: 999px; text-align: center;
+  background-color: var(--success-bg); color: var(--success-fg); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
