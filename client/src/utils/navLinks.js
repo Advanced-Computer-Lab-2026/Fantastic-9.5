@@ -26,6 +26,7 @@ export const ROLE_GROUPS = {
       { page: 'seatManagement', label: 'Seat management' },
       { page: 'advisors', label: 'Advisors' },
       SCHEDULE_HISTORY_LINK,
+      { page: 'copilotActivity', label: 'Copilot activity' },
     ] },
     { label: 'Requests', links: [
       PLAN_REQUESTS_LINK,

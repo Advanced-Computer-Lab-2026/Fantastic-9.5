@@ -1,0 +1,31 @@
+/* Copilot activity (Coordinator): term summary, run list and run details. */
+.copilot-activity-summary {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-5); padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper);
+}
+.copilot-activity-summary dt { color: var(--muted); font-size: 13px; }
+.copilot-activity-summary dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.copilot-activity-summary dd span { color: var(--muted); font-size: 15px; font-weight: 500; }
+
+.copilot-run-details { display: grid; gap: var(--space-5); }
+.copilot-run-details .card { margin: 0; display: grid; gap: var(--space-3); }
+.copilot-run-details h2, .copilot-run-details h3 { margin: 0; }
+.copilot-run-details .text-muted { margin: 0; font-size: 14px; }
+.copilot-run-head { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.copilot-run-head .journey-chip { justify-self: end; }
+.copilot-options-static .copilot-option:not(.is-selected) { display: flex; }
+.copilot-changes { display: grid; gap: var(--space-2); margin: 0; }
+.copilot-changes div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--space-3); font-size: 14px; }
+.copilot-changes dt { color: var(--muted); }
+.copilot-changes dd { margin: 0; }
+.copilot-run-meta { font-size: 13px; }
+
+@media (max-width: 720px) {
+  .copilot-activity-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-4); }
+  .copilot-run-head { grid-template-columns: minmax(0, 1fr); }
+  .copilot-run-head .journey-chip { justify-self: start; }
+  .copilot-changes div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .copilot-options-static .copilot-option:not(.is-selected) { display: flex; }
+  .copilot-options-static .copilot-option.is-selected { border-color: var(--accent); }
+}

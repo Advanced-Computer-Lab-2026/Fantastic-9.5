@@ -2,8 +2,9 @@
 import mongoose from 'mongoose';
 import {
   COPILOT_CONSTRAINT_SOURCES, COPILOT_INTERPRET_MAX_CHARS, COPILOT_INTERPRET_MIN_CHARS, COPILOT_MAX_CONSTRAINTS,
-  COPILOT_OPTION_IDS, MINUTES_PER_DAY, PREFERENCE_KINDS, WEEK_DAYS,
+  COPILOT_OPTION_IDS, COPILOT_RUN_OUTCOMES, MINUTES_PER_DAY, PREFERENCE_KINDS, WEEK_DAYS,
 } from '../constants/academicRules.js';
+import { SEARCH_MAX_LENGTH } from '../utils/search.js';
 import { BadRequestError } from '../utils/errors.js';
 
 const TIME_KINDS = ['preferredTimeRange', 'avoidedTimeRange'];
@@ -118,5 +119,16 @@ export function validateInterpretText(req, res, next) {
   if (text.length < COPILOT_INTERPRET_MIN_CHARS) throw new BadRequestError('Describe your preferences in a few more words.');
   if (text.length > COPILOT_INTERPRET_MAX_CHARS) throw new BadRequestError(`Keep the description under ${COPILOT_INTERPRET_MAX_CHARS} characters.`);
   req.validated = { text };
+  next();
+}
+
+// Copilot activity list (Coordinator): optional search, outcome and page.
+export function validateActivityQuery(req, res, next) {
+  const { search = '', outcome = '', page = '1', ...rest } = req.query;
+  if (Object.keys(rest).length) throw new BadRequestError('Use only search, outcome and page to filter Copilot activity.');
+  if (typeof search !== 'string' || search.length > SEARCH_MAX_LENGTH) throw new BadRequestError(`Keep the search under ${SEARCH_MAX_LENGTH} characters.`);
+  if (outcome !== '' && !COPILOT_RUN_OUTCOMES.includes(outcome)) throw new BadRequestError('Choose a valid outcome.');
+  if (typeof page !== 'string' || !/^[1-9]\d{0,4}$/.test(page)) throw new BadRequestError('Choose a valid page.');
+  req.validated = { search: search.trim(), outcome, page: Number(page) };
   next();
 }
