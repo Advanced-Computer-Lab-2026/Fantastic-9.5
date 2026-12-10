@@ -8,19 +8,25 @@ const PROVIDERS = {
   groq: {
     baseUrl: 'https://api.groq.com/openai/v1',
     keyVar: 'GROQ_API_KEY', modelVar: 'GROQ_MODEL', defaultModel: 'openai/gpt-oss-20b',
+    extra: { reasoning_effort: 'low' },
   },
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     keyVar: 'GEMINI_API_KEY', modelVar: 'GEMINI_MODEL', defaultModel: 'gemini-2.5-flash',
+    extra: { reasoning_effort: 'low' },
   },
   openrouter: {
     baseUrl: 'https://openrouter.ai/api/v1',
     keyVar: 'OPENROUTER_API_KEY', modelVar: 'OPENROUTER_MODEL', defaultModel: 'openrouter/free',
     headers: { 'HTTP-Referer': 'http://localhost:5173', 'X-Title': 'GUC Scheduling' },
+    extra: { reasoning: { effort: 'low', exclude: true } },
   },
 };
 const DEFAULT_ORDER = ['groq', 'gemini', 'openrouter'];
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 15000;
+// The default models think before answering, and that hidden reasoning counts against max_tokens. Reasoning
+// is asked to stay low, and this headroom stops it from using up the budget meant for the JSON answer.
+const REASONING_HEADROOM_TOKENS = 1536;
 
 export const UNAVAILABLE_MESSAGE = 'The AI assistant is unavailable right now. You can continue without it.';
 
@@ -65,26 +71,37 @@ async function callProvider(provider, { system, user, maxTokens, temperature }) 
         model: provider.model,
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
         temperature,
-        max_tokens: maxTokens,
+        max_tokens: maxTokens + REASONING_HEADROOM_TOKENS,
         response_format: { type: 'json_object' },
+        ...provider.extra,
       }),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     throw new ProviderFailure(error?.name === 'TimeoutError' ? `timed out after ${timeoutMs} ms` : 'network error');
   }
-  if (!response.ok) throw new ProviderFailure(`HTTP ${response.status}`);
   const body = await response.json().catch(() => null);
-  const data = parseJsonReply(body?.choices?.[0]?.message?.content);
-  if (!data) throw new ProviderFailure('reply was not a JSON object');
+  if (!response.ok) {
+    // The provider's error code only (never its message, which can echo the prompt).
+    const code = body?.error?.code ?? body?.[0]?.error?.status ?? body?.error?.status;
+    throw new ProviderFailure(`HTTP ${response.status}${typeof code === 'string' ? ` (${code})` : ''}`);
+  }
+  const choice = body?.choices?.[0];
+  const data = parseJsonReply(choice?.message?.content);
+  if (!data) throw new ProviderFailure(choice?.finish_reason === 'length' ? 'ran out of tokens before answering' : 'reply was not a JSON object');
   return data;
 }
 
-async function tryProviders(providers, request) {
+// `validate(data)` may return a checked value or throw; a reply that fails it hands over to the next provider.
+async function tryProviders(providers, { validate, ...request }) {
   for (const provider of providers) {
     const started = Date.now();
     try {
-      const data = await callProvider(provider, request);
+      const raw = await callProvider(provider, request);
+      let data = raw;
+      if (validate) {
+        try { data = validate(raw); } catch { throw new ProviderFailure('reply failed the server checks'); }
+      }
       return { data, provider: provider.name, model: provider.model, latencyMs: Date.now() - started };
     } catch (error) {
       if (!(error instanceof ProviderFailure)) throw error;
@@ -95,9 +112,10 @@ async function tryProviders(providers, request) {
 }
 
 // Sends one system + user prompt and returns { data, provider, model, latencyMs }, where data is the parsed
-// JSON object. Throws a 503 AppError when no provider is configured or every provider failed.
-export async function completeJson({ system, user, maxTokens = 900, temperature = 0.2 }) {
-  return tryProviders(configuredProviders(), { system, user, maxTokens, temperature });
+// JSON object (or what `validate` returned for it). Throws a 503 AppError when no provider is configured or
+// every provider failed or gave a reply that `validate` rejected.
+export async function completeJson({ system, user, maxTokens = 900, temperature = 0.2, validate }) {
+  return tryProviders(configuredProviders(), { system, user, maxTokens, temperature, validate });
 }
 
 // The same call against one named provider (used by scripts/checkLlm.js to test each key).

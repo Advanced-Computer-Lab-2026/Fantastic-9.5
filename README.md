@@ -413,7 +413,7 @@ GEMINI_API_KEY=your_free_gemini_key
 GEMINI_MODEL=gemini-2.5-flash
 OPENROUTER_API_KEY=your_free_openrouter_key
 OPENROUTER_MODEL=openrouter/free
-LLM_TIMEOUT_MS=12000
+LLM_TIMEOUT_MS=15000
 ```
 
 Notes:
