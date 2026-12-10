@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { OfficeHourBlock } from '../src/models/OfficeHourBlock.js';
 import { OfficeHourSlot } from '../src/models/OfficeHourSlot.js';
+import { User } from '../src/models/User.js';
 import { generateSlots } from '../src/services/officeHoursSlots.js';
 import { publishBlock, setSlotBlock } from '../src/services/officeHoursPublish.service.js';
 import { bookSlot } from '../src/services/officeHoursBooking.service.js';
@@ -83,8 +84,9 @@ function oneSlot(t, initial = {}) {
   t.mock.method(OfficeHourSlot, 'findOneAndUpdate', (filter, update) => query(() => {
     if (slot.status !== filter.status || slot.startsAt <= filter.startsAt.$gt) return null;
     Object.assign(slot, update.$set);
-    return { ...slot, block: { location: 'C7.204', date: '2027-03-01' }, advisor: { fullName: 'Dr. Advisor' } };
+    return { ...slot, block: { location: 'C7.204', date: '2027-03-01' } };
   }));
+  t.mock.method(User, 'findById', () => query({ fullName: 'Dr. Advisor' }));
   return slot;
 }
 
@@ -103,6 +105,9 @@ test('two students booking the same slot at once: one succeeds, the other gets a
   assert.match(lost[0].reason.message, /just booked/);
   assert.equal(slot.status, 'booked');
   assert.equal(won[0].value.location, 'C7.204');
+  assert.equal(won[0].value.advisorName, 'Dr. Advisor');
+  // Adham's onOfficeHoursBooked uses these as user ids, so they must not be populated objects.
+  assert.ok(slot.advisor instanceof mongoose.Types.ObjectId);
 });
 
 test('a blocked slot rejects a booking', async (t) => {
@@ -121,7 +126,6 @@ test('a student cannot hold two bookings at the same time', async (t) => {
 
 test('advisor cards list each advisor\'s free days and slot count, soonest first', async (t) => {
   const { listOfficeHourAdvisors } = await import('../src/services/officeHoursBooking.service.js');
-  const { User } = await import('../src/models/User.js');
   const [rana, karim] = [id(2), id(3)];
   t.mock.method(OfficeHourSlot, 'aggregate', async () => [
     { _id: id(41), advisor: rana, free: 3, nextAt: new Date('2027-03-03T08:00:00Z') },

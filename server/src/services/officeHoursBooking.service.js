@@ -85,14 +85,16 @@ export async function bookSlot(actor, id, { topic }, now = new Date()) {
     { $set: { status: 'booked', blockReason: null, cancelledAt: null, cancelledBy: null,
       booking: { student: actor.id, topic, bookedAt: now, calendarEventIds: {} } } },
     { returnDocument: 'after' },
-  ).populate('block', 'location date').populate('advisor', 'fullName').lean();
+  ).populate('block', 'location date').lean();
   if (!slot) throw await bookingRefusal(id, now);
 
   // Adham (merge point): notify the advisor and add the Google Calendar events here —
-  // await onOfficeHoursBooked(OfficeHourSlot, slot). It must never fail the booking.
+  // await onOfficeHoursBooked(OfficeHourSlot, slot). It must never fail the booking. `slot.advisor` and
+  // `slot.booking.student` stay plain ids (his code uses them as notification recipients); only `block` is populated.
 
+  const advisor = await User.findById(slot.advisor).select('fullName').lean();
   return {
     id: String(slot._id), startsAt: slot.startsAt, endsAt: slot.endsAt, date: slot.block.date,
-    location: slot.block.location, advisorName: slot.advisor.fullName, topic, bookedAt: slot.booking.bookedAt,
+    location: slot.block.location, advisorName: advisor?.fullName ?? '', topic, bookedAt: slot.booking.bookedAt,
   };
 }

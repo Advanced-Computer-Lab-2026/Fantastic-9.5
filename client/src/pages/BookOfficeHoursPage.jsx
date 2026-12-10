@@ -20,8 +20,11 @@ const isLink = (location) => /^https?:\/\//i.test(location);
 export function BookOfficeHoursPage() {
   const advisors = useOfficeHoursData(listOfficeHourAdvisorsApi);
   const [advisorId, setAdvisorId] = useState('');
+  // The card as it was when chosen: keeps the grid and the confirmation on screen after the student books the
+  // advisor's last free slot and the advisor drops out of the list.
+  const [chosenCard, setChosenCard] = useState(null);
   const [chosenDay, setChosenDay] = useState('');
-  const advisor = advisors.data?.find((item) => item.userId === advisorId) ?? null;
+  const advisor = advisors.data?.find((item) => item.userId === advisorId) ?? (chosenCard?.userId === advisorId ? chosenCard : null);
   const day = advisor?.days.includes(chosenDay) ? chosenDay : advisor?.days[0] ?? '';
   const slots = useOfficeHoursData(advisorId && day ? (signal) => listSlotsApi(advisorId, day, signal) : null, `${advisorId}:${day}`);
 
@@ -32,7 +35,10 @@ export function BookOfficeHoursPage() {
   const [booked, setBooked] = useState(null);
 
   function reset() { setSelected(null); setBookError(''); setNotice(''); }
-  function chooseAdvisor(id) { setAdvisorId(id); setChosenDay(''); reset(); setBooked(null); }
+  function chooseAdvisor(id) {
+    setAdvisorId(id); setChosenCard(advisors.data?.find((item) => item.userId === id) ?? null);
+    setChosenDay(''); reset(); setBooked(null);
+  }
   function chooseDay(item) { setChosenDay(item); reset(); setBooked(null); }
   function chooseSlot(slot, block) { setSelected({ slot, block }); setBookError(''); setNotice(''); setBooked(null); }
 
@@ -46,9 +52,9 @@ export function BookOfficeHoursPage() {
       advisors.reload();
     } catch (error) {
       if (error.status === 409) {
-        // Someone else took it (or it closed) while the student was typing: refresh the grid and say so.
+        // The slot was taken or closed meanwhile, or clashes with the student's own booking: refresh and say why.
         setSelected(null);
-        setNotice(`${formatSlotRange(slot.startsAt, slot.endsAt)} was just booked by someone else. Choose another free slot.`);
+        setNotice(`${formatSlotRange(slot.startsAt, slot.endsAt)}: ${error.message}`);
         slots.reload();
       } else {
         setBookError(error.message);
@@ -68,10 +74,10 @@ export function BookOfficeHoursPage() {
     {advisors.loading && !advisors.data && <LoadingState label="Loading advisors…" />}
     {advisors.error && <div className="card"><p className="alert-error" role="alert">{advisors.error}</p>
       <button type="button" className="btn-ghost" onClick={advisors.reload}>Try again</button></div>}
-    {advisors.data?.length === 0 && <EmptyState title="No office hours are open">No advisor has free slots right now. Check again later.</EmptyState>}
+    {advisors.data?.length === 0 && !advisor && <EmptyState title="No office hours are open">No advisor has free slots right now. Check again later.</EmptyState>}
 
-    {advisors.data?.length > 0 && <div className="card office-hours-book">
-      <AdvisorCards advisors={advisors.data} value={advisorId} onSelect={chooseAdvisor} />
+    {(advisors.data?.length > 0 || advisor) && <div className="card office-hours-book">
+      <AdvisorCards advisors={advisors.data ?? []} value={advisorId} onSelect={chooseAdvisor} />
       {advisor && <div className="office-hours-days" role="group" aria-label={`${advisor.fullName}'s days`}>
         {advisor.days.map((item) => <button key={item} type="button" aria-pressed={item === day}
           className={`office-hours-day${item === day ? ' is-active' : ''}`} onClick={() => chooseDay(item)}>

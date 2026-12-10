@@ -681,4 +681,6 @@ Use of the Stripe and Google Calendar APIs is also subject to their own terms of
 
 See [the allocation guide](docs/BACHELOR_PROJECT_ALLOCATION.md) for roles, eligibility, API routes, and the isolated demo.
 
+## Office hours booking
+
 See [the office hours guide](docs/OFFICE_HOURS.md) for publishing, blocking and booking office hours and its demo.
