@@ -59,9 +59,15 @@ export function constraintSatisfaction(constraint, meetings, courseGroups) {
       return meetings.some((meeting) => meeting.day === constraint.day) ? -1 : 1;
     case 'preferredDay':
       return meetings.some((meeting) => meeting.day === constraint.day) ? 1 : -1;
-    case 'avoidedTimeRange':
-      return meetings.some((meeting) => onDay(meeting)
-        && meeting.startMinute < constraint.endMinute && constraint.startMinute < meeting.endMinute) ? -1 : 1;
+    case 'avoidedTimeRange': {
+      const inRange = (meeting) => meeting.startMinute < constraint.endMinute && constraint.startMinute < meeting.endMinute;
+      if (constraint.day) return meetings.some((meeting) => onDay(meeting) && inRange(meeting)) ? -1 : 1;
+      // Every day: the share of campus days that keep the range free ("finish by 4pm on most days").
+      const days = [...new Set(meetings.map((meeting) => meeting.day))];
+      if (!days.length) return 1;
+      const clear = days.filter((day) => !meetings.some((meeting) => meeting.day === day && inRange(meeting))).length;
+      return (2 * clear) / days.length - 1;
+    }
     case 'preferredTimeRange': {
       const relevant = meetings.filter(onDay);
       if (!relevant.length) return null;
@@ -78,8 +84,22 @@ export function constraintSatisfaction(constraint, meetings, courseGroups) {
   }
 }
 
-const constraintWeight = (constraint) => (constraint.source === 'preference'
+const constraintWeight = (constraint) => constraint.weight ?? (constraint.source === 'preference'
   ? Math.max(1, 10 - (constraint.priority ?? 0)) : COPILOT_NOTE_CONSTRAINT_WEIGHT);
+
+// Ranked preferences weigh more the higher they are ranked. Constraints read from one sentence of the note
+// share that sentence's weight, so a wish the AI split into several items never outweighs a ranked preference.
+export function weightConstraints(constraints) {
+  const perQuote = new Map();
+  for (const constraint of constraints) {
+    if (constraint.source === 'note' && constraint.quote) perQuote.set(constraint.quote, (perQuote.get(constraint.quote) ?? 0) + 1);
+  }
+  return constraints.map((constraint) => ({
+    ...constraint,
+    weight: constraint.source === 'preference' ? Math.max(1, 10 - (constraint.priority ?? 0))
+      : COPILOT_NOTE_CONSTRAINT_WEIGHT / (constraint.quote ? perQuote.get(constraint.quote) : 1),
+  }));
+}
 
 // Idle minutes between the first and last class of each day.
 function gapMinutes(meetings, weekDays) {
@@ -250,6 +270,7 @@ function toOption(result, index) {
  */
 export function generateOptions({ courses, constraints = [], allowance, settings = {}, weekDays }) {
   const keepExisting = settings.keepExistingCourses !== false;
+  constraints = weightConstraints(constraints);
   const stats = { courseSetsTried: 0, nodesVisited: 0, truncated: false };
   const warnings = [];
   const isRequired = (course) => course.role === 'mandatory' || course.role === 'locked' || (keepExisting && course.role === 'kept');

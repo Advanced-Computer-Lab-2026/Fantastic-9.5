@@ -17,6 +17,7 @@ export function useCopilot(studentId) {
   const [busy, setBusy] = useState('');
   const [actionError, setActionError] = useState(NO_ERROR);
   const [noteUnmatched, setNoteUnmatched] = useState([]);
+  const [noteRead, setNoteRead] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const key = `${studentId}:${reloadKey}`;
   const loading = loaded.key !== key;
@@ -45,6 +46,7 @@ export function useCopilot(studentId) {
   const reload = useCallback(() => {
     setActionError(NO_ERROR);
     setNoteUnmatched([]);
+    setNoteRead(null);
     setReloadKey((value) => value + 1);
   }, []);
 
@@ -68,6 +70,7 @@ export function useCopilot(studentId) {
     const result = await readNoteConstraintsApi(studentId);
     setConstraints((current) => [...current.filter((item) => item.source !== 'note'), ...result.constraints]);
     setNoteUnmatched(result.unmatched);
+    setNoteRead({ added: result.constraints.length, alreadyRanked: result.alreadyRanked ?? 0 });
     return result;
   });
 
@@ -87,7 +90,7 @@ export function useCopilot(studentId) {
   return {
     context: loaded.context, loading, error: loaded.error, reload,
     constraints, toggleConstraint, keepExisting, setKeepExisting,
-    readNote, readingNote: busy === 'note', noteUnmatched,
+    readNote, readingNote: busy === 'note', noteUnmatched, noteRead,
     generate, generating: busy === 'generate',
     apply, applying: busy === 'apply',
     run, expired: Boolean(run && new Date(run.expiresAt).getTime() < now), selectedOptionId, selectOption: setSelectedOptionId,

@@ -2,7 +2,7 @@
 // preference ranking, distinct options, "no option" reasons, search limits and determinism.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { constraintSatisfaction, courseCombos, generateOptions } from '../src/services/copilotEngine.js';
+import { constraintSatisfaction, weightConstraints, courseCombos, generateOptions } from '../src/services/copilotEngine.js';
 import { COPILOT_SEARCH_NODE_LIMIT, WEEK_DAYS } from '../src/constants/academicRules.js';
 
 const at = (day, start, end = start + 90) => ({ day, startMinute: start, endMinute: end, room: 'C7.01' });
@@ -157,10 +157,23 @@ test('constraint satisfaction covers every preference kind', () => {
   const groups = new Map([['c1', [{ groupNumber: 2 }]]]);
   assert.equal(constraintSatisfaction({ kind: 'preferredDay', day: 'monday' }, meetings, groups), 1);
   assert.equal(constraintSatisfaction({ kind: 'avoidedDay', day: 'sunday' }, meetings, groups), -1);
-  assert.equal(constraintSatisfaction({ kind: 'avoidedTimeRange', startMinute: 840, endMinute: 1260 }, meetings, groups), -1);
+  // Every day: one of the two campus days keeps 14:00-21:00 free.
+  assert.equal(constraintSatisfaction({ kind: 'avoidedTimeRange', startMinute: 840, endMinute: 1260 }, meetings, groups), 0);
+  assert.equal(constraintSatisfaction({ kind: 'avoidedTimeRange', startMinute: 480, endMinute: 1260 }, meetings, groups), -1);
+  assert.equal(constraintSatisfaction({ kind: 'avoidedTimeRange', startMinute: 1080, endMinute: 1260 }, meetings, groups), 1);
   assert.equal(constraintSatisfaction({ kind: 'avoidedTimeRange', day: 'sunday', startMinute: 840, endMinute: 1260 }, meetings, groups), 1);
   assert.ok(Math.abs(constraintSatisfaction({ kind: 'preferredTimeRange', startMinute: 480, endMinute: 720 }, meetings, groups) - 1 / 3) < 1e-9);
   assert.equal(constraintSatisfaction({ kind: 'preferredTimeRange', day: 'thursday', startMinute: 480, endMinute: 720 }, meetings, groups), null);
   assert.equal(constraintSatisfaction({ kind: 'preferredGroup', course: 'c1', groupNumber: 2 }, meetings, groups), 1);
   assert.equal(constraintSatisfaction({ kind: 'preferredGroup', course: 'c9', groupNumber: 2 }, meetings, groups), null);
+});
+
+test('constraints from one sentence of the note share its weight', () => {
+  const weighted = weightConstraints([
+    { key: 'pref-0', source: 'preference', priority: 0 },
+    { key: 'pref-3', source: 'preference', priority: 3 },
+    ...['monday', 'sunday', 'saturday'].map((day, index) => ({ key: `note-${index}`, source: 'note', day, quote: 'finish by 4pm' })),
+    { key: 'note-3', source: 'note', quote: 'Tuesday mornings' },
+  ]);
+  assert.deepEqual(weighted.map((item) => item.weight), [10, 7, 1, 1, 1, 3]);
 });

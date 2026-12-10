@@ -86,6 +86,9 @@ function preferenceConstraints(preference) {
   }));
 }
 
+const constraintKey = ({ kind, day, startMinute, endMinute, course, groupNumber }) => JSON.stringify([kind, day ?? null,
+  startMinute ?? null, endMinute ?? null, course ? String(course._id ?? course) : null, groupNumber ?? null]);
+
 function assertEditableDraft(schedule, expectedVersion) {
   if (!schedule) throw new ConflictError('Create a draft schedule before using Copilot.');
   if (schedule.readyForReviewAt || schedule.processedAt) {
@@ -134,8 +137,12 @@ export async function readNoteConstraints(studentId, actor) {
     courses: offerings.map(({ course, groups }) => ({ id: String(course._id), code: course.code, name: course.name, groups })),
   });
   const names = new Map(offerings.map(({ course }) => [String(course._id), course.name]));
+  // A wish the student already ranked is not added twice.
+  const ranked = new Set(preferenceConstraints(view.preference).map(constraintKey));
+  const fresh = result.items.filter((item) => !ranked.has(constraintKey(item)));
   return {
-    constraints: result.items.map((item, index) => ({
+    alreadyRanked: result.items.length - fresh.length,
+    constraints: fresh.map((item, index) => ({
       key: `note-${index}`, source: 'note', priority: null, kind: item.kind,
       day: item.day ?? null, startMinute: item.startMinute ?? null, endMinute: item.endMinute ?? null,
       course: item.course ? { _id: item.course, code: item.courseCode, name: names.get(item.course) ?? '' } : null,

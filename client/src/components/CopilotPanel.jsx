@@ -8,6 +8,12 @@ import { optionCourses } from '../utils/copilotFormat.js';
 import { WEEK_DAYS, toMeetings } from '../utils/scheduleFormat.js';
 import './CopilotPanel.css';
 
+function noteResult({ added, alreadyRanked }) {
+  const parts = [added ? `Added ${added} constraint${added === 1 ? '' : 's'} from the note.` : 'No new constraints were found in the note.'];
+  if (alreadyRanked) parts.push(`${alreadyRanked} ${alreadyRanked === 1 ? 'was' : 'were'} already among the ranked preferences.`);
+  return parts.join(' ');
+}
+
 function timeLabel(value) {
   return new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
@@ -60,6 +66,7 @@ export function CopilotPanel({ studentId, draftVersion, editable, confirm, onApp
           {context.aiAvailable ? <button type="button" className="btn-ghost btn-sm" disabled={copilot.busy || !editable} onClick={copilot.readNote}>
             {copilot.readingNote ? 'Reading the note…' : noteConstraints.length ? 'Read the note again' : 'Read the note with AI'}
           </button> : <p className="form-hint">AI is not configured on this server, so the note can’t be read automatically.</p>}
+          {copilot.noteRead && <p className="copilot-note-result" role="status">{noteResult(copilot.noteRead)}</p>}
           {copilot.noteUnmatched.length > 0 && <div className="copilot-unmatched">
             <p>Copilot could not turn these into constraints:</p>
             <ul>{copilot.noteUnmatched.map((item) => <li key={item}>{item}</li>)}</ul>
