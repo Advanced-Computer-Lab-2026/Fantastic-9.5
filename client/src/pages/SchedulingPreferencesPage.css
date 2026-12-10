@@ -18,8 +18,6 @@
 .preference-item .preference-muted { margin-top: 12px; }
 .preference-empty { padding: 24px 0; color: var(--muted); }
 .preferences-page section.preference-empty { padding: 24px; }
-.preferences-note textarea { resize: vertical; }
-.preferences-note p { text-align: right; margin-top: 8px; }
 .preferences-actions { margin-top: 24px; }
 .preferences-page button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 3px; }
 .preferences-page button:disabled { cursor: not-allowed; opacity: 0.6; }
@@ -31,17 +29,29 @@
   .preference-item { padding: 12px; }
 }
 
-/* Schedule Copilot C1: preference assistant. */
-.preference-assistant h2 { margin: 0 0 var(--space-4); }
+/* One view: the ranked list, and beside it on wide screens the note with Schedule Copilot C1's suggestions. */
+.preferences-layout { display: grid; gap: 20px; align-items: start; }
+.preferences-layout > .card { margin-bottom: 0; }
+@media (min-width: 1024px) {
+  .preferences-layout { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); }
+  .preferences-layout > .preference-assistant { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
+  .preferences-layout .preference-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1280px) {
+  .preferences-layout .preference-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.preferences-page .alert-success, .preferences-page form > .alert-error { margin-top: 20px; }
+
+.preference-assistant h2 { margin: 0; }
+.preference-assistant-intro { margin: 6px 0 var(--space-4); }
 .preference-assistant textarea { resize: vertical; }
-.preference-assistant-meta { display: flex; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-2); }
-.preference-assistant-meta p { margin: 0; }
-.preference-assistant-count { flex: none; font-variant-numeric: tabular-nums; }
-.preference-assistant-actions { margin-top: var(--space-4); }
+.preference-assistant-count { margin: var(--space-1) 0 0; text-align: right; font-variant-numeric: tabular-nums; }
+.preference-assistant-suggest { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-3); }
+.preference-assistant-suggest p { margin: 0; font-size: 13px; }
 .preference-assistant .alert-error { margin-top: var(--space-4); }
-.preference-assistant-results { display: grid; gap: var(--space-3); justify-items: start; margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.preference-assistant-added { margin: var(--space-4) 0 0; font-size: 14px; color: var(--ink); }
+.preference-assistant-results { display: grid; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
 .preference-assistant-results h3 { margin: 0; font-size: 17px; }
-.preference-assistant-results > p { margin: 0; }
 .preference-assistant-list { display: grid; gap: 0; width: 100%; margin: 0; padding: 0; list-style: none; }
 .preference-assistant-list li { padding: 10px 0; border-top: 1px solid var(--line); }
 .preference-assistant-list li:first-child { border-top: 0; }
@@ -50,8 +60,7 @@
 .preference-assistant-unmatched { font-size: 14px; color: var(--muted); }
 .preference-assistant-unmatched p { margin: 0; }
 .preference-assistant-unmatched ul { margin: 4px 0 0; padding-left: 18px; }
+.preference-assistant-result-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 600px) {
-  .preference-assistant-meta { flex-direction: column; gap: var(--space-1); }
-  .preference-assistant-results .btn-primary, .preference-assistant-actions .btn-primary { width: 100%; }
-  .preference-assistant-results { justify-items: stretch; }
+  .preference-assistant-suggest .btn-ghost, .preference-assistant-result-actions button { width: 100%; }
 }
