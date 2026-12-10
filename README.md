@@ -680,3 +680,29 @@ Use of the Stripe and Google Calendar APIs is also subject to their own terms of
 ## Bachelor project selection and allocation
 
 See [the allocation guide](docs/BACHELOR_PROJECT_ALLOCATION.md) for roles, eligibility, API routes, and the isolated demo.
+
+### Campus free rooms (Sprint 3)
+
+Open **Campus → Free rooms** with any signed-in role. The finder uses the teaching
+term's published offerings for the selected Cairo date. Room availability reflects
+scheduled classes, and building access, labs and ad hoc events can affect physical
+availability.
+
+1. Under **Find free rooms**, search by room name or building, choose a weekday,
+   start and end period, and optionally a building or teaching date. Every listed room
+   is free for every selected period and shows how long its free streak lasts. Toggle
+   **Include busy** to view scheduled rooms and their next openings, or click **Now** to
+   snap back to the current Cairo date and active/upcoming period.
+2. Select any room (or open `#freeRooms/<room>` directly) to view its weekly
+   availability matrix (`P1`–`P8` with exact times and after-hours markers for `P6`–`P8`)
+   with the selected weekday and periods highlighted. Use **Back to free rooms** to return
+   with your finder filters intact and try a period marked **Busy** for that room.
+3. Under **Check room schedule**, the weekly timetable appears directly under the room
+   selector (`C3.201` by default); use the searchable dropdown to switch rooms or click
+   **Print schedule**. Inspect Saturday through Thursday, periods 1–8. Periods 6–8 are
+   after hours.
+
+The authenticated endpoint is `GET /api/free-rooms?date=YYYY-MM-DD`. The Cairo date
+identifies the teaching period and returns term metadata alongside room occupancy.
+Rooms and occupancy come from this application's offerings. The two workflows follow the
+[GUC Free Rooms reference](https://guc-free-rooms.vercel.app/).
