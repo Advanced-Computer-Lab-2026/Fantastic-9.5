@@ -222,3 +222,10 @@ export const COPILOT_OPTION_TAGS = ['bestMatch', 'mostHours', 'mostCompact'];
 export const COPILOT_RUN_OUTCOMES = ['applied', 'notApplied', 'noOptions'];
 // Earliest and latest times an interpreted time range may use (minutes from midnight).
 export const COPILOT_TIME_WINDOW = { start: 7 * 60, end: 22 * 60 };
+
+// Teaching periods in Cairo minutes from midnight, followed by three after-hours periods.
+export const CAMPUS_REGULAR_PERIOD_COUNT = 5;
+export const CAMPUS_PERIODS = [
+  [495, 585], [600, 690], [705, 795], [825, 915], [945, 1035],
+  [1035, 1125], [1125, 1215], [1215, 1305],
+];
