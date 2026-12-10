@@ -10,7 +10,7 @@ export const formatCampusDay = (day) => DAY.format(new Date(`${day}T12:00:00Z`))
 // Today's campus date as 'YYYY-MM-DD', for date inputs.
 export const campusToday = () => CAMPUS_DAY.format(new Date());
 
-// How each stop state looks and reads on the line.
+// How each slot state reads in the grid.
 export const SLOT_STATES = {
   free: { label: 'Free', mark: '' },
   selected: { label: 'Selected', mark: '' },
@@ -28,7 +28,7 @@ export const BLOCK_REASONS = [
   { value: 'other', label: 'Unavailable' },
 ];
 
-// The line state of a slot from the API: its block reason when blocked, `mine` for the viewer's own booking,
+// The grid state of a slot from the API: its block reason when blocked, `mine` for the viewer's own booking,
 // `past` once it has started.
 export function slotState(slot, now = Date.now()) {
   if (slot.mine) return 'mine';

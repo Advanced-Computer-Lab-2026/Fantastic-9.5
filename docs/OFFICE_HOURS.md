@@ -1,6 +1,6 @@
 # Office hours booking (#98)
 
-Advisors publish office hours as a line of time slots; students pick an advisor and a day and book a free stop.
+Advisors publish office hours as a grid of time slots; students pick an advisor and a day and book a free slot.
 Times are Cairo time everywhere (stored as UTC instants, correct across daylight saving).
 
 Work split: Gebaly22 owns publishing, blocking and booking (this page). Adham owns My office hours, cancelling,
@@ -9,7 +9,7 @@ notifications and calendar invites (`/bookings/*`, see his branch `feature/offic
 ## Decisions
 
 - **Staff role:** advisors only. There is no instructor role.
-- **Tutorial and locked slots:** the advisor marks them by hand on the line. They are not derived from course sessions.
+- **Tutorial and locked slots:** the advisor marks them by hand on the grid. They are not derived from course sessions.
 - **Slot status:** `free | booked | blocked`, with `blockReason` `tutorial | locked | other` on blocked slots.
 
 ## Data
@@ -42,12 +42,16 @@ one success and one 409. `bookSlot` in `officeHoursBooking.service.js` marks whe
 
 ## Pages
 
-- **Publish office hours** (advisor, `#publishOfficeHours`): the form, then each day's slot line. Click a stop to
-  select it, shift-click another to select a range, then mark it Tutorial, Locked, Unavailable or Free. Booked stops
-  show the student and the topic.
-- **Office hours** (student, `#bookOfficeHours`): advisor combobox, day buttons, then the line. Free stops open the
-  booking modal; booked, blocked and past stops are dimmed and cannot be selected. If someone books the slot first,
-  the line refreshes and says so.
+Both pages show slots as a time grid (`SlotGrid`): one chip per slot, coloured by state — outlined for free,
+grey for booked or past, blue for tutorial, red for locked, dashed for other.
+
+- **Publish office hours** (advisor, `#publishOfficeHours`): the form, then a card per day with its grid. Click a chip
+  to select it, shift-click another to select a range, then mark it Tutorial, Locked, Unavailable or Free in the
+  toolbar under the grid. Booked chips show the student and the topic.
+- **Office hours** (student, `#bookOfficeHours`): advisor combobox and day buttons, then the grid with a booking panel
+  beside it. Choosing a free chip opens the form in the panel; after booking the panel shows the confirmation and the
+  .ics download. Booked, blocked and past chips cannot be chosen. If someone books the slot first, the grid refreshes
+  and says so.
 
 ## Demo
 
@@ -61,8 +65,8 @@ The seed adds `officehours.advisor@guc.edu.eg` with office hours tomorrow, 10:00
 11:15–11:45 locked), and two students `officehours.studenta@student.guc.edu.eg` and `officehours.studentb@…`.
 It only touches these accounts and their office hours, so it is safe to run again.
 
-1. Sign in as the advisor, open **Publish office hours**, and see tomorrow's line. Publish another day.
-2. Sign in as student A, open **Office hours**, choose the advisor and book a free stop with a topic.
-3. Sign in as student B: the same stop is now dimmed as booked. Booking it from a stale page gives the
+1. Sign in as the advisor, open **Publish office hours**, and see tomorrow's grid. Publish another day.
+2. Sign in as student A, open **Office hours**, choose the advisor and book a free slot with a topic.
+3. Sign in as student B: the same slot is now greyed out as booked. Booking it from a stale page gives the
    "just booked" message.
-4. Back as the advisor: the stop shows student A and the topic.
+4. Back as the advisor: the slot shows student A and the topic.
