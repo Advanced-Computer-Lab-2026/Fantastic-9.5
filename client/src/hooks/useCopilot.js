@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   applyCopilotOptionApi, generateCopilotRunApi, getCopilotContextApi, readNoteConstraintsApi,
 } from '../api/copilotApi.js';
@@ -6,8 +6,10 @@ import {
 const NO_ERROR = { message: '', details: [] };
 
 // Schedule Copilot for one advising student: constraints, note reading, generating and applying options.
+// The student's note is read on its own once the context loads (when `canEdit` and AI is configured), unless
+// the restored run already holds its constraints; the server keeps each reading until the note changes.
 // `apply` resolves to the success message, or null when it failed (the error is in actionError).
-export function useCopilot(studentId) {
+export function useCopilot(studentId, { canEdit = true } = {}) {
   const [reloadKey, setReloadKey] = useState(0);
   const [loaded, setLoaded] = useState({ key: '', context: null, error: '' });
   const [constraints, setConstraints] = useState([]);
@@ -18,9 +20,28 @@ export function useCopilot(studentId) {
   const [actionError, setActionError] = useState(NO_ERROR);
   const [noteUnmatched, setNoteUnmatched] = useState([]);
   const [noteRead, setNoteRead] = useState(null);
+  const [noteError, setNoteError] = useState('');
+  const canEditRef = useRef(canEdit);
   const [now, setNow] = useState(() => Date.now());
   const key = `${studentId}:${reloadKey}`;
   const loading = loaded.key !== key;
+  useEffect(() => { canEditRef.current = canEdit; }, [canEdit]);
+
+  // A failed reading is reported beside the note (not as a panel error), so generating still works without it.
+  const readNote = useCallback(async () => {
+    setBusy('note');
+    setNoteError('');
+    try {
+      const result = await readNoteConstraintsApi(studentId);
+      setConstraints((current) => [...current.filter((item) => item.source !== 'note'), ...result.constraints]);
+      setNoteUnmatched(result.unmatched);
+      setNoteRead({ added: result.constraints.length, alreadyRanked: result.alreadyRanked ?? 0 });
+    } catch (failure) {
+      setNoteError(failure.message);
+    } finally {
+      setBusy('');
+    }
+  }, [studentId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,10 +53,12 @@ export function useCopilot(studentId) {
         setKeepExisting(latest?.settings.keepExistingCourses ?? true);
         setRun(latest);
         setSelectedOptionId(latest?.options[0]?.optionId ?? null);
+        const noteAlreadyUsed = latest?.constraints.some((item) => item.source === 'note');
+        if (context.note && context.aiAvailable && canEditRef.current && !noteAlreadyUsed) readNote();
       })
       .catch((failure) => { if (!controller.signal.aborted) setLoaded({ key, context: null, error: failure.message }); });
     return () => controller.abort();
-  }, [studentId, key]);
+  }, [studentId, key, readNote]);
 
   // Options expire on the server after a while; a clock tick lets the panel say so without a reload.
   useEffect(() => {
@@ -47,6 +70,7 @@ export function useCopilot(studentId) {
     setActionError(NO_ERROR);
     setNoteUnmatched([]);
     setNoteRead(null);
+    setNoteError('');
     setReloadKey((value) => value + 1);
   }, []);
 
@@ -66,13 +90,7 @@ export function useCopilot(studentId) {
   const toggleConstraint = (constraintKey) => setConstraints((current) => current.map((item) =>
     (item.key === constraintKey ? { ...item, enabled: !item.enabled } : item)));
 
-  const readNote = () => act('note', async () => {
-    const result = await readNoteConstraintsApi(studentId);
-    setConstraints((current) => [...current.filter((item) => item.source !== 'note'), ...result.constraints]);
-    setNoteUnmatched(result.unmatched);
-    setNoteRead({ added: result.constraints.length, alreadyRanked: result.alreadyRanked ?? 0 });
-    return result;
-  });
+
 
   const generate = (draftVersion) => act('generate', async () => {
     const next = await generateCopilotRunApi(studentId, { expectedVersion: draftVersion, keepExistingCourses: keepExisting, constraints });
@@ -90,7 +108,7 @@ export function useCopilot(studentId) {
   return {
     context: loaded.context, loading, error: loaded.error, reload,
     constraints, toggleConstraint, keepExisting, setKeepExisting,
-    readNote, readingNote: busy === 'note', noteUnmatched, noteRead,
+    readNote, readingNote: busy === 'note', noteUnmatched, noteRead, noteError,
     generate, generating: busy === 'generate',
     apply, applying: busy === 'apply',
     run, expired: Boolean(run && new Date(run.expiresAt).getTime() < now), selectedOptionId, selectOption: setSelectedOptionId,
