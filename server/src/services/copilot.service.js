@@ -90,6 +90,21 @@ function preferenceConstraints(preference) {
 const constraintKey = ({ kind, day, startMinute, endMinute, course, groupNumber }) => JSON.stringify([kind, day ?? null,
   startMinute ?? null, endMinute ?? null, course ? String(course._id ?? course) : null, groupNumber ?? null]);
 
+// The constraints a run really uses. Ranked preferences always come from what the student saved now, in its
+// order, so a list the student changed after the panel loaded (or after an earlier run) is never used stale;
+// from the request only the Advisor's choices are taken: which constraints are switched off (matched by
+// content, not position) and the note constraints, kept only while the student still has a note.
+export function currentConstraints(preference, requested) {
+  const switchedOff = new Set(requested.filter((item) => !item.enabled).map(constraintKey));
+  const ranked = preferenceConstraints(preference).map((item) => ({
+    ...item, course: item.course ? item.course._id : null, enabled: !switchedOff.has(constraintKey(item)),
+  }));
+  const rankedKeys = new Set(ranked.map(constraintKey));
+  const fromNote = preference?.note?.trim()
+    ? requested.filter((item) => item.source === 'note' && !rankedKeys.has(constraintKey(item))) : [];
+  return [...ranked, ...fromNote];
+}
+
 function assertEditableDraft(schedule, expectedVersion) {
   if (!schedule) throw new ConflictError('Create a draft schedule before using Copilot.');
   if (schedule.readyForReviewAt || schedule.processedAt) {
@@ -254,7 +269,7 @@ export async function generateRun(studentId, input, actor) {
   assertEditableDraft(schedule, input.expectedVersion);
   rateLimit(actor.id, 'generate', COPILOT_GENERATE_PER_HOUR);
   const view = await getDraft(studentId, actor);
-  const constraints = await storedConstraints(input.constraints);
+  const constraints = await storedConstraints(currentConstraints(view.preference, input.constraints));
   const enabled = constraints.filter((item) => item.enabled);
   const { courses, reasons: inputReasons, warnings: inputWarnings } = await engineInput(view, schedule, profile, term);
   const allowance = { ...allowanceFor(profile), extraHours: view.creditHours.extra,

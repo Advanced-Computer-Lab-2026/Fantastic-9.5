@@ -47,7 +47,7 @@ export function PreferenceAssistant({ note, onNoteChange, maxLength, offerings, 
       <button type="button" className="btn-ghost" disabled={!canEdit || assistant.busy || trimmed < MIN_CHARS} onClick={suggest}>
         {assistant.busy ? 'Reading your note…' : result ? 'Suggest again' : 'Suggest preferences'}
       </button>
-      <p className="preference-muted">Turns your note into items for the list. It is sent to an AI service, so leave out personal details.</p>
+      <p className="preference-muted">Adds items to your list from the note. Your list is what counts: editing the note later doesn’t change it. The note is sent to an AI service, so leave out personal details.</p>
     </div>
     {assistant.error && <p className="alert-error" role="alert">{assistant.error}</p>}
     {added && <p className="preference-assistant-added" role="status">{added}</p>}

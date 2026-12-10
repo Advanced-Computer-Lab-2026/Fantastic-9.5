@@ -109,6 +109,9 @@ export function CopilotPanel({ studentId, draftVersion, editable, confirm, onApp
       {stale && <div className="alert-error" role="alert">
         <p>{expired ? 'These options are more than 30 minutes old.' : 'The draft changed since these options were generated.'} Generate again before applying.</p>
       </div>}
+      {!stale && run.outcome !== 'applied' && copilot.preferencesChanged && <p className="copilot-changed" role="status">
+        The student changed their preferences after these options were generated. Generate again to use the current ones.
+      </p>}
       {run.warnings.length > 0 && <ul className="copilot-warnings">{run.warnings.map((item) => <li key={item}>{item}</li>)}</ul>}
 
       {run.options.length === 0 ? <CopilotNoOptions reasons={run.noOptionReasons} onOpenExtraHours={onOpenExtraHours} /> : <>

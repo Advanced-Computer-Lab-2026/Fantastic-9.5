@@ -5,9 +5,20 @@ import {
 
 const NO_ERROR = { message: '', details: [] };
 
+// Same content, whatever its position or key: how a constraint is recognised across runs and readings.
+const contentKey = ({ kind, day, startMinute, endMinute, course, groupNumber }) => JSON.stringify([kind, day ?? null,
+  startMinute ?? null, endMinute ?? null, course ? String(course._id ?? course) : null, groupNumber ?? null]);
+const rankedKeys = (constraints) => constraints.filter((item) => item.source === 'preference').map(contentKey).join('|');
+
+// Keeps the Advisor's "switched off" choices from the last run for constraints that still exist.
+function withSwitches(constraints, switchedOff) {
+  return constraints.map((item) => (switchedOff.has(contentKey(item)) ? { ...item, enabled: false } : item));
+}
+
 // Schedule Copilot for one advising student: constraints, note reading, generating and applying options.
-// The student's note is read on its own once the context loads (when `canEdit` and AI is configured), unless
-// the restored run already holds its constraints; the server keeps each reading until the note changes.
+// Constraints always start from the student's current preferences (never the last run's copy, which may be
+// out of date), with the Advisor's switches from the last run kept. The note is read on its own once the
+// context loads (when `canEdit` and AI is configured); the server keeps each reading until the note changes.
 // `apply` resolves to the success message, or null when it failed (the error is in actionError).
 export function useCopilot(studentId, { canEdit = true } = {}) {
   const [reloadKey, setReloadKey] = useState(0);
@@ -22,6 +33,7 @@ export function useCopilot(studentId, { canEdit = true } = {}) {
   const [noteRead, setNoteRead] = useState(null);
   const [noteError, setNoteError] = useState('');
   const canEditRef = useRef(canEdit);
+  const switchedOffRef = useRef(new Set());
   const [now, setNow] = useState(() => Date.now());
   const key = `${studentId}:${reloadKey}`;
   const loading = loaded.key !== key;
@@ -33,7 +45,7 @@ export function useCopilot(studentId, { canEdit = true } = {}) {
     setNoteError('');
     try {
       const result = await readNoteConstraintsApi(studentId);
-      setConstraints((current) => [...current.filter((item) => item.source !== 'note'), ...result.constraints]);
+      setConstraints((current) => [...current.filter((item) => item.source !== 'note'), ...withSwitches(result.constraints, switchedOffRef.current)]);
       setNoteUnmatched(result.unmatched);
       setNoteRead({ added: result.constraints.length, alreadyRanked: result.alreadyRanked ?? 0 });
     } catch (failure) {
@@ -49,12 +61,13 @@ export function useCopilot(studentId, { canEdit = true } = {}) {
       .then((context) => {
         setLoaded({ key, context, error: '' });
         const latest = context.latestRun;
-        setConstraints(latest?.constraints ?? context.constraints);
+        const off = new Set((latest?.constraints ?? []).filter((item) => !item.enabled).map(contentKey));
+        switchedOffRef.current = off;
+        setConstraints(withSwitches(context.constraints, off));
         setKeepExisting(latest?.settings.keepExistingCourses ?? true);
         setRun(latest);
         setSelectedOptionId(latest?.options[0]?.optionId ?? null);
-        const noteAlreadyUsed = latest?.constraints.some((item) => item.source === 'note');
-        if (context.note && context.aiAvailable && canEditRef.current && !noteAlreadyUsed) readNote();
+        if (context.note && context.aiAvailable && canEditRef.current) readNote();
       })
       .catch((failure) => { if (!controller.signal.aborted) setLoaded({ key, context: null, error: failure.message }); });
     return () => controller.abort();
@@ -95,6 +108,8 @@ export function useCopilot(studentId, { canEdit = true } = {}) {
   const generate = (draftVersion) => act('generate', async () => {
     const next = await generateCopilotRunApi(studentId, { expectedVersion: draftVersion, keepExistingCourses: keepExisting, constraints });
     setRun(next);
+    // The server rebuilt the ranked preferences from what the student saved: show exactly what was used.
+    setConstraints(next.constraints);
     setSelectedOptionId(next.options[0]?.optionId ?? null);
     return next;
   });
@@ -109,6 +124,7 @@ export function useCopilot(studentId, { canEdit = true } = {}) {
     context: loaded.context, loading, error: loaded.error, reload,
     constraints, toggleConstraint, keepExisting, setKeepExisting,
     readNote, readingNote: busy === 'note', noteUnmatched, noteRead, noteError,
+    preferencesChanged: Boolean(run && rankedKeys(run.constraints) !== rankedKeys(constraints)),
     generate, generating: busy === 'generate',
     apply, applying: busy === 'apply',
     run, expired: Boolean(run && new Date(run.expiresAt).getTime() < now), selectedOptionId, selectOption: setSelectedOptionId,
