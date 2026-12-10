@@ -6,11 +6,12 @@ import { useState } from 'react';
 import { Navbar } from '../components/Navbar.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { PreferenceItemEditor } from '../components/PreferenceItemEditor.jsx';
+import { PreferenceAssistant } from '../components/PreferenceAssistant.jsx';
 import { SectionTabs } from '../components/SectionTabs.jsx';
 import { useSchedulingPreferences } from '../hooks/useSchedulingPreferences.js';
 import './SchedulingPreferencesPage.css';
 
-const TABS = [{ id: 'preferences', label: 'My preferences' }, { id: 'note', label: 'Optional note' }];
+const TABS = [{ id: 'preferences', label: 'My preferences' }, { id: 'assistant', label: 'Describe in words' }, { id: 'note', label: 'Optional note' }];
 
 function dateLabel(value) {
   return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Not configured';
@@ -19,6 +20,7 @@ function dateLabel(value) {
 export function SchedulingPreferencesPage({ onBack }) {
   const preferences = useSchedulingPreferences();
   const [tab, setTab] = useState('preferences');
+  const [assistantNotice, setAssistantNotice] = useState('');
   const { data, items, note, loading, error, saving, saveError, notice, canEdit } = preferences;
   const locked = saving || !canEdit;
   return <div className="page preferences-page"><Navbar /><main className="page-main preferences-main">
@@ -48,9 +50,9 @@ export function SchedulingPreferencesPage({ onBack }) {
           {!canEdit && <p className="preferences-closed" role="status">{data.term.advisingDeadline ? 'The advising deadline has passed. You can view your saved preferences, but changes are closed.'
             : 'An advising deadline needs to be configured before you can edit preferences.'}</p>}
         </section>
-        {notice && <p className="alert-success" role="status">{notice}</p>}
-        <SectionTabs label="Preference sections" tabs={TABS} active={tab} onChange={setTab} />
-        <form onSubmit={(event) => { event.preventDefault(); if (!saving) preferences.save(); }}>
+        {(assistantNotice || notice) && <p className="alert-success" role="status">{assistantNotice || notice}</p>}
+        <SectionTabs label="Preference sections" tabs={TABS} active={tab} onChange={(next) => { setAssistantNotice(''); setTab(next); }} />
+        <form onSubmit={(event) => { event.preventDefault(); setAssistantNotice(''); if (!saving) preferences.save(); }}>
           <fieldset className="preferences-fieldset" disabled={locked}>
             {tab === 'preferences' && <section className="card preferences-editor"><div className="preferences-section-heading"><h2>My preferences</h2>
               <button type="button" className="btn-ghost" onClick={preferences.add}>Add preference</button></div>
@@ -59,6 +61,14 @@ export function SchedulingPreferencesPage({ onBack }) {
                 onMove={(direction) => preferences.move(index, direction)} onRemove={() => preferences.remove(item.key)} />)}</ol>
                 : <p className="preference-empty">No ranked preferences. Add a day, time or course group request, or submit an optional note.</p>}
             </section>}
+            {tab === 'assistant' && <PreferenceAssistant offerings={data.offerings} canEdit={canEdit}
+              onAdd={(suggested) => {
+                const added = preferences.addItems(suggested);
+                setTab('preferences');
+                setAssistantNotice(added
+                  ? `Added ${added === 1 ? '1 preference' : `${added} preferences`} at the end of your list. Check the order, then save.`
+                  : 'Those preferences are already in your list.');
+              }} />}
             {tab === 'note' && <section className="card preferences-note"><label className="form-group"><span className="form-label">Optional note</span>
               <textarea className="form-input" rows="4" maxLength={data.maxNoteLength} value={note} onChange={(event) => preferences.changeNote(event.target.value)}
                 placeholder="Anything else you would like your Advisor to consider?" /></label>

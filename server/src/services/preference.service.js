@@ -4,7 +4,9 @@ import { StudentProfile } from '../models/StudentProfile.js';
 import { SchedulingPreference } from '../models/SchedulingPreference.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { Course } from '../models/Course.js';
-import { PREFERENCE_KINDS, WEEK_DAYS, MINUTES_PER_DAY } from '../constants/academicRules.js';
+import { COPILOT_INTERPRET_PER_HOUR, PREFERENCE_KINDS, WEEK_DAYS, MINUTES_PER_DAY } from '../constants/academicRules.js';
+import { interpretPreferenceText } from './copilotAi.service.js';
+import { rateLimit } from './llm.service.js';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors.js';
 
 async function requireAdvisingStudent(actor) {
@@ -15,7 +17,7 @@ async function requireAdvisingStudent(actor) {
   return profile;
 }
 
-async function offeringsFor(term, major) {
+export async function offeringsFor(term, major) {
   const offerings = await CourseOffering.find({ term, isPublished: true, 'eligibleGroups.major': major })
     .populate({ path: 'course', model: Course, select: 'code name' }).lean();
   return offerings.filter((offering) => offering.course).map((offering) => ({
@@ -103,4 +105,20 @@ export async function getStudentPreferences(studentId) {
       season: term.season,
     },
   };
+}
+
+// Schedule Copilot C1: suggested preferences from the student's own words. Nothing is saved; the student
+// reviews the suggestions, adds them to the form and saves as usual.
+export async function interpretMyPreferences(text, actor) {
+  const profile = await requireAdvisingStudent(actor);
+  const term = await findCurrentTerm({ currentOnly: true });
+  if (!term) throw new ConflictError('There is no active advising term. Preferences cannot be edited right now.');
+  if (!editable(term)) throw new ConflictError('The advising deadline has passed, so preferences can no longer be changed.');
+  rateLimit(actor.id, 'interpret', COPILOT_INTERPRET_PER_HOUR);
+  const offerings = await offeringsFor(term._id, profile.major);
+  const result = await interpretPreferenceText({
+    text,
+    courses: offerings.map(({ course, groups }) => ({ id: String(course._id), code: course.code, name: course.name, groups })),
+  });
+  return { items: result.items, unmatched: result.unmatched, ai: { provider: result.provider, model: result.model } };
 }

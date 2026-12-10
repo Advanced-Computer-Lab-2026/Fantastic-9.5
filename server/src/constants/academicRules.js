@@ -194,3 +194,26 @@ export const WAITLIST_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 export const SEAT_MOVE_ACTIONS = ['moved', 'removed'];
 export const SEAT_MOVE_REASON_MIN_LENGTH = 10;
 export const SEAT_MOVE_REASON_MAX_LENGTH = 500;
+
+// Schedule Copilot (Sprint 3): engine limits, scoring weights and AI usage limits.
+export const COPILOT_MAX_OPTIONS = 3;
+export const COPILOT_MAX_COURSE_SETS = 12;
+export const COPILOT_MAX_OPTIONAL_CANDIDATES = 8;
+export const COPILOT_SEARCH_NODE_LIMIT = 200000;
+export const COPILOT_RUN_TTL_MINUTES = 30;
+export const COPILOT_GENERATE_PER_HOUR = 15; // per staff user
+export const COPILOT_INTERPRET_PER_HOUR = 15; // per user (student assistant and note reading)
+export const COPILOT_INTERPRET_MIN_CHARS = 5;
+export const COPILOT_INTERPRET_MAX_CHARS = 500;
+export const COPILOT_MAX_INTERPRETED_ITEMS = 10;
+export const COPILOT_MAX_CONSTRAINTS = 30;
+export const COPILOT_NOTE_CONSTRAINT_WEIGHT = 3;
+export const COPILOT_WEIGHTS = { hoursUsed: 4, curriculum: 0.3, freeDay: 1.5, gapHour: -0.5, keptSlot: 0.5 };
+export const COPILOT_CONSTRAINT_SOURCES = ['preference', 'note'];
+export const COPILOT_COURSE_ROLES = ['mandatory', 'locked', 'kept', 'optional'];
+export const COPILOT_OPTION_IDS = ['A', 'B', 'C'];
+export const COPILOT_OPTION_TAGS = ['bestMatch', 'mostHours', 'mostCompact'];
+// Derived on read, never stored: appliedAt → applied, no options → noOptions, otherwise notApplied.
+export const COPILOT_RUN_OUTCOMES = ['applied', 'notApplied', 'noOptions'];
+// Earliest and latest times an interpreted time range may use (minutes from midnight).
+export const COPILOT_TIME_WINDOW = { start: 7 * 60, end: 22 * 60 };

@@ -192,6 +192,13 @@ Five roles use the system: **Normal Student**, **Advising Student**, **Advisor**
 - View my accepted graduation plan and exit-exam status (#114–#115).
 - Probation warning email after two consecutive probation semesters (#118).
 
+**Schedule Copilot (Sprint 3 extra feature, AI)**
+
+Advisors build advising schedules by hand, one course and group at a time. Schedule Copilot builds the whole schedule for them: it searches every valid combination of the student's mandatory, kept and eligible courses and their lecture, tutorial and lab groups, and returns up to three complete options that respect seats, clashes, prerequisites and the credit-hour allowance, ranked by the student's own preferences. The rule of the feature is **code decides, AI explains**: a deterministic engine makes and checks every option, and a free LLM (Groq, Gemini or OpenRouter, with automatic fallback) only reads free text and explains the trade-offs. Every AI output is validated on the server, and the feature keeps working when no AI is available.
+- *Advising Student:* describe your needs in your own words (for example "I work on Tuesday mornings, Thursdays off please") and get structured preferences, each with the words it came from, to review and add before saving.
+- *Advisor and Coordinator:* in the schedule builder's **Copilot** panel, review the ranked preferences, have the AI turn the student's free-text note into extra constraints, switch any of them off, and generate options. Each option shows credit hours, days on campus, day span, weekly gaps, which preferences it meets or misses, its courses and groups, a timetable preview and an AI summary. **Apply** replaces the draft's courses and groups in one transaction that releases and claims seats atomically, after re-checking the draft. When no valid schedule exists, Copilot says exactly why (for example the mandatory courses exceed the allowance) and what to do next.
+- *Coordinator:* **Copilot activity** lists every run this term with its outcome and share of preferences met, and shows for each run its constraints, options, AI summary and what changed in the schedule after an option was applied.
+
 **Both student types**
 - Connect Google Calendar with OAuth and sync the processed schedule (#116).
 - Notifications about swaps, schedule review and processing, slot changes, extra hours, payments, refunds, graduation plans and exit exams (#117).
@@ -397,11 +404,22 @@ UNIVERSITY_NEXT_INSTALLMENT_DUE_DATE=YYYY-MM-DD
 GOOGLE_CALENDAR_CLIENT_ID=your_google_oauth_client_id
 GOOGLE_CALENDAR_CLIENT_SECRET=your_google_oauth_client_secret
 CALENDAR_OAUTH_REDIRECT_URI=http://localhost:4000/api/calendar/oauth/google/callback
+
+# Schedule Copilot AI (free tiers; set at least one key). Providers are tried in this order.
+LLM_PROVIDER_ORDER=groq,gemini,openrouter
+GROQ_API_KEY=your_free_groq_key
+GROQ_MODEL=openai/gpt-oss-20b
+GEMINI_API_KEY=your_free_gemini_key
+GEMINI_MODEL=gemini-2.5-flash
+OPENROUTER_API_KEY=your_free_openrouter_key
+OPENROUTER_MODEL=openrouter/free
+LLM_TIMEOUT_MS=15000
 ```
 
 Notes:
 
 - `SMTP_PORT` defaults to 587; port 465 uses implicit TLS (override with `SMTP_SECURE=true|false`). A Mailtrap sandbox or a Gmail app password works for development.
+- Schedule Copilot needs no paid service. Create free keys at [console.groq.com](https://console.groq.com/keys), [aistudio.google.com](https://aistudio.google.com/apikey) or [openrouter.ai](https://openrouter.ai/keys) (no card needed), then run `npm run check:llm` in `server/` to test each configured provider. Without any key, Copilot still generates and applies options; only the note reading, the student assistant and the AI summaries are unavailable.
 - For Stripe, send `checkout.session.completed` and `checkout.session.expired` events to `POST /api/extra-hours/stripe/webhook`, locally with [Stripe CLI](https://docs.stripe.com/stripe-cli). Never use a live key. Without both Stripe secrets, wallet payment still works.
 
 ### 3. Seed the database (one command)
@@ -411,6 +429,8 @@ npm run seed
 ```
 
 This **wipes** the database in `MONGO_URI` and asks you to type its name to confirm (`npm run seed -- --force` skips the prompt). It creates every account, the curriculum, terms, offerings, schedules and about 50 ready-made `test.*` accounts, each left in one specific state for a demo. Every password is `Password123!`. [CREDENTIALS.md](CREDENTIALS.md) lists every login. Run it again to reset after a demo.
+
+**Schedule Copilot demo data (optional, add-only).** `npm run seed:copilot-demo` shows what it would create; `npm run seed:copilot-demo -- --yes` creates two advising students assigned to Amr Talaat: **Layla Mansour** (`copilotdemo.layla@student.guc.edu.eg`, ranked preferences and a note; Copilot builds three options) and **Nour Adel** (`copilotdemo.nour@student.guc.edu.eg`, on probation; Copilot explains why no schedule fits). `-- --remove` deletes them and gives back their seats. Nothing else is touched.
 
 ### 4. Start the server
 
@@ -532,6 +552,19 @@ Base URL: `http://localhost:4000/api`. All routes except login, password reset a
 | POST | `/calendar/sync` | student | Sync the processed schedule to the calendar |
 | GET | `/pending-work` | coordinator | Pending-work dashboard |
 | GET | `/schedule-activity`, `/schedule-activity/export` | coordinator, admin | Schedule activity history and CSV export |
+
+### Schedule Copilot
+
+| Method | Route | Who | Description |
+|---|---|---|---|
+| POST | `/preferences/me/interpret` | advising student | AI-suggested preferences from `{ text }`; saves nothing |
+| GET | `/copilot/students/:studentId/context` | advisor, coordinator | Constraints, note, draft version and the latest run |
+| POST | `/copilot/students/:studentId/note-constraints` | advisor, coordinator | AI reads the student's note into constraints |
+| POST | `/copilot/students/:studentId/runs` | advisor, coordinator | Generate up to three validated options `{ expectedVersion, keepExistingCourses, constraints }` |
+| GET | `/copilot/runs/:runId` | advisor, coordinator | One run |
+| POST | `/copilot/runs/:runId/apply` | advisor, coordinator | Apply `{ optionId, expectedVersion }` to the draft in one transaction |
+| GET | `/copilot-activity?search=&outcome=&page=` | coordinator | Runs this term with summary |
+| GET | `/copilot-activity/:runId` | coordinator | Run details and changes since applying |
 
 ---
 
